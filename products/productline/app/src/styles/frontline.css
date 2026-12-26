@@ -28,7 +28,7 @@ body { margin: 0; background: var(--board); color: var(--ink); font: 400 1.0625r
 h1, h2, h3, p, ul, ol, dl, dd, figure, pre, fieldset { margin: 0; padding: 0; }
 fieldset { border: 0; min-width: 0; }
 button, input, select { font: inherit; color: inherit; }
-a { color: inherit; text-underline-offset: 0.25em; }
+a:where(:not(.gen--design a)) { color: inherit; text-underline-offset: 0.25em; }
 code, pre { font-family: var(--mono); font-size: 0.9em; }
 :focus-visible { outline: 3px solid #1b86ad; outline-offset: 2px; }
 ::selection { background: var(--guide); }

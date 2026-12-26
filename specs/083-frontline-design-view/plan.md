@@ -12,7 +12,7 @@
 5. **Tokens are kept as the file's text under a key of their own**, `frontline.app.v1.tokens.<model id>`. eventline's store keeps its record and does not change. The controller in `frontline-models.ts` moves the key with the model: a copy takes it, a delete removes it and its Undo restores it.
 6. **The model's name decides nothing about tokens.** The two mock files ship beside their examples and are used until the person opens or removes one, which makes the copy.
 7. **The design is loaded with the page**, not on the first switch: the weight fits, and the switch is then instant.
-8. **The wireframe's styles stay in the wireframe.** The app's rules for a drawn screen are held to `.gen--wire`, so they never change the design. A browser test compares each element's style with the engine's own page.
+8. **The wireframe's styles stay in the wireframe.** The app's rules for a drawn screen are held to `.gen--wire`, so they never change the design, and the app's rule for links leaves the design's links out. A browser test compares each element's style with the engine's own page.
 9. **The tokens file has a menu in the top bar**, beside Identity. Above the screens it would push them down, and a screen must stay in its place when the level changes.
 10. **The page in the last tab gets a base address of its own.** Without it each `#` link in the frame opened the app inside the frame; the wireframe page's line links had that fault too.
 11. **The address is written again after a move in the history** (FR-014), by the listener that spec 082's follow-up added for Back.

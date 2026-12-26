@@ -93,7 +93,9 @@ test("nothing of the app's own styles changes the design: it is drawn as the eng
   await own.setContent(drawPage((r as { result: Parameters<typeof drawPage>[0] }).result, { theme }));
   const looks = (root: Element) => [root, ...root.querySelectorAll("*")].map((el) => {
     const css = getComputedStyle(el);
-    return [el.className || el.tagName, ...["display", "color", "background-color", "font", "padding", "margin", "border-width", "border-radius", "gap", "letter-spacing", "text-decoration", "white-space", "vertical-align", "box-shadow", "cursor", "filter", "min-height", "accent-color"].map((p) => `${p}: ${css.getPropertyValue(p)}`)].join("; ");
+    return [el.className || el.tagName, ...["display", "color", "background-color", "font", "padding", "margin", "border-width", "border-radius", "gap", "letter-spacing", "text-decoration", "white-space", "vertical-align", "box-shadow", "cursor", "filter", "min-height", "accent-color", "text-underline-offset", "outline-width", "transition"].map((p) => `${p}: ${css.getPropertyValue(p)}`),
+      // A side with no width has no style or color to see.
+      ...["top", "right", "bottom", "left"].filter((s) => css.getPropertyValue(`border-${s}-width`) !== "0px").map((s) => `${s}: ${css.getPropertyValue(`border-${s}-style`)} ${css.getPropertyValue(`border-${s}-color`)}`)].join("; ");
   });
   for (const [name, state, id] of [["ToolPage", "normal", "s2"], ["ToolPage", "reject:LOAN_LIMIT", "s2-3"], ["CataloguePage", "normal", "s1"], ["ReportDamageScreen", "normal", "s8"]]) {
     await page.goto(`./app/?model=tool-library&level=design&screen=${name}&state=${encodeURIComponent(state)}`);
@@ -226,6 +228,9 @@ context Work {
   const wrong = { color: { accent: { $value: "#fff;background:url(//evil.example/a)" }, text: { $value: "url(javascript:alert(5))" } }, font: { body: { $value: ["</style><script>alert(6)</script>"] } }, shadow: { card: { $value: "0 0 url(//evil.example/b)" } } };
   await drop(page, [["bad.dsl", text], [`${bad.replaceAll("/", ":")}.json`, JSON.stringify(wrong)]]);
   await expect(notice(page).locator("li")).toHaveCount(4);
+  // The hostile model is the one that is open, and its words are drawn as text.
+  await expect(menuButton(page)).toContainText("bad");
+  await expect(page.locator(".board")).toContainText("<img src=//evil.example/x onerror=alert(1)>");
   const clean = async () => {
     expect(await page.locator(".board :is(script, img, style, iframe), .says :is(script, img), .menu :is(script, img)").count()).toBe(0);
     expect(await page.locator(".board, .says, .cover").evaluateAll((all) => all.flatMap((el) => [...el.querySelectorAll("*")]).flatMap((el) => [...el.attributes]).filter((a) => /^on/i.test(a.name) || (["href", "src", "action"].includes(a.name) && !a.value.startsWith("?"))).map((a) => `${a.name}=${a.value}`))).toEqual([]);
@@ -237,7 +242,13 @@ context Work {
   await expect(page.locator(".thumb")).toHaveCount(2);
   await clean();
   await page.locator(".thumb .open").first().click();
+  const named = design(page).locator('a[href*="javascript"]').first();
+  await expect(named).toHaveAttribute("href", /^\?model=.*javascript/);
+  await named.click();
+  await expect(page).toHaveURL(/\/app\/\?model=.*screen=javascript/);
+  await clean();
   for (const state of await page.locator(".bar .state").all()) { await state.click(); await clean(); }
+  await expect(design(page)).toContainText("onmouseover='alert(4)");
   await design(page).locator(".g-links a").first().click();
   await clean();
   await expect(page).toHaveURL(/\/app\/\?model=/);
@@ -248,7 +259,9 @@ context Work {
   await page.getByRole("button", { name: "Design page" }).click();
   const whole = page.frameLocator("iframe.page");
   await expect(whole.locator("#top")).toBeVisible();
+  await expect(whole.locator("body")).toContainText("<img src=//evil.example/x onerror=alert(1)>");
   expect(await whole.locator("script, img, iframe").count()).toBe(0);
+  expect(await whole.locator("*").evaluateAll((all) => all.flatMap((el) => [...el.attributes]).filter((a) => /^on/i.test(a.name)).map((a) => a.name))).toEqual([]);
   expect(await whole.locator("a").evaluateAll((all) => all.map((a) => a.getAttribute("href")!).filter((h) => !h.startsWith("#")))).toEqual([]);
   expect(errors).toEqual([]);
   expect(sent).toEqual([]);
@@ -277,5 +290,33 @@ for (const at of ["billing", "tool-library", "twitter-ui"]) {
       expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
       if (!open) await page.keyboard.press("Escape");
     }
+  });
+}
+
+test("Delete takes the tokens along, and Undo brings both back", async ({ page }) => {
+  await page.goto("./app/?model=billing");
+  await drop(page, [["mine.dsl", read("billing.dsl")], ["a.json", accent("#111111")]]);
+  await expect(menuButton(page)).toContainText("mine");
+  await expect.poll(() => tokensKeys(page)).toBe(1);
+  await menuButton(page).click();
+  await page.getByRole("button", { name: /^Delete/ }).first().click();
+  await expect.poll(() => tokensKeys(page)).toBe(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(menuButton(page)).toContainText("mine");
+  expect(await tokensKeys(page)).toBe(1);
+  await page.locator(".thumb .open").first().click();
+  expect(await styleOf(page, "--t-accent")).toBe("#111111");
+});
+
+for (const width of [390, 820, 1280]) {
+  test(`at ${width} px nothing runs off the side, and the tokens menu is whole`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("./app/?model=tool-library&level=design&screen=ToolPage");
+    await expect(design(page)).toBeVisible();
+    await page.getByRole("button", { name: "Tokens file" }).click();
+    const box = (await page.locator("#tokens-menu").boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
