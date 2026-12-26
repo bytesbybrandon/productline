@@ -160,7 +160,7 @@ export function ModelBoard({ engine, model, error, v, places, badges, line, onOp
   const { rows, shown } = places;
   const [loose, setLoose] = useChoice("looseEnds");
   const { mode } = useMode();
-  // The drawing follows the page until "Light drawing" is pressed.
+  // The drawing follows the page; "Light drawing" holds until the next switch of the mode.
   const [light, setLight] = useChoice("lightBoard");
   const [scale, setScale] = useState(1);
   const kind = shownDiagram(v.diagram, model);

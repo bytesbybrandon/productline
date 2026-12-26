@@ -281,7 +281,7 @@ The engineer reads what eventline's checks say about the model, beside the lines
 - **FR-065**: With the theme, the text MUST show at least as many lines as before at 1280 by 844, archline's own app MUST look as it did, and axe MUST find no violation in any panel, menu, dialog or message of either side in either mode.
 - **FR-066**: One button in the header MUST switch between the dark and the light mode, on both sides, by keyboard too; where the header has no room for it, the projects menu MUST hold it instead.
   The choice MUST apply at once, be kept in this browser, and be on the page before its first paint; when storage is blocked it MUST last for the visit.
-  The Model's drawing MUST follow the mode until "Light drawing" is pressed, and from then on keep what was pressed.
+  A switch MUST bring the Model's drawing along, whatever "Light drawing" said before; pressed after that, "Light drawing" MUST hold until the next switch, a reload included.
 
 ## Key Entities
 

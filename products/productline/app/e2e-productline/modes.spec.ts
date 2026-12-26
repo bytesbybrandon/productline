@@ -63,36 +63,47 @@ test("a second tab keeps its mode until it is loaded again, and can still switch
   expect(await paper(page)).toBe(NAVY);
 });
 
-test("a drawing made light before the switch stays light in both modes", async ({ page }) => {
+for (const old of [null, "on", "off", "", "other"]) {
+  test(`a switch brings the drawing along, with ${old === null ? "nothing" : `"${old}"`} stored before`, async ({ page }) => {
+    await page.goto("./");
+    await page.evaluate((v) => (v === null ? localStorage.clear() : localStorage.setItem("productline.v1.ui.lightBoard", v)), old);
+    await page.reload();
+    const light = page.getByRole("button", { name: "Light drawing" });
+    const is = async (on: boolean) => {
+      await expect(light).toHaveAttribute("aria-pressed", String(on));
+      await expect.poll(() => drawn(page)).toBe(on ? "#ffffff" : "#0a0e1a");
+    };
+    await is(old === "on");
+    await toLight(page).click();
+    await is(true);
+    await toDark(page).click();
+    await is(false);
+    await light.click();
+    await page.reload();
+    await is(true);
+    await toLight(page).click();
+    await is(true);
+    await light.click();
+    await is(false);
+    await toDark(page).click();
+    await is(false);
+  });
+}
+
+test("a switch on Architecture brings the Model's drawing along", async ({ page }) => {
   await page.goto("./");
   await page.getByRole("button", { name: "Light drawing" }).click();
-  await expect.poll(() => drawn(page)).toBe("#ffffff");
-  for (const to of [toLight, toDark]) {
-    await to(page).click();
-    await expect.poll(() => drawn(page)).toBe("#ffffff");
-  }
-  await page.reload();
-  await expect.poll(() => drawn(page)).toBe("#ffffff");
+  await addArchitecture(page).click();
+  await toLight(page).click();
+  await toDark(page).click();
+  await page.getByTestId("side-switch").getByRole("button", { name: "Model" }).click();
+  await expect.poll(() => drawn(page)).toBe("#0a0e1a");
 });
 
 test("a name the bar cuts is whole in the button's name and its tooltip", async ({ page }) => {
   await withArchitecture(page);
   const menu = page.getByRole("button", { name: "Projects, open: BillingPlatform" });
   await expect(menu).toHaveAttribute("title", "BillingPlatform");
-});
-
-test("the drawing follows the mode until Light drawing is pressed", async ({ page }) => {
-  await page.goto("./");
-  await expect.poll(() => drawn(page)).toBe("#0a0e1a");
-  await toLight(page).click();
-  await expect.poll(() => drawn(page)).toBe("#ffffff");
-  const light = page.getByRole("button", { name: "Light drawing" });
-  await expect(light).toHaveAttribute("aria-pressed", "true");
-  await light.click();
-  await expect.poll(() => drawn(page)).toBe("#0a0e1a");
-  await toDark(page).click();
-  await toLight(page).click();
-  await expect(light).toHaveAttribute("aria-pressed", "false");
 });
 
 test("the mode works for the visit when storage is blocked", async ({ page }) => {
