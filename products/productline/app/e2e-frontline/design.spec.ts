@@ -85,6 +85,71 @@ test("the last tab holds the engine's whole design, with its flows to click thro
   await expect(whole.locator("pre.src span:target")).toBeVisible();
 });
 
+// The engine's own fixture has the layout facts: cards, a side column, buttons on rows and links from rows.
+const laidOut = async (page: Page, screen: string) => {
+  await page.goto("./app/?model=billing&level=design");
+  await drop(page, [["laid-out.dsl", fs.readFileSync(new URL("../../../frontline/test/fixtures/tool-library.dsl", import.meta.url), "utf8")]]);
+  await expect(menuButton(page)).toContainText("laid-out");
+  await page.locator(".tabs").getByRole("button", { name: screen }).click();
+};
+
+test("a button on a row and a form in the side column each say and light their own command", async ({ page }) => {
+  await laidOut(page, "MyLoansPage");
+  const lines = (await model(page).inputValue()).split("\n");
+  const caretOn = async (words: string) => {
+    await model(page).evaluate((el: HTMLTextAreaElement, at) => { el.focus(); el.setSelectionRange(at, at); }, lines.slice(0, lines.findIndex((l) => l.includes(words))).join("\n").length + 1);
+    await model(page).press("ArrowRight");
+  };
+  for (const [button, command] of [["Extend loan", "extendLoan"], ["Cancel reservation", "cancelReservation"]]) {
+    await expect(design(page).getByRole("button", { name: button })).toHaveCount(3);
+    await design(page).getByRole("button", { name: button }).nth(1).click();
+    await expect(page.locator(".say")).toContainText(`${command} would record`);
+    await caretOn(`-> ${command}(`);
+    await expect(design(page).locator("[data-lit] .g-btn").first()).toHaveText(button);
+  }
+  await page.locator(".bar").getByRole("button", { name: "ALREADY_HANDED_OVER" }).click();
+  await expect(design(page).locator("[data-said]")).toBeInViewport();
+  await page.locator(".tabs").getByRole("button", { name: "ToolPage" }).click();
+  await design(page).locator(".g-split > div").nth(1).getByRole("button", { name: "Reserve tool" }).click();
+  await expect(page.locator(".say")).toContainText("reserveTool would record");
+});
+
+test("a row's link opens its screen in the app, which links back, and never the app inside a frame", async ({ page }) => {
+  await laidOut(page, "CataloguePage");
+  await expect(design(page).locator(".g-cards > li")).toHaveCount(3);
+  await design(page).getByRole("link", { name: "Open Tool" }).nth(1).click();
+  await expect(page).toHaveURL(/screen=ToolPage/);
+  await expect(design(page).locator(".g-title")).toBeFocused();
+  await design(page).getByRole("link", { name: "Back to Catalogue" }).click();
+  await expect(page).toHaveURL(/screen=CataloguePage/);
+  await page.getByRole("button", { name: "Design page" }).click();
+  const whole = page.frameLocator("iframe.page");
+  await whole.locator("#top").getByRole("link", { name: "Catalogue", exact: true }).click();
+  await whole.getByRole("link", { name: "Open Tool" }).locator("visible=true").first().click();
+  await expect(whole.locator(".g-title:visible")).toHaveText("Tool");
+  await expect(whole.locator(".work, .stage")).toHaveCount(0);
+});
+
+for (const [width, size] of [[390, "Phone"], [820, "Tablet"], [1280, "Desktop"]] as const) {
+  test(`at ${width} px the page opens at ${size} size, and a picked or named size wins`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    for (const at of ["", "&level=design"]) {
+      await page.goto(`./app/?model=tool-library&screen=ToolPage${at}`);
+      await expect(page.locator(".one .gen")).toBeVisible();
+      await expect(level(page, size)).toBeChecked();
+      await expect(page).not.toHaveURL(/size=/);
+      const scale = await page.locator(".one .sheet").evaluate((el) => el.clientWidth / parseFloat(getComputedStyle(el).getPropertyValue("--w")));
+      expect(scale).toBeGreaterThan(0.45);
+      const other = size === "Desktop" ? "Phone" : "Desktop";
+      await level(page, other).check();
+      await expect(page).toHaveURL(new RegExp(`size=${other.toLowerCase()}`));
+      await page.reload();
+      await expect(page.locator(".one .gen")).toBeVisible();
+      await expect(level(page, other)).toBeChecked();
+    }
+  });
+}
+
 test("nothing of the app's own styles changes the design: it is drawn as the engine's own page draws it", async ({ page, context }) => {
   const theme = readTokens(read("tool-library.tokens.json")).theme;
   const r = runFrontline(read("tool-library.dsl"));

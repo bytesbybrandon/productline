@@ -8,6 +8,7 @@ import { download, useModels } from "@/hooks/use-models";
 import type { Target } from "@/hooks/use-light";
 import { useLook, type Look } from "@/hooks/use-look";
 import { useModelPane } from "@/hooks/use-model-pane";
+import { useSize } from "@/hooks/use-size";
 import { runFrontline, type Part, type Screen, type Shown as Result } from "@/lib/frontline";
 import { gapsByScreen } from "@/lib/frontline-fix";
 import { idOf, readAddress, statesOf, wouldRecord, writeAddress, type Address, type Level, type Size } from "@/lib/frontline-view";
@@ -118,6 +119,7 @@ function useFull(full: boolean, leave: () => void) {
 interface Bar {
   shown: Result | null;
   ui: Address;
+  size: Size;
   full: boolean;
   onShow: (screen: string | null, state?: string) => void;
 }
@@ -133,7 +135,7 @@ interface Bar {
  * - CRAP Score: 6.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-function StageTop({ shown, open, page, ui, full, onShow, onPage, onSize, onFull }: Bar & { open: Screen | null; page: boolean; onPage: () => void; onSize: (s: Size) => void; onFull: () => void }) {
+function StageTop({ shown, open, page, ui, size, full, onShow, onPage, onSize, onFull }: Bar & { open: Screen | null; page: boolean; onPage: () => void; onSize: (s: Size) => void; onFull: () => void }) {
   const counts = shown ? gapsByScreen(shown) : new Map<string, number>();
   return (
           <div className="stage__top" inert={full}>
@@ -151,7 +153,7 @@ function StageTop({ shown, open, page, ui, full, onShow, onPage, onSize, onFull 
               <button type="button" aria-pressed={page} onClick={() => onPage()}>{ui.level === "design" ? "Design page" : "Wireframe page"}</button>
             </div>
             <div className="sizes">
-              <Pick legend="Screen size" name="size" values={[["desktop", "Desktop"], ["tablet", "Tablet"], ["phone", "Phone"]]} value={ui.size} onPick={(size) => onSize(size as Size)} />
+              <Pick legend="Screen size" name="size" values={[["desktop", "Desktop"], ["tablet", "Tablet"], ["phone", "Phone"]]} value={size} onPick={(size) => onSize(size as Size)} />
               <button type="button" className="btn" hidden={!open || page} onClick={() => onFull()}>Full screen</button>
             </div>
           </div>
@@ -169,7 +171,7 @@ function StageTop({ shown, open, page, ui, full, onShow, onPage, onSize, onFull 
  * - CRAP Score: 8.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-function StateBar({ shown, open, ui, look, full, error, onShow }: Bar & { open: Screen | null; look: Look; error: string }) {
+function StateBar({ shown, open, ui, look, full, error, onShow }: Omit<Bar, "size"> & { open: Screen | null; look: Look; error: string }) {
   const people = new Set(shown?.drawn.flatMap((s) => s.actors.map((a) => a.name)) ?? []).size;
   return (
           <div className="bar" inert={full}>
@@ -198,7 +200,7 @@ function StateBar({ shown, open, ui, look, full, error, onShow }: Bar & { open: 
  * - CRAP Score: 5.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-function Shown({ shown, open, page, ui, look, base, full, error, onShow, onPress, onLeave }: Bar & { shown: Result; open: Screen | null; page: boolean; look: Look; base: string; error: string; onPress: (p: Part) => void; onLeave: () => void }) {
+function Shown({ shown, open, page, ui, size, look, base, full, error, onShow, onPress, onLeave }: Bar & { shown: Result; open: Screen | null; page: boolean; look: Look; base: string; error: string; onPress: (p: Part) => void; onLeave: () => void }) {
   const drawn = ui.level === "design";
   const design = useMemo(() => (drawn ? { theme: look.theme, base } : null), [drawn, look.theme, base]);
   return (
@@ -207,7 +209,7 @@ function Shown({ shown, open, page, ui, look, base, full, error, onShow, onPress
         {page ? (
           <WholePage shown={shown} design={drawn} theme={look.theme} />
         ) : (
-          <Board shown={shown} screen={open && ui.screen} state={ui.state} size={ui.size} full={full} design={design} onOpen={(n) => onShow(n)} onPress={onPress} onLeave={onLeave} />
+          <Board shown={shown} screen={open && ui.screen} state={ui.state} size={size} full={full} design={design} onOpen={(n) => onShow(n)} onPress={onPress} onLeave={onLeave} />
         )}
     </div>
   );
@@ -256,6 +258,7 @@ const Frontline = () => {
   const typed = useRef(false);
   const editor = useRef<EditorHandle>(null);
   const pane = useModelPane();
+  const size = useSize(ui.size);
   const { shown, from, error, line, pending } = useRun(text, typed);
   const leave = useRef(() => setFull(false)).current;
   useFull(full, leave);
@@ -324,9 +327,9 @@ const Frontline = () => {
         style={(pane.width ? { "--model-width": `${pane.width}px` } : {}) as React.CSSProperties}
       >
         <section className="stage" id="stage" tabIndex={-1} aria-label="Screens">
-          <StageTop shown={shown} open={open} page={page} ui={ui} full={full} onShow={show} onPage={() => setPage(true)} onSize={(size) => setUi((u) => ({ ...u, size }))} onFull={() => setFull(true)} />
+          <StageTop shown={shown} open={open} page={page} ui={ui} size={size} full={full} onShow={show} onPage={() => setPage(true)} onSize={(size) => setUi((u) => ({ ...u, size }))} onFull={() => setFull(true)} />
           <StateBar shown={shown} open={open && !page ? open : null} ui={ui} look={look} full={full} error={error} onShow={show} />
-          {shown && <Shown shown={shown} open={open} page={page} ui={ui} look={look} base={writeAddress({ ...ui, model: at, screen: null, state: "normal" })} full={full} error={error} onShow={show} onPress={(p) => setSaid(wouldRecord(shown.model, p))} onLeave={leave} />}
+          {shown && <Shown shown={shown} open={open} page={page} ui={ui} size={size} look={look} base={writeAddress({ ...ui, model: at, screen: null, state: "normal" })} full={full} error={error} onShow={show} onPress={(p) => setSaid(wouldRecord(shown.model, p))} onLeave={leave} />}
           {text.trim() === "" && <p className="blank">This model is empty. Paste or type an eventline model beside this, open a .dsl file, or pick an example from the menu.</p>}
           <div className="says">
             <ModelNotice models={models} onDownload={save} onRestore={restore}><TokensNotice models={models} /></ModelNotice>

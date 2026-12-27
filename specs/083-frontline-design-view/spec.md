@@ -61,6 +61,7 @@ The tokens style the drawn screens only, never the app around them.
 - **FR-014**: The address MUST name the open model after any move in the browser's history, so that a reload opens the text that was shown.
 - **FR-015**: Each control MUST work by keyboard, and axe MUST report no serious or critical finding in the full design, plain and with each of the two mock files.
 - **FR-016**: `/app` MUST stay under 285 kB, the other pages under 200 kB, and archline's and productline's builds MUST be byte for byte the same as `main`'s.
+- **FR-017**: When the address names no size, the page MUST open, in either level, at the largest size whose screens are drawn at about half their size or more (45% and up), else at Phone. A size that the person picks MUST be named in the address, Desktop too, and a named size MUST win on any window.
 
 ## Measured first
 
@@ -70,7 +71,7 @@ The tokens style the drawn screens only, never the app around them.
 
 ## Not in this pull request
 
-- Playing a flow in the app, the layouts and "N of M checks pass": the next ones, as ordered.
+- Playing a flow in the app and "N of M checks pass": the next ones, as ordered. The layouts came with the engine (spec 080), and the app draws them.
 - The landing page's slider between wireframe, plain design and tokens. It is in the mock, so it is still wanted; the page has 15 kB left under its ceiling, so it gets a pull request of its own.
 - `DESIGN.md` shown as text beside the screens. The contract names it, and no mock shows it.
 - Editing tokens on the page.

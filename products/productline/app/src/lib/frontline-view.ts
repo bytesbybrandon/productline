@@ -10,6 +10,12 @@ export const SIZES = {
 } as const;
 export type Size = keyof typeof SIZES;
 
+/** What stands beside one open screen: the guides and the border. */
+export const BESIDE = 42;
+
+/** The size to open at in a stage this wide: the largest that is not drawn far below half its size, else the phone's (spec 083 FR-017). */
+export const startSize = (room: number): Size => (Object.keys(SIZES) as Size[]).find((s) => (room - BESIDE) / SIZES[s].w >= 0.45) ?? "phone";
+
 export interface State { id: string; label: string; gap: boolean }
 
 /**
@@ -64,9 +70,9 @@ export function inputFor(type: string | null): { type: string; inputMode?: "deci
 }
 
 export type Level = "wire" | "design";
-export interface Address { model: string | null; level: Level; screen: string | null; state: string; size: Size }
+export interface Address { model: string | null; level: Level; screen: string | null; state: string; /** null: neither picked nor named, so useSize chooses. */ size: Size | null }
 
-/** The page's place, read from the address; anything unknown falls back to desktop with no screen open. Which model it names is for createModels to find. */
+/** The page's place, read from the address; anything unknown falls back to no size named and no screen open. Which model it names is for createModels to find. */
 export function readAddress(search: string): Address {
   const q = new URLSearchParams(search);
   const size = q.get("size") ?? "";
@@ -75,15 +81,15 @@ export function readAddress(search: string): Address {
     level: q.get("level") === "design" ? "design" : "wire",
     screen: q.get("screen"),
     state: q.get("state") ?? "normal",
-    size: Object.keys(SIZES).includes(size) ? (size as Size) : "desktop",
+    size: Object.keys(SIZES).includes(size) ? (size as Size) : null,
   };
 }
 
-/** The address for a place, leaving out what is the default, as the mock does. */
+/** The address for a place, leaving out what is the default, as the mock does. A picked size is always named, so that it wins on any window. */
 export function writeAddress(a: Address): string {
   const q = new URLSearchParams(a.model === null ? {} : { model: a.model });
   if (a.level === "design") q.set("level", a.level);
-  if (a.size !== "desktop") q.set("size", a.size);
+  if (a.size) q.set("size", a.size);
   if (a.screen) q.set("screen", a.screen);
   if (a.state !== "normal") q.set("state", a.state);
   return `?${q}`;

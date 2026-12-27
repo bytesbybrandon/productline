@@ -10,9 +10,9 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { frontline, countsOf, screenRows, findingRows } from 'frontline-axi';
 import { runFrontline, FILE } from '../src/lib/frontline.ts';
-import { STARTER, readTokens, setBy } from '../src/lib/frontline-design.ts';
+import { STARTER, drawScreen, placed, readTokens, setBy } from '../src/lib/frontline-design.ts';
 import { openGaps } from '../src/lib/frontline-gaps.ts';
-import { idOf, statesOf, inputFor, leftoversOf, readAddress, wouldRecord, writeAddress } from '../src/lib/frontline-view.ts';
+import { idOf, statesOf, inputFor, leftoversOf, readAddress, startSize, wouldRecord, writeAddress } from '../src/lib/frontline-view.ts';
 
 const require = createRequire(import.meta.url);
 const entry = require.resolve('frontline-axi');
@@ -102,12 +102,13 @@ test('a suggestion named like a stated screen has an id of its own', () => {
 
 test('the address keeps the example, the size, the screen and the state, and drops the defaults', () => {
   const models = ['billing', 'twitter-pure', 'twitter-ui'];
-  assert.deepEqual(readAddress(''), { model: null, level: 'wire', screen: null, state: 'normal', size: 'desktop' });
-  assert.deepEqual(readAddress('?model=nope&size=huge'), { model: 'nope', level: 'wire', screen: null, state: 'normal', size: 'desktop' });
+  assert.deepEqual(readAddress(''), { model: null, level: 'wire', screen: null, state: 'normal', size: null });
+  assert.deepEqual(readAddress('?model=nope&size=huge'), { model: 'nope', level: 'wire', screen: null, state: 'normal', size: null });
   const a = { model: 'twitter-ui', level: 'design', screen: 'TimelineScreen', state: 'empty:Timeline', size: 'phone' };
   assert.equal(writeAddress(a), '?model=twitter-ui&level=design&size=phone&screen=TimelineScreen&state=empty%3ATimeline');
   assert.deepEqual(readAddress(writeAddress(a)), a);
-  assert.equal(writeAddress({ ...a, level: 'wire', size: 'desktop', screen: null, state: 'normal' }), '?model=twitter-ui');
+  assert.equal(writeAddress({ ...a, level: 'wire', size: null, screen: null, state: 'normal' }), '?model=twitter-ui');
+  assert.equal(writeAddress({ ...a, level: 'wire', size: 'desktop', screen: null, state: 'normal' }), '?model=twitter-ui&size=desktop');
 });
 
 test("the examples' tokens files are the mock's, and one line says what a file sets (spec 083 FR-009, FR-012)", () => {
@@ -120,3 +121,28 @@ test("the examples' tokens files are the mock's, and one line says what a file s
   const pale = { color: { muted: { $value: '#eeeeee' }, danger: { $value: '#f9e9e9' }, brand: { $value: '#000000' } } };
   assert.equal(setBy(readTokens(JSON.stringify(pale))), 'tokens.json sets 2 of 29 names, 1 not used, 3 colors changed for contrast.');
 });
+
+test('the page opens at the largest size that is drawn at about half or more, else at the phone\'s (spec 083 FR-017)', () => {
+  assert.deepEqual([343, 446, 687, 2000].map(startSize), ['phone', 'tablet', 'desktop', 'desktop']);
+  assert.deepEqual([410, 411, 617, 618].map(startSize), ['phone', 'tablet', 'tablet', 'desktop']);
+});
+
+for (const file of fs.readdirSync(fixtures).filter((f) => f.endsWith('.dsl'))) {
+  test(`${file}: placed() names the parts and row buttons in the order the full design draws them, in every state (spec 083 FR-003)`, () => {
+    const { result, drawn } = runFrontline(read(file));
+    const human = (name) => name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
+    drawn.forEach((s, i) => {
+      for (const { id } of statesOf(s)) {
+        const sections = drawScreen(result, { screen: result.screens[i], state: id }).split('<section class="g-part').slice(1);
+        const told = placed(s.parts);
+        assert.deepEqual(sections.map((h) => /<h3>([^<]*)/.exec(h)[1].toLowerCase()), told.map(({ part }) => human(part.name)), `${s.name} ${id}`);
+        sections.forEach((h, n) => {
+          const row = h.split('<div class="g-acts">')[1] ?? '';
+          const buttons = [...row.split('</div></td>')[0].matchAll(/class="g-btn">([^<]*)/g)].map((m) => m[1].toLowerCase());
+          if (row || told[n].acts.length === 0) assert.deepEqual(buttons, told[n].acts.map((a) => human(a.name)), `${s.name} ${id}`);
+          else assert.match(h, /g-empty|has no empty state/, `${s.name} ${id}`);
+        });
+      }
+    });
+  });
+}

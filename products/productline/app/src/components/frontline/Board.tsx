@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { gapsByScreen } from "@/lib/frontline-fix";
-import { SIZES, idOf, type Size } from "@/lib/frontline-view";
+import { BESIDE, SIZES, idOf, type Size } from "@/lib/frontline-view";
 import type { Part, Shown } from "@/lib/frontline";
 import type { Theme } from "@/lib/frontline-design";
 import { Design } from "@/components/frontline/Design";
@@ -37,7 +37,7 @@ function fit(board: HTMLElement, size: Size, full: boolean): string {
   const stage = board.closest(".stage") as HTMLElement;
   const above = one.getBoundingClientRect().top - stage.getBoundingClientRect().top + stage.scrollTop;
   const tall = stacked() ? innerHeight - 100 : stage.clientHeight - above - 40;
-  const s = Math.min(1, (board.clientWidth - 42) / w, Math.max(0.5, tall / h)); // 42: the guides and the border
+  const s = Math.min(1, (board.clientWidth - BESIDE) / w, Math.max(0.5, tall / h));
   set("--s", String(s));
   const view = one.querySelector(".view")!;
   return `${w} × ${h}${s < 1 ? ` at ${Math.round(s * 100)}%` : ""}${view.scrollHeight > view.clientHeight + 1 ? ", scroll it to see the rest" : ""}`;
