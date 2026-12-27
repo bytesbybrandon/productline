@@ -86,9 +86,10 @@ test("the last tab holds the engine's whole design, with its flows to click thro
 });
 
 // The engine's own fixture has the layout facts: cards, a side column, buttons on rows and links from rows.
-const laidOut = async (page: Page, screen: string) => {
+const LAID_OUT = fs.readFileSync(new URL("../../../frontline/test/fixtures/tool-library.dsl", import.meta.url), "utf8");
+const laidOut = async (page: Page, screen: string, tokens: [string, string][] = []) => {
   await page.goto("./app/?model=billing&level=design");
-  await drop(page, [["laid-out.dsl", fs.readFileSync(new URL("../../../frontline/test/fixtures/tool-library.dsl", import.meta.url), "utf8")]]);
+  await drop(page, [["laid-out.dsl", LAID_OUT], ...tokens]);
   await expect(menuButton(page)).toContainText("laid-out");
   await page.locator(".tabs").getByRole("button", { name: screen }).click();
 };
@@ -152,22 +153,32 @@ for (const [width, size] of [[390, "Phone"], [820, "Tablet"], [1280, "Desktop"]]
 
 test("nothing of the app's own styles changes the design: it is drawn as the engine's own page draws it", async ({ page, context }) => {
   const theme = readTokens(read("tool-library.tokens.json")).theme;
-  const r = runFrontline(read("tool-library.dsl"));
   const own = await context.newPage();
   await own.setViewportSize({ width: 1280, height: 800 });
-  await own.setContent(drawPage((r as { result: Parameters<typeof drawPage>[0] }).result, { theme }));
+  const draw = (text: string) => own.setContent(drawPage((runFrontline(text) as { result: Parameters<typeof drawPage>[0] }).result, { theme }));
+  await draw(read("tool-library.dsl"));
   const looks = (root: Element) => [root, ...root.querySelectorAll("*")].map((el) => {
     const css = getComputedStyle(el);
     return [el.className || el.tagName, ...["display", "color", "background-color", "font", "padding", "margin", "border-width", "border-radius", "gap", "letter-spacing", "text-decoration", "white-space", "vertical-align", "box-shadow", "cursor", "filter", "min-height", "accent-color", "text-underline-offset", "outline-width", "transition"].map((p) => `${p}: ${css.getPropertyValue(p)}`),
       // A side with no width has no style or color to see.
       ...["top", "right", "bottom", "left"].filter((s) => css.getPropertyValue(`border-${s}-width`) !== "0px").map((s) => `${s}: ${css.getPropertyValue(`border-${s}-style`)} ${css.getPropertyValue(`border-${s}-color`)}`)].join("; ");
   });
-  for (const [name, state, id] of [["ToolPage", "normal", "s2"], ["ToolPage", "reject:LOAN_LIMIT", "s2-3"], ["CataloguePage", "normal", "s1"], ["ReportDamageScreen", "normal", "s8"]]) {
-    await page.goto(`./app/?model=tool-library&level=design&screen=${name}&state=${encodeURIComponent(state)}`);
+  const same = async (id: string, name: string) => {
     const theirs = await own.locator(`#${id} .gen--design`).evaluate((el, id) => { location.hash = id; return el.tagName; }, id).then(() => own.locator(`#${id} .gen--design`).evaluate(looks));
     const ours = await design(page).evaluate(looks);
     // The root's own height is set by where it stands.
     expect(ours.slice(1), name).toEqual(theirs.slice(1));
+  };
+  for (const [name, state, id] of [["ToolPage", "normal", "s2"], ["ToolPage", "reject:LOAN_LIMIT", "s2-3"], ["CataloguePage", "normal", "s1"], ["ReportDamageScreen", "normal", "s8"]]) {
+    await page.goto(`./app/?model=tool-library&level=design&screen=${name}&state=${encodeURIComponent(state)}`);
+    await same(id, name);
+  }
+  await draw(LAID_OUT);
+  await laidOut(page, "CataloguePage", [["tokens.json", read("tool-library.tokens.json")]]);
+  for (const [i, name] of ["CataloguePage", "ToolPage", "MyLoansPage", "FrontDeskPage", "RepairsPage"].entries()) {
+    await page.locator(".tabs").getByRole("button", { name }).click();
+    await expect(design(page)).toBeVisible();
+    await same(`s${i + 1}`, `laid out, ${name}`);
   }
 });
 
