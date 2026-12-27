@@ -9,10 +9,15 @@ declare module "frontline-axi" {
   export interface ViewPart {
     kind: "view"; name: string; label: string | null; key: string[]; fields: Field[];
     returns: "one" | "list" | "page" | null; async: boolean; empty: string | null; gaps: Gap[]; line: number; endLine: number;
+    /** Drawn in the side column of the full design. */
+    aside: boolean;
   }
   export interface CommandPart {
     kind: "command"; name: string; label: string | null; planned: boolean; inputs: Input[]; keyedBy: string[];
     refusals: Refusal[]; success: Gap | null; gaps: Gap[]; line: number; endLine: number;
+    aside: boolean;
+    /** The list this is a button on each row of, in the full design. */
+    row: { list: string; line: number; gives: string[] } | null;
   }
   export type Part = ViewPart | CommandPart;
   export interface Screen { name: string; stated: boolean; actors: Actor[]; parts: Part[]; gaps: Gap[]; copy?: string[] }
@@ -36,6 +41,25 @@ declare module "frontline-axi" {
   export function countsOf(r: Result): Counts;
   export function screenRows(r: Result): { screens: ScreenRow[]; copy: CopyRow[]; noScreen: NoScreenRow[] };
   export function findingRows(r: Result): FindingRow[];
+}
+
+declare module "frontline-axi/design" {
+  type Result = import("frontline-axi").Result;
+  type Screen = import("frontline-axi").Screen;
+  /** Each of the 29 names with its value as CSS the engine has checked. */
+  export type Theme = Record<string, string>;
+  export interface Tokens {
+    ok: boolean; theme: Theme | null; rows: { name: string; kind: string; value: string; from: "file" | "plain" }[]; set: string | null;
+    unused: { count: number; names: string[] }; contrast: { text: string; on: string; contrast: number; drawn: string; changed: boolean }[];
+    problems: { name: string | null; message: string }[];
+  }
+  export const CSS: string;
+  export const PLAIN: Theme;
+  export const TOKENS: unknown[][];
+  export function readTokens(text: string): Tokens;
+  export function writeTokens(values: Theme): string;
+  export function drawScreen(r: Result, o: { screen: Screen; state?: string; theme?: Theme | null; to?: (s: Screen) => string }): string;
+  export function drawPage(r: Result, o: { file?: string; theme?: Theme | null; tokens?: string }): string;
 }
 
 declare module "eventline-axi" {

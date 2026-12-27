@@ -152,11 +152,13 @@ for (const width of [1150, 390]) {
     await open(page, "tool-library", "5 gaps");
     const button = page.locator(".cover").getByRole("button", { name: "No one reads it" }).first();
     await button.scrollIntoViewIfNeeded();
-    const y = await page.evaluate(() => scrollY);
+    // The panel's place on the screen: a suggested screen above it goes away, and the browser scrolls by its height to keep the panel still.
+    const top = () => page.locator(".cover").evaluate((el) => el.getBoundingClientRect().top);
+    const was = await top();
     await button.click();
     await expect(said(page)).toContainText("Wrote 1 line.");
     await expect(count(page)).not.toHaveText("5 gaps");
-    expect(Math.abs((await page.evaluate(() => scrollY)) - y)).toBeLessThan(500);
+    expect(Math.abs((await top()) - was)).toBeLessThan(5);
     await expect(page.locator(".cover :focus")).toBeInViewport();
     await expect(said(page)).toBeInViewport();
     // The message sticks to the top of the panel and never covers the control that took the focus.
