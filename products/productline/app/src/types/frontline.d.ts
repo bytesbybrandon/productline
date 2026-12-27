@@ -9,10 +9,15 @@ declare module "frontline-axi" {
   export interface ViewPart {
     kind: "view"; name: string; label: string | null; key: string[]; fields: Field[];
     returns: "one" | "list" | "page" | null; async: boolean; empty: string | null; gaps: Gap[]; line: number; endLine: number;
+    /** Drawn in the side column of the full design. */
+    aside: boolean;
   }
   export interface CommandPart {
     kind: "command"; name: string; label: string | null; planned: boolean; inputs: Input[]; keyedBy: string[];
     refusals: Refusal[]; success: Gap | null; gaps: Gap[]; line: number; endLine: number;
+    aside: boolean;
+    /** The list this is a button on each row of, in the full design. */
+    row: { list: string; line: number; gives: string[] } | null;
   }
   export type Part = ViewPart | CommandPart;
   export interface Screen { name: string; stated: boolean; actors: Actor[]; parts: Part[]; gaps: Gap[]; copy?: string[] }
