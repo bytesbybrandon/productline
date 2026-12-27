@@ -12,7 +12,8 @@ const { check } = require('eventline-axi');
 const text = readFileSync(new URL('./fixtures/examples.dsl', import.meta.url), 'utf8');
 const run = (dsl) => frontline(dsl, { parse, check });
 const drawn = (name, dsl = text) => { const r = run(dsl); return drawScreen(r, { screen: r.screens.find((s) => s.name === name) }); };
-const bodyRows = (html) => html.split('<tbody>')[1].split('</tbody>')[0].split('</tr>').slice(0, 3);
+const bodyRowsOf = (html) => html.split('<tbody>')[1].split('</tbody>')[0].split('</tr>');
+const bodyRows = (html) => bodyRowsOf(html).slice(0, 3);
 
 test('FR-035: the arguments of when fill the inputs of that command, and the scenario is named', () => {
   const form = drawn('ToolsPage').split('<h3>Add tool</h3>')[1].split('</section>')[0];
@@ -73,12 +74,30 @@ test('FR-035: a button on a row is filled in the row its scenario is about', () 
 const context = (name, value, shape = 'v: text', fields = '{ v }') => `context ${name} {\n  boundary T${name}(id)\n  A -> go${name}(id: id) in T${name}(id)\n    --[default]--> [e ${fields}]\n    scenario "s${name}" {\n      given [e { ${value} }]\n      when go${name}()\n      then [e]\n    }\n  readmodel L${name}() = [e*] => { ${shape} }\n    @query(returns=list)\n    @trigger(type=ui, name="P${name}")\n}\n`;
 const model = (...contexts) => `actor A { auth: session }\n${contexts.join('')}`;
 
+test('FR-035: a refusal stands in the row that its scenario is about', () => {
+  const dsl = text.replace('on [tool-added(toolId)]', 'on [tool-added(toolId)]\n    --[gone]--> reject GONE')
+    .replace('scenario "The clerk renames the drill"', 'scenario "The drill is gone" {\n      when renameTool(toolId: "t2", name: "Drill three")\n      then reject GONE\n    }\n    scenario "The clerk renames the drill"');
+  const at = (model) => { const r = run(model); return bodyRowsOf(drawScreen(r, { screen: r.screens.find((s) => s.name === 'ToolsPage'), state: 'reject:GONE' })).findIndex((row) => /GONE has no message/.test(row)); };
+  assert.equal(at(dsl), 2, 'after the second row, which is t2');
+  assert.equal(at(dsl.replace('then reject GONE', 'then [tool-renamed]')), 1, 'with no such scenario, after the first');
+});
+
 test('FR-036: only a stated value is an example', () => {
   const one = (...args) => examplesOf(parse(model(context('C', ...args)))).views.values().next().value?.rows[0].values.get('v');
-  const none = ['v: ""', 'v', 'v: v', 'v: null', 'v: now()', 'v: ["a", "b"]', 'v: "a" + "b"', 'v: a+b', 'v: customer.name', 'v: w, w: 1'];
+  const none = ['v: ""', 'v', 'v: v', 'v: null', 'v: now()', 'v: ["a", "b"]', 'v: "a" + "b"', 'v: a+b', 'v: customer.name', 'v: w, w: 1', 'v: id', 'v: text', 'v: list[text]'];
   assert.deepEqual(none.map((f) => one(f)), none.map(() => undefined));
   assert.deepEqual(['v: 4.50', 'v: true', 'v: tool-1', 'v: 2026-03-05', 'v: 2026-03-05T10:00:00Z', 'v: "a\\nb"', 'v: "C:\\dir"'].map((f) => one(f)), ['4.50', 'true', 'tool-1', '2026-03-05', '2026-03-05T10:00:00Z', 'a\nb', 'C:\\dir']);
+  const computed = ['v: other', 'v: v2', 'v: names[0]', 'v: w'];
+  assert.deepEqual(computed.map((shape) => one('v: 1', shape)), computed.map(() => undefined), 'a word that is no known type');
   assert.deepEqual(['v', 'v: e.v', 'v: other.v', 'v: w', 'v: upper(v)'].map((shape) => one('v: 1', shape, '{ v, w }')), ['1', '1', undefined, undefined, undefined], 'w is a field of the event, though the example does not state it');
+});
+
+test('FR-036: a word that names what the command is given, a type of the model, or a field elsewhere in the read model is no value', () => {
+  const dsl = (value, shape) => model(`context C {\n  boundary T(id)\n  A -> go(id: id, name: text, price: Money) in T(id)\n    --[default]--> [e { id, title }]\n    scenario "s" {\n      when go(id: "1", name: "Drill", price: Money)\n      then [e { id: "1", ${value} }]\n    }\n  A -> other(id: id) in T(id)\n    --[default]--> [f { id, nickname }]\n  readmodel L(label: text) = [e*, f*] => { ${shape} }\n    @query(returns=list)\n}\n`);
+  const got = (value, shape) => { const { views, commands } = examplesOf(parse(dsl(value, shape))); return [views.values().next().value?.rows[0].values.get('title'), commands.values().next().value.values.get('price')]; };
+  assert.deepEqual(got('title: "Drill"', 'title: text'), ['Drill', undefined]);
+  assert.deepEqual(got('title: "Drill"', 'title: Money'), ['Drill', undefined], 'a type the model gives a parameter');
+  assert.deepEqual([got('title: name', 'title: text'), got('title: "Drill"', 'title: nickname'), got('title: "Drill"', 'title: label')].map(([title]) => title), [undefined, undefined, undefined]);
 });
 
 test('FR-036: an event that two contexts record keeps its examples in each', () => {

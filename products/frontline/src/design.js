@@ -115,19 +115,21 @@ function list(p, o) {
   const errors = first === p ? acts.map((a) => refused(a, o.state)).join('') : '';
   const example = o.examples.views.get(elementId(p));
   const shown = (example?.rows || []).filter((r) => fields.some((f) => r.values.has(f.name))).slice(0, ROWS.length);
+  // The refusal goes in the row that its scenario is about, else in the first.
+  const at = Math.max(0, shown.findIndex((row) => acts.some((a) => about(a, o.examples.commands.get(`${elementId(a)} ${o.state}`), row.values))));
   const value = (f, i, n) => opened(shownValue(f, shown[n]?.values), i, target, o.to);
   const pages = p.returns === 'page' ? '<p class="g-pages"><button type="button">Previous page</button><button type="button">Next page</button></p>' : '';
-  return (p.cards ? cards : table)({ fields, acts, errors, shown, value }, first === p ? o : { ...o, press: null }) + (shown.length ? source(example, shown) : '') + pages;
+  return (p.cards ? cards : table)({ fields, acts, errors, at, shown, value }, first === p ? o : { ...o, press: null }) + (shown.length ? source(example, shown) : '') + pages;
 }
 
-function cards({ fields, acts, errors, shown, value }, o) {
-  const card = (n) => `<li>${fields.map((f, i) => `<p><span>${esc(human(f.name))}</span> ${value(f, i, n)}</p>`).join('')}${acts.length ? `<div class="g-acts">${actions(acts, n === 0, shown[n]?.values, o)}</div>` : ''}${n === 0 ? errors : ''}</li>`;
+function cards({ fields, acts, errors, at, shown, value }, o) {
+  const card = (n) => `<li>${fields.map((f, i) => `<p><span>${esc(human(f.name))}</span> ${value(f, i, n)}</p>`).join('')}${acts.length ? `<div class="g-acts">${actions(acts, n === 0, shown[n]?.values, o)}</div>` : ''}${n === at ? errors : ''}</li>`;
   return `<ul class="g-cards" role="list">${ROWS.map(card).join('')}</ul>`;
 }
 
-function table({ fields, acts, errors, shown, value }, o) {
+function table({ fields, acts, errors, at, shown, value }, o) {
   const cells = (n) => fields.map((f, i) => `<td data-label="${esc(human(f.name))}">${value(f, i, n)}</td>`).join('');
-  const row = (n) => `<tr>${cells(n)}${acts.length ? `<td><div class="g-acts">${actions(acts, n === 0, shown[n]?.values, o)}</div></td>` : ''}</tr>${n === 0 && errors ? `<tr><td colspan="${fields.length + 1}">${errors}</td></tr>` : ''}`;
+  const row = (n) => `<tr>${cells(n)}${acts.length ? `<td><div class="g-acts">${actions(acts, n === 0, shown[n]?.values, o)}</div></td>` : ''}</tr>${n === at && errors ? `<tr><td colspan="${fields.length + 1}">${errors}</td></tr>` : ''}`;
   return `<table class="g-table"><thead><tr>${fields.map((f) => `<th scope="col">${esc(human(f.name))}</th>`).join('')}${acts.length ? '<th scope="col">Actions</th>' : ''}</tr></thead><tbody>${ROWS.map(row).join('')}</tbody></table>`;
 }
 
@@ -235,7 +237,7 @@ const systemOf = (r) => (r.model.system?.name ? human(r.model.system.name) : 'Un
  * # Performance & Risk Budget
  * - Tier: P1 (< 300 ms)
  * - Complexity: O(P + N) in the screen's parts and the screens its people use, after one O(S + P) index per result
- * - Cyclomatic Complexity (CC): 9 measured, its helpers at most 7; target <= 12
+ * - Cyclomatic Complexity (CC): 9 measured, its helpers at most 9; target <= 12
  * - Branch Coverage: 100% measured; target >= 80%
  * - CRAP Score: 9.0 measured; threshold <= 15
  * - Caching: the index of links, in a WeakMap keyed by the result
@@ -304,9 +306,9 @@ ${other ? `<p>${count(other, 'other gap')} ${other === 1 ? 'is' : 'are'} not dra
  * # Performance & Risk Budget
  * - Tier: P1 (< 300 ms)
  * - Complexity: O(D) in what is drawn: each screen once for each of its states and once for each flow stop on it
- * - Cyclomatic Complexity (CC): 6 measured, its helpers at most 7; target <= 12
+ * - Cyclomatic Complexity (CC): 6 measured, its helpers at most 8; target <= 12
  * - Branch Coverage: 100% measured; target >= 80%
- * - CRAP Score: 7.0 measured, its highest helper; threshold <= 15
+ * - CRAP Score: 8.0 measured, its highest helper; threshold <= 15
  * - Caching: none
  */
 export function drawPage(r, { file = 'model.dsl', theme = null, tokens = 'the tokens file' } = {}) {
