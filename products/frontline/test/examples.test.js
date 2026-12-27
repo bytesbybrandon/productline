@@ -110,6 +110,16 @@ test('FR-036: an event that two contexts record keeps its examples in each', () 
   assert.match(drawn('PD', read), /from C/, 'an event only one context records is read from anywhere');
 });
 
+test('FR-036: a declared event is no recording, and an event a policy records has examples too', () => {
+  const policy = '  policy Mail = e { v } -> mailer -> [mailed { w }]\n  readmodel LM() = [mailed*] => { w: text }\n    @query(returns=list)\n    @trigger(type=ui, name="PM")\n';
+  const reader = 'context D {\n  readmodel LD() = [e*] => { v: text }\n    @query(returns=list)\n    @trigger(type=ui, name="PD")\n  readmodel LN() = [bare*] => { v: text }\n    @query(returns=list)\n    @trigger(type=ui, name="PN")\n}\n';
+  const dsl = `event bare\nevent e { v, u }\n${model(context('C', 'v: "from C"').replace('then [e]', 'then [mailed { w: "sent" }]').replace('given [', 'given [bare { v: "left" }, ').replace(/\}\n$/, `${policy}}\n`), reader)}`;
+  assert.match(drawn('PD', dsl), /from C/, 'a declaration outside every context is not a second one that records it');
+  assert.match(drawn('PN', dsl), /left/, 'a declaration with no field list');
+  assert.match(drawn('PM', dsl), /sent/);
+  assert.doesNotMatch(drawn('PD', dsl.replace('=> { v: text }\n    @query(returns=list)\n    @trigger(type=ui, name="PD")', '=> { v: u }\n    @query(returns=list)\n    @trigger(type=ui, name="PD")')), /from C/, 'u is a field that only the declaration lists');
+});
+
 test('FR-036: a model whose examples fit no field on a screen still holds examples', () => {
   assert.match(drawPage(run(model(context('C', 'zz: "real"')))), /Example values come from/);
 });

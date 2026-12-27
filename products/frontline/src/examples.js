@@ -65,13 +65,12 @@ function inputsOf(all) {
   return commands;
 }
 
-// What the model says it records, or declares, in each context.
+// What the model says it records in each context.
 function recordings(model) {
   const from = (context, emits) => emits.map((e) => ({ context: context ?? null, event: e.event, fields: e.fields }));
   return [
     ...model.commands.flatMap((c) => [...c.branches, ...(c.always ? [c.always] : [])].flatMap((b) => from(c.context, b.emits))),
     ...model.policies.flatMap((p) => p.rules.flatMap((rule) => from(p.context, rule.emits))),
-    ...model.declarations.flatMap((d) => from(d.context, [{ event: d.name, fields: d.fields }])),
   ];
 }
 
@@ -87,6 +86,8 @@ function eventsOf(model, all) {
     return events.set(key, events.get(key) || { name: event, fields: new Set(), examples: [] }).get(key);
   };
   for (const r of recorded) for (const f of r.fields) at(r.event, r.context).fields.add(f.name);
+  // A declaration is no recording: its fields, if it lists any, are those of the event wherever it is recorded.
+  for (const d of model.declarations) for (const context of homes.get(d.name) || [d.context]) for (const f of d.fields || []) at(d.name, context).fields.add(f.name);
   for (const { command, scenario, steps, words } of all) {
     for (const e of [...steps.given, ...(steps.then?.events || [])]) {
       const found = at(e.event, command.context);
