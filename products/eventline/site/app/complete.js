@@ -24,13 +24,14 @@
     snip('policy', 'policy Name = event-name { id }\n  -> worker-name -> nextCommand(id)', 7),
     snip('event', 'event event-name { id }', 6),
     snip('extension', 'extension  {\n}', 10),
+    snip('worker', 'worker  { concurrency: 1 }', 7),
+    snip('every', 'every  minutes\n  -> worker-name -> nextCommand(id)', 6),
+    snip('cron', 'cron "0 * * * *"\n  -> worker-name -> nextCommand(id)', 6),
+    snip('flow', 'flow  "What it achieves" {\n  firstStep, nextStep\n}', 5),
+    snip('from', 'from []\n  -> worker-name -> nextCommand(id)', 6),
   ];
   var OUTSIDE = Object.create(null); // by keyword: what the parser takes only outside a context
-  // any keyword without a template above gets a plain one, so a new keyword is offered without an edit here
-  KEYWORDS.forEach(function (k) {
-    OUTSIDE[k.word] = k.outside;
-    if (!SNIPPETS.some(function (s) { return s.label === k.word; })) SNIPPETS.push(snip(k.word, k.word + ' ', k.word.length + 1));
-  });
+  KEYWORDS.forEach(function (k) { OUTSIDE[k.word] = k.outside; });
 
   /* ---------------------------------------------------------------- the statement around the caret */
 
