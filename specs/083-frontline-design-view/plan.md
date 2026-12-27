@@ -40,7 +40,7 @@ No dependency is added.
 ## Risks
 
 - `Frontline.tsx` is at the complexity limit, so the switch and the tokens live in their own components and hook.
-- Every thumbnail is drawn again when the theme changes. On 80 screens in Chromium, a switch to the design takes 154 ms and a new tokens file 141 ms (medians of 7).
-  A key takes 39 ms until the screens are drawn, without the pause of 300 ms, and took 38 ms before; in the full design it takes 31 ms.
+- Every thumbnail is drawn again when the theme changes. On 80 screens in Chromium, a switch to the design takes 142 ms and a new tokens file 134 ms (medians of 7).
+  A key takes 36 ms until the screens are drawn, without the pause of 300 ms, and takes 35 ms on `main`; in the full design it takes 31 ms.
 - A page of an old version in another tab leaves the tokens key behind when it deletes a model. It is small, and it stays: clearing keys that have no model could remove a person's file for good, when the list of models can't be read or another tab holds a Delete with its Undo still open.
 - Keep mine, after a clash of two tabs, puts the other tab's text in a model of its own without the tokens. The open model keeps them.
