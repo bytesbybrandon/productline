@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { ProjectTab } from "@/hooks/use-project";
 import type { Diagram } from "@/lib/model/board-view";
 import type { Zoom } from "@/lib/model/board-zoom";
@@ -36,29 +36,41 @@ export function useModelView(p: ProjectTab) {
   return { ...view, change, side: sideOf(p.side, p.on), showSide: p.showSide };
 }
 
-// Choices made since the page opened, for a browser that stores nothing.
-const made = new Map<Preference, string>();
+// The choices as this page last read or made them, also for a browser that stores nothing.
+const held = new Map<Preference, string | null>();
+const watchers = new Set<() => void>();
+export function watchChoices(told: () => void) {
+  watchers.add(told);
+  return () => void watchers.delete(told);
+}
+
 function readChoice(name: Preference) {
+  if (!held.has(name)) {
+    held.set(name, null);
+    try {
+      held.set(name, window.localStorage.getItem(prefKey(name)));
+    } catch (error) {
+      reportError(error, "a display choice couldn't be read");
+    }
+  }
+  return held.get(name) ?? null;
+}
+
+/** Keeps a display choice in this browser; null forgets it. */
+export function choose(name: Preference, next: string | null) {
+  held.set(name, next);
+  watchers.forEach((told) => told());
   try {
-    return made.get(name) ?? window.localStorage.getItem(prefKey(name));
+    if (next === null) window.localStorage.removeItem(prefKey(name));
+    else window.localStorage.setItem(prefKey(name), next);
   } catch (error) {
-    reportError(error, "a display choice couldn't be read");
-    return null;
+    // Storage is unavailable: the choice lasts until the page closes.
+    reportError(error, "a display choice couldn't be saved");
   }
 }
 
 /** A display choice kept in this browser (spec 078 FR-016): what was saved, or null, and how to change it. */
 export function useChoice(name: Preference) {
-  const [value, setValue] = useState(() => readChoice(name));
-  const choose = (next: string) => {
-    made.set(name, next);
-    setValue(next);
-    try {
-      window.localStorage.setItem(prefKey(name), next);
-    } catch (error) {
-      // Storage is unavailable: the choice lasts until the page closes.
-      reportError(error, "a display choice couldn't be saved");
-    }
-  };
-  return [value, choose] as const;
+  const value = useSyncExternalStore(watchChoices, () => readChoice(name));
+  return [value, (next: string) => choose(name, next)] as const;
 }
