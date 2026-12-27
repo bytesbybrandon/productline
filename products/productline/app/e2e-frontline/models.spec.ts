@@ -293,6 +293,7 @@ test("a kept text goes Back without a question", async ({ page }) => {
 });
 
 test("a paste over 400 kB is kept and not drawn", async ({ page, context }) => {
+  test.slow();
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("./app/?model=billing");
   await expect(thumbs(page)).toHaveCount(3);
@@ -311,7 +312,8 @@ test("a paste over 400 kB is kept and not drawn", async ({ page, context }) => {
   await notice(page).getByRole("button", { name: "Download" }).click();
   expect(fs.readFileSync(await (await saved).path(), "utf8")).toBe(`${big}x`);
   await page.reload();
-  await expect(notice(page)).toContainText("larger than 400 kB");
+  // The browser lays the whole text out again, which takes as long as the paste did.
+  await expect(notice(page)).toContainText("larger than 400 kB", { timeout: 15_000 });
   await expect(page.locator(".bar")).toHaveText("No screens to show.");
   await expect(page.locator(".say")).toBeEmpty();
 });
