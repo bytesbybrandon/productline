@@ -27,12 +27,16 @@ The app opens that model with the answers given on the landing page in the same 
 
 In the app, start a new model, open or drop a `.dsl` file, or pick an example, and it shows every screen at desktop, tablet and phone size, each screen's states, and what no line of the model covers in red.
 Beside the text, a blue mark means that a screen shows the line, and a red mark means that nothing covers it yet.
-Models are kept only in the browser that made them, apart from the models of eventline, archline and productline.
-The first change to an example makes a copy, and Download saves a model as a `.dsl` file, which is how it moves to another app or browser.
-The address keeps the model, the screen size, the open screen and its state, so a link to an example opens the same view anywhere, and a link to a model of your own opens it only in the browser that has it.
+Full design draws the same screens as people would see them, in frontline's plain theme or in the look of a tokens file, and its last tab is the page that `design` writes.
+Each model has a tokens file of its own: open or drop a `.json` file, or start from the one the app writes.
+The tokens file changes only the drawn screens, never the app around them, and a file with a problem is refused with every problem named.
+Models and their tokens files are kept only in the browser that made them, apart from the models of eventline, archline and productline.
+The first change to an example makes a copy, and Download saves a model as a `.dsl` file, which is how it moves to another app or browser; the tokens file has a Download of its own.
+The address keeps the model, the wireframe or the full design, the screen size, the open screen and its state, so a link to an example opens the same view anywhere, and a link to a model of your own opens it only in the browser that has it.
+Until you pick a size, the app opens at the largest one your window can show at about half its size or more, so a phone opens at phone size.
 The docs page takes the text of the checks and the output of `frontline-axi help` from this package, so a change here changes the page.
 All three are one build of the productline app in [products/productline/app/](../productline/app/), so they are FSL-1.1-MIT while the engine here stays MIT.
-They call the engine through one file, `src/lib/frontline.ts`, with the eventline-axi the CLI uses, and the app's tests check that the app shows what `frontline-axi` prints.
+They call the engine through two files, `src/lib/frontline.ts` and, for the full design, `src/lib/frontline-design.ts`, with the eventline-axi the CLI uses, and the app's tests check that the app shows what `frontline-axi` prints.
 What the app cannot show yet, because no model states it, is listed in [specs/075-frontline-web/spec.md](../../specs/075-frontline-web/spec.md), and what the landing page and the docs page leave out of their designs is in [specs/076-frontline-landing/spec.md](../../specs/076-frontline-landing/spec.md) and [specs/077-frontline-docs/spec.md](../../specs/077-frontline-docs/spec.md).
 
 ## Commands
