@@ -112,7 +112,13 @@ The library exports the same stops as `flowsOf(result)`, which takes what `front
 - Each flow can be clicked through: the button to press next is marked, and it opens the next stop.
 - A label is the model's name with an ending `Page`, `Screen` or `Id` dropped, split into words and written as a sentence, so `MyLoansPage` reads "My loans".
 - A refusal with no message, a list with no empty state and a suggested screen are marked in red; `check` lists every other gap.
-- A grey bar stands where a value would be, since the model states none.
+- Example values come only from scenarios written as steps, and the scenario is named beside them; a grey bar stands where no scenario gives a value.
+  A form is filled from the arguments of `when` in the first scenario of its command that gives any.
+  A button on a row is filled the same way, and only in the row with the key that the scenario states.
+  The page of a refusal uses the first scenario that ends in that refusal, if there is one, and shows the refusal in the row that scenario is about.
+  A list or record shows the example events of one event it reads, the one whose examples give most of its fields, and only for fields of the same name that are not computed.
+  Each row of a list is one event, and of several with the same id only the first is shown; a record shows the one event that gives most of its fields.
+  When several contexts record an event of one name, a read model shows only the examples from scenarios of its own context.
 - Outside a flow the buttons do nothing, and what is typed in a field goes nowhere.
 - A list's key with a type other than `id`, such as `category: text`, is a filter above the list.
 - A command is a button on each row of a list on its screen when the parameter that names its boundary is an `id`, or has no type, and is a field of that list.
