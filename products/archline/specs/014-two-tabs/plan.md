@@ -6,7 +6,7 @@
 
 The page's document hook keeps its undo list and saves in one new module without React, `src/lib/document-tab.ts` of the app.
 It looks at what is stored before each save, follows the other tabs' saves, and opens a question when two documents clash.
-The engine, its codec and `Workspace.tsx` do not change.
+The document store port learns to keep a revision beside a document; the codec, the domain and `Workspace.tsx` do not change.
 
 ## What is reused of pull request 359, and what is not
 
@@ -20,8 +20,9 @@ So `document-tab.ts` makes the same decisions for one document: the same revisio
 
 ## Design
 
-- **Revision:** the app writes `"rev"` in front of the document's own fields and takes it off before the codec, which refuses a field it does not know.
-  It does so in the storage it hands to `webDocumentStore`, so the store port and its typed errors stay (ADR-0013).
+- **Revision:** `save(key, doc, rev)` of the store port writes `"rev"` in front of the document's own fields, and every read takes it off before the codec, which refuses a field it does not know.
+  `peek(key)` gives the stored text and its revision without decoding, so a save compares texts only.
+  Both are in the port's contract, and the app still reaches `localStorage` only through `webDocumentStore` (ADR-0013, spec 010 FR-007).
   Exports, share links and format 7 do not change.
 - **Undo:** the tab remembers which documents it took from another tab.
   Undo past one of them asks.
@@ -35,10 +36,12 @@ So `document-tab.ts` makes the same decisions for one document: the same revisio
 ## Constitution check
 
 Every document passes `decodeDocument`, another tab's included (IV).
+Storage failures stay typed results of the port (IV).
 `src/domain/`, the golden scenarios and the dependency rules are untouched (I, II, III, V, VI).
 
 ## Tests
 
+- `products/archline/test/contracts/document-store.js`: the revision, over the web store and the in-memory double.
 - `test/document-tab.test.ts`: each decision with two tabs over one storage, a full and a blocked one included.
 - `e2e/two-tabs.spec.ts`: the steps of issue 361, both answers, the reload, the copy, the old format, a full browser and 40 forced clashes, on the built app.
 - `e2e/error-screen.spec.ts` changes with FR-006: opening writes nothing, so a full browser is noticed at the first change and no longer at opening.
