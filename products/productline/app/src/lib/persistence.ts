@@ -53,10 +53,10 @@ export const tabStore: TabStore<ArchDocument> = {
   setAside: () => keepRejected(STORAGE_KEY),
 };
 
-/** The kept other copy's text, or null. */
+/** The kept other copy's text, or null. It is read on every render, so a blocked storage is reported by the document's own read only. */
 export const readOther = () => {
-  const kept = peek(OTHER_KEY);
-  return kept === null || kept === "failed" ? null : kept.text;
+  const r = store.peek(OTHER_KEY);
+  return r.ok ? (r.value?.text ?? null) : null;
 };
 
 export function shareHashFromLocation(): string | null {
