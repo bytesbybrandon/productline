@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-27
 
-**Status**: Draft, for the team lead's review
+**Status**: Approved by the team lead on 2026-12-27
 
 **Input**: Issue 361: with archline's app open in two tabs, the last tab to change something replaces everything the other one saved, and neither says so.
 The wanted behavior is the one eventline, frontline and productline have since pull request 359.
@@ -40,7 +40,7 @@ A change is saved at once, so a tab is almost always up to date and the question
 
 - **FR-001**: Each save MUST carry a revision one higher than the stored one, and MUST first check that what is stored is what this tab last saved or took.
 - **FR-002**: A tab MUST hear of another tab's save, and with no unsaved change of its own MUST show that document without a question.
-- **FR-003**: On a clash, saving MUST stop and the app MUST ask in frontline's words, with "document" for "model": "Another tab changed this document too. Neither text is lost until you choose.", with **Keep mine** and **Load the other**.
+- **FR-003**: On a clash, saving MUST stop and the app MUST ask: "Another tab changed this document too. The one you don't choose is kept as a copy.", with **Keep mine** and **Load the other**.
 - **FR-004**: The document that was not chosen MUST be kept in this browser as the other copy, through a reload, and the app MUST offer it as a download. The next clash replaces it.
 - **FR-005**: Taking another tab's document MUST be a step in Undo, and an Undo or Redo that would replace the other tab's work MUST ask first.
 - **FR-006**: Opening the app without a change MUST NOT write anything.
@@ -58,7 +58,7 @@ A change is saved at once, so a tab is almost always up to date and the question
 
 Browser storage has no lock, so if one tab saves twice before the other has heard of the first save, the clash can go unnoticed, as in the other three apps (issue 362).
 
-## Questions for the lead
+## Decisions
 
-1. **Where does the document that was not chosen go?** The other apps save it as one more model, and archline has no list of documents. Recommended: one other copy with a download, as in FR-004. A list of documents would be a feature of its own.
-2. **Should Load the other keep this tab's document as well?** eventline and frontline drop it there. Recommended: yes, because the wanted behavior says that both are kept.
+1. **Where the document that was not chosen goes:** one other copy with a download, as in FR-004, and no list of documents.
+2. **Load the other keeps this tab's document as the other copy too.** eventline and frontline drop it there.

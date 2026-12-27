@@ -1,93 +1,108 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { metrics, project, decodeShare, type ArchDocument, type Archline } from "@/lib/archline";
 import { useEngine } from "@/hooks/use-engine";
+import { createDocumentTab, type DocumentTab } from "@/lib/document-tab";
 import { SHARE_LIMIT } from "@/lib/share-link";
 import {
   clearShareHash,
+  download,
   downloadDocument,
   loadInitial,
-  saveDocument,
+  readOther,
   shareHashFromLocation,
   shareUrl,
+  tabStore,
   type InitialLoad,
   type Notice,
 } from "@/lib/persistence";
 
 export type { Notice };
 
-const HISTORY_LIMIT = 100;
-
-interface History {
-  past: ArchDocument[];
-  present: ArchDocument;
-  future: ArchDocument[];
+interface OpenTab {
+  tab: DocumentTab<ArchDocument>;
+  init: InitialLoad;
+  subscribe: (f: () => void) => () => void;
+  close: () => void;
 }
 
-type Action = { type: "commit"; doc: ArchDocument } | { type: "undo" } | { type: "redo" };
-
-function reducer(h: History, a: Action): History {
-  switch (a.type) {
-    case "commit":
-      if (a.doc === h.present) return h;
-      return { past: [...h.past, h.present].slice(-HISTORY_LIMIT), present: a.doc, future: [] };
-    case "undo":
-      if (!h.past.length) return h;
-      return { past: h.past.slice(0, -1), present: h.past[h.past.length - 1], future: [h.present, ...h.future] };
-    case "redo":
-      if (!h.future.length) return h;
-      return { past: [...h.past, h.present], present: h.future[0], future: h.future.slice(1) };
-  }
+/** Reads storage and the share link, and follows the other tabs until it is closed. */
+function openTab(engine: Archline): OpenTab {
+  const readers = new Set<() => void>();
+  const changed = () => readers.forEach((f) => f());
+  const init = loadInitial(engine.initialState());
+  const tab = createDocumentTab(tabStore, { ...init, failed: !init.storageAvailable }, changed);
+  const onStorage = () => {
+    tab.heard();
+    changed(); // the other copy may be new
+  };
+  const onLeave = (e: BeforeUnloadEvent) => {
+    if (tab.view.unsaved) e.preventDefault();
+  };
+  window.addEventListener("storage", onStorage);
+  window.addEventListener("beforeunload", onLeave);
+  return {
+    tab,
+    init,
+    subscribe: (f) => {
+      readers.add(f);
+      return () => readers.delete(f);
+    },
+    close: () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("beforeunload", onLeave);
+    },
+  };
 }
 
-// Read storage and the share link once each time the app opens, including when returning from the site.
-let initialLoad: InitialLoad | null = null;
-const getInitialLoad = (engine: Archline) => (initialLoad ??= loadInitial(engine.initialState()));
+// One tab each time the app opens, including when returning from the site.
+let current: OpenTab | null = null;
 
 const shareLinkFor = (doc: ArchDocument) => ({ url: shareUrl(doc), limit: SHARE_LIMIT });
 
+/**
+ * archline's document in this tab: saved at once, followed from the other tabs, and with the question when two of them clash (spec 014).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (app view, as site/)
+ * - Complexity: O(z) per change where z = document size, and the engine's projection
+ * - Cyclomatic Complexity (CC): 2 counted by hand; target <= 15
+ * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e two-tabs.spec.ts and save-and-share.spec.ts cover it; target >= 70%
+ * - CRAP Score: 2.0 at full coverage; threshold <= 25
+ * - Caching: the view and the metrics through useMemo
+ */
 export function useArchlineDocument(onNotice: (n: Notice) => void) {
   const engine = useEngine();
-  const [history, dispatch] = useReducer(reducer, undefined, () => {
-    const init = getInitialLoad(engine);
-    return { past: init.previous ? [init.previous] : [], present: init.doc, future: [] };
-  });
-  const [storageOk, setStorageOk] = useState(() => getInitialLoad(engine).storageAvailable);
+  const { tab, init, subscribe } = (current ??= openTab(engine));
+  const { present: doc, past, future, failed, clash } = useSyncExternalStore(subscribe, () => tab.view);
+  const other = useSyncExternalStore(subscribe, readOther);
   const noticeRef = useRef(onNotice);
   noticeRef.current = onNotice;
 
-  const doc = history.present;
   const view = useMemo(() => project(doc), [doc]);
   const stats = useMemo(() => metrics(doc, view), [doc, view]);
 
-  // Startup notice (share link, rejected saved document, unavailable storage).
+  // Startup notice (share link, rejected saved document).
   useEffect(() => {
-    const init = getInitialLoad(engine);
     if (init.notice) noticeRef.current(init.notice);
-    if (!init.storageAvailable) {
-      noticeRef.current({
-        tone: "error",
-        message: "Browser storage is unavailable. archline keeps working in memory; export to keep your work.",
-      });
-    }
+    if (init.shared) tab.save();
+    Object.assign(init, { notice: undefined, shared: false }); // said and done once, also when an unsaved tab is opened again
     return () => {
-      initialLoad = null;
+      // The site's pages are in the same page load, so work that is not saved waits here for the visitor's return.
+      if (tab.view.unsaved) return;
+      current?.close();
+      current = null;
     };
-  }, [engine]);
+  }, [init, tab]);
 
-  // Autosave every change.
-  const warnedRef = useRef(!getInitialLoad(engine).storageAvailable);
   useEffect(() => {
-    const saved = saveDocument(doc);
-    setStorageOk(saved);
-    if (!saved && !warnedRef.current) {
-      warnedRef.current = true;
-      noticeRef.current({
-        tone: "error",
-        message: "Couldn't save to browser storage (full or unavailable). Your work stays in memory; export to keep it.",
-      });
-    }
-    if (saved) warnedRef.current = false;
-  }, [doc]);
+    if (!failed) return;
+    noticeRef.current({
+      tone: "error",
+      message: init.storageAvailable
+        ? "Couldn't save to browser storage (full or unavailable). Your work stays in memory; export to keep it."
+        : "Browser storage is unavailable. archline keeps working in memory; export to keep your work.",
+    });
+  }, [failed, init]);
 
   // A share link opened while the app is already running.
   useEffect(() => {
@@ -97,30 +112,33 @@ export function useArchlineDocument(onNotice: (n: Notice) => void) {
       clearShareHash();
       const r = decodeShare(hash);
       if (r.ok) {
-        dispatch({ type: "commit", doc: r.value });
+        tab.commit(r.value);
         noticeRef.current({ tone: "info", message: "Opened a shared document. Undo returns to the previous one." });
       } else {
         noticeRef.current({ tone: "error", message: `The share link couldn't be opened; nothing changed. ${r.error.message}` });
       }
     };
+    onHash(); // an unsaved tab opened again by a share link
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
-  }, []);
-
-  const commit = useCallback((next: ArchDocument) => dispatch({ type: "commit", doc: next }), []);
-  const undo = useCallback(() => dispatch({ type: "undo" }), []);
-  const redo = useCallback(() => dispatch({ type: "redo" }), []);
+  }, [tab]);
 
   return {
     doc,
     view,
     stats,
-    commit,
-    undo,
-    redo,
-    canUndo: history.past.length > 0,
-    canRedo: history.future.length > 0,
-    storageOk,
+    commit: tab.commit,
+    undo: tab.undo,
+    redo: tab.redo,
+    canUndo: past.length > 0,
+    canRedo: future.length > 0,
+    storageOk: !failed,
+    clash,
+    keepMine: tab.keepMine,
+    loadOther: tab.loadOther,
+    /** The kept other copy's text, or null. */
+    other,
+    downloadOther: () => other !== null && download(other, "archline-other-copy.json"),
     exportDocument: () => downloadDocument(doc),
     shareLinkFor,
   };

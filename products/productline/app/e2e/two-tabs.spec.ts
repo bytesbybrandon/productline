@@ -1,0 +1,213 @@
+import fs from "node:fs";
+import AxeBuilder from "@axe-core/playwright";
+import { test, expect, type BrowserContext, type Page } from "@playwright/test";
+import { DOC_VERSION } from "archline-axi";
+
+// archline spec 014 (#361). Two pages in one context share storage and its events.
+const KEY = "archline.document";
+const OTHER = "archline.document.other";
+const topology = (page: Page, name: string) => page.getByRole("radio", { name, exact: true });
+const zonesBox = (page: Page) => page.getByRole("textbox", { name: "Zones" });
+const zones = async (page: Page, n: string) => {
+  await page.getByRole("tab", { name: "Load", exact: true }).click();
+  await zonesBox(page).fill(n);
+  await zonesBox(page).press("Enter");
+};
+const stored = (page: Page, key = KEY) => page.evaluate((k) => localStorage.getItem(k), key);
+const arch = async (page: Page, key = KEY): Promise<string> => JSON.parse((await stored(page, key)) ?? "{}").arch ?? "";
+const question = (page: Page) => page.getByRole("alertdialog");
+const undo = (page: Page) => page.getByRole("button", { name: "Undo (Ctrl+Z)" });
+const documentOf = (text: string) => ({ version: DOC_VERSION, arch: text, source: null, positions: {}, history: [] });
+const STYLE = "arch 1\n\nstyle eda event-sourced";
+
+/** A page of the same site without the app: it writes what another tab would. */
+async function otherTab(context: BrowserContext) {
+  await context.route("**/blank.html", (route) => route.fulfill({ contentType: "text/html", body: "" }));
+  const other = await context.newPage();
+  await other.goto("./blank.html");
+  /** Another tab's save of the document it had before this tab saved: storage has no lock, so it has the same revision. */
+  const clash = (text: string) =>
+    other.evaluate(([key, text]) => localStorage.setItem(key, `{"rev":${JSON.parse(localStorage.getItem(key)!).rev},${text.slice(1)}`), [KEY, JSON.stringify(documentOf(text))]);
+  const write = (value: string) => other.evaluate(([key, value]) => localStorage.setItem(key, value), [KEY, value]);
+  return { clash, write };
+}
+
+async function stay(page: Page) {
+  const asked = page.waitForEvent("dialog");
+  await page.evaluate(() => { setTimeout(() => location.reload()); });
+  const dialog = await asked;
+  expect(dialog.type()).toBe("beforeunload");
+  await dialog.dismiss();
+}
+
+test("the steps of issue 361 end with both changes, and neither tab asks", async ({ page, context }) => {
+  await page.goto("./app");
+  const two = await context.newPage();
+  await two.goto("./app");
+  await topology(page, "Microservices").click();
+  await expect(topology(two, "Microservices")).toBeChecked();
+  await zones(two, "2");
+  await expect(topology(two, "Microservices")).toBeChecked();
+  await expect.poll(() => arch(page)).toMatch(/microservices[\s\S]*zones 2/);
+  await page.getByRole("tab", { name: "Load", exact: true }).click();
+  await expect(zonesBox(page)).toHaveValue("2");
+  await expect(question(page)).toHaveCount(0);
+  await expect(question(two)).toHaveCount(0);
+  await expect(page.getByTestId("other-copy")).toHaveCount(0);
+
+  // Undo in this tab would take the other tab's zones away, so it asks; Load the other brings them back.
+  await undo(page).click();
+  await expect(question(page)).toContainText("Another tab changed this document too. The one you don't choose is kept as a copy.");
+  expect(await arch(page)).toMatch(/zones 2/);
+  await question(page).getByRole("button", { name: "Load the other" }).click();
+  await expect(question(page)).toHaveCount(0);
+  await expect(zonesBox(page)).toHaveValue("2");
+  expect(await arch(page)).toMatch(/zones 2/);
+  expect(await arch(page, OTHER)).not.toMatch(/zones/);
+});
+
+test("two saves in the same moment: the question holds the page, and Keep mine keeps the other as a copy through a reload", async ({ page, context }) => {
+  await page.goto("./app");
+  const { clash } = await otherTab(context);
+  await topology(page, "Microservices").click();
+  await clash(`${STYLE} serverless\n`);
+  await expect(question(page)).toBeVisible();
+  await expect(question(page).getByRole("button", { name: "Load the other" })).toBeFocused();
+  expect((await new AxeBuilder({ page }).include("[role=alertdialog]").analyze()).violations).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(question(page)).toBeVisible();
+  await stay(page);
+  await expect(question(page)).toBeVisible();
+  expect(await arch(page)).toMatch(/serverless/);
+
+  await question(page).getByRole("button", { name: "Keep mine" }).click();
+  await expect(question(page)).toHaveCount(0);
+  await expect(topology(page, "Microservices")).toBeChecked();
+  expect(await arch(page)).toMatch(/microservices/);
+  expect(await arch(page, OTHER)).toMatch(/serverless/);
+
+  await page.reload();
+  await expect(topology(page, "Microservices")).toBeChecked();
+  expect((await new AxeBuilder({ page }).include("[data-testid=other-copy]").analyze()).violations).toEqual([]);
+  const saved = page.waitForEvent("download");
+  await page.getByTestId("other-copy").getByRole("button", { name: "Download the copy" }).click();
+  const file = await (await saved).path();
+  expect(JSON.parse(fs.readFileSync(file, "utf8"))).toEqual(documentOf(`${STYLE} serverless\n`));
+  await page.getByTestId("other-copy").getByRole("button", { name: "Hide" }).click();
+  await expect(page.getByTestId("other-copy")).toHaveCount(0);
+
+  // The file opens again, and the document it replaces is a step back.
+  await page.locator('input[type="file"][accept*="json"]').setInputFiles({ name: "copy.json", mimeType: "application/json", buffer: fs.readFileSync(file) });
+  await expect(topology(page, "Serverless")).toBeChecked();
+});
+
+test("the question shows in focus mode, and a tab from before revisions is asked about", async ({ page, context }) => {
+  await page.goto("./app");
+  const { write } = await otherTab(context);
+  await topology(page, "Microservices").click();
+  await page.getByRole("button", { name: /^Focus mode/ }).click();
+  await write(JSON.stringify(documentOf(`${STYLE} serverless\n`)));
+  await expect(question(page)).toBeVisible();
+  await question(page).getByRole("button", { name: "Load the other" }).click();
+  expect(await arch(page, OTHER)).toMatch(/microservices/);
+  await expect(question(page)).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(topology(page, "Serverless")).toBeChecked();
+});
+
+test("a document saved before revisions opens unchanged and unwritten; exports and share links hold no revision", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const { write } = await otherTab(context);
+  const old = JSON.stringify(documentOf(`${STYLE} serverless\n`));
+  await write(old);
+  await page.goto("./app");
+  await expect(topology(page, "Serverless")).toBeChecked();
+  await zones(page, "2");
+  expect(JSON.parse((await stored(page))!).rev).toBe(1);
+  await undo(page).click();
+  await expect.poll(async () => JSON.parse((await stored(page))!)).toEqual({ rev: 2, ...JSON.parse(old) });
+
+  await write(old);
+  await page.reload();
+  await expect(topology(page, "Serverless")).toBeChecked();
+  expect(await stored(page)).toBe(old);
+
+  await zones(page, "3");
+  await page.getByRole("button", { name: "Share link" }).click();
+  await expect(page.getByText("Share link copied", { exact: true })).toBeVisible();
+  const url = await page.evaluate(() => navigator.clipboard.readText());
+  await expect(page.getByTestId("announcer")).toContainText("copied");
+  const blob = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Document menu" }).click();
+  await page.getByRole("menuitem", { name: /Export JSON/ }).click();
+  expect(Object.keys(JSON.parse(fs.readFileSync(await (await blob).path(), "utf8")))).toEqual(["version", "arch", "source", "positions", "history"]);
+
+  // A share link opened in another tab is taken here, and Undo back past it asks.
+  const two = await context.newPage();
+  await zones(page, "2");
+  await two.goto(url);
+  await expect.poll(() => arch(page)).toMatch(/zones 3/);
+  await expect(zonesBox(page)).toHaveValue("3");
+  await undo(page).click();
+  await expect(question(page)).toBeVisible();
+});
+
+test("a full browser: nothing stored is replaced, and the work waits while the visitor is on the landing page", async ({ page, context }) => {
+  await page.goto("./app");
+  const { clash } = await otherTab(context);
+  await topology(page, "Microservices").click();
+  await page.evaluate(() => {
+    const w = window as unknown as { full: boolean };
+    const set = Storage.prototype.setItem;
+    w.full = true;
+    Storage.prototype.setItem = function (...a) {
+      if (w.full) throw new DOMException("full", "QuotaExceededError");
+      set.apply(this, a);
+    };
+  });
+  await zones(page, "2");
+  await expect(page.getByTestId("announcer")).toContainText("Couldn't save to browser storage");
+  await stay(page);
+  await page.getByRole("link", { name: "archline home" }).click();
+  await expect(page.getByTestId("live-drawing")).toBeVisible();
+  await stay(page);
+  await page.goBack();
+  await page.getByRole("tab", { name: "Load", exact: true }).click();
+  await expect(zonesBox(page)).toHaveValue("2");
+
+  await clash(`${STYLE} serverless\n`);
+  await question(page).getByRole("button", { name: "Keep mine" }).click();
+  await expect(question(page).getByRole("alert")).toContainText("couldn't keep the copy");
+  expect(await arch(page)).toMatch(/serverless/);
+  const saved = page.waitForEvent("download");
+  await question(page).getByRole("button", { name: "Download" }).click();
+  expect(fs.readFileSync(await (await saved).path(), "utf8")).toMatch(/zones 2/);
+  await page.evaluate(() => { (window as unknown as { full: boolean }).full = false; });
+  await question(page).getByRole("button", { name: "Keep mine" }).click();
+  await expect(question(page)).toHaveCount(0);
+  expect(await arch(page)).toMatch(/zones 2/);
+  expect(await arch(page, OTHER)).toMatch(/serverless/);
+});
+
+test("a clash forced 40 times is asked 40 times, and both documents are stored each time", async ({ page, context }) => {
+  test.setTimeout(90_000);
+  await page.goto("./app");
+  const { clash } = await otherTab(context);
+  await page.getByRole("tab", { name: "Load", exact: true }).click();
+  let asked = 0;
+  for (let i = 1; i <= 40; i++) {
+    const [mine, theirs] = [`zones ${2 + (i % 2)}`, `target ${90 + i / 10}%`];
+    await zones(page, String(2 + (i % 2)));
+    await expect.poll(() => arch(page)).toContain(mine);
+    await clash(`${STYLE} microservices\n${theirs}\n`);
+    await expect(question(page)).toBeVisible();
+    asked++;
+    const keep = i % 4 < 2;
+    await question(page).getByRole("button", { name: keep ? "Keep mine" : "Load the other" }).click();
+    await expect(question(page)).toHaveCount(0);
+    const [now, copy] = [await arch(page), await arch(page, OTHER)];
+    expect(keep ? now : copy).toContain(mine);
+    expect(keep ? copy : now).toContain(theirs);
+  }
+  expect(asked).toBe(40);
+});
