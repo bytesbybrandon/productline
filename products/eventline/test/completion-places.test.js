@@ -69,8 +69,16 @@ test('the model with every place reaches every place', () => {
   assert.deepEqual([...Object.keys(KINDS)].filter((k) => !seen.has(k)), []);
 });
 
+test('every keyword has a template with more than the word itself', () => {
+  for (const k of KEYWORDS) {
+    const s = SNIPPETS.find((t) => t.label === k.word);
+    assert.ok(s, `${k.word} has no template`);
+    assert.ok(s.insert.length > k.word.length + 1, `${k.word} only repeats the word`);
+  }
+});
+
 test('every template offered on an empty line parses there with its placeholder filled', () => {
-  const sample = (s) => (KEYWORDS.find((k) => s.insert === `${k.word} `) || {}).sample || s.insert.slice(0, s.caretOffset) + 'zz' + s.insert.slice(s.caretOffset);
+  const sample = (s) => s.insert.slice(0, s.caretOffset) + (s.label === 'every' ? '1' : 'zz') + s.insert.slice(s.caretOffset);
   let tried = 0;
   for (const [name, text] of MODELS) {
     for (const m of text.matchAll(/\n(?=\n|$)/g)) {
