@@ -74,6 +74,9 @@ function recordings(model) {
   ];
 }
 
+// A declaration is no recording: its fields, if it lists any, are those of the event wherever it is recorded.
+const declared = (model, homes) => model.declarations.flatMap((d) => [...(homes.get(d.name) || [d.context])].map((context) => ({ context, event: d.name, fields: d.fields || [] })));
+
 // Every event with its field names and its examples. A step cannot say an event's context, so an event that several contexts record is taken from the context of the scenario.
 function eventsOf(model, all) {
   const homes = new Map();
@@ -85,9 +88,7 @@ function eventsOf(model, all) {
     const key = keyOf(event, context ?? null);
     return events.set(key, events.get(key) || { name: event, fields: new Set(), examples: [] }).get(key);
   };
-  for (const r of recorded) for (const f of r.fields) at(r.event, r.context).fields.add(f.name);
-  // A declaration is no recording: its fields, if it lists any, are those of the event wherever it is recorded.
-  for (const d of model.declarations) for (const context of homes.get(d.name) || [d.context]) for (const f of d.fields || []) at(d.name, context).fields.add(f.name);
+  for (const r of [...recorded, ...declared(model, homes)]) for (const f of r.fields) at(r.event, r.context).fields.add(f.name);
   for (const { command, scenario, steps, words } of all) {
     for (const e of [...steps.given, ...(steps.then?.events || [])]) {
       const found = at(e.event, command.context);
