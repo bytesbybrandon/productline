@@ -23,3 +23,6 @@
 @media (min-width: 640px) and (max-width: 767.98px), (min-width: 1024px) and (max-width: 1199.98px) {
   .project-bar[data-tight="sm"] .mode-button { display: none; }
 }
+/* Architecture's style choices can break their words over two lines, so they give way first and the project's name last.
+   The number is this high because a name that loses a thirtieth of a pixel already ends in "…". */
+.project-bar[data-tight="sm"] ~ .ml-auto { flex-shrink: 1000000; }

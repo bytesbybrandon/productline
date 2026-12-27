@@ -27,12 +27,16 @@ The app opens that model with the answers given on the landing page in the same 
 
 In the app, start a new model, open or drop a `.dsl` file, or pick an example, and it shows every screen at desktop, tablet and phone size, each screen's states, and what no line of the model covers in red.
 Beside the text, a blue mark means that a screen shows the line, and a red mark means that nothing covers it yet.
-Models are kept only in the browser that made them, apart from the models of eventline, archline and productline.
-The first change to an example makes a copy, and Download saves a model as a `.dsl` file, which is how it moves to another app or browser.
-The address keeps the model, the screen size, the open screen and its state, so a link to an example opens the same view anywhere, and a link to a model of your own opens it only in the browser that has it.
+Full design draws the same screens as people would see them, in frontline's plain theme or in the look of a tokens file, and its last tab is the page that `design` writes.
+Each model has a tokens file of its own: open or drop a `.json` file, or start from the one the app writes.
+The tokens file changes only the drawn screens, never the app around them, and a file with a problem is refused with every problem named.
+Models and their tokens files are kept only in the browser that made them, apart from the models of eventline, archline and productline.
+The first change to an example makes a copy, and Download saves a model as a `.dsl` file, which is how it moves to another app or browser; the tokens file has a Download of its own.
+The address keeps the model, the wireframe or the full design, the screen size, the open screen and its state, so a link to an example opens the same view anywhere, and a link to a model of your own opens it only in the browser that has it.
+Until you pick a size, the app opens at the largest one your window can show at about half its size or more, so a phone opens at phone size.
 The docs page takes the text of the checks and the output of `frontline-axi help` from this package, so a change here changes the page.
 All three are one build of the productline app in [products/productline/app/](../productline/app/), so they are FSL-1.1-MIT while the engine here stays MIT.
-They call the engine through one file, `src/lib/frontline.ts`, with the eventline-axi the CLI uses, and the app's tests check that the app shows what `frontline-axi` prints.
+They call the engine through two files, `src/lib/frontline.ts` and, for the full design, `src/lib/frontline-design.ts`, with the eventline-axi the CLI uses, and the app's tests check that the app shows what `frontline-axi` prints.
 What the app cannot show yet, because no model states it, is listed in [specs/075-frontline-web/spec.md](../../specs/075-frontline-web/spec.md), and what the landing page and the docs page leave out of their designs is in [specs/076-frontline-landing/spec.md](../../specs/076-frontline-landing/spec.md) and [specs/077-frontline-docs/spec.md](../../specs/077-frontline-docs/spec.md).
 
 ## Commands
@@ -112,7 +116,13 @@ The library exports the same stops as `flowsOf(result)`, which takes what `front
 - Each flow can be clicked through: the button to press next is marked, and it opens the next stop.
 - A label is the model's name with an ending `Page`, `Screen` or `Id` dropped, split into words and written as a sentence, so `MyLoansPage` reads "My loans".
 - A refusal with no message, a list with no empty state and a suggested screen are marked in red; `check` lists every other gap.
-- A grey bar stands where a value would be, since the model states none.
+- Example values come only from scenarios written as steps, and the scenario is named beside them; a grey bar stands where no scenario gives a value.
+  A form is filled from the arguments of `when` in the first scenario of its command that gives any.
+  A button on a row is filled the same way, and only in the row with the key that the scenario states.
+  The page of a refusal uses the first scenario that ends in that refusal, if there is one, and shows the refusal in the row that scenario is about.
+  A list or record shows the example events of one event it reads, the one whose examples give most of its fields, and only for fields of the same name that are not computed.
+  Each row of a list is one event, and of several with the same id only the first is shown; a record shows the one event that gives most of its fields.
+  When several contexts record an event of one name, a read model shows only the examples from scenarios of its own context.
 - Outside a flow the buttons do nothing, and what is typed in a field goes nowhere.
 - A list's key with a type other than `id`, such as `category: text`, is a filter above the list.
 - A command is a button on each row of a list on its screen when the parameter that names its boundary is an `id`, or has no type, and is a field of that list.
