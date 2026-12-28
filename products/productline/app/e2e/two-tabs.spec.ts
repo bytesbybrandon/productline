@@ -176,8 +176,10 @@ test("a full browser: nothing stored is replaced, and the work waits while the v
   await expect(zonesBox(page)).toHaveValue("2");
 
   await clash(`${STYLE} serverless\n`);
+  // The save before the clash failed, so it says so before an answer as well as after one that can't keep the copy.
+  await expect(question(page).getByRole("alert")).toContainText("couldn't save");
   await question(page).getByRole("button", { name: "Keep mine" }).click();
-  await expect(question(page).getByRole("alert")).toContainText("couldn't keep the copy");
+  await expect(question(page).getByRole("alert")).toContainText("nothing was replaced");
   expect(await arch(page)).toMatch(/serverless/);
   const saved = page.waitForEvent("download");
   await question(page).getByRole("button", { name: "Download" }).click();

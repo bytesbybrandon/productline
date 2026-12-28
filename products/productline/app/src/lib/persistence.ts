@@ -1,4 +1,4 @@
-import { decodeDocument, decodeShare, encodeDocument, parse, webDocumentStore, type ArchDocument } from "@/lib/archline";
+import { decodeDocument, decodeShare, encodeDocument, parse, webDocumentStore, type ArchDocument, type Result } from "@/lib/archline";
 import type { Stored, TabStore } from "@/lib/document-tab";
 import { keepRejected } from "@/lib/rejected-document";
 import { reportError } from "@/lib/report-error";
@@ -69,9 +69,18 @@ export function clearShareHash() {
   window.history.replaceState(null, "", url);
 }
 
+/** One read for both, so the document on screen is the one this tab's next save is checked against. */
+function loadStored(): { stored: Result<ArchDocument | null>; saved: Stored | null } {
+  const kept = store.peek(STORAGE_KEY);
+  if (!kept.ok) return { stored: kept, saved: null };
+  if (!kept.value) return { stored: { ok: true, value: null }, saved: null };
+  const stored = decodeDocument(kept.value.text);
+  return { stored, saved: stored.ok ? kept.value : null };
+}
+
 /** `baseline` is what opens when nothing valid is saved or shared. */
 export function loadInitial(baseline: ArchDocument): InitialLoad {
-  const stored = store.load(STORAGE_KEY);
+  const { stored, saved } = loadStored();
   const storageAvailable = stored.ok || !STORAGE_FAILURES.includes(stored.error.code);
   if (!storageAvailable) reportError(stored.error, "browser storage couldn't be read");
 
@@ -85,9 +94,6 @@ export function loadInitial(baseline: ArchDocument): InitialLoad {
       message: `Your saved document couldn't be restored, so the baseline is shown. ${stored.error.message}`,
     };
   }
-
-  const raw = storedDoc ? tabStore.read() : null;
-  const saved = raw === "failed" ? null : raw;
 
   const hash = shareHashFromLocation();
   if (hash !== null) {

@@ -32,7 +32,7 @@ export function ClashDialog({ d }: { d: ReturnType<typeof useArchlineDocument> }
         </AlertDialogHeader>
         {!d.storageOk && (
           <p role="alert" className="text-sm text-destructive">
-            This browser couldn't keep the copy, so nothing was replaced. Download this tab's document, then reload to open the other one.
+            This browser couldn't save (storage is full or unavailable), so nothing was replaced. Download this tab's document, then reload to open the other one.
           </p>
         )}
         <AlertDialogFooter>
