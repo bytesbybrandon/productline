@@ -1,7 +1,7 @@
 /*
  * productline's theme (spec 078 D7, D13, D14): the look of the owner's mock, over the values of theme.css. Only productline's build imports it.
  * One block of values for each mode, and one for Architecture's drawing. The parts of eventline, archline and frontline that
- * productline shows read these values and hold no colours of their own. The one exception to come is a drawn screen, which follows the project's token file.
+ * productline shows read these values and hold no colours of their own. The one exception is a drawn screen (.gen), which follows the project's token file, so the rules here stop at it (spec 086 FR-010).
  * "html:root" wins over theme.css's ":root" in whichever order the two load.
  */
 html:root {
@@ -143,7 +143,7 @@ html :is([role="menu"], [role="listbox"], [role="tooltip"], .toaster, .mb-names,
   --al-error-bg: #fdecea;
   color: hsl(var(--foreground));
 }
-html :is(button, input, textarea, select, [role="group"], [role="radiogroup"], .rounded-xl, .rounded-2xl, .mb-names, .mb-names li, .mb-card, .mb-behind, .board, .model-editor, .me-list, .me-list li):not([role="switch"], [role="radio"].rounded-full) { border-radius: 0; }
+html :is(button, input, textarea, select, [role="group"], [role="radiogroup"], .rounded-xl, .rounded-2xl, .mb-names, .mb-names li, .mb-card, .mb-behind, .board, .model-editor, .me-list, .me-list li):not([role="switch"], [role="radio"].rounded-full, .gen *) { border-radius: 0; }
 /* A button that is on is ink; the values, so that its hover is ink too. */
 html button[aria-pressed="true"]:is(.border, .bg-primary) {
   --background: 223 14% 10%;
@@ -177,8 +177,8 @@ html .model-editor :is(.t-an, .t-cm) { color: var(--edit-quiet); font-style: nor
 
 /* The drawing. Its colours are the engine's own dark and light. */
 html :is(h1, h2):has(+ .mp-asks) { font-size: 1.75rem; font-weight: 740; font-stretch: 72%; line-height: 1; letter-spacing: -0.03em; }
-html .board { --board-mark: #fff; background: #0d1430; }
-html .board.is-light { --board-mark: #15171c; background: #fff; }
+html .board:not(.fl *) { --board-mark: #fff; background: #0d1430; }
+html .board.is-light:not(.fl *) { --board-mark: #15171c; background: #fff; }
 @media (max-width: 359.98px) { html :is(h1, h2):has(+ .mp-asks) { font-size: 1.375rem; } }
 
 /* Files over the page (spec 084 FR-022). */

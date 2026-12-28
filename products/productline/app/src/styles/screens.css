@@ -1,0 +1,98 @@
+/* The Screens side in productline's look (spec 086 FR-010): the values that frontline-parts.css reads, and where its parts stand.
+   Loaded with the side, and every rule stays inside it, so no other side changes (FR-011).
+   A drawn screen (.gen) reads none of these: its look is the tokens file's, the plain theme's or the wireframe's. */
+
+.fl .sc {
+  --board: hsl(var(--background));
+  --sheet: hsl(var(--card));
+  --ink: hsl(var(--foreground));
+  --soft: hsl(var(--muted-foreground));
+  --rule: hsl(var(--border));
+  --guide: #7cc6e4;
+  --guide-ink: #0b5f80;
+  --film: #c8152f;
+  --on-film: #fff;
+  --film-wash: #f6dbdf;
+  --focus: hsl(var(--ring));
+  --hover: hsl(var(--accent));
+  --lit: rgb(27 134 173 / 0.2);
+  --field: transparent;
+  --sans: var(--font-sans);
+  --mono: var(--font-mono);
+}
+html[data-mode="dark"] .fl .sc {
+  --guide: #3d8db3;
+  --guide-ink: #9fd8f0;
+  --film: #ffa8a1;
+  --on-film: #15171c;
+  --film-wash: #57202b;
+  --lit: rgb(124 198 228 / 0.28);
+}
+
+/* White with ink in both modes, as productline's own buttons and fields are. */
+.sc :is(.btn, .pick, .bar .state, .cover :is(input, select), .identity select) {
+  --sheet: #fff;
+  --ink: #15171c;
+  --soft: #545a66;
+  --rule: hsl(218 15% 82%);
+  --hover: hsl(216 23% 90%);
+  --guide: hsl(216 23% 90%);
+  --field: #fff;
+  background: #fff;
+  color: var(--ink);
+}
+.sc .pick { border-color: var(--on-edge); }
+.sc .btn:hover:not(:disabled, [aria-disabled]) { background: var(--hover); }
+.sc :is(.btn--ink, .bar .state[aria-pressed="true"]) { background: var(--ink); color: #fff; box-shadow: 0 0 0 1px var(--on-edge); }
+.sc .btn--ink:hover:not([aria-disabled]) { background: hsl(223 14% 22%); }
+.sc :is(.btn:disabled, .play .btn[aria-disabled]) { background: hsl(216 23% 92%); color: var(--soft); box-shadow: none; }
+.sc .bar .state.is-gap:not([aria-pressed="true"]) { border-color: #c8152f; color: #c8152f; }
+.sc .tabs sup { color: var(--on-film); }
+.sc :is(.stage, .cover, .key, .show) { font-family: var(--sans); }
+.sc :is(.tabs button, .find, .open, summary):focus-visible, .sc :is(.btn, input, select, .state, .cue, h2):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* The text: productline's editor in frontline's frame, with its numbers and marks. */
+.sc .mp-fill .key { margin-bottom: 0.4rem; font-size: 0.8125rem; white-space: nowrap; }
+.sc .show { width: 100%; min-height: 2.25rem; margin-bottom: 0.5rem; font-size: 0.875rem; text-align: left; }
+.sc .numbered { font-size: 0.75rem; }
+.sc .numbered .model-editor { --me-pad: inherit; --me-line: inherit; --me-gutter: inherit; flex: 1; min-width: 0; border: 0; background: none; font: inherit; }
+.sc .numbered .model-editor:focus-within { box-shadow: none; }
+
+/* The panes stack: the screens, the text, the panel. */
+.sc .mp-head { flex-wrap: wrap; gap: 0.5rem 0.75rem; padding: 0.75rem 1rem 0; }
+.sc .mp-text { order: 2; scroll-margin-top: 0; border-top: 1px solid hsl(var(--border)); }
+.sc .stage { overflow: visible; padding-bottom: 1.5rem; }
+.sc .cover-wrap { display: block; order: 3; border-top: 1px solid hsl(var(--border)); }
+.sc .cover { overflow: visible; padding-top: 0; border: 0; }
+.sc .cover > h2 { padding-top: 1rem; }
+/* The sizes and the states share a row when both fit; in frontline the sizes share it with the tabs. Playing keeps frontline's rows. */
+.sc:not(.is-playing) .stage { display: flex; flex-wrap: wrap; align-content: flex-start; column-gap: 1.5rem; }
+.sc:not(.is-playing) .stage > * { flex: 1 1 100%; min-width: 0; }
+.sc:not(.is-playing) .stage__top { display: contents; }
+.sc:not(.is-playing) .tabs { flex: 1 1 100%; }
+.sc:not(.is-playing) .sizes { align-self: flex-start; margin: 0.9rem 0 0; }
+.sc:not(.is-playing) .stage > .bar { flex: 1 1 16rem; }
+.sc .play { margin-left: 0; }
+.sc .sc-head :is(.btn, .pick label) { min-height: 2rem; padding: 0 0.75rem; font-size: 0.8125rem; }
+.sc .blank { max-width: 34rem; padding-top: 1rem; }
+.sc .blank .btn { margin-top: 0.75rem; }
+
+@media (min-width: 900px) {
+  .model-page.sc { display: grid; grid-template: auto minmax(0, 1fr) / calc(var(--mp-text) - 0.75rem) 1.5rem minmax(0, 1fr) clamp(14rem, 19vw, 20rem); grid-template-areas: "text edge head head" "text edge stage cover"; }
+  .model-page.sc[data-text="hidden"] { grid-template-columns: minmax(0, 1fr) clamp(14rem, 19vw, 20rem); grid-template-areas: "head head" "stage cover"; }
+  .model-page.sc.is-playing { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "stage"; }
+  .sc .mp-text { grid-area: text; width: auto; min-height: 0; border: 0; }
+  .sc .mp-edge { grid-area: edge; }
+  .sc .sc-main { grid-column: 3 / -1; grid-row: 1 / -1; }
+  .sc[data-text="hidden"] .sc-main { grid-column: 1 / -1; }
+  .sc .sc-head { grid-area: head; padding: 1rem 1rem 0.5rem 0; }
+  .sc[data-text="hidden"] .sc-head { padding-left: 1rem; }
+  .sc .stage { grid-area: stage; overflow: auto; padding-inline: 2px 1rem; }
+  .sc[data-text="hidden"] .stage { padding-left: 1rem; }
+  .sc .cover-wrap { grid-area: cover; min-height: 0; border: 0; border-left: 1px solid hsl(var(--border)); }
+  .sc .cover { height: 100%; overflow: auto; }
+}
+
+/* The border color of theme.css, which frontline's own app has: what a drawn screen leaves unsaid must not follow productline's mode. */
+.sc .gen { --border: 214 22% 86%; }
+.sc .gen--wire { color-scheme: light; }

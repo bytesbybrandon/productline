@@ -35,12 +35,7 @@ const ONLY = {
     'src/pages/Frontline.tsx',
     'src/pages/FrontlineNotFound.tsx',
     'src/components/frontline/',
-    'src/lib/frontline.ts',
-    'src/lib/frontline-view.ts',
     'src/styles/frontline.css',
-    'src/styles/frontline-parts.css',
-    'src/hooks/use-run.ts',
-    'src/hooks/use-full.ts',
     'src/pages/FrontlineLanding.tsx',
     'src/hooks/use-answers.ts',
     'src/icons/frontline.svg',
@@ -48,22 +43,12 @@ const ONLY = {
     'src/hooks/use-message.ts',
     'src/hooks/use-peeling.ts',
     'src/lib/frontline-film.ts',
-    'src/lib/frontline-gaps.ts',
-    'src/lib/frontline-fix.ts',
-    'src/lib/frontline-lines.ts',
-    'src/hooks/use-light.ts',
-    'src/hooks/use-fixes.ts',
     'src/hooks/use-model-pane.ts',
     'src/hooks/use-back.ts',
     'src/lib/frontline-models.ts',
     'src/lib/frontline-store.ts',
     'src/hooks/use-models.ts',
-    'src/hooks/use-look.ts',
-    'src/hooks/use-size.ts',
     'src/hooks/use-menu.ts',
-    'src/hooks/use-play.ts',
-    'src/lib/frontline-play.ts',
-    'src/lib/frontline-design.ts',
     'src/lib/frontline-font.ts',
     'src/styles/frontline-landing.css',
     'src/pages/FrontlineDocs.tsx',
@@ -71,15 +56,22 @@ const ONLY = {
     'src/styles/frontline-docs.css',
   ],
 };
-// The model editor, which productline and frontline share: a change starts both of their suites, and archline's build may not hold it.
-const EDITOR = ['src/lib/eventline-app.ts', 'src/lib/model/', 'src/components/model/'];
+// What productline and frontline share: the model editor, and frontline's parts that the Screens side shows (spec 086).
+// A change starts both of their suites, and archline's build may not hold it.
+const SHARED = [
+  'src/lib/eventline-app.ts', 'src/lib/model/', 'src/components/model/',
+  ...['Board', 'Coverage', 'Design', 'Fix', 'ModelLines', 'Numbered', 'Pick', 'Play', 'Screen', 'Stage'].map((name) => `src/components/frontline/${name}.tsx`),
+  ...['fixes', 'full', 'light', 'look', 'play', 'run', 'size'].map((name) => `src/hooks/use-${name}.ts`),
+  ...['', '-design', '-fix', '-gaps', '-lines', '-play', '-view'].map((name) => `src/lib/frontline${name}.ts`),
+  'src/styles/frontline-parts.css',
+];
 // Each suite's own tests. e2e/serve.mjs is not here: every suite runs it.
 const TESTS = { archline: /^e2e\/([^/]+\.spec\.ts$|visual\/)/, productline: /^e2e-productline\//, frontline: /^e2e-frontline\// };
 // Prose and the docs records, which no build reads.
 const DOCS = /^(?!products\/productline\/app\/(src|public)\/).*\.md$|(^|\/)\.documentation\//;
 
 const under = (paths, file) => paths.some((p) => (p.endsWith('/') ? file.startsWith(p) : file === p));
-const owns = (suite, file) => TESTS[suite].test(file) || under(ONLY[suite], file) || (suite !== 'archline' && under(EDITOR, file));
+const owns = (suite, file) => TESTS[suite].test(file) || under(ONLY[suite], file) || (suite !== 'archline' && under(SHARED, file));
 
 /**
  * The matrix entries to run for the changed paths; every entry when there are none to judge by.
@@ -108,4 +100,4 @@ if (require.main === module) {
   console.log(JSON.stringify(jobsFor(file ? fs.readFileSync(file, 'utf8').split('\n').filter(Boolean) : [])));
 }
 
-module.exports = { JOBS, ONLY, EDITOR, jobsFor };
+module.exports = { JOBS, ONLY, SHARED, jobsFor };

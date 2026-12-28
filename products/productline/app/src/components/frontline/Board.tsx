@@ -8,7 +8,8 @@ import { Screen } from "@/components/frontline/Screen";
 
 // The board (spec 075 FR-009): every screen laid out at its device's size and scaled down to fit, never up, as the mock's fit() does.
 
-const stacked = () => matchMedia("(max-width: 1150px)").matches; // frontline.css stacks the panels here, and the page scrolls
+// Where the page's styles stack the panels, and the page scrolls: frontline.css at 1150 px, productline says its own.
+const stacked = (stage: HTMLElement) => matchMedia(`(max-width: ${stage.dataset.stacks ?? 1150}px)`).matches;
 
 /**
  * Sets --w, --h and --s (and --thumb on the thumbnails) on the board, and says the scale of one open screen.
@@ -36,7 +37,7 @@ function fit(board: HTMLElement, size: Size, full: boolean): string {
   if (full) return "";
   const stage = board.closest(".stage") as HTMLElement;
   const above = one.getBoundingClientRect().top - stage.getBoundingClientRect().top + stage.scrollTop;
-  const tall = stacked() ? innerHeight - 100 : stage.clientHeight - above - 40;
+  const tall = stacked(stage) ? innerHeight - 100 : stage.clientHeight - above - 40;
   const s = Math.min(1, (board.clientWidth - BESIDE) / w, Math.max(0.5, tall / h));
   set("--s", String(s));
   const view = one.querySelector(".view")!;
