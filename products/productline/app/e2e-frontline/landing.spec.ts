@@ -242,6 +242,26 @@ test("the slider rests between the two looks after one sweep, and the right one 
 
 const hasFont = (page: Page) => page.evaluate(() => [...document.fonts].some((f) => f.family.includes("Bricolage") && f.status === "loaded"));
 
+test("the fields of the drawn screens are there to see, as in the app", async ({ page }) => {
+  const fields = (where: string) => page.locator(`${where} .gen--design input`).evaluateAll((all) => all.map((el) => {
+    const { opacity, position, borderTopWidth, borderTopColor, backgroundColor, paddingLeft } = getComputedStyle(el);
+    return { opacity, position, borderTopWidth, borderTopColor, backgroundColor, paddingLeft };
+  }));
+  await page.goto("./");
+  await dressed(page);
+  await expect(page.locator(".tile .gen--design input").first()).toBeAttached();
+  const seen = async (where: string) => expect(new Set((await fields(where)).map((f) => f.opacity)), where).toEqual(new Set(["1"]));
+  await seen(".easel"); // before the scroll, which draws this screen again
+  await seen(".tile");
+  await toSlider(page);
+  await seen(".look--dressed");
+  const drawn = await fields(".look--dressed");
+  expect(drawn.length).toBeGreaterThan(1);
+  await page.goto("./app/?model=tool-library&level=design&screen=CataloguePage");
+  await expect(page.locator(".gen--design input").first()).toBeVisible();
+  expect(await fields("")).toEqual(drawn);
+});
+
 test("the design has the font of its tokens file, with its licence, and the app does not get it", async ({ page }) => {
   const fonts: string[] = [];
   page.on("request", (r) => { if (r.url().includes("bricolage")) fonts.push(r.url()); });
