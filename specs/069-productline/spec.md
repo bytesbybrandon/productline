@@ -48,6 +48,7 @@ Read from the code on 2026-12-24.
 **archline**
 
 - One document is saved at `archline.document` as `{ version: 7, arch, source, positions, history }`, with the model's text in `source`.
+  archline's store puts its own revision in front, `{"rev":N,` (archline's spec 014); it is not part of the document.
 - A share link is `#m=<the whole document>`, so `#m=` means something different in each app.
 - `updateModel` keeps the `.arch` text and positions, but refuses when there is no model yet.
 - `importDraft` clears positions, the timeline and the deployment lines.
@@ -336,7 +337,7 @@ Opening it always creates a new project; it never replaces one.
 **archline's document.**
 archline's app saves its baseline on first open, so `archline.document` exists for most visitors.
 It is "untouched" when its `source` is null and its timeline is empty; such a document is not offered.
-The fingerprint in `productline.v1.meta` is a 32-bit FNV-1a hash of the stored string, written when the design is brought in; the offer is gone while the stored string has that hash.
+The fingerprint in `productline.v1.meta` is a 32-bit FNV-1a hash of the stored document without archline's revision, written when the design is brought in; the offer is gone while the document has that hash, also after a save in archline that changes nothing.
 
 **Scenarios tested in C1** (for SC-008).
 User Story 1: 2, 3, 4, 5, 6 at the store level.

@@ -5,7 +5,7 @@ import { createProjectStore, projectFile, cliFiles, readFiles, exportFiles, arch
 import { MAX_PROJECT_FILE } from '../src/project/files.js';
 import { MAX_TOKENS } from '../src/project/screens.js';
 import { burstEntry } from '../src/project/architecture.js';
-import { billing, eventlineSession, fakeDeps, fakeStorage, parse } from './helpers.js';
+import { billing, eventlineSession, fakeDeps, fakeStorage, parse, saveInArchline } from './helpers.js';
 
 const OVERDUE = 'el:read-model:billing.overdueinvoices';
 const CACHE = `${DEFAULT_ARCH}cache OverdueInvoices redis ttl 5m\n`;
@@ -14,7 +14,7 @@ function setup() {
   const deps = fakeDeps();
   return { storage, deps, store: createProjectStore(storage, deps) };
 }
-// A document as archline's app saves it, with a moved box.
+// A document as archline exports it, with a moved box; saveInArchline puts it in the storage as archline's app does.
 function archlineDoc(text = billing, arch = CACHE, history = []) {
   const source = text == null ? null : importEventlineDsl(text, { parse, name: 'billing.dsl' }).value.source;
   const doc = decodeDocument(JSON.stringify({ version: DOC_VERSION, arch, source, positions: text == null ? {} : { [OVERDUE]: { x: 640, y: 220 } }, history }), { parse }).value;
@@ -165,9 +165,9 @@ test('spec 086 FR-005, FR-020: a tokens file is told from every other .json, and
 
 test('US3.1, US3.2: the offer, then a project with every part, and archline.document unchanged', () => {
   const { storage, store } = setup();
-  const raw = archlineDoc();
-  storage.setItem('archline.document', raw);
-  assert.deepStrictEqual(archlineOffer(store, { parse }), { name: 'BillingPlatform', fingerprint: fnv1a(raw) });
+  const raw = saveInArchline(storage, archlineDoc(), 12);
+  assert.match(raw, /^\{"rev":12,/);
+  assert.deepStrictEqual(archlineOffer(store, { parse }), { name: 'BillingPlatform', fingerprint: fnv1a(archlineDoc()) });
   const r = bringIn(store, { parse });
   assert.equal(r.ok, true);
   assert.equal(r.added, false);
@@ -182,8 +182,7 @@ test('FR-039: the timeline comes with the design, entry for entry, to a new proj
   const before = turnOn({ text: billing.replace('InvoiceStatus', 'InvoiceState') });
   const history = [burstEntry(before, turnOn({ text: billing }), deps)];
   assert.ok(history[0].id);
-  const raw = archlineDoc(billing, CACHE, history);
-  storage.setItem('archline.document', raw);
+  const raw = saveInArchline(storage, archlineDoc(billing, CACHE, history));
   const made = bringIn(store, { parse });
   assert.deepStrictEqual(made.record.project.architecture.timeline, history);
   store.remove(made.record.id);
@@ -202,8 +201,7 @@ for (const [what, refuses] of [
   for (const match of [false, true]) {
     test(`with a storage that takes ${what}, pressing twice ${match ? 'leaves the matching project as it was' : 'makes no copy'}, and once there is room makes one`, () => {
       const { storage, store } = setup();
-      const raw = archlineDoc();
-      storage.setItem('archline.document', raw);
+      const raw = saveInArchline(storage, archlineDoc());
       store.setMeta({ last: 'a', archline: '00000000' });
       if (match) store.create({ text: billing });
       const records = store.records();
@@ -230,7 +228,7 @@ for (const [what, refuses] of [
 
 test('US3.3 and FR-040: the same text without Architecture gets it added; practice never; most recent wins; hidden counts', () => {
   const { storage, store } = setup();
-  storage.setItem('archline.document', archlineDoc());
+  saveInArchline(storage, archlineDoc());
   const older = store.create({ text: billing }).record;
   const newer = store.create({ text: billing.replace(/\n/g, '\r\n') }).record;
   const done = store.create({ text: billing }).record;
@@ -241,7 +239,7 @@ test('US3.3 and FR-040: the same text without Architecture gets it added; practi
   assert.equal(store.get(older.id).project, undefined);
   assert.equal(store.records().length, 3);
   const hidden = store.write(store.get(older.id), hide(turnOn(store.get(older.id)))).record;
-  storage.setItem('archline.document', archlineDoc(billing, DEFAULT_ARCH));
+  saveInArchline(storage, archlineDoc(billing, DEFAULT_ARCH));
   const again = bringIn(store, { parse });
   assert.equal(again.added, false);
   assert.notEqual(again.record.id, hidden.id);
@@ -249,44 +247,49 @@ test('US3.3 and FR-040: the same text without Architecture gets it added; practi
 
 test('US3.4: the same name with a different text is a separate project', () => {
   const { storage, store } = setup();
-  storage.setItem('archline.document', archlineDoc());
+  saveInArchline(storage, archlineDoc());
   store.create({ text: billing + '\n// different' });
   assert.equal(bringIn(store, { parse }).added, false);
   assert.equal(store.records().length, 2);
 });
 
-test('US3.5: once brought in the offer is gone; a change in archline brings it back', () => {
+test('US3.5: once brought in the offer is gone, also after a save in archline that changes nothing; a change brings it back', () => {
   const { storage, store } = setup();
-  storage.setItem('archline.document', archlineDoc());
+  const first = saveInArchline(storage, archlineDoc());
   bringIn(store, { parse });
   assert.equal(archlineOffer(store, { parse }), null);
-  storage.setItem('archline.document', archlineDoc(billing, DEFAULT_ARCH));
+  assert.notEqual(saveInArchline(storage, archlineDoc(), 2), first);
+  assert.equal(archlineOffer(store, { parse }), null);
+  saveInArchline(storage, archlineDoc(billing, DEFAULT_ARCH), 3);
   assert.notEqual(archlineOffer(store, { parse }), null);
 });
 
 test('an untouched baseline or no document is not offered', () => {
   const { storage, store } = setup();
   assert.equal(archlineOffer(store, { parse }), null);
-  storage.setItem('archline.document', archlineDoc(null, DEFAULT_ARCH));
+  saveInArchline(storage, archlineDoc(null, DEFAULT_ARCH));
   assert.equal(archlineOffer(store, { parse }), null);
 });
 
 test('US3.6: a document archline cannot open is refused with the reason, nothing is created, and its text is returned', () => {
   const { storage, store } = setup();
-  const raw = JSON.stringify({ version: 6, arch: '', source: null, positions: {}, history: [{ id: 'x' }] });
-  storage.setItem('archline.document', raw);
+  // From a later archline: everything in it is good but the version.
+  const raw = archlineDoc().replace(`"version":${DOC_VERSION}`, '"version":99');
+  storage.setItem('archline.document', `{"rev":4,${raw.slice(1)}`);
   assert.notEqual(archlineOffer(store, { parse }), null);
   const r = bringIn(store, { parse });
   assert.equal(r.ok, false);
   assert.equal(r.reason, 'archline-refused');
   assert.match(r.message, /version/);
+  // Without the revision, so that the archline it comes from opens it as a file.
   assert.equal(r.text, raw);
+  assert.equal(decodeDocument(r.text.replace('"version":99', `"version":${DOC_VERSION}`), { parse }).ok, true);
   assert.equal(store.records().length, 0);
 });
 
 test('a document that opens in archline but fails the gate is brought in with the error shown', () => {
   const { storage, store } = setup();
-  storage.setItem('archline.document', archlineDoc(billing, `${DEFAULT_ARCH}C: InvoiceStatus (10 rps)\n`));
+  saveInArchline(storage, archlineDoc(billing, `${DEFAULT_ARCH}C: InvoiceStatus (10 rps)\n`));
   const r = bringIn(store, { parse });
   assert.equal(r.ok, true);
   assert.equal(r.architecture.ok, false);
@@ -295,7 +298,7 @@ test('a document that opens in archline but fails the gate is brought in with th
 
 test('FR-040: an untouched default Architecture counts as none and wins over a project without one; a changed one counts', () => {
   const { storage, store } = setup();
-  storage.setItem('archline.document', archlineDoc());
+  saveInArchline(storage, archlineDoc());
   const plain = store.create({ text: billing }).record;
   const fresh = store.create({ text: billing }).record;
   const on = store.write(fresh, turnOn(fresh)).record;
@@ -306,7 +309,7 @@ test('FR-040: an untouched default Architecture counts as none and wins over a p
   assert.equal(r.record.project.architecture.text, CACHE);
   const changed = store.create({ text: billing + '\n// c' }).record;
   const moved = store.write(changed, { ...turnOn(changed), project: { v: 1, architecture: { on: true, rev: 1, text: DEFAULT_ARCH, positions: { a: { x: 1, y: 1 } } } } }).record;
-  storage.setItem('archline.document', archlineDoc(billing + '\n// c', DEFAULT_ARCH));
+  saveInArchline(storage, archlineDoc(billing + '\n// c', DEFAULT_ARCH));
   const again = bringIn(store, { parse });
   assert.equal(again.added, false);
   assert.notEqual(again.record.id, moved.id);

@@ -47,7 +47,7 @@ The spec's store contract was corrected to say so on 2026-12-25; it first said "
 
 ## R7: Fingerprint
 
-Decision: a 32-bit FNV-1a hash of the stored `archline.document` string, as an 8-digit hex string, in `productline.v1.meta` as `archline`.
+Decision: a 32-bit FNV-1a hash of the stored `archline.document` without the revision archline's store puts in front, as an 8-digit hex string, in `productline.v1.meta` as `archline`.
 It needs no crypto API and is only a "changed since" check, so collisions cost at most a missed offer.
 
 ## R8: Workspace and dependencies

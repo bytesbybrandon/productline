@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
-import { DEFAULT_ARCH, DOC_VERSION, decodeDocument, encodeDocument, importEventlineDsl } from "archline-axi";
+import { DEFAULT_ARCH, DOC_VERSION, decodeDocument, encodeDocument, encodeShare, importEventlineDsl, webDocumentStore, type ArchDocument } from "archline-axi";
 import eventline from "eventline-axi/parser";
 import { settled } from "../e2e/settled";
 import { MODEL_KEY, billing, modelText, nodeNamed, openProjects, projectId, record, rowNames, seed, storage, stored, undoButton } from "./helpers";
@@ -14,8 +14,17 @@ const positions = { "el:read-model:billing.overdueinvoices": { x: 640, y: 220 } 
 const changes = { nodesAdded: [], nodesRemoved: [], nodesChanged: [], groupsAdded: [], groupsRemoved: [], edgesAdded: 0, edgesRemoved: 0, edgesChanged: 0 };
 const history = [{ id: "e1", at: "2026-12-01T10:00:00.000Z", name: "First", summary: null, lines: { added: [], removed: [] }, changes }];
 const source = importEventlineDsl(billing, { parse, name: "billing.dsl" }).value!.source;
-const design = encodeDocument(decodeDocument(JSON.stringify({ version: DOC_VERSION, arch: ARCH, source, positions, history }), { parse }).value!);
-const untouched = JSON.stringify({ version: DOC_VERSION, arch: DEFAULT_ARCH, source: null, positions: {}, history: [] });
+const read = (fields: object) => decodeDocument(JSON.stringify({ version: DOC_VERSION, positions: {}, history: [], ...fields }), { parse }).value!;
+/** What archline's own store writes, its revision in front included. */
+function savedByArchline(doc: ArchDocument, rev = 1) {
+  let raw = "";
+  webDocumentStore(() => ({ setItem: (_: string, text: string) => void (raw = text) }) as unknown as Storage).save(KEY, doc, rev);
+  return raw;
+}
+const made = read({ arch: ARCH, source, positions, history });
+const design = savedByArchline(made);
+const untouched = savedByArchline(read({ arch: DEFAULT_ARCH, source: null }));
+const { archline } = JSON.parse(fs.readFileSync(new URL("../../../../pages.json", import.meta.url), "utf8"));
 const broken = JSON.stringify({ version: 6, arch: "", source: null, positions: {}, history: [{ id: "x" }] });
 
 const report = (page: Page) => page.getByTestId("file-report");
@@ -60,9 +69,25 @@ test("3.1, 3.2 and 3.5: the design becomes a project with every part, and the of
   await openProjects(page);
   await expect(offer(page)).toHaveCount(0);
   await page.keyboard.press("Escape");
+  await put(page, savedByArchline(made, 2));
+  await openProjects(page);
+  await expect(offer(page)).toHaveCount(0);
+  await page.keyboard.press("Escape");
   await put(page, design.replace("ttl 5m", "ttl 9m"));
   await openProjects(page);
   await expect(offer(page)).toBeVisible();
+});
+
+test("a design that archline's own app saved comes in, and stays there as it was", async ({ page }) => {
+  await page.goto(`${archline}app/#m=${encodeShare(made)}`);
+  await expect.poll(() => kept(page)).toMatch(/^\{"rev":\d+,/);
+  const raw = await kept(page);
+  await page.goto(".");
+  await take(page);
+  await expect(message(page)).toContainText("BillingPlatform opened as a new project.");
+  await expect(nodeNamed(page, "OverdueInvoices")).toBeVisible();
+  expect((await stored(page, await projectId(page))).project.architecture).toMatchObject({ on: true, text: ARCH, positions });
+  expect(await kept(page)).toBe(raw);
 });
 
 test("3.3: with the same model on screen, the design is added to it as one step that undo takes back", async ({ page }) => {
@@ -133,7 +158,8 @@ test("the offer is in the menu's first frame, so no entry moves later and the fo
 
 test("3.6: a design archline cannot open says why, creates nothing and can be downloaded", async ({ page }) => {
   await seed(page, [record("a", billing)], "#project=a");
-  await put(page, broken);
+  const raw = `{"rev":7,${broken.slice(1)}`;
+  await put(page, raw);
   await take(page);
   await expect(report(page)).toContainText("The design was not brought in");
   await expect(report(page).getByRole("listitem")).toContainText("version");
@@ -141,7 +167,7 @@ test("3.6: a design archline cannot open says why, creates nothing and can be do
   expect(file.suggestedFilename()).toBe("archline.json");
   expect(fs.readFileSync(await file.path(), "utf8")).toBe(broken);
   expect(await count(page)).toBe(1);
-  expect(await kept(page)).toBe(broken);
+  expect(await kept(page)).toBe(raw);
   await settled(page);
   expect((await new AxeBuilder({ page }).include("[data-testid=file-report]").analyze()).violations).toEqual([]);
 });

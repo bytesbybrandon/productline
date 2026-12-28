@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_ARCH, DOC_VERSION, decodeDocument, encodeDocument, importEventlineDsl } from 'archline-axi';
 import { createProjectStore, createHistory, writeBurst, turnOn, openArchitecture, archlineOffer, bringIn } from '../src/index.js';
-import { billing, eventlineStore, fakeDeps, fakeStorage, parse } from './helpers.js';
+import { billing, eventlineStore, fakeDeps, fakeStorage, parse, saveInArchline } from './helpers.js';
 
 const CACHE = `${DEFAULT_ARCH}cache OverdueInvoices redis ttl 5m\n`;
 const BY_NAME = 'el:read-model:billing.overdueinvoices';
@@ -58,7 +58,7 @@ test('paper test: a model saved in eventline', async (t) => {
 });
 
 test('paper test: a document saved in archline', async (t) => {
-  storage.setItem('archline.document', archlineDocument(edited));
+  saveInArchline(storage, archlineDocument(edited));
   let project;
 
   await t.test('bring it in: the model text matches, so Architecture is added to that project', () => {
