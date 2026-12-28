@@ -4,11 +4,19 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 const read = (name) => fs.readFileSync(new URL(`../src/styles/${name}`, import.meta.url), "utf8");
-/** The colours of the block that starts with `selector`: hex, or hue, saturation and lightness. */
+/** Every value given to `selector`, by each rule that names it, in the order of the file. */
 const values = (css, selector) => {
-  const at = css.indexOf(`\n${selector} {`);
-  assert.notEqual(at, -1, selector);
-  return Object.fromEntries([...css.slice(at, css.indexOf("\n}", at)).matchAll(/--(?:al-)?([\w-]+): (#[0-9a-f]{6}\b|\d+ \d+% \d+%)/g)].map((m) => [m[1], m[2]]));
+  const rules = [...css.replace(/\/\*[^]*?\*\//g, "").matchAll(/^(\S[^{}]*) \{\n([^}]*)\n\}/gm)].filter(([, names]) => names.split(",\n").includes(selector));
+  assert.notEqual(rules.length, 0, selector);
+  return Object.fromEntries(rules.flatMap(([, , body]) => [...body.matchAll(/--(?:al-)?([\w-]+): ([^;]+);/g)].map((m) => [m[1], m[2]])));
+};
+/** The same with each var() read, as the browser reads it where the values are given. */
+const seen = (given) => {
+  const colour = (value) => {
+    const name = /^var\(--(?:al-)?([\w-]+)\)$/.exec(value)?.[1];
+    return name ? colour(given[name]) : value;
+  };
+  return Object.fromEntries(Object.entries(given).map(([k, v]) => [k, colour(v)]));
 };
 const rgb = (colour) => {
   if (colour[0] === "#") return [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16) / 255);
@@ -21,11 +29,11 @@ const light = (colour) => {
 };
 const contrast = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
 
-const base = values(read("theme.css"), ":root");
 const own = read("productline.css");
+const page = (mode) => seen({ ...values(read("theme.css"), ":root"), ...values(own, "html:root"), ...values(own, mode) });
 const MODES = {
-  dark: { ...base, ...values(own, 'html:root[data-mode="dark"]') },
-  light: { ...base, ...values(own, 'html:not([data-mode="dark"]) :is(#diagram-region, aside.right-0)') },
+  dark: page('html:root[data-mode="dark"]'),
+  light: seen({ ...page('html:root:not([data-mode="dark"])'), ...values(own, 'html:not([data-mode="dark"]) :is(#diagram-region, aside.right-0)') }),
 };
 
 for (const [mode, c] of Object.entries(MODES)) {
@@ -45,13 +53,13 @@ for (const [mode, c] of Object.entries(MODES)) {
   });
 
   test(`${mode}: the text of the Timeline's pressed entry has 4.5:1`, () => {
-    const on = { ...c, ...values(own, 'html button[aria-pressed="true"]:is(.border, .bg-primary)') };
+    const on = seen({ ...c, ...values(own, 'html button[aria-pressed="true"]:is(.border, .bg-primary)') });
     const pairs = [["foreground", "background"], ["muted-foreground", "background"], ["added", "background"], ["destructive", "background"], ["muted-foreground", "muted"], ["added", "added-bg"], ["destructive", "error-bg"]];
     assert.deepEqual(pairs.map(([a, b]) => [a, b, contrast(on[a], on[b])]).filter(([, , ratio]) => !(ratio >= 4.5)), []);
   });
 
   test(`${mode}: the icon of a selected row in the Trace list has 3:1`, () => {
-    const on = { ...c, ...values(own, 'html button[aria-pressed="true"]:is(.border, .bg-primary)') };
+    const on = seen({ ...c, ...values(own, 'html button[aria-pressed="true"]:is(.border, .bg-primary)') });
     assert.ok(own.includes('html button[aria-pressed="true"] [class*="al-kind-"] { color: inherit; }'), "the icon has the row's own text colour");
     assert.ok(contrast(on["primary-foreground"], on.background) >= 3);
   });
