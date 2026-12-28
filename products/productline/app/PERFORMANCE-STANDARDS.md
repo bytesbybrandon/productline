@@ -13,9 +13,9 @@ The compressed JavaScript each route loads, counted by `scripts/check-route-weig
 
 | Build | Route | Kind | Ceiling | Measured 2026-12-25 |
 |---|---|---|---|---|
-| archline | `/` | public page | 200 kB | 161.61 kB |
-| archline | `/docs/<slug>` | public page | 200 kB | 174.91 kB |
-| archline | `/app` | tool page | 285 kB | 265.13 kB |
+| archline | `/` | public page | 200 kB | 161.66 kB |
+| archline | `/docs/<slug>` | public page | 200 kB | 174.98 kB |
+| archline | `/app` | tool page | 285 kB | 265.44 kB |
 | productline | `/` | tool page | 285 kB | 282.19 kB |
 | productline | completion, loaded after `/` with the drawing | chunk | 14 kB | 11.06 kB |
 | productline | the drawing, loaded after `/` | chunk | 80 kB | 71.87 kB |
@@ -47,6 +47,7 @@ A budget is the pause before the work plus the work, written as both, so a longe
 |---|---|---|---|---|---|---|
 | archline, productline | the redrawn architecture diagram | 140 ms | < 160 ms | < 300 ms | `e2e-productline/follow.spec.ts` (spec 071 SC-001) | 146 to 155 ms on `billing.dsl` and `twitter-pure.dsl` |
 | archline, productline | the diagram redrawn from the `.arch` text | 140 ms | < 160 ms, < 360 ms on 72 kB of model | < 300 ms, < 500 ms on 72 kB | `e2e/arch-text.spec.ts`, `e2e-productline/arch-text.spec.ts` (spec 091) | 158 ms in archline on `twitter-pure.dsl`; in productline 153 to 172 ms on `billing.dsl`, 182 to 346 ms on `model-large.dsl` |
+| archline | the diagram redrawn from the model's text | 140 ms | < 160 ms | < 300 ms | `e2e/model-text.spec.ts` (spec 091) | 160 to 168 ms on `twitter-pure.dsl` |
 | archline, productline | the second tab's text and diagram | 2 s store burst | < 500 ms | < 2.5 s | `e2e-productline/tabs.spec.ts` (spec 071) | not recorded |
 | productline | the editor's text and highlighting | none | < 50 ms | < 50 ms | `e2e-productline/editor-timing.spec.ts` (spec 074 SC-002) | 2.4 to 24.9 ms on both models |
 | productline | the status line and the error mark | 140 ms | < 160 ms | < 300 ms | `e2e-productline/editor-timing.spec.ts` (spec 074 SC-003) | 141.9 to 154.9 ms on both models |
