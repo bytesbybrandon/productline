@@ -21,9 +21,13 @@ test("a first visit is light, whatever the device prefers, and the keyboard swit
   await addArchitecture(page).click();
   await expect(nodes(page).first()).toBeVisible();
   expect(await paper(page)).toBe(NAVY);
-  // Architecture's drawing stays on paper.
-  await expect(page.locator("#diagram-region")).toHaveCSS("background-color", PAPER);
+  // Architecture's drawing and the panel beside it follow the mode.
+  const sheet = page.locator("#diagram-region .al-paper");
+  await expect(sheet).toHaveCSS("background-color", NAVY);
+  await expect(page.locator("aside.right-0")).toHaveCSS("background-color", NAVY);
   await toLight(page).click();
+  await expect(sheet).toHaveCSS("background-color", "rgb(250, 250, 247)");
+  await expect(page.locator("aside.right-0")).toHaveCSS("background-color", PAPER);
   expect(await paper(page)).toBe(PAPER);
 });
 
