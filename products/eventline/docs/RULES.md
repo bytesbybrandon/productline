@@ -119,6 +119,7 @@ An `@accept` for a namespace that is not loaded is counted in `unchecked-namespa
 | [`scenario-steps`](#scenario-steps) | eventline | core | core | warn | scenarios |
 | [`scenario-unknown-event`](#scenario-unknown-event) | eventline | core | core | warn | scenarios |
 | [`scenario-then-mismatch`](#scenario-then-mismatch) | eventline | core | core | warn | scenarios |
+| [`scenario-unknown-field`](#scenario-unknown-field) | eventline | core | core | warn | scenarios |
 | [`schedule-invalid`](#schedule-invalid) | eventline | core | core | warn | schedule |
 | [`accept-invalid`](#accept-invalid) | eventline | core | core | warn | structure |
 | [`accept-unused`](#accept-unused) | eventline | core | core | info | hints |
@@ -1090,6 +1091,39 @@ user -> go(id)
   scenario "x" {
     when go(id: 1)
     then [went { id: 1 }]
+  }
+```
+
+### scenario-unknown-field
+
+**A scenario names a field the model does not have.**
+Severity: warn.
+Category: scenarios.
+
+A step gives a value to a field the model never states for that event, or to an argument the command does not have, so the example says nothing about the real one.
+An event whose fields the model does not fully state is not checked.
+
+How to fix it: Fix the name, or add the field to the event or the parameter to the command.
+
+Instead of:
+
+```text
+user -> pay(id, amount)
+  --[default]--> [paid { id, amount }]
+  scenario "x" {
+    when pay(id: 1, amuont: 5)
+    then [paid { id: 1, amount: 5 }]
+  }
+```
+
+write:
+
+```text
+user -> pay(id, amount)
+  --[default]--> [paid { id, amount }]
+  scenario "x" {
+    when pay(id: 1, amount: 5)
+    then [paid { id: 1, amount: 5 }]
   }
 ```
 
