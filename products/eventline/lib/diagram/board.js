@@ -763,9 +763,9 @@ function placeUnusedWorkers(model, g, part) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(v·s²) where v = read models, s = sources of one, a handful (derived by reading the code)
- * - Cyclomatic Complexity (CC): @CC1@ measured; target <= 8
- * - Branch Coverage: @BC1@ measured; target >= 90%
- * - CRAP Score: @CR1@ measured; threshold <= 10
+ * - Cyclomatic Complexity (CC): 4 measured (in its callback); target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 4.0 measured; threshold <= 10
  * - Caching: none
  */
 function feedViews(model, g, h, part) {
@@ -784,9 +784,9 @@ function feedViews(model, g, h, part) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(E) where E = arrows (derived by reading the code)
- * - Cyclomatic Complexity (CC): @CC2@ measured; target <= 8
- * - Branch Coverage: @BC2@ measured; target >= 90%
- * - CRAP Score: @CR2@ measured; threshold <= 10
+ * - Cyclomatic Complexity (CC): 7 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 7.0 measured; threshold <= 10
  * - Caching: none
  */
 function usesByUnit(g, unit) {
@@ -811,10 +811,10 @@ function usesByUnit(g, unit) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(N + E) plus the sorts of the units and of what each uses, where N = boxes, E = arrows (derived by reading the code)
- * - Cyclomatic Complexity (CC): @CC3@ measured; target <= 8
- * - Branch Coverage: @BC3@ measured; target >= 90%
- * - CRAP Score: @CR3@ measured; threshold <= 10
- * - Largest nested function: CC @CC4@ measured (branch cov @BC4@, CRAP @CR4@), `place`
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 2.0 measured; threshold <= 10
+ * - Largest nested function: CC 5 measured (branch cov 100%, CRAP 5.0), `place`
  * - Caching: none
  */
 function orderColumns(g, cmds) {
@@ -890,7 +890,7 @@ function placeGroup(g, list, repeatId) {
  * - Cyclomatic Complexity (CC): 2 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 2.0 measured; threshold <= 10
- * - Largest nested function: CC 7 measured (branch cov 100%, CRAP 7.0), `placeGroup`
+ * - Largest nested function: CC 5 measured (branch cov 100%, CRAP 5.0), `placeGroup`
  * - Caching: none
  */
 function placeRepeats(g) {
