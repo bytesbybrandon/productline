@@ -33,7 +33,7 @@ const keptAdapters = ["src/lib/eventline-app.ts", "src/lib/completion.ts", "src/
 // eventline's whole engine: productline loads it after the page (spec 078 FR-002). frontline's page holds only its parser and checks (#420).
 const drawingOnly = {
   name: "eventline-axi",
-  message: "No file imports all of eventline-axi; the drawing loads it with loadEngine from @/lib/eventline-app.",
+  message: "No file in src imports all of eventline-axi; the drawing loads it with loadEngine from @/lib/eventline-app.",
 };
 const checksOnly = {
   name: "eventline-axi/check",
@@ -64,7 +64,7 @@ const inText = (pattern, message) =>
   [`Literal[value=/${pattern}/]`, `TemplateElement[value.raw=/${pattern}/]`].map((selector) => ({ selector, message }));
 
 export default tseslint.config(
-  { ignores: ["dist", "dist-productline", "playwright-report", "test-results", "playwright-report-productline", "test-results-productline", "dist-frontline", "playwright-report-frontline", "test-results-frontline"] },
+  { ignores: ["dist", "dist-productline", "playwright-report", "test-results", "playwright-report-productline", "test-results-productline", "dist-frontline", "dist-landing", "playwright-report-frontline", "test-results-frontline"] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],
