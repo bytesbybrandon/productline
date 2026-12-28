@@ -50,7 +50,17 @@ write(); // a browser can fill the field again after a reload
 
 const three = get<HTMLElement>(".three");
 const line = get<SVGElement>(".line");
-/** Goes from the command to the service and on to the form, between the service's two callers, so it crosses no other box. */
+/**
+ * Goes from the command to the service and on to the form, between the service's two callers, so it crosses no other box.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (page script, run when the drawings change size)
+ * - Complexity: O(N) where N = boxes in the small architecture drawing
+ * - Cyclomatic Complexity (CC): 3 measured with ESLint's complexity rule; target <= 15
+ * - Branch Coverage: not measured; e2e-productline/landing.spec.ts reaches each branch
+ * - CRAP Score: 3.0 at full coverage; threshold <= 25
+ * - Caching: none
+ */
 function draw() {
   if (getComputedStyle(line).display === "none") return;
   const from = three.getBoundingClientRect();

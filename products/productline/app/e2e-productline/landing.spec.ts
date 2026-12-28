@@ -113,6 +113,12 @@ test("with storage blocked the page opens light and the switch still works", asy
   await expect(side(page, "Model").locator("p code")).toHaveText("pay");
 });
 
+test("the icon is productline's own (spec 077 FR-013)", async ({ page, request }) => {
+  await drawn(page);
+  const icon = await request.get((await page.locator('link[rel="icon"]').getAttribute("href"))!);
+  expect(await icon.text()).toBe(fs.readFileSync(new URL("../src/icons/productline.svg", import.meta.url), "utf8"));
+});
+
 test("every link inside the site leads to a page", async ({ page, request }) => {
   await drawn(page);
   const links = await page.locator("a[href]").evaluateAll((els) => [...new Set(els.map((a) => (a as HTMLAnchorElement).getAttribute("href")!.split("#")[0]))].filter((h) => h.startsWith("/")));

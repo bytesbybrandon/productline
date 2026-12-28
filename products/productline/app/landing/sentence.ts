@@ -14,7 +14,17 @@ function wordsOf(text: string): string[] | string {
   return words;
 }
 
-/** The model that the filled sentence says, or the blank to change and why. */
+/**
+ * The model that the filled sentence says, or the blank to change and why.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (page script, run on each key in the sentence)
+ * - Complexity: O(W) where W = words in the blanks
+ * - Cyclomatic Complexity (CC): 5 measured with ESLint's complexity rule; target <= 15
+ * - Branch Coverage: not measured; test/landing.test.ts reaches each branch
+ * - CRAP Score: 5.0 at full coverage; threshold <= 25
+ * - Caching: none
+ */
 export function modelOf(blanks: Blanks): { text: string } | { blank: keyof Blanks; wrong: string } {
   const read = {} as Record<keyof Blanks, string[]>;
   for (const blank of ["who", "does", "fact"] as const) {

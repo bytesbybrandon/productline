@@ -53,7 +53,17 @@ const place = (svg, id, box, label) => {
 };
 const mark = (svg, tag, as) => put(svg, tag, tag.replace(/^<(\w+)/, `<$1 data-line="${as}"`), `no box for the ${as}`);
 
-/** What fills the page's places, by name. `text` is an eventline model that has the names the page writes about. */
+/**
+ * What fills the page's places, by name. `text` is an eventline model that has the names the page writes about.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (site build, run once per build or dev start)
+ * - Complexity: O(S) where S = characters in the drawings, for each id in them
+ * - Cyclomatic Complexity (CC): 9 measured with ESLint's complexity rule; target <= 15
+ * - Branch Coverage: not measured; test/landing.test.ts reaches the good example, a refused model and a missing name
+ * - CRAP Score: 9.0 at full coverage; threshold <= 25
+ * - Caching: none; vite.landing.config.ts keeps the result for the dev server
+ */
 export async function drawings(text = read("src/examples/frontline/billing.dsl")) {
   // The app's aliases without its plugins: its React plugin writes development JSX for a server, which React's production build refuses.
   const { config: { define, resolve } } = await loadConfigFromFile({ command: "build", mode: "productline" }, `${APP}vite.config.ts`);
