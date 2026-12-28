@@ -50,7 +50,7 @@ test('the parser entry exposes parse only and loads neither the rules nor the di
   assert.deepEqual(loaded.filter((f) => /^(rules|diagram)[\\/]/.test(f)), []);
 });
 
-test('the check entry exposes parse and check, finds what the main entry finds and loads no drawing or export (#420)', () => {
+test('the check entry exposes parse and check, finds what the main entry finds and loads no SVG drawing or export (#420)', () => {
   const lib = path.join(__dirname, '..', 'lib');
   for (const key of Object.keys(require.cache)) if (key.startsWith(lib)) delete require.cache[key];
   const entry = require('eventline-axi/check');
