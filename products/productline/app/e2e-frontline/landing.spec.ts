@@ -171,6 +171,8 @@ for (const [name, size] of [["desktop", { width: 1280, height: 800 }], ["phone",
     await page.goto("./");
     await page.getByRole("heading", { level: 1 }).waitFor();
     expect(await violations(page)).toEqual([]);
+    await toSlider(page); // the slider and the full design come late
+    expect(await violations(page)).toEqual([]);
     await page.getByRole("button", { name: "Peel it back" }).click();
     await page.getByRole("button", { name: "Peel off the rest" }).click();
     await expect(page.getByRole("status")).toHaveText("Nothing left out.");
@@ -205,4 +207,91 @@ test("the linked icon is frontline's mark, and archline's is not in the build", 
   expect(served.headers()["content-type"]).toContain("image/svg+xml");
   expect(await served.text()).toBe(fs.readFileSync(new URL("../src/icons/frontline.svg", import.meta.url), "utf8"));
   expect((await page.request.get("./favicon.svg")).status()).toBe(404);
+});
+
+// The slider between the wireframe and the full design (spec 076 US5).
+const slider = (page: Page) => page.getByRole("slider", { name: "Where the wireframe ends and the full design starts" });
+const edge = (page: Page) => slider(page).evaluate((el) => Number((el as HTMLInputElement).value));
+const toSlider = async (page: Page) => {
+  await page.locator(".dress__frame").scrollIntoViewIfNeeded();
+  await expect(page.locator(".look--dressed .gen--design")).toBeVisible();
+};
+// Between the wireframe's screen and the design's, which are both from the engine and inert.
+const kept = (page: Page) => page.locator(".look--dressed").evaluate((el) => getComputedStyle(el).clipPath);
+
+test("the slider rests between the two looks after one sweep, and the right one has the model's own tokens", async ({ page }) => {
+  await page.goto("./");
+  await toSlider(page);
+  await expect.poll(() => edge(page)).toBe(45);
+  await expect(slider(page)).toHaveAttribute("aria-valuetext", "45% wireframe, 55% full design");
+  expect(await kept(page)).toContain("45%");
+  const tokens = JSON.parse(fs.readFileSync(new URL("../src/examples/frontline/tool-library.tokens.json", import.meta.url), "utf8"));
+  const value = (name: string) => page.locator(".look--dressed .gen--design").evaluate((el, n) => getComputedStyle(el).getPropertyValue(n), name);
+  expect(await value("--t-accent")).toBe(tokens.color.accent.$value);
+  expect(await value("--t-canvas")).toBe(tokens.color.canvas.$value);
+  await expect(page.locator(".look .gen--wire .g-title")).toHaveText("CataloguePage");
+  await expect(page.locator(".look--dressed .g-title")).toHaveText("Catalogue");
+  // The page's own h2 rule stays off the drawn screens, here and on the first screen.
+  for (const title of [".easel", ".look"]) expect(await page.locator(`${title} .gen--wire .g-title`).evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeLessThan(24);
+});
+
+test("the mouse drags the edge, and stops the sweep", async ({ page }) => {
+  await page.goto("./");
+  await toSlider(page);
+  const box = (await page.locator(".dress__frame").boundingBox())!;
+  const y = Math.min(box.y + box.height / 2, 400);
+  await page.mouse.move(box.x + box.width * 0.3, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.75, y, { steps: 5 });
+  await page.mouse.up();
+  expect(Math.abs(await edge(page) - 75)).toBeLessThan(1.5);
+  await page.waitForTimeout(400);
+  expect(Math.abs(await edge(page) - 75)).toBeLessThan(1.5);
+});
+
+test("the keyboard moves the edge by a step that shows, and to both ends", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("./");
+  await toSlider(page);
+  expect(await edge(page)).toBe(45); // nothing sweeps with reduced motion
+  await slider(page).focus();
+  await page.keyboard.press("ArrowRight");
+  expect(await edge(page)).toBe(46);
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("PageDown");
+  expect(await edge(page)).toBe(35);
+  await page.keyboard.press("Home");
+  await expect(slider(page)).toHaveAttribute("aria-valuetext", "0% wireframe, 100% full design");
+  await page.keyboard.press("End");
+  await expect(slider(page)).toHaveAttribute("aria-valuetext", "100% wireframe, 0% full design");
+});
+
+test("a finger drags the edge on a phone", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  const page = await context.newPage();
+  await page.goto("./");
+  await toSlider(page);
+  const box = (await page.locator(".dress__frame").boundingBox())!;
+  const at = (far: number) => [{ x: box.x + box.width * far, y: Math.min(box.y + box.height / 2, 600) }];
+  const touch = await context.newCDPSession(page);
+  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(0.45) });
+  for (const far of [0.55, 0.7, 0.8]) await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(far) });
+  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect.poll(async () => Math.abs(await edge(page) - 80)).toBeLessThan(3);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await context.close();
+});
+
+test("the design's script is not part of the first load, and without it the wireframe stays", async ({ page }) => {
+  const asked: string[] = [];
+  await page.route(/\/assets\/Dressed-[^/]+\.js$/, (route) => { asked.push(route.request().url()); return route.abort(); });
+  await page.goto("./");
+  await page.waitForLoadState("networkidle");
+  expect(asked).toEqual([]);
+  await page.locator(".dress__frame").scrollIntoViewIfNeeded();
+  await expect.poll(() => asked.length).toBe(1);
+  await expect(page.locator(".look .gen--wire .g-title")).toBeVisible();
+  await expect(page.getByRole("slider")).toHaveCount(0);
+  await expect(page.locator(".tag")).toHaveCount(0);
+  await expect(page.locator(".last__go").getByRole("link", { name: "Open the app" })).toBeVisible();
 });

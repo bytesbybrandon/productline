@@ -72,7 +72,7 @@ The tokens style the drawn screens only, never the app around them.
 ## Not in this pull request
 
 - Playing a flow in the app and "N of M checks pass": the next ones, as ordered. The layouts came with the engine (spec 080), and the app draws them.
-- The landing page's slider between wireframe, plain design and tokens. It is in the mock, so it is still wanted; the page has 15 kB left under its ceiling, so it gets a pull request of its own.
+- The landing page's slider between wireframe, plain design and tokens. Built on 2026-12-27 as [spec 076](../076-frontline-landing/spec.md) FR-026 to FR-028, with the mock's two looks: the wireframe and the tokens.
 - `DESIGN.md` shown as text beside the screens. The contract names it, and no mock shows it.
 - Editing tokens on the page.
 

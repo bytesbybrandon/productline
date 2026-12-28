@@ -78,6 +78,20 @@ The visitor presses "Open the app" and finds their own model there, with their w
 3. **Given** a message, **When** the visitor presses "Open this screen in the app", **Then** the app opens `ToolPage` itself in its `LOAN_LIMIT` state, with their message on it.
 4. **Given** the browser refuses session storage, **Then** the app opens the model as it ships, and nothing fails.
 
+### User Story 5: See the same screen in a brand (Priority: P2)
+
+Added on 2026-12-27, once the engine could draw the full design (specs 080 and 083).
+The visitor drags an edge across one screen: on its left is the wireframe, on its right the full design in the model's `tokens.json`.
+
+**Independent Test**: Move the slider with the arrow keys, and see the edge move and its value announced.
+
+**Acceptance Scenarios**:
+
+1. **Given** the section comes into view, **Then** the edge moves once from the right to its resting place, and any use of the slider stops it.
+2. **Given** reduced motion, **Then** the edge is at its resting place from the start.
+3. **Given** a mouse, a finger or a keyboard, **When** the visitor moves the slider, **Then** the edge follows; a finger that moves up or down still scrolls the page.
+4. **Given** the design's script has not loaded, or fails, **Then** the heading, the words and the whole wireframe are there, without a slider.
+
 ### Edge Cases
 
 - A line break in the message becomes a space, because an annotation is one line.
@@ -146,6 +160,13 @@ The visitor presses "Open the app" and finds their own model there, with their w
 - **FR-025**: Each build MUST link and publish only its own product's icon: archline's stays as it is, and frontline's and productline's are the marks of their design mocks.
   Each e2e suite MUST load the linked icon and find that product's mark.
 
+**Wireframe and full design**
+
+- **FR-026**: The page MUST show `CataloguePage` of the model as it ships twice in one frame: at the wireframe level, and as the engine's full design in `tool-library.tokens.json`.
+  Neither is drawn by hand, and an answer on the page does not draw them again.
+- **FR-027**: The edge MUST be a slider with a name and a value in words, moved by mouse, touch and keyboard, where an arrow key moves it by one percent of the width.
+- **FR-028**: The design's code MUST NOT be part of what `/` loads first; it loads when the section is within a window's height of the view.
+
 **Checks**
 
 - **FR-019**: The landing page is a public page, so `/` MUST be held to 200 kB and `/app` to 285 kB in `scripts/check-route-weights.mjs`.
@@ -167,7 +188,7 @@ The visitor presses "Open the app" and finds their own model there, with their w
 | The wall: "It caught four more", four sheets | Changed | The same wall. The count and the size of the model are counted. The words are rewritten to say what each check finds. |
 | Wall sheet: the stale fact | Changed | The mock shows a renamed button. The engine's check finds a message for a refusal code the model no longer has, so the sheet says that. |
 | Under each sheet: the fix and the finished part | Changed | The fix is the line written into the model. The part is the engine's part, drawn at the wireframe level, with gray bars for data. |
-| Wireframe and full design slider with `tokens.json` | Left out | The engine reads no design tokens and draws no full design. |
+| Wireframe and full design slider with `tokens.json` | Built | Added on 2026-12-27. The screens are the engine's, so they show what the model holds: gray bars where it gives no example value. The font of the tokens file shows only where it is installed. |
 | "Nothing left out." with one strip per open gap | Built | |
 | "Peel off the rest", "Open the app", the sentence with the number left | Built | |
 | Facts: Made for, Also does, Leaves alone | Changed | "Plays a flow as a clickable prototype" goes, because nothing plays a flow. |
@@ -179,7 +200,7 @@ The visitor presses "Open the app" and finds their own model there, with their w
 
 These stay out until something can feed them.
 
-1. The full design level, the brand from `tokens.json` and the slider between the two levels.
+1. The full design on the first screen and on the wall, which stay at the wireframe level.
 2. Playing a flow as a prototype.
 3. Example rows and values: a model holds none, so screens show gray bars.
 4. Labels written for people, such as "Reserve tool" for `reserveTool`.

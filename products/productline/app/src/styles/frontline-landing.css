@@ -1,13 +1,13 @@
 /* The landing page (spec 076 FR-012), from the design mock on origin/chore/dev-all-products at 243b26f:
-   specs/068-frontline/mocks/landing.css, without the wireframe and full design slider, which nothing can feed.
+   specs/068-frontline/mocks/landing.css.
    Red film covers whatever is not settled yet; use-peeling.ts folds it back. Everything is below .landing, because the
    app's page shares the document with this one. */
 .landing {
   --pad: clamp(1.25rem, 4vw, 4rem);
   overflow-x: clip;
 
-  h1, h2 { font-weight: 780; letter-spacing: -0.045em; line-height: 0.92; text-wrap: balance; }
-  main h2 { font-size: clamp(2.6rem, 6vw, 6rem); }
+  h1, h2:where(:not(.g-title)) { font-weight: 780; letter-spacing: -0.045em; line-height: 0.92; text-wrap: balance; }
+  main h2:where(:not(.g-title)) { font-size: clamp(2.6rem, 6vw, 6rem); }
   h2:focus { outline: none; }
 
   .head { position: absolute; inset: 0 0 auto; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 2rem; padding: 0.9rem var(--pad); }
@@ -60,8 +60,8 @@
   /* ---------- the other gaps ---------- */
 
   .wall { position: relative; isolation: isolate; padding: clamp(4.5rem, 10vw, 9rem) 0 0; overflow: clip; }
-  .wall__say { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 1.5rem clamp(2rem, 6vw, 6rem); align-items: end; padding: 0 var(--pad); margin-bottom: clamp(2.5rem, 5vw, 4.5rem); }
-  .wall__say p { max-width: 32rem; font-size: 1.1875rem; }
+  .wall__say, .dress__say { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 1.5rem clamp(2rem, 6vw, 6rem); align-items: end; padding: 0 var(--pad); margin-bottom: clamp(2.5rem, 5vw, 4.5rem); }
+  .wall__say p, .dress__say p { max-width: 32rem; font-size: 1.1875rem; }
   .tiles { display: grid; gap: 3px; list-style: none; }
   .tile { position: relative; z-index: 1; display: grid; min-height: clamp(22rem, 48svh, 32rem); background: var(--sheet); }
   .tile.is-moving { z-index: 2; }
@@ -76,6 +76,19 @@
   .tile__code { display: block; align-self: start; margin-top: 0.5rem; padding-left: 0.8rem; border-left: 5px solid var(--guide); overflow-wrap: anywhere; }
   .tile__under .sheet { align-self: start; margin-top: 1.4rem; }
   .tile .gen { padding: 1.1rem; }
+
+  /* ---------- wireframe and full design ---------- */
+
+  .dress { padding: clamp(4.5rem, 10vw, 9rem) 0 clamp(4rem, 8vw, 7rem); background: var(--ink); color: var(--sheet); }
+  .dress__frame { position: relative; height: min(46rem, 84svh); margin: 0 var(--pad); overflow: clip; background: var(--sheet); color: var(--ink); }
+  .look, .look--dressed > div { position: absolute; inset: 0; }
+  .look .gen { min-height: 100%; }
+  .look--dressed { clip-path: inset(0 0 0 var(--cut)); }
+  .dress__frame:has(input)::after { content: ""; position: absolute; inset-block: 0; left: var(--cut); width: 4px; margin-left: -2px; background: var(--guide); pointer-events: none; }
+  .dress__frame input { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+  .dress__frame:has(:focus-visible) { outline: 4px solid var(--guide); outline-offset: 4px; }
+  .tag { position: absolute; bottom: 1.2rem; left: var(--cut); z-index: 1; padding: 0.35rem 0.8rem; background: var(--guide); color: var(--ink); font-weight: 650; white-space: nowrap; pointer-events: none; }
+  .tag--wire { transform: translateX(-100%); }
 
   /* ---------- the end ---------- */
 
@@ -144,7 +157,7 @@
   }
   @media (max-width: 59.99rem) {
     .easel__screen .g-part--one { display: none; } /* the form is what the question is about */
-    .wall__say, .facts { grid-template-columns: minmax(0, 1fr); }
+    .wall__say, .dress__say, .facts { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 35rem) {
     .head nav { display: none; } /* the same links are in the footer */

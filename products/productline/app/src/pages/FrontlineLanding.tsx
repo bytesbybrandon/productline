@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { MarkIcon } from "@/components/frontline/MarkIcon";
+import { Dress } from "@/components/frontline/landing/Dress";
 import { Hero } from "@/components/frontline/landing/Hero";
 import { Last } from "@/components/frontline/landing/Last";
 import { Wall } from "@/components/frontline/landing/Wall";
@@ -98,6 +99,7 @@ const FrontlineLanding = () => {
       <main id="content">
         <Hero gap={unsaid} result={now.result} written={fixText(now.text, unsaid, now.answers[unsaid.key] ?? "")} message={message} onPeel={peel} />
         <Wall gaps={others} model={model} open={keys} onClose={close} />
+        <Dress shown={model.base} />
         <Last gaps={model.gaps} left={left} onAll={all} />
       </main>
       {tally && left > 0 && <button type="button" className="tally" onClick={next}>{leftWords(left)}</button>}
