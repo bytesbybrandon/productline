@@ -13,15 +13,15 @@ The compressed JavaScript each route loads, counted by `scripts/check-route-weig
 
 | Build | Route | Kind | Ceiling | Measured 2026-12-25 |
 |---|---|---|---|---|
-| archline | `/` | public page | 200 kB | 160.14 kB |
-| archline | `/docs/<slug>` | public page | 200 kB | 173.44 kB |
-| archline | `/app` | tool page | 285 kB | 260.33 kB |
+| archline | `/` | public page | 200 kB | 160.26 kB |
+| archline | `/docs/<slug>` | public page | 200 kB | 173.57 kB |
+| archline | `/app` | tool page | 285 kB | 263.35 kB |
 | productline | `/` | tool page | 285 kB | 272.49 kB |
 | productline | completion, loaded after `/` with the drawing | chunk | 14 kB | 10.87 kB |
 | productline | the drawing, loaded after `/` | chunk | 80 kB | 69.52 kB |
-| frontline | `/` | public page | 200 kB | 187.37 kB |
-| frontline | `/docs` | public page | 200 kB | 190.61 kB |
-| frontline | `/app` | tool page | 285 kB | 227.73 kB |
+| frontline | `/` | public page | 200 kB | 187.64 kB |
+| frontline | `/docs` | public page | 200 kB | 190.90 kB |
+| frontline | `/app` | tool page | 285 kB | 229.97 kB |
 
 A public page is one a visitor lands on; a tool page is one they work in.
 frontline's `/` and `/docs` are public pages that also carry the engine, because they show what the engine finds.
