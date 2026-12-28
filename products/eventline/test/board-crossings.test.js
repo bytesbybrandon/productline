@@ -10,7 +10,7 @@ const path = require('node:path');
 const { parse } = require('../lib');
 const { buildBoard, routeText } = require('../lib/diagram/board');
 const { render } = require('../lib');
-const { boardGeometry, gridOf, routeEdges, excessFloor } = require('../lib/diagram/geometry');
+const { boardGeometry, gridOf, routeEdges } = require('../lib/diagram/geometry');
 const { PROFILES } = require('../lib/rules/catalogue');
 
 const root = path.join(__dirname, '..');
@@ -115,12 +115,21 @@ function benchCopies(n) {
   return text;
 }
 
-test('board crossings: an arrow walled in by brackets keeps its least-bad route, at the proven floor of 2 (#133)', () => {
+test('board crossings: a long boundary name that slides past the stretch first searched sits on no arrow', () => {
+  const name = 'Order'.repeat(22);
+  const commands = Array.from({ length: 8 }, (_, i) => `user -> step${i}(id) in ${name}(id)\n  -[default]-> [step${i}-done { id }]\n`).join('');
+  const geo = boardGeometry(buildBoard(parse(`boundary ${name}(id)\n${commands}`)));
+  const [{ x, label }] = geo.brackets;
+  assert.ok(label.x + label.w > x + 8 + 1024, 'the name ends past the first stretch');
+  assert.deepEqual(problems(geo), []);
+});
+
+test('board crossings: no arrow is walled in by brackets, since a boundary is drawn in parts (#133, #395)', () => {
   const parsed = parse(benchCopies(2));
   const board = buildBoard(parsed, { showUnused: true });
   const grid = gridOf(board);
   const broken = routeEdges(board, grid).filter((r) => r.excess > 0);
-  assert.deepEqual(broken.map((r) => [r.e.from, r.e.to, r.excess, excessFloor(grid, r.a, r.b)]), [['evt:tweet-created-x1', 'view:UserTimelineX1', 2, 2]]);
+  assert.deepEqual(broken, []);
   const found = [];
   for (const profile of PROFILES) found.push(...problems(boardGeometry(buildBoard(parsed, { profile, showUnused: false }))).map((p) => `${profile}: ${p}`));
   assert.deepEqual(found, []);
