@@ -1,0 +1,139 @@
+import { expect, test, type Page } from "@playwright/test";
+import { billing, box, litLines, modelText, nodeNamed, selected, withArchitecture } from "./helpers";
+
+// Spec 091 User Story 3: one chosen name on the Model's side, Architecture and Screens, and billing.dsl beside billing.arch, by the project's name.
+
+const side = (page: Page, name: string) => page.getByTestId("side-switch").filter({ visible: true }).getByRole("button", { name }).click();
+const traced = (page: Page) => page.getByTestId("ref-status").locator("span").first();
+const arch = (page: Page) => page.getByTestId("arch-text");
+const archLit = (page: Page) => page.getByTestId("arch-lit").evaluateAll((els) => els.map((e) => e.textContent));
+const chosenPart = (page: Page) => page.locator(".board .one [data-chosen]");
+const file = (page: Page, name: string | RegExp) => page.getByRole("group", { name: "Text", exact: true }).getByRole("button", { name });
+const lineOf = (text: string, part: string) => text.split("\n").findIndex((l) => l.includes(part)) + 1;
+/** The caret goes to a word of a text box by a click, as a reader's would. */
+async function clickWord(page: Page, text: ReturnType<typeof modelText>, word: string) {
+  await text.evaluate((el: HTMLTextAreaElement, w) => {
+    el.focus();
+    el.setSelectionRange(el.value.indexOf(w) + 1, el.value.indexOf(w) + 1);
+    el.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  }, word);
+}
+async function all(page: Page, text = billing) {
+  await withArchitecture(page, text);
+  await side(page, "Model");
+  await page.getByRole("button", { name: "Add Screens" }).click();
+  await expect(page.locator(".board .thumb").first()).toBeVisible();
+  await side(page, "Model");
+  await expect(box(page, "view:OverdueInvoices")).toBeVisible();
+}
+
+test("a name pressed in the Model's drawing is marked on Architecture and on Screens, and back", async ({ page }) => {
+  await all(page);
+  await box(page, "view:OverdueInvoices").click();
+  await side(page, "Architecture");
+  await expect(page.locator('[data-testid="node-list"] button', { hasText: "stands for OverdueInvoices" }).first()).toBeVisible();
+  expect(await litLines(page)).toContain(lineOf(billing, "readmodel OverdueInvoices"));
+  await side(page, "Screens");
+  await expect(chosenPart(page)).toHaveCount(1);
+  await expect(page).toHaveURL(/screen=/);
+  await side(page, "Model");
+  await expect.poll(() => selected(page)).toEqual(["view:OverdueInvoices"]);
+});
+
+test("each press on a part goes to its next name, and Escape puts the name away", async ({ page }) => {
+  await withArchitecture(page);
+  const part = nodeNamed(page, "API Server");
+  const names: (string | null)[] = [];
+  await part.click();
+  await expect(traced(page)).toBeVisible();
+  const refs = await page.getByRole("list", { name: "eventline names" }).getByRole("button").allTextContents();
+  expect(refs.length).toBeGreaterThan(2);
+  for (let i = 0; i <= refs.length; i++) {
+    names.push(await traced(page).textContent());
+    await part.click();
+    if (refs.length > 1) await expect(traced(page)).not.toHaveText(names.at(-1)!);
+  }
+  expect(new Set(names).size).toBe(new Set(refs).size);
+  expect(names.at(-1)).toBe(names[0]);
+  await expect(page.getByTestId("lit-line").first()).toBeVisible();
+  await expect(page.getByTestId("soft-line").first()).toBeAttached();
+  await page.keyboard.press("Escape");
+  await expect(traced(page)).toHaveCount(0);
+  await expect(page.getByTestId("lit-line")).toHaveCount(0);
+});
+
+test("a name in the .arch text lights its lines there and is chosen by a click, and billing.arch opens that text", async ({ page }) => {
+  await withArchitecture(page);
+  await page.getByRole("tab", { name: "Arch" }).click();
+  await arch(page).fill("cache OverdueInvoices redis\n// OverdueInvoices is slow\ncache InvoiceStatus redis\ncache Nothing redis\n");
+  await clickWord(page, arch(page), "InvoiceStatus");
+  await expect.poll(() => archLit(page)).toEqual(["cache InvoiceStatus redis"]);
+  await expect(traced(page)).toHaveText("InvoiceStatus");
+  await clickWord(page, arch(page), "Nothing");
+  await expect.poll(() => archLit(page)).toEqual(["cache InvoiceStatus redis"]);
+  await clickWord(page, arch(page), "OverdueInvoices");
+  await expect.poll(() => archLit(page)).toEqual(["cache OverdueInvoices redis"]);
+  await side(page, "Model");
+  await expect.poll(() => selected(page)).toEqual(["view:OverdueInvoices"]);
+  await expect(file(page, "BillingPlatform.dsl")).toHaveAttribute("aria-pressed", "true");
+  await file(page, /^BillingPlatform\.arch\s*1 to check$/).click();
+  await expect(page.getByRole("tab", { name: "Arch" })).toBeFocused();
+  await expect.poll(() => archLit(page)).toEqual(["cache OverdueInvoices redis"]);
+});
+
+test("the marks of the .arch text stand on their lines, also where lines wrap and the text is scrolled", async ({ page }) => {
+  await withArchitecture(page);
+  await page.getByRole("tab", { name: "Arch" }).click();
+  const long = `// ${"a comment that is much wider than the panel ".repeat(6)}`;
+  await arch(page).fill(`${`${long}\n`.repeat(30)}cache InvoiceStatus redis`);
+  await clickWord(page, arch(page), "InvoiceStatus");
+  await arch(page).evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  const off = async () => {
+    const [text, mark] = await Promise.all([arch(page).evaluate((el) => {
+      const pad = parseFloat(getComputedStyle(el).paddingBottom) + 1;
+      return el.getBoundingClientRect().bottom - (el.scrollHeight > el.clientHeight ? pad : 0);
+    }), page.getByTestId("arch-lit").evaluate((el) => el.getBoundingClientRect().bottom)]);
+    return Math.abs(text - mark);
+  };
+  await expect.poll(off).toBeLessThan(2);
+});
+
+test("a press on a screen's part chooses its name, and an address keeps its own screen", async ({ page }) => {
+  await all(page);
+  await side(page, "Screens");
+  await page.locator(".tabs button").nth(1).click();
+  const parts = page.locator(".board .one .g-part[data-line]");
+  await parts.last().click({ position: { x: 4, y: 4 } });
+  await expect(chosenPart(page)).toHaveCount(1);
+  const here = page.url();
+  await side(page, "Model");
+  await expect.poll(async () => (await selected(page)).length).toBe(1);
+  await page.locator(".nd[data-kind='view']").first().click();
+  await page.goBack();
+  await expect(page).toHaveURL(here);
+  await expect(page.locator(".board .one")).toBeVisible();
+  await expect(page).toHaveURL(here);
+});
+
+test("a name retyped on Architecture stays chosen, and one with no part there marks nothing", async ({ page }) => {
+  await withArchitecture(page);
+  await page.getByTestId("node-list").getByRole("button", { name: "mailer" }).click(); // the minimap lies over the part
+  await expect(page.getByTestId("node-details")).toContainText("mailer");
+  await clickWord(page, modelText(page), "OverdueInvoices");
+  await expect(traced(page)).toHaveText("OverdueInvoices");
+  await expect(page.getByTestId("node-details")).toHaveCount(0);
+  await modelText(page).fill(billing.replaceAll("OverdueInvoices", "LateInvoices"));
+  await expect(traced(page)).toHaveText("LateInvoices");
+  await side(page, "Model");
+  await expect.poll(() => selected(page)).toEqual(["view:LateInvoices"]);
+  await box(page, "cmd:sendReminder").click();
+  await side(page, "Architecture");
+  await expect(nodeNamed(page, "API Server")).toBeVisible();
+  await expect(traced(page)).toHaveCount(0);
+  // A name that only archline has is traced, and the chosen one stays.
+  await nodeNamed(page, "reminder-sender").click();
+  await page.getByRole("list", { name: "eventline names" }).getByRole("button", { name: "policy" }).click();
+  await expect(traced(page)).toHaveText("policy");
+  await side(page, "Model");
+  await expect.poll(() => selected(page)).toEqual(["pol:reminder-sender"]);
+});

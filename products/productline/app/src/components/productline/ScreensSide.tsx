@@ -7,6 +7,8 @@ import { Shown, StageTop, StateBar } from "@/components/frontline/Stage";
 import { LevelPick, Refused } from "@/components/frontline/Tokens";
 import { ModelPanel } from "@/components/productline/ModelPanel";
 import { ScreensHead, ScreensPanes, type SideProps } from "@/components/productline/ScreensPage";
+import { TextFiles } from "@/components/productline/TextFiles";
+import { useChosen } from "@/hooks/use-chosen";
 import { useFixes } from "@/hooks/use-fixes";
 import { useFull } from "@/hooks/use-full";
 import { useLight, type Target } from "@/hooks/use-light";
@@ -16,12 +18,15 @@ import { REDRAW_MS } from "@/hooks/use-project";
 import { say, useRun } from "@/hooks/use-run";
 import { useSize } from "@/hooks/use-size";
 import { readTokens, setBy } from "@/lib/frontline-design";
+import type { Shown as Result } from "@/lib/frontline";
+import { elementAt, placeOn } from "@/lib/frontline-lines";
 import { MOST, idOf, openTokens, readAddress, wouldRecord, writeAddress, type Address } from "@/lib/frontline-view";
 import { writeAddress as projectAddress } from "@/lib/model/side";
 import { fileBase } from "@/lib/project";
 import "@/styles/frontline-parts.css";
 import "@/styles/screens.css";
 
+const OPEN = ".board .one";
 const EMPTY = "This model is empty. Type or paste an eventline model in the text, and its screens are drawn here.";
 const NO_ONE = "The model names nothing for people to see yet. A command with a person before it, or a read model that people read, gets a screen.";
 
@@ -93,6 +98,45 @@ function useTokens(p: SideProps["p"], tokens: string | null, go: (to: Partial<Ad
 }
 
 /**
+ * The project's chosen name on this side (spec 091 FR-016, FR-017): its screen when the switch opened the side, its mark on the open
+ * screen, and a press on a part, which chooses the part's name.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (app view hook)
+ * - Complexity: O(p) per render where p = parts of the screens
+ * - Cyclomatic Complexity (CC): at most 7 in each inner function, measured with ESLint's complexity rule; target <= 15
+ * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e one-name.spec.ts reaches each branch; target >= 70%
+ * - CRAP Score: 7.0 at full coverage; threshold <= 25
+ * - Caching: none
+ */
+function useName({ p, v }: SideProps, { shown, pending, ui, playing, show }: { shown: Result | null; pending: boolean; ui: Address; playing: boolean; show: (screen: string, state: string, at: Target) => void }) {
+  const chosen = useChosen(p, v);
+  const line = /^(cmd|view):/.test(chosen.id ?? "") ? chosen.boxes.find((b) => b.id === chosen.id)?.lines[0]?.[0] : undefined;
+  const part = shown && line ? elementAt(shown.drawn, line) : undefined;
+  const brought = useRef(v.switched && chosen.id !== null);
+  useEffect(() => {
+    if (!brought.current || !shown || pending) return;
+    brought.current = false;
+    const on = part && placeOn(shown, part, ui.screen);
+    if (on) show(on, on === ui.screen ? ui.state : "normal", { line: part.line });
+  });
+  // After every render, since the board may have drawn other parts.
+  useLayoutEffect(() => {
+    document.querySelectorAll("[data-chosen]").forEach((el) => el.removeAttribute("data-chosen"));
+    if (part && !playing) document.querySelector(`${OPEN} [data-line="${part.line}"]`)?.setAttribute("data-chosen", "");
+  });
+  const onClick = (e: React.MouseEvent) => {
+    const el = e.target as Element;
+    const at = el.closest<HTMLElement>(`${OPEN} [data-line]`);
+    if (!at || !shown || playing || el.closest("a")) return; // a link goes to its screen
+    const n = Number(at.dataset.line);
+    const box = chosen.boxes.find((b) => /^(cmd|view):/.test(b.id) && b.lines.some(([from, to]) => from <= n && n <= to));
+    if (box) v.change({ selected: box.id });
+  };
+  return { lit: chosen.lit, onClick };
+}
+
+/**
  * What the side knows and does: the run of the engine on the project's text, the open place, the corrections, Play and the light.
  *
  * # Performance & Risk Budget
@@ -103,7 +147,8 @@ function useTokens(p: SideProps["p"], tokens: string | null, go: (to: Partial<Ad
  * - CRAP Score: 12.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-function useScreens({ p, onHide, takeTokens, full, onFull }: SideProps) {
+function useScreens(side: SideProps) {
+  const { p, onHide, takeTokens, full, onFull } = side;
   const text = p.record.text;
   const tokens = p.record.project?.screens?.tokens ?? null;
   const { ui, go, write } = usePlace(p, tokens);
@@ -133,6 +178,7 @@ function useScreens({ p, onHide, takeTokens, full, onFull }: SideProps) {
     shown, text, model: p.serial, drawnBy: [ui.level, look.theme, size],
     onOpen: (screen, first) => { show(screen); if (first) go({ level: "design" }); },
   });
+  const name = useName(side, { shown, pending, ui, playing: play.stop !== null, show });
   const mine = useRef(text);
   const fixes = useFixes({
     text,
@@ -166,7 +212,7 @@ function useScreens({ p, onHide, takeTokens, full, onFull }: SideProps) {
   // In the words of the line under the text; the engine's own name a file that a project does not have.
   const why = error && p.status.kind === "error" ? p.status.message.replace(/\.$/, "") : error;
   const base = projectAddress(p.record.id ?? "", "screens", write({ ...ui, screen: null, state: "normal" }));
-  return { text, ui, go, look, file, page, setPage, said, setSaid, editor, size, shown, error, why, line, leave, open, show, off, play, playing: play.stop !== null, fixes, light, toLine, base };
+  return { text, ui, go, look, file, page, setPage, said, setSaid, editor, size, shown, error, why, line, leave, open, show, off, play, playing: play.stop !== null, name, fixes, light, toLine, base };
 }
 type Screens = ReturnType<typeof useScreens>;
 
@@ -175,7 +221,7 @@ function Stage({ s, full, onFull }: { s: Screens; full: boolean; onFull: SidePro
   const { shown, ui, go, show, play, playing, error, size } = s;
   const some = shown !== null && shown.drawn.length > 0;
   return (
-    <section className="stage" id="stage" tabIndex={-1} aria-label="Screens" data-stacks="899">
+    <section className="stage" id="stage" tabIndex={-1} aria-label="Screens" data-stacks="899" onClick={s.name.onClick}>
       {some && (
         <>
           <StageTop shown={shown} open={s.open} page={s.page} ui={ui} size={size} full={full} playing={playing} onShow={show} onPage={() => s.setPage(true)} onSize={(size) => go({ size })} onFull={() => onFull(true)} />
@@ -227,7 +273,7 @@ export function ScreensSide({ held, ...props }: SideProps & { held: React.RefObj
       out={playing}
       inert={full}
       className={`${full ? " is-full" : ""}${playing ? " is-playing" : ""}`}
-      text={<ModelPanel p={p} editor={s.editor} lit={light.lit} onType={fixes.type} drawn frame={frame} />}
+      text={<><TextFiles p={p} v={v} /><ModelPanel p={p} editor={s.editor} lit={light.lit} soft={s.name.lit.filter((n) => !light.lit.includes(n))} onType={fixes.type} drawn frame={frame} /></>}
     >
       <ScreensHead v={v} textless={textless} onHide={onHide} out={playing} inert={full}>
         <LevelPick level={s.ui.level} onLevel={(level) => s.go({ level })} off={p.readOnly} saveAs={`${fileBase(p.record.name)}.tokens.json`} {...s.file.menu} />

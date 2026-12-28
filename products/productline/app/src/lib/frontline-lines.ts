@@ -56,6 +56,12 @@ export function runsOf(marks: Mark[], before: (i: number) => number, count: numb
   return out;
 }
 
+/** The id of the screen that has an element: the open one when it does, else a stated one first. */
+export function placeOn(shown: Shown, part: Part, open: string | null): string | undefined {
+  const on = shown.drawn.filter((s) => s.parts.some((p) => p.kind === part.kind && p.line === part.line)).sort((a, b) => Number(b.stated) - Number(a.stated)).map((s) => idOf(shown.drawn, s));
+  return on.find((id) => id === open) ?? on[0];
+}
+
 /** The screen that has the element on a line, a stated one first, in the state of the refusal the line writes. */
 export function placeAt(shown: Shown, line: number): { screen: string; name: string; state: string } | null {
   const part = elementAt(shown.drawn, line);

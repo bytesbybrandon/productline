@@ -88,6 +88,8 @@ interface Tab {
   side: string | null;
   /** Where the Screens side is, as the address has it (spec 086 FR-004). */
   place: string;
+  /** The switch opened the side, so it goes to the chosen name; an address opens its own place (spec 091 FR-016). */
+  switched: boolean;
   /** The text before each correction made since anything else changed the project (spec 086 FR-014). */
   fixed: string[];
   /** Counts the projects opened in this tab, so the editor starts afresh for each (spec 074 FR-030, FR-031). */
@@ -323,6 +325,7 @@ export function useProject() {
         namesText: "",
         side: asked.side,
         place: asked.place,
+        switched: false,
         fixed: [],
         serial: ++serial.current,
         link: saved(record) ? null : (opts.link ?? null),
@@ -492,6 +495,7 @@ export function useProject() {
       const t = tab.current!;
       if ((saved(t.record) || t.link) && t.side !== side) {
         t.side = side;
+        t.switched = true;
         t.link &&= withSide(t.link, side) + placeAfter(side, t.place);
         window.history.pushState(null, "", addressOf(t));
       }
@@ -783,6 +787,7 @@ export function useProject() {
       if (t.link && headOf(hash) === headOf(t.link)) {
         // Back or Forward between the sides of a draft from a link.
         t.link = hash;
+        t.switched = false;
         t.side = readLinkView(hash).side;
         t.place = placeIn(hash);
         return;
@@ -802,6 +807,7 @@ export function useProject() {
       if (!id) onLink(window.location.hash);
       else if (t.record.id === id) {
         t.side = side;
+        t.switched = false;
         t.place = placeIn(window.location.hash);
         flushFirst();
       } else if (flushFirst() && !open(id, true)) show(emptyDraft());
@@ -856,6 +862,7 @@ export function useProject() {
     names: t.names,
     namesText: t.namesText,
     side: t.side,
+    switched: t.switched,
     showSide,
     place: t.place,
     setPlace,

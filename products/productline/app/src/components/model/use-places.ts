@@ -4,6 +4,7 @@ import type { DrawingEngine } from "@/lib/eventline-app";
 import { statementAt, type Box, type Range } from "@/lib/model/board-lines";
 import type { Diagram, Drawable } from "@/lib/model/board-view";
 import type { Finding } from "@/lib/model/findings";
+import { boxesIn } from "@/lib/model/names";
 import { contextAt, contextsIn, drawnHere, EVERYTHING, keptBox, placeOf, shownIn, statementNames, type ContextRow, type Shown } from "@/lib/model/contexts-view";
 
 const LOOSE = "What is outside any context is drawn with everything, because eventline has no drawing of it alone.";
@@ -67,6 +68,19 @@ export function usePlaces(engine: DrawingEngine | null, model: Drawable | null, 
     setPointed(null);
     v.change({ selected: id });
   };
+
+  // A name chosen on another side is shown here, in its own context when another is drawn (spec 091 User Story 3).
+  const brought = useRef(v.switched ? v.selected : null);
+  useEffect(() => {
+    if (!ready || !brought.current) return;
+    const box = boxesIn(model).find((b) => b.id === brought.current);
+    brought.current = null;
+    if (!box) return;
+    const own = box.kind === "event" ? engine.contextOf(model, box.label) : contextAt(model, box.lines[0]?.[0]);
+    const place = { id: box.id, diagram: placeOf(model, box.label, "", rows)?.diagram ?? "eventmodel", context: own && contextsIn(rows).includes(own) ? own : EVERYTHING };
+    if (!drawnHere(place, undefined, v.diagram, shown)) go({ ...place, selected: box.id });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
 
   return {
     rows,

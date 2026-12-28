@@ -21,6 +21,8 @@ interface Props {
   traffic: Traffic | null;
   fitSignal: number;
   controls?: ReactNode;
+  /** A node to bring into view. */
+  reveal?: string;
   onSelectNode: (id: string) => void;
   onMoveNode: (id: string, p: Point) => void;
 }
@@ -53,6 +55,7 @@ export function DiagramCanvas({
   traffic,
   fitSignal,
   controls,
+  reveal,
   onSelectNode,
   onMoveNode,
 }: Props) {
@@ -83,6 +86,10 @@ export function DiagramCanvas({
     setZoom("fit");
     containerRef.current?.scrollTo({ left: 0, top: 0 });
   }, [fitSignal]);
+
+  useEffect(() => {
+    if (reveal) svgRef.current?.querySelector(`[data-node-id="${CSS.escape(reveal)}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [reveal, container]);
 
   const autoPos = useMemo(() => layoutNodes(view.nodes, positions), [view.nodes, positions]);
   const pos = useMemo(() => {

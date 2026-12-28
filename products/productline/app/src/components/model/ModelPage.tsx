@@ -5,6 +5,7 @@ import { useFindings } from "@/components/model/use-findings";
 import { usePlaces } from "@/components/model/use-places";
 import { ModelPanel } from "@/components/productline/ModelPanel";
 import { SideSwitch } from "@/components/productline/SideSwitch";
+import { TextFiles } from "@/components/productline/TextFiles";
 import { later } from "@/hooks/use-later";
 import { useChoice, type ModelView } from "@/hooks/use-model-view";
 import type { ProjectTab } from "@/hooks/use-project";
@@ -113,13 +114,19 @@ export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelV
     if (there && there !== shown) places.open(there);
     else places.select(id);
   };
+  const brought = useRef(v.switched && v.selected !== null);
+  const [asked, setAsked] = useState(0);
   // A new drawing: the caret wins while the text has the focus, else the selected box is kept, under its new name too.
   const drawn = (now: Box[]) => {
     const caret = caretNow();
     places.drawn(now, caret === null ? undefined : boxAt(now, text, caret, model?.actors));
+    // The lines of a name chosen on another side come into view too (spec 091 User Story 3).
+    if (brought.current && now.some((b) => b.id === v.selected)) {
+      brought.current = false;
+      setAsked((n) => n + 1);
+    }
   };
   // The first line of a box that was just pressed, or of the selected one when the text comes back (FR-023).
-  const [asked, setAsked] = useState(0);
   const first = lit[0];
   useEffect(() => {
     if (!textless && first) editor.current?.reveal(first);
@@ -151,6 +158,7 @@ export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelV
     <div className="model-page" data-text={textless ? "hidden" : "shown"} style={{ "--mp-text": `${percent}%` } as React.CSSProperties}>
       <section id="model" tabIndex={-1} aria-label="The model's text" className="mp-text" hidden={textless}>
         <div id={textId} className="mp-fill">
+          <TextFiles p={p} v={v} />
           <ModelPanel p={p} editor={editor} lit={lit} litName={box?.label.replace(/\(.*/, "")} onCaret={follow} drawn={!!engine} found={found}>
             {typeof drawing === "object" && (
               <drawing.Findings engine={drawing.engine} findings={checked} waits={waits} profile={v.profile} onProfile={(profile) => v.change({ profile })} onPoint={point} />

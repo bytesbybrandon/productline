@@ -1,0 +1,90 @@
+// Spec 091 FR-013 to FR-015: the chosen name without a drawing, against the boxes that the engine draws.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import eventline from "eventline-axi";
+import type { Drawable } from "../src/lib/model/board-view.ts";
+import { archLines, boxesIn, idOfName, linesOfId, namesOfBox, nextOf, wordAt } from "../src/lib/model/names.ts";
+
+const ev = eventline as unknown as { parse: (t: string) => Drawable; render: (m: Drawable, k: string, f: string, t: string, o: unknown) => string };
+const examples = ["../../../eventline/examples/", "../src/examples/", "../src/examples/frontline/"].flatMap((dir) => {
+  const at = new URL(dir, import.meta.url);
+  return fs.readdirSync(at).filter((f) => f.endsWith(".dsl")).map((f) => fs.readFileSync(new URL(f, at), "utf8"));
+});
+const text = `system S {}
+actor U { auth: session }
+actor Idle { auth: session }
+service Pay-Now { kind: external }
+context A {
+  worker spare { kind: email }
+  U -> same(id) in Bo(id)
+    --[default]--> [same-a { id }]
+  boundary Bo(id)
+  same-a { id } -> mail -> b(id)
+  policy Watch = same-a { id } -> guard -> b(id)
+}
+context B {
+  U -> b(id)
+    --[default]--> [b-done { id }]
+  U -> same(id)
+    --[default]--> [same-b { id }]
+}
+`;
+const model = ev.parse(text);
+const boxes = boxesIn(model);
+const names = (id: string) => namesOfBox(model, boxes.find((b) => b.id === id)!);
+
+test("every box that the engine draws for a name is known, with the same lines", () => {
+  assert.ok(examples.length >= 12);
+  for (const t of [text, ...examples]) {
+    const m = ev.parse(t);
+    const known = new Map(boxesIn(m).map((b) => [b.id, b]));
+    const drawn = [...ev.render(m, "eventmodel", "svg", "light", {}).matchAll(/<g class="nd"[^>]* data-id="((?:cmd|evt|view|pol|policy|actor):[^"]+)"[^>]*>/g)];
+    assert.ok(drawn.length);
+    const lines = (tag: string) => /data-lines="([^"]+)"/.exec(tag)?.[1] ?? "";
+    assert.deepEqual(drawn.map(([tag, id]) => [id, known.get(id)?.lines.map((r) => r.join("-")).join(",")]), drawn.map(([tag, id]) => [id, lines(tag)]));
+  }
+});
+
+test("every name goes to an id and back", () => {
+  for (const t of [text, ...examples]) {
+    const m = ev.parse(t);
+    const all = boxesIn(m);
+    for (const b of all) {
+      const id = idOfName(m, all, namesOfBox(m, b)[0]);
+      const back = all.find((x) => x.id === id);
+      assert.ok(back && namesOfBox(m, back).includes(namesOfBox(m, b)[0]), `${b.id} came back as ${id}`);
+    }
+  }
+});
+
+test("two contexts with one name stay apart, and a policy stands for its workers", () => {
+  assert.deepEqual(names("cmd:A.same"), ["A.same", "same"]);
+  assert.equal(idOfName(model, boxes, "B.same"), "cmd:B.same");
+  assert.deepEqual(names("policy:Watch"), ["Watch", "guard"]);
+  assert.equal(idOfName(model, boxes, "guard"), "policy:Watch");
+  assert.equal(idOfName(model, boxes, "mail"), "pol:mail");
+  assert.equal(idOfName(model, boxes, "spare"), "pol:spare");
+  assert.equal(idOfName(model, boxes, "U"), "actor:A.same");
+  assert.equal(idOfName(model, boxes, "Idle"), "actor:idle");
+  assert.equal(idOfName(model, boxes, "policy"), null);
+});
+
+test("a part goes from one of its names to the next, and tells the others of that kind", () => {
+  const ids = ["cmd:A.same", "cmd:b", "bnd:Bo"];
+  assert.deepEqual(nextOf(boxes, ids, null), { id: "cmd:A.same", also: ["cmd:b"] });
+  assert.deepEqual(nextOf(boxes, ids, "cmd:b"), { id: "bnd:Bo", also: [] });
+  assert.equal(nextOf(boxes, ids, "bnd:Bo").id, "cmd:A.same");
+});
+
+test("the lines of a name in both texts", () => {
+  const arch = "cache A.same redis\ncache B.same redis\n// same\nstore samey\nworkflow Watch saga";
+  assert.deepEqual(archLines(arch, names("cmd:A.same")), [1]);
+  assert.deepEqual(archLines(arch, names("policy:Watch")), [5]);
+  assert.deepEqual(archLines(arch, []), []);
+  assert.equal(wordAt("cache A.same redis", 9), "A.same");
+  assert.equal(wordAt("a  b", 2), "");
+  assert.deepEqual(linesOfId(boxes, "cmd:b", text, []), [[14, 15]]);
+  assert.deepEqual(linesOfId(boxes, "evt:b-done", text, []), [[15, 15]]);
+  assert.deepEqual(linesOfId(boxes, "cmd:gone", text, []), []);
+});

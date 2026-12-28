@@ -98,6 +98,9 @@ html[data-mode="dark"] .fl .sc {
   .sc .cover { height: 100%; overflow: auto; }
 }
 
+/* The project's chosen name (spec 091 FR-016); the light of the pointer, a solid line, wins. */
+.sc .gen [data-chosen]:not([data-lit]) { outline: 3px dashed #1b86ad; outline-offset: 3px; }
+
 /* The border color of theme.css, which frontline's own app has: what a drawn screen leaves unsaid must not follow productline's mode. */
 .sc .gen { --border: 214 22% 86%; }
 .sc .gen--wire { color-scheme: light; }

@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Edge } from "@/components/model/ModelPage";
 import { ModelPanel } from "@/components/productline/ModelPanel";
 import { SideSwitch } from "@/components/productline/SideSwitch";
+import { TextFiles } from "@/components/productline/TextFiles";
 import { later } from "@/hooks/use-later";
 import { switchFocus, useChoice, type ModelView } from "@/hooks/use-model-view";
 import type { ProjectTab } from "@/hooks/use-project";
@@ -76,7 +77,7 @@ function Waiting({ p, v, textless, onHide, held, failed, onRetry }: Omit<SidePro
     [held],
   );
   return (
-    <ScreensPanes textless={textless} text={<ModelPanel p={p} />}>
+    <ScreensPanes textless={textless} text={<><TextFiles p={p} v={v} /><ModelPanel p={p} /></>}>
       <section aria-label="Screens" className="sc-main">
         <ScreensHead v={v} textless={textless} onHide={onHide} />
         {failed ? (

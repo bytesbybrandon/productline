@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "react-router-dom";
 import { Redo2, Undo2 } from "lucide-react";
@@ -7,13 +7,16 @@ import { SkipLink } from "@/components/SkipLink";
 import { Logo } from "@/components/productline/Logo";
 import { Workspace, type DocumentController } from "@/components/archline/Workspace";
 import { AppToaster } from "@/components/AppToaster";
+import { ArchMarks } from "@/components/productline/ArchMarks";
 import { ModelPanel } from "@/components/productline/ModelPanel";
 import { ProjectBar } from "@/components/productline/ProjectBar";
 import { CanvasNotices, LinkNotice, ProjectNotices } from "@/components/productline/ProjectNotices";
 import { FileParts } from "@/components/productline/FileParts";
+import type { EditorHandle } from "@/components/model/ModelEditor";
 import { ModelPage } from "@/components/model/ModelPage";
 import { ScreensPage } from "@/components/productline/ScreensPage";
 import { SideSwitch } from "@/components/productline/SideSwitch";
+import { useChosen } from "@/hooks/use-chosen";
 import { useChoice, useModelView, type ModelView } from "@/hooks/use-model-view";
 import { useProjectFiles, type ProjectFiles } from "@/hooks/use-project-files";
 import { useProject, type ProjectTab } from "@/hooks/use-project";
@@ -120,7 +123,13 @@ const Project = () => {
       <FileParts files={files} screens={v.side === "screens"} />
     </>
   );
-  if (v.side !== "architecture") return page(<TextSide p={p} v={v} files={files} />);
+  return page(v.side === "architecture" ? <ArchitectureSide p={p} v={v} files={files} /> : <TextSide p={p} v={v} files={files} />);
+};
+
+/** archline's workspace on the project, with the project's chosen name (spec 091 User Story 3). */
+function ArchitectureSide({ p, v, files }: { p: ProjectTab; v: ModelView; files: ProjectFiles }) {
+  const chosen = useChosen(p, v);
+  const editor = useRef<EditorHandle>(null);
   const controller: DocumentController = {
     doc: p.doc,
     view: p.view,
@@ -137,8 +146,15 @@ const Project = () => {
     // The project bar says when storage fails, so the header's own badge stays away (spec 074 FR-008).
     storageOk: true,
   };
-  return page(
+  return (
     <Workspace
+      chosen={chosen}
+      archFrame={(box, area) => (
+        <ArchMarks area={area} text={p.archText} chosen={chosen}>
+          {box}
+        </ArchMarks>
+      )}
+      opensOn={v.archText ? "arch" : undefined}
       useDocument={() => controller}
       homeLabel={HOME}
       wordmark={WORDMARK}
@@ -160,11 +176,30 @@ const Project = () => {
             <SideSwitch v={v} />
           </div>
           <ProjectNotices p={p} />
-          <ModelPanel p={p} className="model-panel-fill" />
+          <Shows line={chosen.lit[0]} id={chosen.id} editor={editor} />
+          <ModelPanel
+            p={p}
+            className="model-panel-fill"
+            editor={editor}
+            lit={chosen.lit}
+            litName={chosen.label}
+            soft={chosen.soft}
+            onCaret={() => chosen.atCaret(editor.current?.caret() ?? null)}
+          />
         </div>
       }
-    />,
+    />
   );
-};
+}
+
+/** Brings the chosen name's first line into view when the tab opens and when the name is chosen elsewhere than in this text. */
+function Shows({ line, id, editor }: { line?: number; id: string | null; editor: React.RefObject<EditorHandle | null> }) {
+  useEffect(() => {
+    if (line && editor.current?.caret() === null) editor.current.reveal(line);
+    // Only for another name: typing moves the lines too, and must not scroll the text.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+  return null;
+}
 
 export default Project;
