@@ -77,6 +77,8 @@ export const FORBIDDEN: Record<string, string[]> = {
     src("components/site"),
     src("components/docs"),
     src("lib/persistence.ts"),
+    src("lib/document-tab.ts"),
+    src("components/archline/TwoTabs.tsx"),
     src("lib/rejected-document.ts"),
     src("lib/share-link.ts"),
     src("hooks/use-archline-document.ts"),
