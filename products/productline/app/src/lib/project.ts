@@ -7,6 +7,7 @@ export {
   hide,
   modelName,
   openArchitecture,
+  withoutErrors,
   translate,
   BURST_MS,
   shareLink,

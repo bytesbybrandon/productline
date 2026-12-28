@@ -102,6 +102,13 @@ for (const mode of ["dark", "light"]) {
           await look(tab);
         }
         await page.getByRole("tab", { name: "Arch", exact: true }).click();
+        const arch = page.getByTestId("arch-text");
+        const good = await arch.inputValue();
+        await arch.fill(`${good}zon`);
+        await expect(page.getByTestId("arch-refused")).toBeVisible();
+        await look("Arch with an error");
+        await arch.fill(good);
+        await expect(page.getByTestId("arch-refused")).toHaveCount(0);
         await page.getByTestId("arch-reference-open").click();
         await expect(page.getByTestId("arch-reference")).toBeVisible();
         await look("Statements");

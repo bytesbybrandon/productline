@@ -19,21 +19,20 @@ const errorBox = `${box} border-destructive/30 bg-[var(--al-error-bg)] text-dest
 const infoBox = `${box} border-primary/30 bg-accent/50 text-accent-foreground`;
 
 /**
- * What the diagram says about the text: behind the model while the text does not draw, the reason the `.arch` text
- * was refused, and the positions and lines that name nothing drawn (spec 071 FR-031 to FR-033, research R5).
+ * What the diagram says about the text: behind the model while the text does not draw, and the positions and lines that
+ * name nothing drawn (spec 071 FR-031 to FR-033, research R5). The workspace says when it is behind the `.arch` text.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(D) per render where D = diagnostics; the hook parses the text for the error once per pause
- * - Cyclomatic Complexity (CC): 7 counted by hand; target <= 15
+ * - Cyclomatic Complexity (CC): 6 counted by hand; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e follow.spec.ts and edges.spec.ts reach each branch; target >= 70%
- * - CRAP Score: 7.0 at full coverage; threshold <= 25
+ * - CRAP Score: 6.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 export function CanvasNotices({ p }: { p: ProjectTab }) {
   const o = p.opened;
   if (!o) return null;
-  const refused = !o.ok ? o.diagnostics.filter((d) => d.severity === "error" && d.rule !== "model") : [];
   const unplaced = o.ok ? o.unplaced : [];
   const unnamed = o.ok ? o.diagnostics.filter((d) => d.severity !== "error") : [];
   return (
@@ -42,11 +41,6 @@ export function CanvasNotices({ p }: { p: ProjectTab }) {
         <p role="status" className={infoBox} data-testid="behind">
           Behind the model{p.shown ? ": the diagram shows the last text that drew." : "."}
           <span className="mt-1 block font-mono text-xs">{p.behind}</span>
-        </p>
-      )}
-      {refused.length > 0 && (
-        <p role="alert" className={errorBox} data-testid="arch-refused">
-          The architecture text was not applied: {refused[0].message}
         </p>
       )}
       {(unplaced.length > 0 || unnamed.length > 0) && (

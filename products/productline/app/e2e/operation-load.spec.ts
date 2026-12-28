@@ -106,8 +106,8 @@ test("consistency decides where queues, caches and replicas go", async ({ page }
   const base = await text.inputValue();
   const apply = async (lines: string) => {
     await text.fill(`${base}\n${lines}\n`);
-    await page.getByTestId("arch-apply").click();
-    await expect(page.getByTestId("arch-status")).toHaveText("Applied");
+    await text.blur();
+    await expect(page.getByTestId("arch-refused")).toHaveCount(0);
   };
   const problem = (t: string) => page.getByTestId("arch-diagnostic").filter({ hasText: t });
 
@@ -128,5 +128,5 @@ test("consistency decides where queues, caches and replicas go", async ({ page }
   // The right kind of line for each operation.
   await text.fill(`${base}\nQ: swipeLeft (7k rps)\n`);
   await expect(problem("swipeLeft is a command; write C: swipeLeft")).toBeVisible();
-  await expect(page.getByTestId("arch-apply")).toBeDisabled();
+  await expect(page.getByTestId("arch-refused")).toContainText("swipeLeft is a command");
 });

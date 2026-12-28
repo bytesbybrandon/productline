@@ -67,6 +67,13 @@ test("the workspace has no accessibility violations in any panel", async ({ page
   }
 
   await page.getByRole("tab", { name: "Arch", exact: true }).click();
+  const arch = page.getByTestId("arch-text");
+  const good = await arch.inputValue();
+  await arch.fill(`${good}zon`);
+  await expect(page.getByTestId("arch-unsaved")).toBeVisible();
+  found.push(...(await violations(page, "Arch with an error")));
+  await arch.fill(good);
+  await expect(page.getByTestId("arch-unsaved")).toHaveCount(0);
   await page.getByTestId("arch-reference-open").click();
   await expect(page.getByTestId("arch-reference")).toBeVisible();
   found.push(...(await violations(page, "Statements")));
