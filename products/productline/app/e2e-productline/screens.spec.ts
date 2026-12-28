@@ -310,6 +310,15 @@ test("at 390 px the panes stack, screens, text, panel, at the Phone size and wit
   expect(await pageScroll(page)).toBe(0);
 });
 
+test("at 1150 px the sizes share the row of the states", async ({ page }) => {
+  await page.setViewportSize({ width: 1150, height: 850 });
+  await open(page, "&screen=ToolPage");
+  const sizes = (await page.locator(".sizes").boundingBox())!;
+  const first = (await button(page, "Normal").boundingBox())!;
+  expect(first.x).toBeGreaterThan(sizes.x + sizes.width);
+  expect(Math.abs(first.y - sizes.y)).toBeLessThan(8);
+});
+
 test("the text's width is Screens' own, and the edge moves by key", async ({ page }) => {
   await open(page);
   const edge = page.getByRole("separator", { name: "Width of the text" });
