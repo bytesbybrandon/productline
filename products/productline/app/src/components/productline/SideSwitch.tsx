@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { useArchitecture } from "@/hooks/use-architecture";
 import { switchFocus, type ModelView } from "@/hooks/use-model-view";
 import type { Side } from "@/lib/model/side";
 
@@ -25,6 +26,7 @@ export function SideSwitch({ v }: { v: ModelView }) {
           variant={v.side === side ? "default" : "outline"}
           className="h-8 rounded-xl text-xs"
           aria-pressed={v.side === side}
+          {...(side === "architecture" && { onPointerEnter: useArchitecture.ahead, onFocus: useArchitecture.ahead })}
           onClick={() => {
             switchFocus.asked = v.side !== side;
             v.showSide(side);
