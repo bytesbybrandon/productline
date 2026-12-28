@@ -139,7 +139,7 @@ for (const [width, model, architecture] of [[320, "menu", "menu"], [390, "menu",
       await expect(item).toHaveCount(where === "menu" ? 1 : 0);
       if (where === "menu") {
         // The menu moves its focus on a timer, so each press waits for the one before.
-        for (const name of [/^New project$/, /^Copy link/, /^Switch to dark mode$/]) {
+        for (const name of [/^New project$/, /^Open files$/, /^Copy link/, /^Download project file$/, /^Download text files$/, /^Export all/, /^Switch to dark mode$/]) {
           await page.keyboard.press("ArrowDown");
           await expect(page.getByRole("menuitem", { name })).toBeFocused();
         }

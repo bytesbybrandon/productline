@@ -20,6 +20,7 @@ import {
   type Part,
   type ProjectPart,
   type ProjectRecord,
+  type Shared,
   type Summary,
   type WriteResult,
 } from "@/lib/project";
@@ -641,16 +642,44 @@ export function useProject() {
     sync();
     return !!record;
   }, [ensureSaved, sync]);
-  /** A link to what is on screen, the last key included (spec 084 FR-001). An Architecture that cannot be read stays out. */
-  const share = useCallback(
-    (view: string) => {
-      flushFirst();
+  /** What is on screen now, the last key included, saved or not; `readable` leaves out an Architecture that cannot be read (spec 084 FR-001, FR-021). */
+  const onScreen = useCallback(() => {
+    flushFirst();
+    sync();
+    const { record, unreadable } = tab.current!;
+    return { record, readable: unreadable ? { ...record, project: undefined } : record };
+  }, [flushFirst, sync]);
+  const share = useCallback((view: string) => shareLink(onScreen().readable, { parse: cachedParse, view }), [onScreen]);
+
+  /** Saves each as a new project and shows the last; whether each was kept, or null when what is on screen must stay (spec 084 FR-024, FR-025). */
+  const addProjects = useCallback(
+    (all: Shared[]) => {
+      const ready = flushFirst() && !unkept(tab.current);
+      const made = ready ? all.map((r) => store.create(r)) : null;
+      const last = made?.filter((r) => r.ok).at(-1);
+      if (last) {
+        focus.current = true;
+        show(last.record);
+      }
       sync();
-      const t = tab.current!;
-      return shareLink(t.unreadable ? { ...t.record, project: undefined } : t.record, { parse: cachedParse, view });
+      return made && made.map((r) => r.ok);
     },
-    [flushFirst, sync],
+    [flushFirst, show, sync],
   );
+  /** Every saved project, and what is on screen where it is not saved (spec 084 User Story 4.4). */
+  const everyProject = useCallback((): Shared[] => {
+    const { record } = onScreen();
+    const all = store.records();
+    const t = tab.current!;
+    if (t.storageOk && !unkept(t)) return all;
+    // Another tab's version stays beside this one.
+    const both = t.notice?.kind === "conflict";
+    return [...all.filter((r) => both || r.id !== record.id), record];
+  }, [onScreen]);
+  const exported = useCallback(() => {
+    store.setMeta({ exportedAt: Date.now() });
+    sync();
+  }, [sync]);
 
   // Another tab saved: end this tab's burst, then take the stored record and redraw at once (research R7, FR-043).
   useEffect(() => {
@@ -776,6 +805,11 @@ export function useProject() {
     dismissRefused,
     save,
     share,
+    onScreen,
+    addProjects,
+    everyProject,
+    exported,
+    exportedAt: store.meta().exportedAt,
     focus: focus.current,
     tookFocus,
     rename,

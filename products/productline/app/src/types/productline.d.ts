@@ -77,6 +77,7 @@ declare module "productline-project" {
     keepMine(next: ProjectRecord): WriteResult;
     loadTheirs(id: string): OpenResult;
     findSame(shared: Shared): ProjectRecord | null;
+    records(): ProjectRecord[];
     discardProject(id: string): WriteResult;
     meta(): Record<string, unknown>;
     setMeta(fields: Record<string, unknown>): { ok: true; meta: Record<string, unknown> } | Failure;
@@ -137,5 +138,16 @@ declare module "productline-project" {
 }
 
 declare module "productline-project/files" {
-  export function projectFile(record: import("productline-project").Shared): { name: string; text: string };
+  type Shared = import("productline-project").Shared;
+  export interface TextFile {
+    name: string;
+    text: string;
+  }
+  export function projectFile(record: Shared): TextFile;
+  export function cliFiles(record: Shared): TextFile[];
+  export function readFiles(
+    files: TextFile[],
+    deps: { parse: (text: string) => unknown },
+  ): { opened: { file: string; record: Shared }[]; refused: { file: string; reason: string; message?: string }[] };
+  export function exportFiles(records: Shared[]): { files: TextFile[]; unreadable: string[] };
 }
