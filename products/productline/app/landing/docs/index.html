@@ -39,12 +39,17 @@
           <h2 class="big">Three sides, one model</h2>
           <div class="picture">
             <div class="three">
-              <div class="face f-model"><h3>Model</h3><p>What does it do? You write it, in <code>billing.dsl</code>.</p><div class="art">{{model-near}}</div></div>
-              <div class="face f-arch"><h3>Architecture</h3><p>How does it run? Built from the model and <code>billing.arch</code>.</p><div class="art">{{arch-near}}</div></div>
-              <div class="face f-screens"><h3>Screens</h3><p>What do people see? Built from the model.</p><div class="art">{{screen}}</div></div>
+              <div class="face f-model"><h3>Model</h3><p>What does it do?</p><div class="art">{{model-near}}</div></div>
+              <div class="face f-arch"><h3>Architecture</h3><p>How does it run?</p><div class="art">{{arch-near}}</div></div>
+              <div class="face f-screens"><h3>Screens</h3><p>What do people see?</p><div class="art">{{screen}}</div></div>
             </div>
             {{room}}
           </div>
+          <ul class="list">
+            <li><b>Model</b>: you write it, in <code>billing.dsl</code>.</li>
+            <li><b>Architecture</b>: built from the model and your choices in <code>billing.arch</code>.</li>
+            <li><b>Screens</b>: built from the model.</li>
+          </ul>
           <p>Architecture and Screens never read each other:</p>
           <ul class="list">
             <li>You can use either one alone.</li>
@@ -109,6 +114,7 @@
         <section id="saved" tabindex="-1">
           <h2 class="big">Bring in saved work</h2>
           <p>Models saved in eventline's app are already in the projects menu. A design saved in archline's app is offered there too, as <strong>Bring in … from archline</strong>, and archline's own copy stays as it is.</p>
+          <p>frontline keeps its models apart. To take one over, press <strong>Download</strong> in frontline's app, and open the file here with <strong>Open files</strong>.</p>
         </section>
       </main>
 

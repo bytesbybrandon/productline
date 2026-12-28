@@ -23,7 +23,7 @@ test("the docs name the app's buttons as the app does (FR-011)", async ({ page }
   expect(names).toContain("Bring in … from archline"); // bring-in.spec.ts has it in the app
   await seed(page, [record("a", billing)], "#project=a");
   await openProjects(page);
-  for (const name of new Set(names.filter((n) => !n.includes("…") && n !== "Arch"))) {
+  for (const name of new Set(names.filter((n) => !n.includes("…") && n !== "Arch" && n !== "Download"))) {
     const words = new RegExp(`^${name}`);
     await expect(page.getByRole(name.startsWith("Add ") ? "button" : "menuitem", { name: words, includeHidden: true }).first(), name).toBeVisible();
   }
@@ -32,6 +32,21 @@ test("the docs name the app's buttons as the app does (FR-011)", async ({ page }
   await page.getByRole("tab", { name: "Arch", exact: true }).click();
   await page.getByTestId("arch-text").fill("cache Nothing\nhalf a li"); // saved as typed, as the docs say
   await expect.poll(async () => (await stored(page, "a")).project.architecture.text).toContain("half a li");
+});
+
+test("a model from frontline's app is taken over by file, as the docs say", async ({ page }) => {
+  await page.goto(`${pages.frontline}app/?model=billing`);
+  const saved = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download", exact: true }).click();
+  const file = await (await saved).path();
+  await page.goto("./");
+  await openProjects(page);
+  await expect(page.getByRole("menuitem", { name: /frontline/ })).toHaveCount(0); // else the docs should name that way
+  const asked = page.waitForEvent("filechooser");
+  await page.getByRole("menuitem", { name: "Open files" }).click();
+  await (await asked).setFiles({ name: "from-frontline.dsl", mimeType: "text/plain", buffer: fs.readFileSync(file) });
+  await expect(modelText(page)).toHaveValue(fs.readFileSync(file, "utf8"));
+  await expect(page.getByTestId("project-name")).toHaveText("from-frontline");
 });
 
 test("Docs in the projects menu leads here, and what was typed just before is saved (FR-013)", async ({ page }) => {

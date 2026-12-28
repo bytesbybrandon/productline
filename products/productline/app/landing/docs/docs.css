@@ -4,7 +4,7 @@
 .text h1 { padding-top: clamp(0.6rem, 3vh, 2rem); font-size: clamp(3.2rem, 7.4vw, 7.4rem); }
 .text section { padding-top: clamp(2.6rem, 7vh, 4.6rem); }
 .text h2 { margin-bottom: 1rem; font-size: clamp(2rem, 3.4vw, 3.4rem); font-stretch: 76%; }
-.text > p, .text section > p, .list { max-width: 64ch; margin-bottom: 0.9rem; }
+.text > p, .text section > p, .list { max-width: 64ch; text-wrap: pretty; margin-bottom: 0.9rem; }
 .text > .lede { margin-top: 1.4rem; font-size: 1.3125rem; line-height: 1.45; }
 .text section > p code, .list code, .sum code { padding: 0.1em 0.3em; background: var(--tint); }
 .list { padding-left: 1.4rem; list-style: disc; }
