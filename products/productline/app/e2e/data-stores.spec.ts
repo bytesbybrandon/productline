@@ -3,9 +3,8 @@ import { test, expect } from "@playwright/test";
 test("caches come from the model, and read models can be placed on a store of their own", async ({ page }) => {
   await page.goto("./app");
   const nodes = page.getByTestId("node-list");
-  await page.getByRole("tab", { name: "Import model" }).click();
+  await page.getByRole("tab", { name: "Model" }).click();
   await page.getByRole("button", { name: "Load" }).click();
-  await page.getByRole("button", { name: "Import model" }).click();
   await expect(page.getByTestId("source-name")).toHaveText("twitter-pure");
 
   // twitter-pure annotates its read models with @arch.cache(bergcache, ...).
@@ -55,9 +54,8 @@ const ORDERS = [
 
 test("@arch annotations in the model set caches and shard keys, and .arch lines win over them", async ({ page }) => {
   await page.goto("./app");
-  await page.getByRole("tab", { name: "Import model" }).click();
+  await page.getByRole("tab", { name: "Model" }).click();
   await page.getByTestId("eventline-text").fill(ORDERS.join("\n"));
-  await page.getByRole("button", { name: "Import model" }).click();
   const nodes = page.getByTestId("node-list");
   await expect(nodes.getByRole("button", { name: /^Redis/ })).toBeVisible();
   await expect(nodes.getByRole("button", { name: /^Memcache/ })).toBeVisible();
@@ -76,10 +74,9 @@ test("@arch annotations in the model set caches and shard keys, and .arch lines 
   await expect(shard).toHaveText("Not sharded");
 });
 
-test("an @arch annotation archline can't read stops the import with its line", async ({ page }) => {
+test("an @arch annotation archline can't read is reported with its line", async ({ page }) => {
   await page.goto("./app");
-  await page.getByRole("tab", { name: "Import model" }).click();
+  await page.getByRole("tab", { name: "Model" }).click();
   await page.getByTestId("eventline-text").fill(ORDERS.join("\n").replace("@arch.shard(orderId)", "@arch.shard(customerId)"));
-  await page.getByRole("button", { name: "Import model" }).click();
   await expect(page.getByRole("alert")).toContainText("Write @arch.shard(field), with one of the boundary's parameters (orderId) (line 2)");
 });

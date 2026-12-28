@@ -14,9 +14,8 @@ author -> indexArticle(articleId)
 
 test("the timeline lists what each change wrote and did, and follows undo", async ({ page }) => {
   await page.goto("./app");
-  await page.getByRole("tab", { name: "Import model" }).click();
+  await page.getByRole("tab", { name: "Model" }).click();
   await page.getByTestId("eventline-text").fill(LIBRARY);
-  await page.getByRole("button", { name: "Import model" }).click();
 
   // A declared worker is drawn, and an import starts an empty timeline.
   await expect(page.getByTestId("node-list").getByRole("button", { name: /^SearchIndexer/ })).toBeVisible();
@@ -52,10 +51,9 @@ test("the timeline lists what each change wrote and did, and follows undo", asyn
   await first.click();
   await expect(banner).toContainText("Availability target changed");
 
-  await page.getByRole("tab", { name: "Import model" }).click();
+  await page.getByRole("tab", { name: "Model" }).click();
   const model = page.getByTestId("eventline-text");
   await model.fill(`${await model.inputValue()}\nactor Editor\n`);
-  await page.getByRole("button", { name: "Update model" }).click();
   const third = page.getByTestId("timeline-entry-2");
   await expect(third).toContainText("Model text: 1 line added, 0 lines removed.");
   await expect(third).toContainText("+ Editor");

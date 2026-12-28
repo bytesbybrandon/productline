@@ -28,7 +28,7 @@ export default function GettingStarted() {
       <H2>Open the workspace</H2>
       <P>
         Go to <Link to="/app" className="font-medium text-primary hover:underline">/app</Link>. The diagram fills the middle.
-        The left drawer holds five tabs: Import model, Arch, Load, Services and Data. The right drawer holds Trace, Timeline
+        The left drawer holds five tabs: Model, Arch, Load, Services and Data. The right drawer holds Trace, Timeline
         and Metrics. The header toggles the style, and holds undo, redo, share and the document menu.
       </P>
       <P>
@@ -36,11 +36,11 @@ export default function GettingStarted() {
         event-sourced, monolith).
       </P>
 
-      <H2>Import a model</H2>
+      <H2>Write a model</H2>
       <Steps>
-        <li>Open the <strong>Import model</strong> tab.</li>
-        <li>Pick a <strong>Bundled example</strong> (twitter-pure, rate-limiter or payment-webhook) and press <strong>Load</strong>, or paste your own model, or use <strong>Open .dsl</strong>.</li>
-        <li>Press <strong>Import model</strong>. The diagram now shows your actors, commands, read models and workers.</li>
+        <li>Open the <strong>Model</strong> tab.</li>
+        <li>Pick an <strong>Example</strong> (twitter-pure, rate-limiter or payment-webhook) and press <strong>Load</strong>, or type or paste your own model, or use <strong>Open .dsl</strong>.</li>
+        <li>The diagram follows the text as you type. It now shows your actors, commands, read models and workers.</li>
       </Steps>
       <P>
         Models are written in <a href={EVENTLINE_DOCS} target="_blank" rel="noreferrer" className="font-medium text-primary hover:underline">eventline</a>.
@@ -57,8 +57,8 @@ export default function GettingStarted() {
         <li><C>@arch.cache</C> on a read model puts a cache in front of it, as <C>@arch.cache(redis, ttl=5m)</C> does above.</li>
       </List>
       <P>
-        When the model changes, paste the new version and press <strong>Update model</strong>. Positions and your choices in
-        the Load, Services and Data tabs are kept. <strong>Import as new</strong> clears them.
+        When the model changes, positions and your choices in the Load, Services and Data tabs are kept. When you load an example
+        or a file over a model, <strong>Keep the architecture</strong> keeps them, and <strong>Start again</strong> clears them.
       </P>
 
       <H2>Choose a style</H2>

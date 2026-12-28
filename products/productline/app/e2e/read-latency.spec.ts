@@ -9,9 +9,8 @@ readmodel OrderStatus(orderId) = [order-placed(orderId)] => { orderId }`;
 
 async function importShop(page: Page) {
   await page.goto("./app");
-  await page.getByRole("tab", { name: "Import model" }).click();
+  await page.getByRole("tab", { name: "Model" }).click();
   await page.getByTestId("eventline-text").fill(SHOP);
-  await page.getByRole("button", { name: "Import model" }).click();
   await expect(page.getByTestId("node-list").getByRole("button", { name: /^OrderStatus/ })).toBeVisible();
 }
 

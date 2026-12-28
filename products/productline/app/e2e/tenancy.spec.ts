@@ -3,9 +3,8 @@ import { test, expect } from "@playwright/test";
 test("tenancy decides how stores are split, and warns when tenants would mix", async ({ page }) => {
   await page.goto("./app");
   const nodes = page.getByTestId("node-list");
-  await page.getByRole("tab", { name: "Import model" }).click();
+  await page.getByRole("tab", { name: "Model" }).click();
   await page.getByRole("button", { name: "Load" }).click();
-  await page.getByRole("button", { name: "Import model" }).click();
   await expect(page.getByTestId("source-name")).toHaveText("twitter-pure");
   const problem = (t: string) => page.getByTestId("arch-diagnostic").filter({ hasText: t });
   const choose = async (name: string) => {

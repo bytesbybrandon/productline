@@ -34,7 +34,7 @@ test("a text with an error is saved as typed; the last good drawing stays, throu
   const broken = `${DEFAULT_ARCH}${LINE}zon`;
   await text.fill(broken);
   await expect(page.getByTestId("arch-refused")).toContainText(/line \d+/);
-  await expect(page.getByTestId("arch-unsaved")).toHaveCount(0);
+  await expect(page.getByTestId("unsaved-text")).toHaveCount(0);
   await expect(nodeNamed(page, "Redis")).toBeVisible();
 
   await page.getByRole("radio", { name: "Microservices" }).click();

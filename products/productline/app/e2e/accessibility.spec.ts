@@ -56,14 +56,13 @@ test("the workspace has no accessibility violations in any panel", async ({ page
   const found = await violations(page, "baseline");
 
   await page.getByRole("button", { name: "Load", exact: true }).click();
-  await page.getByRole("button", { name: "Import model" }).click();
   await expect(page.getByTestId("source-name")).toHaveText("twitter-pure");
   await page.getByRole("radio", { name: "Microservices" }).click();
   await page.getByRole("tab", { name: "Load", exact: true }).click();
   await page.getByLabel("Availability target").fill("99.99");
   await page.getByLabel("Availability target").press("Enter");
 
-  for (const tab of ["Import model", "Arch", "Load", "Services", "Data", "Trace", "Timeline", "Metrics"]) {
+  for (const tab of ["Model", "Arch", "Load", "Services", "Data", "Trace", "Timeline", "Metrics"]) {
     await page.getByRole("tab", { name: tab, exact: true }).click();
     found.push(...(await violations(page, tab)));
   }
@@ -72,10 +71,24 @@ test("the workspace has no accessibility violations in any panel", async ({ page
   const arch = page.getByTestId("arch-text");
   const good = await arch.inputValue();
   await arch.fill(`${good}zon`);
-  await expect(page.getByTestId("arch-unsaved")).toBeVisible();
+  await expect(page.getByTestId("unsaved-text")).toBeVisible();
   found.push(...(await violations(page, "Arch with an error")));
   await arch.fill(good);
-  await expect(page.getByTestId("arch-unsaved")).toHaveCount(0);
+  await expect(page.getByTestId("unsaved-text")).toHaveCount(0);
+
+  await page.getByRole("tab", { name: "Model", exact: true }).click();
+  const model = page.getByTestId("eventline-text");
+  const drawn = await model.inputValue();
+  await model.fill(`${drawn}\nactor`);
+  await expect(page.getByTestId("unsaved-text")).toBeVisible();
+  found.push(...(await violations(page, "Model with an error")));
+  await page.getByRole("button", { name: "Load", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Start again" })).toBeVisible();
+  found.push(...(await violations(page, "the question before a load")));
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await model.fill(drawn);
+  await expect(page.getByTestId("unsaved-text")).toHaveCount(0);
+  await page.getByRole("tab", { name: "Arch", exact: true }).click();
   await page.getByTestId("arch-reference-open").click();
   await expect(page.getByTestId("arch-reference")).toBeVisible();
   found.push(...(await violations(page, "Statements")));

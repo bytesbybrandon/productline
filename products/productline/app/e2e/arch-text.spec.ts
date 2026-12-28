@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
+import { keyToDrawing } from "./key-to-drawing";
 
 test("the architecture text and the style toggles edit each other", async ({ page }) => {
   await page.goto("./app");
@@ -21,7 +22,9 @@ test("the architecture text and the style toggles edit each other", async ({ pag
   // A statement archline doesn't know is reported with its line, and the drawing keeps the last good text.
   await text.fill(`${await text.inputValue()}stile eda\n`);
   await expect(page.getByTestId("arch-diagnostic").first()).toContainText('"stile" is not an archline statement');
-  await expect(page.getByTestId("arch-refused")).toContainText('"stile" is not an archline statement');
+  // The list of all statements stands under the box only.
+  await expect(page.getByTestId("arch-diagnostic").first()).toContainText("Statements: arch, uses");
+  await expect(page.getByTestId("arch-refused")).toContainText(/line \d+: "stile" is not an archline statement$/);
   await expect(page.getByTestId("style-label")).toHaveText("Request-response, state-stored, monolith");
 });
 
@@ -54,24 +57,15 @@ test("a run of typing is one undo step and one timeline entry, and the box follo
 
 test("the drawing follows a key in the text within 300 ms, the pause of 140 ms included", async ({ page }) => {
   await page.goto("./app");
-  await page.getByRole("tab", { name: "Import model" }).click();
+  await page.getByRole("tab", { name: "Model" }).click();
   await page.getByRole("button", { name: "Load", exact: true }).click();
-  await page.getByRole("button", { name: "Import model" }).click();
   await expect(page.getByTestId("source-name")).toHaveText("twitter-pure");
   await page.getByRole("tab", { name: "Arch" }).click();
   const text = page.getByTestId("arch-text");
   await text.press("ControlOrMeta+End");
   await text.pressSequentially("zones ");
   await expect(page.getByTestId("arch-refused")).toBeVisible();
-  // From the key event to the first frame after the drawing changed, on the page's own clock.
-  const drawn = page.evaluate(() => new Promise<number>((resolve) => {
-    let key = 0;
-    addEventListener("keydown", (e) => (key = e.timeStamp), { capture: true, once: true });
-    new MutationObserver((_, seen) => {
-      seen.disconnect();
-      requestAnimationFrame(() => setTimeout(() => resolve(performance.now() - key)));
-    }).observe(document.querySelector('[data-testid="diagram"]')!, { subtree: true, childList: true, characterData: true });
-  }));
+  const drawn = keyToDrawing(page);
   await text.press("3");
   const ms = await drawn;
   await expect(page.getByTestId("node-list").getByRole("button", { name: /^API Server ×3/ })).toBeVisible();
@@ -87,7 +81,7 @@ test("while the text has an error, a control changes nothing and names the line,
   await expect(page.getByTestId("arch-refused")).toContainText(/line \d+/);
 
   await page.getByRole("radio", { name: "Microservices" }).click();
-  await expect(page.locator("[data-sonner-toast]").first()).toContainText(/Nothing changed\. Correct the architecture text first: line \d+/);
+  await expect(page.locator("[data-sonner-toast]").first()).toContainText(/Nothing changed\. Correct the architecture text first: line \d+: "zon" is not an archline statement$/);
   await expect(text).toHaveValue(broken);
   await expect(page.getByTestId("style-label")).toContainText("monolith");
 
@@ -114,7 +108,7 @@ test("while the text has an error, a control changes nothing and names the line,
 test("FR-010: a text that cannot be saved says so, can be downloaded, and is asked about before the page closes", async ({ page }) => {
   const text = await arch(page);
   await text.fill(`${await text.inputValue()}zon`);
-  const waiting = page.getByTestId("arch-unsaved");
+  const waiting = page.getByTestId("unsaved-text");
   await expect(waiting).toContainText("not saved while it has an error");
   const [file] = await Promise.all([page.waitForEvent("download"), waiting.getByRole("button", { name: "Download the text" }).click()]);
   expect(file.suggestedFilename()).toBe("architecture.arch");
@@ -193,9 +187,8 @@ test("units and fixed counts written as text shape the microservices", async ({ 
   await page.goto("./app");
   const nodes = page.getByTestId("node-list");
   await page.getByRole("radio", { name: "Microservices" }).click();
-  await page.getByRole("tab", { name: "Import model" }).click();
+  await page.getByRole("tab", { name: "Model" }).click();
   await page.getByRole("button", { name: "Load" }).click();
-  await page.getByRole("button", { name: "Import model" }).click();
   await expect(page.getByTestId("source-name")).toHaveText("twitter-pure");
 
   await page.getByRole("tab", { name: "Arch" }).click();
@@ -233,7 +226,7 @@ test("units and fixed counts written as text shape the microservices", async ({ 
 
 test("the text boxes fill the panel and grow with the window", async ({ page }) => {
   await page.goto("./app");
-  for (const [tab, id] of [["Import model", "eventline-text"], ["Arch", "arch-text"]]) {
+  for (const [tab, id] of [["Model", "eventline-text"], ["Arch", "arch-text"]]) {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.getByRole("tab", { name: tab }).click();
     // One panel is shown, and the last thing in it ends at the panel's own margin.

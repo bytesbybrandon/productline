@@ -10,13 +10,12 @@ const touch = (cdp: CDPSession, type: "touchStart" | "touchMove" | "touchEnd", f
 async function openLargeDiagram(page: Page) {
   await page.goto("./app");
   await page.getByRole("button", { name: "Show design panel" }).click();
-  const importTab = page.getByRole("tab", { name: "Import model" });
-  await importTab.click();
+  const modelTab = page.getByRole("tab", { name: "Model" });
+  await modelTab.click();
   await page.getByRole("button", { name: "Load" }).click();
-  // On a narrow screen the panel closes itself after an import, leaving the diagram.
-  await page.getByRole("button", { name: "Import model" }).click();
+  // On a narrow screen the panel closes itself after a load, leaving the diagram.
   await expect(page.getByTestId("source-name")).toHaveText("twitter-pure");
-  await expect(importTab).toBeHidden();
+  await expect(modelTab).toBeHidden();
 }
 
 const scrollOf = (page: Page) => page.getByTestId("diagram-scroll").evaluate((el) => ({ x: el.scrollLeft, y: el.scrollTop }));
