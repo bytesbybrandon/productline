@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
-import { addArchitecture, billing, hideArchitecture, modelText, nodeNamed, openProjects, projectId, record, seed, stored } from "./helpers";
+import { addArchitecture, billing, hideSide, modelText, nodeNamed, openProjects, part, projectId, record, seed, stored, unfold } from "./helpers";
 
 // productline's docs, one page beside the landing page (spec 094). room.spec.ts checks that nothing on it moves while it loads.
 const pages = JSON.parse(fs.readFileSync(new URL("../../../../pages.json", import.meta.url), "utf8"));
@@ -23,15 +23,14 @@ test("the docs name the app's buttons as the app does (FR-011)", async ({ page }
   expect(names).toContain("Bring in … from archline"); // bring-in.spec.ts has it in the app
   await seed(page, [record("a", billing)], "#project=a");
   await openProjects(page);
-  // The panel of spec 091 brings these two. When it is there, this fails: take them out here, and they are checked like the others.
-  const coming = ["Add", "Hide from project"];
-  for (const name of coming) await expect(page.getByRole("button", { name, exact: true, includeHidden: true })).toHaveCount(0);
-  for (const name of new Set(names.filter((n) => !n.includes("…") && n !== "Arch" && n !== "Download" && !coming.includes(n)))) {
+  for (const name of new Set(names.filter((n) => !n.includes("…") && n !== "Arch" && n !== "Download" && n !== "Hide from project"))) {
     const words = new RegExp(`^${name}`);
-    await expect(page.getByRole(name.startsWith("Add ") ? "button" : "menuitem", { name: words, includeHidden: true }).first(), name).toBeVisible();
+    await expect(page.getByRole(/^(Add |Details)/.test(name) ? "button" : "menuitem", { name: words, includeHidden: true }).first(), name).toBeVisible();
   }
   await page.keyboard.press("Escape");
   await addArchitecture(page).click();
+  await unfold(page);
+  await expect(part(page, "architecture").getByRole("button", { name: "Hide from project" })).toHaveText("Hide from project"); // only on a side that is there
   await page.getByRole("tab", { name: "Arch", exact: true }).click();
   await page.getByTestId("arch-text").fill("cache Nothing\nhalf a li"); // saved as typed, as the docs say
   await expect.poll(async () => (await stored(page, "a")).project.architecture.text).toContain("half a li");
@@ -41,7 +40,7 @@ test("a hidden side loses nothing and is left out of links and text files, but n
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const text = "cache OverdueInvoices redis ttl 5m\n";
   await seed(page, [record("a", billing, { name: "billing", project: { v: 1, architecture: { on: true, rev: 1, text } } })], "#project=a");
-  await hideArchitecture(page).click();
+  await hideSide(page, "Architecture");
   await expect.poll(async () => (await stored(page, "a")).project.architecture).toMatchObject({ on: false, text });
   const press = async (name: string) => { await openProjects(page); await page.getByRole("menuitem", { name }).click(); };
   const download = async (name: string) => { const saved = page.waitForEvent("download"); await press(name); return saved; };
