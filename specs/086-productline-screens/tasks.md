@@ -12,7 +12,7 @@
 ## Pull request 2: the side
 
 - [x] T007 The saved part, test first: check, on, hide, merge, undo, duplicate (FR-001 to FR-003)
-- [ ] T008 Links that carry Screens, and the same-project check (FR-005, FR-019)
+- [x] T008 Links that carry Screens, and the same-project check (FR-005, FR-019)
 - [ ] T009 The third side: address, switch, "Add Screens", "Hide Screens" (FR-004)
 - [ ] T010 The side's page, loaded when it opens, with one parse (FR-007 to FR-009, FR-015, FR-016)
 - [ ] T011 Both themes, and the two style tests (FR-010, FR-011)

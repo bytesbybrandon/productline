@@ -1,6 +1,7 @@
 // Share links (spec 069 FR-027 to FR-032, "Links"). Nothing here saves; the caller decides once the user changes something.
 import { decodeShare, encodeDocument } from 'archline-axi';
 import { MAX_INPUT, architectureOn, fromArchline, isEmptyModel, modelName, normalize, validPositions } from './record.js';
+import { screensOn, validScreens } from './screens.js';
 
 export const LONG_LINK = 6000;
 const EVENTLINE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -20,17 +21,23 @@ function decode(value) {
 
 export const projectLink = (id) => `#project=${id}`;
 
-const share = ({ name, text }, architecture) => `#share=${encode(JSON.stringify({ v: 1, name, text, architecture }))}`;
+// Each part that is on; a hidden one is never shared.
+function share(record) {
+  const { name, text, project } = record;
+  const { text: arch, positions = {} } = project?.architecture ?? {};
+  return `#share=${encode(JSON.stringify({
+    v: 1, name, text,
+    ...(architectureOn(record) && { architecture: { text: arch, positions } }),
+    ...(screensOn(record) && { screens: { tokens: project.screens.tokens } }),
+  }))}`;
+}
 
 // #play= while only the Model is on and its text gives the project's name, #share= for any other; an empty Model-only project
 // gets none, and neither does one that readLink would refuse. `view` is what follows the project, such as "&d=flow".
 export function shareLink(record, { parse, view = '' }) {
-  let hash;
-  if (architectureOn(record)) {
-    const { text, positions = {} } = record.project.architecture;
-    hash = share(record, { text, positions });
-  } else if (isEmptyModel(record.text, parse)) return { ok: false, reason: 'empty' };
-  else hash = record.name === modelName(record.text) ? `#play=${encode(record.text)}` : share(record);
+  const more = architectureOn(record) || screensOn(record);
+  if (!more && isEmptyModel(record.text, parse)) return { ok: false, reason: 'empty' };
+  let hash = more || record.name !== modelName(record.text) ? share(record) : `#play=${encode(record.text)}`;
   hash += view;
   return hash.length > MAX_INPUT ? { ok: false, reason: 'too-large' } : { ok: true, hash, long: hash.length > LONG_LINK };
 }
@@ -38,11 +45,19 @@ export function shareLink(record, { parse, view = '' }) {
 function readShare(value) {
   const p = JSON.parse(decode(value));
   if (!p || p.v !== 1 || typeof p.name !== 'string' || typeof p.text !== 'string') return INVALID;
+  const record = { name: p.name.trim() ? p.name : modelName(p.text), text: normalize(p.text) };
   const a = p.architecture;
-  const name = p.name.trim() ? p.name : modelName(p.text);
-  if (a === undefined) return { kind: 'share', record: { name, text: normalize(p.text) } };
-  if (!a || typeof a.text !== 'string' || !validPositions(a.positions ?? {})) return INVALID;
-  return { kind: 'share', record: { name, text: normalize(p.text), project: { v: 1, architecture: { on: true, rev: 1, text: a.text, positions: a.positions ?? {} } } } };
+  if (a !== undefined) {
+    if (!a || typeof a.text !== 'string' || !validPositions(a.positions ?? {})) return INVALID;
+    record.project = { v: 1, architecture: { on: true, rev: 1, text: a.text, positions: a.positions ?? {} } };
+  }
+  return p.screens === undefined ? { kind: 'share', record } : readScreens(record, p.screens);
+}
+
+function readScreens(record, given) {
+  const screens = { on: true, ...(given?.tokens !== undefined && { tokens: given.tokens }) };
+  if (!given || typeof given !== 'object' || !validScreens(screens)) return INVALID;
+  return { kind: 'share', record: { ...record, project: { v: 1, ...record.project, screens } } };
 }
 
 // #m= is an eventline model id or a whole archline document.

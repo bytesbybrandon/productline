@@ -109,7 +109,7 @@ Everything in spec 085 (frontline's Play and checks bar, on its own branch until
 - **FR-003**: The store MUST check only that `tokens` is text of at most 400,000 characters. Reading it is frontline's work, done when the side opens.
 - **FR-004**: The open screen, state, level, size and "Plain default" MUST NOT be saved in the project. All but the last are in the address after `&side=screens`.
 - **FR-005**: A project file, a duplicate and, while Screens is on, a shared link MUST carry the tokens file. "Text files" MUST give it as `<name>.tokens.json`.
-- **FR-019**: While Screens is on, a shared link MUST be a `#share=` link that says so, also with no tokens file. Today such a project would get a `#play=` link, which opens without Screens. A link opens a project already saved here only when its Screens part is the same too.
+- **FR-019**: While Screens is on, a shared link MUST be a `#share=` link that says so, also with no tokens file. Today such a project would get a `#play=` link, which opens without Screens. A link that carries Screens opens a project already saved here only when its Screens part is the same too, as for Architecture.
 - **FR-020**: A dropped or opened `.json` file MUST count as design tokens when it has no `productline` key and holds a `$value`. Every other `.json` goes where spec 084 sends it. A file chosen in the tokens menu is always read as tokens.
 
 ### The side

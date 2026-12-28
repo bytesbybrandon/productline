@@ -3,7 +3,7 @@
 // writes the record itself and keeps every field it does not own; test/contract.test.js runs both on one storage.
 import { MODEL, INDEX, META, ARCHLINE_DOCUMENT, TIMELINE_LIMIT, modelName, sameText, checkProject, architectureOn } from './record.js';
 import { equal } from './equal.js';
-import { mergeScreens } from './screens.js';
+import { mergeScreens, sameScreens } from './screens.js';
 import { DEFAULT_ARCH } from 'archline-axi';
 import { drawable } from './architecture.js';
 
@@ -225,9 +225,10 @@ export function createProjectStore(storage, deps) {
       } catch { return FAIL; }
       return { ok: true, restore: () => insert(m) };
     },
-    // A saved project with the same name, text and, when given, the same Architecture text and positions (FR-030).
+    // A saved project with the same name, text and, when given, the same Architecture text and positions (FR-030) and Screens (spec 086 FR-019).
     findSame(candidate) {
-      return records().find((m) => !m.practice && m.name === candidate.name && sameText(m.text, candidate.text) && sameArchitecture(m, candidate.project?.architecture)) ?? null;
+      return records().find((m) => !m.practice && m.name === candidate.name && sameText(m.text, candidate.text) && sameArchitecture(m, candidate.project?.architecture)
+        && sameScreens(m, candidate.project?.screens)) ?? null;
     },
     // FR-040: never a practice record; a hidden Architecture counts as one, an untouched default one that is on does not;
     // a project with an untouched Architecture wins over one with none, then the most recently updated.

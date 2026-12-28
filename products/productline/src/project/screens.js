@@ -14,6 +14,9 @@ const show = (record, on) => ({ ...record, project: { v: 1, ...record.project, s
 export const addScreens = (record) => show(record, true);
 export const hideScreens = (record) => (record.project?.screens ? show(record, false) : record);
 
+// Whether a saved project `m` is the one of a link: a link that carries no Screens says nothing about it (FR-019).
+export const sameScreens = (m, s) => !s || equal(m.project?.screens, s);
+
 /**
  * The part to save: each field that this tab changed since `b`, its base, wins; the rest is as stored.
  *

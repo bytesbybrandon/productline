@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addScreens, checkProject, createHistory, createProjectStore, hideScreens, projectFile, screensOn, turnOn, writeBurst } from '../src/index.js';
+import { addScreens, checkProject, createHistory, createProjectStore, hideScreens, projectFile, readLink, screensOn, shareLink, turnOn, writeBurst } from '../src/index.js';
 import { billing, fakeDeps, fakeStorage } from './helpers.js';
 
 const withTokens = (r, tokens) => ({ ...r, project: { ...r.project, screens: { ...r.project.screens, tokens } } });
@@ -71,4 +71,36 @@ test('spec 086 FR-005: a duplicate and a project file hold Screens and its token
   const set = store.write(on, withTokens(on, '{"a":1}')).record;
   assert.deepStrictEqual(store.duplicate(set.id).record.project, set.project);
   assert.deepStrictEqual(JSON.parse(projectFile(set).text).project, set.project);
+});
+
+const parseOf = { parse: fakeDeps().parse };
+const project = (fields) => ({ name: 'Billing', text: billing, project: { v: 1, ...fields } });
+
+test('spec 086 FR-019: while Screens is on the link is #share= and says so; hidden, it says nothing', () => {
+  const text = 'system Billing {}\n';
+  const plain = { name: 'Billing', text };
+  assert.match(shareLink(plain, parseOf).hash, /^#play=/);
+  const { hash } = shareLink({ ...plain, project: { v: 1, screens: { on: true } } }, { ...parseOf, view: '&side=screens' });
+  assert.match(hash, /^#share=.*&side=screens$/);
+  assert.deepStrictEqual(readLink(hash, parseOf).record.project, { v: 1, screens: { on: true } });
+  assert.match(shareLink({ ...plain, project: { v: 1, screens: { on: false, tokens: 'secret' } } }, parseOf).hash, /^#play=/);
+});
+
+test('spec 086 FR-005: a link carries the tokens file, beside Architecture, and refuses a damaged one', () => {
+  const both = project({ architecture: { on: true, rev: 4, text: 'arch 1\n' }, screens: { on: true, tokens: '{"a":1}' } });
+  assert.deepStrictEqual(readLink(shareLink(both, parseOf).hash, parseOf).record.project, {
+    v: 1, architecture: { on: true, rev: 1, text: 'arch 1\n', positions: {} }, screens: { on: true, tokens: '{"a":1}' },
+  });
+  const link = (screens) => `#share=${Buffer.from(JSON.stringify({ v: 1, name: 'x', text: 'y', screens })).toString('base64url')}`;
+  for (const bad of [null, 'on', { tokens: 1 }, { tokens: 'x'.repeat(400_001) }]) assert.equal(readLink(link(bad), parseOf).kind, 'invalid');
+});
+
+test('spec 086 FR-019: a link that carries Screens opens a saved project only when its Screens is the same', () => {
+  const { store, on } = setup();
+  const link = (screens) => ({ name: on.name, text: on.text, project: { v: 1, screens } });
+  assert.equal(store.findSame(link({ on: true })).id, on.id);
+  assert.equal(store.findSame(link({ on: true, tokens: '{}' })), null);
+  assert.equal(store.findSame({ name: on.name, text: on.text }).id, on.id);
+  store.write(on, hideScreens(on));
+  assert.equal(store.findSame(link({ on: true })), null);
 });
