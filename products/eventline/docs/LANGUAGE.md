@@ -390,6 +390,7 @@ A command may state both, and then reads the boundary's events and its tag queri
 The default [append condition](#append-conditions) checks the write against that same read, and `@append(...)` can narrow it.
 
 The event model brackets the commands of one boundary together and labels the bracket with the binding they state, such as `Order(id)`.
+Where something that is not the boundary's stands between them, the bracket is drawn in parts, such as `Order(id) · 1 of 2`.
 When they bind it with different keys, such as `in Order(id)` and `in Order(otherId)`, the bracket is labelled `Order` and each command's second line ends with its own binding, such as `state change · in Order(otherId)`.
 Keys are compared as written, with spaces collapsed, so `sorted(a,b)` and `sorted(a, b)` count as different.
 A command name written in several blocks with different bindings lists each of them, joined by ` | `, and the list is cut at a whole binding with ` | …` past 60 characters.
