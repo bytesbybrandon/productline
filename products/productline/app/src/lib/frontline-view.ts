@@ -94,3 +94,8 @@ export function writeAddress(a: Address): string {
   if (a.state !== "normal") q.set("state", a.state);
   return `?${q}`;
 }
+
+/** The part to mark while a flow is played (spec 085), if its stop has one; null when none is played. */
+export type Playing = { press: Part | null } | null;
+/** The same command on the same line: the page draws from copies of the engine's parts. */
+export const isPart = (a: Part | null, b: Part): boolean => a?.line === b.line && a.name === b.name;
