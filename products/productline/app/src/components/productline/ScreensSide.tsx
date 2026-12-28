@@ -183,7 +183,7 @@ export function ScreensSide({ held, ...props }: SideProps & { held: React.RefObj
       className={`${full ? " is-full" : ""}${playing ? " is-playing" : ""}`}
       text={<ModelPanel p={p} editor={s.editor} lit={light.lit} onType={fixes.type} drawn frame={frame} />}
     >
-      <ScreensHead v={v} textless={textless} onHide={onHide} inert={full}>
+      <ScreensHead v={v} textless={textless} onHide={onHide} out={playing} inert={full}>
         <Pick legend="Level of detail" name="level" values={[["wire", "Wireframe"], ["design", "Full design"]]} value={s.ui.level} onPick={(level) => s.go({ level: level as Level })} />
         {!playing && <PlayButton play={play} off={off} onSay={s.setSaid} />}
       </ScreensHead>

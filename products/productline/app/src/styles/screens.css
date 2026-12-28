@@ -63,7 +63,8 @@ html[data-mode="dark"] .fl .sc {
 .sc .mp-text { order: 2; scroll-margin-top: 0; border-top: 1px solid hsl(var(--border)); }
 .sc .stage { overflow: visible; padding-bottom: 1.5rem; }
 .sc .cover-wrap { display: block; order: 3; border-top: 1px solid hsl(var(--border)); }
-.sc .cover { overflow: visible; border: 0; }
+.sc .cover { overflow: visible; padding-top: 0; border: 0; }
+.sc .cover > h2 { padding-top: 1rem; }
 .sc .play { margin-left: 0; }
 .sc .sc-head :is(.btn, .pick label) { min-height: 2rem; padding: 0 0.75rem; font-size: 0.8125rem; }
 .sc .blank { max-width: 34rem; padding-top: 1rem; }

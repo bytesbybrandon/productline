@@ -203,6 +203,7 @@ test("a flow plays to its end with the keyboard, the header stays, and an undo k
   await expect(cue).toBeFocused();
   await expect(modelText(page)).toBeHidden();
   await expect(cover(page)).toBeHidden();
+  await expect(button(page, "Hide text")).toHaveCount(0);
   await expect(page.getByRole("banner")).toBeVisible();
   await page.keyboard.press("ControlOrMeta+z");
   await expect(cue).toBeVisible();

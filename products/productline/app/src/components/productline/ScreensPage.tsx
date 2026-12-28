@@ -23,7 +23,7 @@ export interface SideProps {
 }
 
 /** The side's own line: its name and question, its controls, the switch and "Hide text". */
-export function ScreensHead({ v, textless, onHide, inert, children }: Pick<SideProps, "v" | "textless" | "onHide"> & { inert?: boolean; children?: React.ReactNode }) {
+export function ScreensHead({ v, textless, onHide, out = false, inert, children }: Pick<SideProps, "v" | "textless" | "onHide"> & { out?: boolean; inert?: boolean; children?: React.ReactNode }) {
   return (
     <div className="mp-head sc-head" inert={inert}>
       <h1 className="text-sm font-semibold">Screens</h1>
@@ -31,9 +31,11 @@ export function ScreensHead({ v, textless, onHide, inert, children }: Pick<SideP
       {children}
       <div className="mp-does">
         <SideSwitch v={v} />
-        <Button variant="outline" size="sm" className="h-8 rounded-xl text-xs" onClick={() => onHide(!textless)}>
-          {textless ? "Show text" : "Hide text"}
-        </Button>
+        {!out && (
+          <Button variant="outline" size="sm" className="h-8 rounded-xl text-xs" onClick={() => onHide(!textless)}>
+            {textless ? "Show text" : "Hide text"}
+          </Button>
+        )}
       </div>
     </div>
   );
@@ -43,16 +45,16 @@ export function ScreensHead({ v, textless, onHide, inert, children }: Pick<SideP
 export function ScreensPanes({ textless, out = false, inert, className = "", text, children }: { textless: boolean; out?: boolean; inert?: boolean; className?: string; text: React.ReactNode; children: React.ReactNode }) {
   const [split, saveSplit] = useChoice("splitScreens");
   const percent = splitOf(split === null ? NaN : Number(split), SCREENS_SPLIT);
-  const hidden = textless || out;
+  const away = textless || out;
   return (
-    <div className="fl contents">
-      <div className={`model-page sc ${className}`} data-text={hidden ? "hidden" : "shown"} style={{ "--mp-text": `${percent}%` } as React.CSSProperties}>
-        <section id="model" tabIndex={-1} aria-label="The model's text" className="mp-text" hidden={hidden} inert={inert}>
+    <div className="fl">
+      <div className={`model-page sc ${className}`} data-text={away ? "hidden" : "shown"} style={{ "--mp-text": `${percent}%` } as React.CSSProperties}>
+        <section id="model" tabIndex={-1} aria-label="The model's text" className="mp-text" hidden={away} inert={inert}>
           <div id="model-pane" className="mp-fill">
             {text}
           </div>
         </section>
-        {!hidden && !inert && <Edge value={percent} onChange={(n) => saveSplit(String(n))} controls="model" range={SCREENS_SPLIT} />}
+        {!away && !inert && <Edge value={percent} onChange={(n) => saveSplit(String(n))} controls="model" range={SCREENS_SPLIT} />}
         {children}
       </div>
     </div>
