@@ -62,7 +62,7 @@ Settled by spec 069 and not opened again here: S1 to S7.
 | S4 | Opening a link saves nothing until the person changes something, and replaces nothing | FR-030, User Story 5 |
 | S5 | A link over 6,000 characters can be copied, with a warning that points to the file | FR-031 |
 | S6 | A project file holds everything, hidden aspects and the timeline included, and opening one always makes a new project | FR-033 |
-| S7 | A link or file over 1 MB is refused | FR-037 |
+| S7 | A link, a `.dsl` or a `.arch` file over 1 MB is refused, and a `.json` file over 16 MB, so that every project the app can save opens again from its project file | FR-037, as changed on 2026-12-27 |
 
 Proposed here:
 
@@ -109,9 +109,9 @@ Someone sends a project to a colleague, who opens it without an account or a fil
 
 **Independent Test**: download each kind of file, open it again, and run `eventline-axi` and `archline-axi` on the text files.
 
-1. **Given** any project, **When** "Project file" is pressed, **Then** `billing.productline.json` is downloaded, and opening it gives a new project that is the same in every part, hidden aspects and timeline included.
-2. **Given** a project with only the Model, **When** "Text files" is pressed, **Then** `billing.dsl` is downloaded.
-3. **Given** a project with Architecture on, **When** "Text files" is pressed, **Then** one zip is downloaded with `billing.dsl` and `billing.arch` side by side: `eventline-axi` reads the first, and `archline-axi check` reads both.
+1. **Given** any project, **When** "Download project file" is pressed, **Then** `billing.productline.json` is downloaded, and opening it gives a new project that is the same in every part, hidden aspects and timeline included.
+2. **Given** a project with only the Model, **When** "Download text files" is pressed, **Then** `billing.dsl` is downloaded.
+3. **Given** a project with Architecture on, **When** "Download text files" is pressed, **Then** one zip is downloaded with `billing.dsl` and `billing.arch` side by side: `eventline-axi` reads the first, and `archline-axi check` reads both.
 4. **Given** a `.dsl` and a `.arch` of the same name, **When** they are opened together, by "Open files" or a drop, **Then** they become one project.
 5. **Given** several files, **When** they are opened, **Then** each project is added, and the last one is on screen.
 6. **Given** a file that cannot be opened, **When** it is among others, **Then** the message names it with the reason, and the others open.
@@ -149,7 +149,7 @@ Someone sends a project to a colleague, who opens it without an account or a fil
 
 ### Files
 
-- **FR-020**: "Project file" MUST download what `projectFile` gives, and "Text files" what `cliFiles` gives: one file as it is, two in one zip.
+- **FR-020**: "Download project file" MUST download what `projectFile` gives, and "Download text files" what `cliFiles` gives: one file as it is, two in one zip.
 - **FR-021**: A download MUST hold what is on screen, also when it could not be saved.
 - **FR-022**: "Open files" and a drop anywhere on the page MUST take `.dsl`, `.arch` and `.json` files, through `acceptImport`'s checks and then `readFiles`.
 - **FR-023**: `readFiles` MUST take any mix of project files, archline's exported files, and `.dsl` files with their `.arch` files, and give a result for each project, so one bad file does not stop the others.
@@ -183,7 +183,7 @@ What it says about links and files is in three places: its home page, its docs p
 
 | Mock | Where | Here |
 |---|---|---|
-| "Download the files and they still work without us": `billing.dsl` and `billing.arch` side by side | home, docs | Kept: "Text files" |
+| "Download the files and they still work without us": `billing.dsl` and `billing.arch` side by side | home, docs | Kept: "Download text files" |
 | A hidden part is left out of share links | docs | Kept: S3 |
 | The app opens a `#play=` link | `app/app.js` | Kept |
 | "Not saved" beside a project from a link | `app/index.html` | Kept as the header's "Draft", which is there today, and the line of User Story 2 |

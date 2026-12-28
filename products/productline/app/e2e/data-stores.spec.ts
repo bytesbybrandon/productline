@@ -69,7 +69,7 @@ test("@arch annotations in the model set caches and shard keys, and .arch lines 
   await page.getByRole("tab", { name: "Arch" }).click();
   const text = page.getByTestId("arch-text");
   await text.fill(`${await text.inputValue()}\ncache OrderStatus memcache\nprimary { shard: none }\n`);
-  await page.getByTestId("arch-apply").click();
+  await text.blur();
   await expect(nodes.getByRole("button", { name: /^Redis/ })).toHaveCount(0);
   await expect(nodes.getByRole("button", { name: /^Memcache/ })).toBeVisible();
   await page.getByRole("tab", { name: "Data" }).click();

@@ -528,8 +528,9 @@
       restoreSelection();
       if (!same && pgBoard.tracer.nodes.has(pgSel)) revealNode(pgBoard.tracer.nodes.get(pgSel)); // a redraw of the same diagram stays where it was scrolled to
       if (wanted && !pgBoard.tracer.nodes.has(wanted)) {
-        const grp = $$('.gp', svg).find((g) => g.dataset.id === wanted);
-        if (grp) { revealNode(grp); grp.classList.add('is-flash'); setTimeout(() => grp.classList.remove('is-flash'), 1400); }
+        const parts = $$('.gp', svg).filter((g) => g.dataset.id === wanted); // a boundary can be drawn in parts
+        if (parts.length) revealNode(parts[0]);
+        for (const g of parts) { g.classList.add('is-flash'); setTimeout(() => g.classList.remove('is-flash'), 1400); }
       }
       pgEl.status.textContent = [plural(model.commands.length, 'command'), plural(model.events.size, 'event'), plural(model.views.length, 'read model'), plural(model.policies.length, 'policy')].join(', ') + '. Parsed and drawn in your browser.';
       paintModelChecks(model, failed);

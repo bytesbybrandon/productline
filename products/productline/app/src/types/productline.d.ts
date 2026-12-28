@@ -102,7 +102,7 @@ declare module "productline-project" {
     onEnd: (step: Step) => WriteResult;
     limit?: number;
   }): History;
-  export function writeBurst(store: ProjectStore, deps: StoreDeps): (step: Step) => WriteResult;
+  export function writeBurst(store: ProjectStore, deps: StoreDeps, drawn?: () => (string | undefined)[]): (step: Step) => WriteResult;
   export const BURST_MS: number;
 
   export function turnOn(record: ProjectRecord): ProjectRecord;
@@ -118,12 +118,13 @@ declare module "productline-project" {
     severity: string;
     rule: string;
     message: string;
-    line?: number;
+    source?: { line?: number };
   }
   export type Opened =
     | { ok: true; from: "text" | "drawn"; diagnostics: Diagnostic[]; unplaced: string[]; doc: ArchDocument }
     | { ok: false; from: "text" | "drawn" | null; diagnostics: Diagnostic[] };
   export function openArchitecture(record: ProjectRecord, deps: { parse: (text: string) => unknown }): Opened | null;
+  export function withoutErrors(record: ProjectRecord, deps: { parse: (text: string) => unknown }): string;
   /** A project that is not saved: what a link holds. */
   export type Shared = Pick<ProjectRecord, "name" | "text" | "project">;
   export type ReadLink =
@@ -145,6 +146,9 @@ declare module "productline-project/files" {
     name: string;
     text: string;
   }
+  /** The most bytes of a .json file that is opened. */
+  export const MAX_PROJECT_FILE: number;
+  export function isJson(name: string): boolean;
   export function projectFile(record: Shared): TextFile;
   export function cliFiles(record: Shared): TextFile[];
   export function readFiles(

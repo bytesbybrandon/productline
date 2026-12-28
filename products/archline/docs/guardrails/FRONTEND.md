@@ -14,6 +14,7 @@ The browser app in `app/` is built against the Dyad workbench at `e073b39`, the 
 
 - Every drawn node lists what caused it, and the Trace panel lists the diagram as text.
 - The engine's message shows next to the input it refused, and the document stays as it was; nothing fails silently.
+- The diagram follows the `.arch` text 140 ms after the last key; while that text has an error it keeps the last good one, and the text can be downloaded because it is not saved (spec 091).
 - Everything works from the keyboard: a skip link starts every page, and undo, redo, arrows and Escape work as in Dyad.
 - Motion stops when the system asks for reduced motion, and motion that keeps going has a control to stop it.
 

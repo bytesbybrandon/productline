@@ -18,8 +18,8 @@ async function importShop(page: Page) {
 async function applyLines(page: Page, lines: string) {
   await page.getByRole("tab", { name: "Arch" }).click();
   await page.getByTestId("arch-text").fill(`arch 1\nstyle eda event-sourced monolith\n${lines}\n`);
-  await page.getByTestId("arch-apply").click();
-  await expect(page.getByTestId("arch-status")).toHaveText("Applied");
+  await page.getByTestId("arch-text").blur();
+  await expect(page.getByTestId("arch-refused")).toHaveCount(0);
 }
 
 test("a cache answers the reads of a read model, and zones copy the read model", async ({ page }) => {

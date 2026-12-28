@@ -12,6 +12,7 @@ export {
   fileBase,
   modelName,
   openArchitecture,
+  withoutErrors,
   translate,
   BURST_MS,
   shareLink,

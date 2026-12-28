@@ -60,19 +60,19 @@
   }
 
   /**
-   * Accepts or refuses an imported file.
+   * Accepts or refuses an imported file of at most `most` bytes, 1 MB unless the caller says otherwise.
    *
    * # Performance & Risk Budget
    * - Tier: P1 (< 300 ms)
-   * - Complexity: O(z) where z = file bytes (at most 1 MB) (derived by reading the code)
+   * - Complexity: O(z) where z = file bytes (at most `most`) (derived by reading the code)
    * - Cyclomatic Complexity (CC): 6 measured; target <= 12
    * - Branch Coverage: 100% measured; target >= 80%
    * - CRAP Score: 6.0 measured; threshold <= 15
    * - Caching: none
    */
-  function acceptImport(name, bytes) {
+  function acceptImport(name, bytes, most) {
     if (bytes.length === 0) return { ok: false, reason: 'empty' };
-    if (bytes.length > MAX_IMPORT_BYTES) return { ok: false, reason: 'too-large' };
+    if (bytes.length > (most || MAX_IMPORT_BYTES)) return { ok: false, reason: 'too-large' };
     if (bytes.includes(0)) return { ok: false, reason: 'binary' };
     var text;
     try {
