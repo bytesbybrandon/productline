@@ -63,6 +63,9 @@ To use eventline as a library, including the parse-only entry `eventline-axi/par
 
 You can also write a model in the browser: the [eventline app](https://bytesbybrandon.github.io/productline/eventline/app/) runs the same parser, checks and diagrams, saves your models in the browser, has a practice mode, and shares a model as a link.
 
+Two other products read the same model: [archline](https://bytesbybrandon.github.io/productline/archline/) turns it into an architecture, and [frontline](https://bytesbybrandon.github.io/productline/frontline/) draws its screens and reports what the model leaves unsaid about them.
+[productline](https://bytesbybrandon.github.io/productline/app/) is an early version of one app for the model and its architecture.
+
 ## Learn the notation
 
 - [The documentation site](https://bytesbybrandon.github.io/productline/eventline/docs/) has all of this with search.
