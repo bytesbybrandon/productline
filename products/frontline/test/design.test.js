@@ -211,10 +211,10 @@ test('FR-027 and FR-029: cards whose first field opens the screen, a way back, a
 });
 
 test('FR-029: a link on a row is named by the value it shows, and has a label only where it shows no words', () => {
-  const text = EXAMPLE.replace('name: "Post hole digger"', 'name: ""').replace('name: "Tile cutter"', 'name: "Tile & cutter"');
+  const text = EXAMPLE.replace('name: "Post hole digger"', 'name: " "').replaceAll('name: "Wallpaper steamer"', 'name: ""').replace('name: "Tile cutter"', 'name: "Tile & cutter"');
   for (const cards of ['@front.cards ', '']) {
-    const names = all(draw(run(text.replace('@front.cards ', cards)), 'CataloguePage'), /<a class="g-open" href="#ToolPage"([^<]*)<\/a>/g);
-    assert.deepEqual(names, ['>Tile &amp; cutter', ' aria-label="Open Tool">', '>Wallpaper steamer'], cards);
+    const names = all(draw(run(text.replace('@front.cards ', cards)), 'CataloguePage'), /<a class="g-open" href="#ToolPage"([^<]*)</g);
+    assert.deepEqual(names, ['>Tile &amp; cutter', ' aria-label="Open Tool"> ', ' aria-label="Open Tool">'], cards);
   }
 });
 

@@ -97,7 +97,7 @@ function button(p, marked, next) {
 const form = (p, o) => `<div class="g-form"><h3>${esc(human(p.name))}</h3>${inputs(p, exampleOf(p, o))}${refused(p, o.state)}${button(p, o.press === p, o.next)}</div>`;
 
 // What a row has besides its fields: the link to the screen it opens, and its buttons. The first row stands for the one a flow or a refusal is about.
-// The link is named by the value it shows; a grey bar or an empty value shows no words, so it gets a label.
+// The link is named by the value it shows; a grey bar or a blank value shows no words, so it gets a label.
 const opened = (value, i, target, to) => (i === 0 && target ? `<a class="g-open" href="${esc(to(target))}"${/^\s*(<|$)/.test(value) ? ` aria-label="Open ${esc(titleOf(target))}"` : ''}>${value}</a>` : value);
 // A scenario's values go in the row it is about: the one with the same key.
 const about = (a, example, row) => (example && row?.has(a.boundaryKey) && row.get(a.boundaryKey) === example.values.get(a.boundaryKey) ? example : null);
