@@ -1,7 +1,6 @@
 import { useRef, useState, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { toast } from "sonner";
-import { switchFocus } from "@/hooks/use-model-view";
 import type { ProjectTab } from "@/hooks/use-project";
 import { storeDeps } from "@/lib/project-store";
 import { reportError } from "@/lib/report-error";
@@ -122,18 +121,7 @@ export function useProjectFiles(p: ProjectTab) {
         });
     })();
 
-  const bringIn = attempt("The design was not brought in.", async () => {
-    const { bringDesignIn } = await load();
-    const shown = p.side === "architecture" && p.on;
-    // The Architecture side has its own messages: it is there before the message is, and its switch takes the focus.
-    const { done, report: problem } = flushSync(() => {
-      switchFocus.asked = !shown;
-      return bringDesignIn(p.bringIn, storeDeps, WHY);
-    });
-    if (done) return void toast.success(done);
-    switchFocus.asked = false;
-    setReport(problem!);
-  });
+  const bringIn = attempt("The design was not brought in.", async () => (await load()).bringDesignIn(p, WHY, setReport));
 
   return { input, takeTokens, projectFile, textFiles, exportAll, bringIn, open, choose: () => input.current?.click(), report, close: () => setReport(null) };
 }

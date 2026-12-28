@@ -146,6 +146,16 @@ test("3.6: a design archline cannot open says why, creates nothing and can be do
   expect((await new AxeBuilder({ page }).include("[data-testid=file-report]").analyze()).violations).toEqual([]);
 });
 
+test("a design that is gone when its offer is pressed says so", async ({ page }) => {
+  await seed(page, [record("a", billing)], "#project=a");
+  await put(page, design);
+  await openProjects(page);
+  await page.evaluate((k) => localStorage.removeItem(k), KEY);
+  await offer(page).click();
+  await expect(report(page)).toContainText("It is no longer in this browser.");
+  expect(await count(page)).toBe(1);
+});
+
 for (const [what, refused] of [["nothing", "."], ["the project but not the mark", "^productline\\.v1\\.meta$"], ["the mark but not the project", "^eventline\\.app\\.v1\\.model\\."]]) {
   test(`a storage that takes ${what}: pressed twice, no copy is made and archline's design stays byte for byte`, async ({ page }) => {
     await seed(page, [record("a", "system Other {}\n")], "#project=a");
