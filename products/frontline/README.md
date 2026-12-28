@@ -187,12 +187,14 @@ frontline owns the `front` namespace, defined with `@productline/kernel`.
 | :--- | :--- | :--- |
 | `@front.message(CODE="text", ...)` | a command | `@front.message(AMOUNT_INVALID="Enter an amount above zero")` |
 | `@front.empty("text")` | a read model | `@front.empty("No tweets yet")` |
+| `@front.old(time)`: the data can be this old, in `s`, `m`, `h` or `d`; without a time, it can be out of date | a read model | `@front.old(5m)` |
 | `@front.cards`: the list is cards and not a table | a read model that returns a list or page | `@front.cards` |
 | `@front.aside`: the part goes in a side column | a command or read model | `@front.aside` |
 | `@front.opens("Screen")`: each row opens that screen, which links back | a read model that returns a list or page | `@front.opens("ToolPage")` |
 | `@front.session(parameter, ...)`: the signed-in person gives these, so nobody types them | a command or read model | `@front.session(accountId)` |
 
 A message clears check 3 for its code, and empty-state text clears check 4.
+`@front.old(5m)` puts "This can be up to 5 minutes old." on every screen that shows the read model, in all its states; no check asks for it, since frontline knows nothing of caches.
 Check 5 also reports a screen in `@front.opens` that no ui trigger names, and a parameter in `@front.session` that the element does not have.
 `@front.cards` or `@front.opens` on a read model that is no list or page, and a row that lacks the key of the screen it opens, are listed with the other gaps.
 A command with `@front.aside` is a form in the side column, also where it could be a button on each row.
