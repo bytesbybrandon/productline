@@ -1,69 +1,76 @@
 import { useId, useRef, useState } from "react";
-import { AlertCircle, FileUp, Import, RefreshCw, Sparkles } from "lucide-react";
+import { AlertCircle, FileUp, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { EXAMPLES, importEventline, type ImportedDraft, type SourceInfo } from "@/lib/archline";
+import { EXAMPLES, type SourceInfo } from "@/lib/archline";
 import { reportError } from "@/lib/report-error";
 import { ImportIllustration } from "./ImportIllustration";
+import { UnsavedText } from "./UnsavedText";
 
 interface Props {
-  /** The imported model, if any. Its text (when kept) fills the editor so it can be changed and updated. */
+  /** What is in the box; the document follows it after a pause (spec 091 FR-006). */
+  text: string;
+  /** Why the document is behind that text, or null. */
+  problem: string | null;
+  type: (text: string) => void;
+  leave: () => void;
   current: SourceInfo | null;
-  onImport: (imported: ImportedDraft) => void;
-  onUpdate: (imported: ImportedDraft) => void;
+  /** Puts an example or a file in the box. */
+  onLoad: (text: string, name: string) => void;
 }
 
-export function ImportPanel({ current, onImport, onUpdate }: Props) {
-  const [text, setText] = useState(current?.text ?? "");
-  const [name, setName] = useState<string | undefined>(current?.text ? current.name : undefined);
+/** The parser's message, with the line it names. */
+function Problem({ id, message, text }: { id: string; message: string; text: string }) {
+  const line = Number(/\(line (\d+)\)/.exec(message)?.[1]);
+  return (
+    <div
+      id={id}
+      role="alert"
+      className="space-y-1 rounded-xl border border-destructive/30 bg-[var(--al-error-bg)] px-3 py-2 text-sm text-destructive"
+      data-testid="import-error"
+    >
+      <div className="flex gap-2">
+        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        <span className="font-mono text-xs">{message}</span>
+      </div>
+      {line > 0 && (
+        <pre tabIndex={0} role="group" aria-label="The line with the error" className="overflow-x-auto rounded-lg bg-card px-2 py-1 font-mono text-2xs text-foreground">
+          <span className="text-muted-foreground">{line} │ </span>
+          {text.split("\n")[line - 1]}
+        </pre>
+      )}
+    </div>
+  );
+}
+
+/** archline's Model tab: the model's text, with an example or a file to start from. */
+export function ImportPanel({ text, problem, type, leave, current, onLoad }: Props) {
   const [example, setExample] = useState(EXAMPLES[0].id);
-  const [error, setError] = useState<{ message: string; line?: number } | null>(null);
+  const [unread, setUnread] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const id = useId();
 
-  const setSource = (value: string, sourceName?: string) => {
-    setText(value);
-    setName(sourceName);
-    setError(null);
-  };
-
   const loadExample = () => {
-    const ex = EXAMPLES.find((e) => e.id === example)!;
-    setSource(ex.text, ex.id);
+    setUnread(null);
+    onLoad(EXAMPLES.find((e) => e.id === example)!.text, example);
   };
 
   const openFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
+    setUnread(null);
     try {
-      setSource(await file.text(), file.name.replace(/\.(dsl|txt)$/i, ""));
+      onLoad(await file.text(), file.name.replace(/\.(dsl|txt)$/i, ""));
     } catch (error) {
       reportError(error, "an eventline file couldn't be read");
-      setError({ message: `Couldn't read ${file.name}.` });
+      setUnread(`Couldn't read ${file.name}.`);
     }
   };
 
-  const submit = (update: boolean) => {
-    if (!text.trim()) {
-      setError({ message: "Paste an eventline model, open a .dsl file or load an example first." });
-      return;
-    }
-    // An update keeps the model's name unless another file or example was loaded.
-    const r = importEventline(text, name ?? (update ? current?.name : undefined));
-    if (!r.ok) {
-      const m = /\(line (\d+)\)/.exec(r.error.message);
-      setError({ message: r.error.message, line: m ? Number(m[1]) : undefined });
-      return;
-    }
-    setError(null);
-    if (update) onUpdate(r.value);
-    else onImport(r.value);
-  };
-
-  const errorLineText = error?.line ? text.split(/\r?\n/)[error.line - 1] : undefined;
+  const message = unread ?? problem;
 
   return (
     <div className="flex grow flex-col space-y-4" data-testid="import-panel">
@@ -110,70 +117,32 @@ export function ImportPanel({ current, onImport, onUpdate }: Props) {
       <div className="flex grow flex-col space-y-1.5">
         <div className="flex items-baseline justify-between">
           <Label htmlFor={`${id}-text`}>eventline model</Label>
-          {name && <span className="font-mono text-2xs text-muted-foreground">{name}</span>}
+          {current && <span className="font-mono text-2xs text-muted-foreground">{current.name}</span>}
         </div>
         {!text && <ImportIllustration className="mx-auto h-24 w-full max-w-illustration" />}
         <Textarea
           id={`${id}-text`}
           value={text}
-          onChange={(e) => setSource(e.target.value, undefined)}
+          onChange={(e) => type(e.target.value)}
+          onBlur={leave}
           placeholder={"actor User { auth: session }\n\nuser -> placeOrder(orderId)\n  --[default]--> [order-placed { orderId }]"}
           spellCheck={false}
           rows={text ? 14 : 6}
-          aria-invalid={Boolean(error)}
-          aria-describedby={error ? `${id}-error` : undefined}
+          aria-invalid={Boolean(problem)}
+          aria-describedby={message ? `${id}-error` : undefined}
           className="shrink-0 grow rounded-xl bg-card font-mono text-xs leading-relaxed"
           data-testid="eventline-text"
         />
       </div>
 
-      {error && (
-        <div
-          id={`${id}-error`}
-          role="alert"
-          className="space-y-1 rounded-xl border border-destructive/30 bg-[var(--al-error-bg)] px-3 py-2 text-sm text-destructive"
-          data-testid="import-error"
-        >
-          <div className="flex gap-2">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="font-mono text-xs">{error.message}</span>
-          </div>
-          {errorLineText !== undefined && (
-            <pre tabIndex={0} role="group" aria-label="The line with the error" className="overflow-x-auto rounded-lg bg-card px-2 py-1 font-mono text-2xs text-foreground">
-              <span className="text-muted-foreground">{error.line} │ </span>
-              {errorLineText}
-            </pre>
-          )}
-        </div>
-      )}
+      {problem && <UnsavedText file={`${current?.name ?? "model"}.dsl`} text={text} />}
 
-      {current ? (
-        <>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <Button className="h-11 rounded-xl font-semibold" onClick={() => submit(true)}>
-              <RefreshCw className="mr-1.5 h-4 w-4" />
-              Update model
-            </Button>
-            <Button variant="outline" className="h-11 rounded-xl" onClick={() => submit(false)}>
-              <Import className="mr-1.5 h-4 w-4" />
-              Import as new
-            </Button>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            <strong className="font-medium text-foreground">Update</strong> keeps manual positions and the choices in the Load, Services and Data tabs.{" "}
-            <strong className="font-medium text-foreground">Import as new</strong> clears them.
-            {!current.text && " This model was imported before its text was kept, so the editor starts empty."}
-          </p>
-        </>
-      ) : (
-        <>
-          <Button className="h-11 w-full rounded-xl font-semibold" onClick={() => submit(false)}>
-            <Import className="mr-1.5 h-4 w-4" />
-            Import model
-          </Button>
-          <p className="text-xs text-muted-foreground">Importing replaces the current model and clears manual positions and the choices in the Load, Services and Data tabs.</p>
-        </>
-      )}
+      {message && <Problem id={`${id}-error`} message={message} text={text} />}
+
+      <p className="text-xs text-muted-foreground">
+        The diagram follows this text. Positions and the choices in the Load, Services and Data tabs are kept.
+        {current && !current.text && " This model was imported before its text was kept, so the box starts empty."}
+      </p>
     </div>
   );
 }

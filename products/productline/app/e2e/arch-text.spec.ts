@@ -54,9 +54,8 @@ test("a run of typing is one undo step and one timeline entry, and the box follo
 
 test("the drawing follows a key in the text within 300 ms, the pause of 140 ms included", async ({ page }) => {
   await page.goto("./app");
-  await page.getByRole("tab", { name: "Import model" }).click();
+  await page.getByRole("tab", { name: "Model" }).click();
   await page.getByRole("button", { name: "Load", exact: true }).click();
-  await page.getByRole("button", { name: "Import model" }).click();
   await expect(page.getByTestId("source-name")).toHaveText("twitter-pure");
   await page.getByRole("tab", { name: "Arch" }).click();
   const text = page.getByTestId("arch-text");
@@ -114,7 +113,7 @@ test("while the text has an error, a control changes nothing and names the line,
 test("FR-010: a text that cannot be saved says so, can be downloaded, and is asked about before the page closes", async ({ page }) => {
   const text = await arch(page);
   await text.fill(`${await text.inputValue()}zon`);
-  const waiting = page.getByTestId("arch-unsaved");
+  const waiting = page.getByTestId("unsaved-text");
   await expect(waiting).toContainText("not saved while it has an error");
   const [file] = await Promise.all([page.waitForEvent("download"), waiting.getByRole("button", { name: "Download the text" }).click()]);
   expect(file.suggestedFilename()).toBe("architecture.arch");
@@ -193,9 +192,8 @@ test("units and fixed counts written as text shape the microservices", async ({ 
   await page.goto("./app");
   const nodes = page.getByTestId("node-list");
   await page.getByRole("radio", { name: "Microservices" }).click();
-  await page.getByRole("tab", { name: "Import model" }).click();
+  await page.getByRole("tab", { name: "Model" }).click();
   await page.getByRole("button", { name: "Load" }).click();
-  await page.getByRole("button", { name: "Import model" }).click();
   await expect(page.getByTestId("source-name")).toHaveText("twitter-pure");
 
   await page.getByRole("tab", { name: "Arch" }).click();
@@ -233,7 +231,7 @@ test("units and fixed counts written as text shape the microservices", async ({ 
 
 test("the text boxes fill the panel and grow with the window", async ({ page }) => {
   await page.goto("./app");
-  for (const [tab, id] of [["Import model", "eventline-text"], ["Arch", "arch-text"]]) {
+  for (const [tab, id] of [["Model", "eventline-text"], ["Arch", "arch-text"]]) {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.getByRole("tab", { name: tab }).click();
     // One panel is shown, and the last thing in it ends at the panel's own margin.

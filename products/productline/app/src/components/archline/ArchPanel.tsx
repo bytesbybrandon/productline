@@ -1,11 +1,10 @@
 import { useId, useMemo, useRef } from "react";
-import { AlertCircle, AlertTriangle, Download, Info } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { AlertCircle, AlertTriangle, Info } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { saveFile } from "@/lib/save-file";
 import { cn } from "@/lib/utils";
 import { ArchReference } from "./ArchReference";
+import { UnsavedText } from "./UnsavedText";
 import { archReferences, parseArch, type ArchDocument } from "@/lib/archline";
 
 interface Props {
@@ -129,15 +128,7 @@ export function ArchPanel({ doc, text, unsaved, onType, onLeave }: Props) {
         )}
       </div>
 
-      {unsaved && (
-        <div role="status" className="space-y-2 rounded-xl border border-destructive/30 bg-[var(--al-error-bg)] px-3 py-2 text-xs text-destructive" data-testid="arch-unsaved">
-          <p>This text is not saved while it has an error.</p>
-          <Button variant="outline" size="sm" className="rounded-xl" onClick={() => saveFile(`${doc.draft?.source.name ?? "architecture"}.arch`, text, "text/plain")}>
-            <Download className="mr-1.5 h-4 w-4" />
-            Download the text
-          </Button>
-        </div>
-      )}
+      {unsaved && <UnsavedText file={`${doc.draft?.source.name ?? "architecture"}.arch`} text={text} />}
     </div>
   );
 }

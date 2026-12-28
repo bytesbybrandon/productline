@@ -80,7 +80,7 @@ export const WITHOUT_DYAD: Record<string, string> = {
 };
 
 const DOCS = ["getting-started", "reading-the-diagram", "loads", "arch-language", "rules"];
-const LEFT_TABS = ["Import model", "Arch", "Load", "Services", "Data"];
+const LEFT_TABS = ["Model", "Arch", "Load", "Services", "Data"];
 const RIGHT_TABS = ["Trace", "Timeline", "Metrics"];
 // The docs page as the dev server and the production build name it (error-screen.spec.ts).
 const DOCS_CODE = /\/pages\/Docs\.tsx|\/assets\/Docs-/;
@@ -116,9 +116,8 @@ async function openTab(page: Page, viewport: Viewport, tab: string) {
 
 async function twitterPure(page: Page, viewport: Viewport) {
   await workspace(page);
-  await openTab(page, viewport, "Import model");
+  await openTab(page, viewport, "Model");
   await page.getByRole("button", { name: "Load", exact: true }).click();
-  await page.getByRole("button", { name: "Import model" }).click();
   await expect(page.getByTestId("source-name")).toHaveText("twitter-pure");
   const radio = page.getByRole("radio", { name: "Microservices" });
   if (await radio.isVisible()) {

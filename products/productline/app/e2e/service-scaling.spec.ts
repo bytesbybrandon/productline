@@ -5,9 +5,8 @@ test("a service with a fixed instance count keeps it when its load grows", async
   const nodes = page.getByTestId("node-list");
   await page.getByRole("radio", { name: "Microservices" }).click();
 
-  await page.getByRole("tab", { name: "Import model" }).click();
+  await page.getByRole("tab", { name: "Model" }).click();
   await page.getByRole("button", { name: "Load" }).click();
-  await page.getByRole("button", { name: "Import model" }).click();
   await expect(page.getByTestId("source-name")).toHaveText("twitter-pure");
 
   // Fix TweetFeed at two instances.
