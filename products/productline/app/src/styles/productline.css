@@ -1,12 +1,23 @@
 /*
  * productline's theme (spec 078 D7, D13, D14): the look of the owner's mock, over the values of theme.css. Only productline's build imports it.
- * One block of values for each mode, and one for Architecture's drawing in the light mode. The parts of eventline, archline and frontline that
+ * One block of values for each mode, and one for what they share with a part of the page. The parts of eventline, archline and frontline that
  * productline shows read these values and hold no colours of their own. The one exception is a drawn screen (.gen), which follows the project's token file, so the rules here stop at it (spec 086 FR-010).
  * "html:root" wins over theme.css's ":root" in whichever order the two load.
  */
 html:root {
   --font-sans: var(--font-display);
   --radius: 0px;
+
+  --pl-ink: 223 14% 10%; /* #15171C */
+  --pl-white: 0 0% 100%;
+
+  /* The same in both modes, so a mode gives only the value on the right. */
+  --card-foreground: var(--foreground);
+  --primary: var(--foreground);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --accent-foreground: var(--foreground);
+  --edit-event: var(--al-trace);
 }
 
 /* Dark: navy. The page has data-mode="light" or "dark"; without one it is light. */
@@ -14,30 +25,19 @@ html:root[data-mode="dark"] {
   color-scheme: dark;
 
   --background: 228 57% 12%; /* navy #0D1430 */
-  --foreground: 0 0% 100%;
-  --card: 228 57% 12%;
-  --card-foreground: 0 0% 100%;
-  --primary: 0 0% 100%;
-  --primary-foreground: 223 14% 10%; /* ink #15171C */
-  --secondary: 229 53% 20%;
-  --secondary-foreground: 0 0% 100%;
-  --muted: 229 53% 20%; /* #18234F */
-  --muted-foreground: 224 50% 79%; /* #AEBCE4 */
+  --foreground: var(--pl-white);
+  --card: var(--background);
+  --primary-foreground: var(--pl-ink);
   --accent: 228 50% 32%;
-  --accent-foreground: 0 0% 100%;
-  --destructive: 4 100% 82%;
-  --destructive-foreground: 223 14% 10%;
+  --destructive-foreground: var(--pl-ink);
   --border: 227 35% 42%;
   --input: 227 35% 55%;
   --ring: 217 100% 76%;
 
   --al-trace: #ffd400;
   --al-trace-bg: #3b3512;
-  --al-added: #7fe0b0;
-  --al-added-bg: #123d33;
   --al-selected: #86b3ff;
   --al-error: #ffa8a1;
-  --al-error-bg: #57202b;
   --al-ink: #ffffff;
   --al-ink-soft: #c2cadd;
 
@@ -48,12 +48,12 @@ html:root[data-mode="dark"] {
   --al-edge: #8fa3cf;
   --al-node-bg: #18234f;
   --al-node-border: #6f82bd;
-  --al-label-bg: #0d1430;
+  --al-label-bg: var(--al-paper);
   --al-kind-client: #b9a3ee;
   --al-kind-cdn: #ff9dcb;
   --al-kind-lb: #5fd0da;
   --al-kind-gateway: #5fd1b8;
-  --al-kind-service: #86b3ff;
+  --al-kind-service: var(--al-selected);
   --al-kind-worker: #e0b066;
   --al-kind-function: #a5d65a;
   --al-kind-cache: #ff9f6b;
@@ -62,131 +62,87 @@ html:root[data-mode="dark"] {
   --al-kind-event-store: #e6ebf7;
   --al-kind-event-bus: #cf9ff5;
   --al-kind-relay: #eb9dbd;
-  --al-kind-database: #e6ebf7;
+  --al-kind-database: var(--al-kind-event-store);
   --al-kind-ops: #b4c0d6;
 
   --edit-quiet: #9ba9cf; /* comments and annotations */
-  --edit-event: #ffd400;
-  --on-edge: #ffffff; /* the line around a button that is on */
+  --on-edge: var(--al-ink); /* the line around a button that is on */
+}
+
+/* On navy, and on a button that is on, which is ink in both modes. */
+html:root[data-mode="dark"],
+html button[aria-pressed="true"]:is(.border, .bg-primary) {
+  --muted: 229 53% 20%; /* #18234F */
+  --muted-foreground: 224 50% 79%; /* #AEBCE4 */
+  --destructive: 4 100% 82%;
+  --al-added: #7fe0b0;
+  --al-added-bg: #123d33;
+  --al-error-bg: #57202b;
 }
 
 /* Light, which the page opens with: theme.css's own paper, with ink for its blue. */
 html:root:not([data-mode="dark"]) {
+  --input: 220 9% 46%;
+  --ring: 218 78% 37%; /* #1746A8 */
+  --edit-quiet: #545a66;
+}
+
+/* On paper, and on what is white in both modes: buttons, fields, groups of choices, lists that drop down, and messages. */
+html:root:not([data-mode="dark"]),
+html :is(button, textarea, [role="group"], [role="radiogroup"]).border.bg-background,
+html input.border,
+html :is([role="menu"], [role="listbox"], [role="tooltip"], .toaster, .mb-names, .me-list, .mb-behind, .mb-field) {
   color-scheme: light;
-  --foreground: 223 14% 10%; /* ink #15171C */
-  --card-foreground: 223 14% 10%;
-  --primary: 223 14% 10%;
-  --secondary: 216 23% 92%;
-  --secondary-foreground: 223 14% 10%;
+  --foreground: var(--pl-ink);
   --muted: 216 23% 92%;
   --muted-foreground: 220 10% 36%; /* #545A66 */
   --accent: 216 23% 90%;
-  --accent-foreground: 223 14% 10%;
   --border: 218 15% 82%;
-  --input: 220 9% 46%;
-  --ring: 218 78% 37%; /* #1746A8 */
-
   --al-trace: #944200;
   --al-error: #a30f25;
-  --edit-quiet: #545a66;
-  --edit-event: #944200;
   --on-edge: #15171c;
 }
-
-/* Architecture's drawing and the panel beside it in the light mode: archline's own colours on its paper, with ink for its controls. */
-html:not([data-mode="dark"]) :is(#diagram-region, aside.right-0) {
-  color-scheme: light;
-  --background: 60 23% 97%; /* #FAFAF7 */
-  --foreground: 223 14% 10%;
-  --card: 0 0% 100%;
-  --card-foreground: 223 14% 10%;
-  --primary: 223 14% 10%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 216 23% 92%;
-  --secondary-foreground: 223 14% 10%;
-  --muted: 216 23% 92%;
-  --muted-foreground: 220 10% 36%;
-  --accent: 216 23% 90%;
-  --accent-foreground: 223 14% 10%;
-  --destructive: 4 76% 40%;
-  --destructive-foreground: 0 0% 100%;
-  --border: 218 15% 82%;
-  --input: 220 9% 46%;
-  --ring: 218 78% 37%;
-  --on-edge: #15171c;
-
-  --al-trace: #a84c08; /* theme.css has #b45309, which is 4.4:1 on a part just added */
+html :is(button, textarea, [role="group"], [role="radiogroup"]).border.bg-background,
+html input.border,
+html :is([role="menu"], [role="listbox"], [role="tooltip"], .toaster, .mb-names, .me-list, .mb-behind, .mb-field) {
+  --background: var(--pl-white);
+  --card: var(--pl-white);
+  --popover: var(--pl-white);
+  --popover-foreground: var(--pl-ink);
+  --primary: var(--pl-ink);
+  --primary-foreground: var(--pl-white);
+  --accent-foreground: var(--pl-ink);
+  --destructive: 352 78% 38%;
+  --input: var(--pl-ink);
+  --al-ink: var(--on-edge);
   --al-trace-bg: #fff4dd;
-  --al-added: #1f7a52;
-  --al-added-bg: #e3f4ec;
-  --al-selected: #1e5aa8;
-  --al-error: #b42318;
   --al-error-bg: #fdecea;
+  color: hsl(var(--foreground));
+}
 
-  --al-paper: #fafaf7;
-  --al-grid-minor: rgb(30 90 168 / 0.07);
-  --al-grid-major: rgb(30 90 168 / 0.15);
-  --al-ink: #1b2a41;
-  --al-ink-soft: #4a5a70;
-  --al-edge: #6c7f99;
-  --al-node-bg: #ffffff;
-  --al-node-border: #9fb1c9;
-  --al-label-bg: #fafaf7;
-  /* The other kinds keep theme.css's colours; a value here changes one. */
-  --al-kind-cache: #c2410c;
-  --al-kind-cdn: #a3195b;
-
+/* Architecture's drawing and the panel beside it in the light mode: archline's own colours from theme.css on its paper, but for the two that differ from the page's. */
+html:not([data-mode="dark"]) :is(#diagram-region, aside.right-0) {
+  --al-trace: #a84c08; /* theme.css has #b45309, which is 4.4:1 on a part just added */
+  --al-error: #b42318;
   background: hsl(var(--background));
   color: hsl(var(--foreground));
 }
 
-/* White in both modes: buttons, fields, groups of choices, lists that drop down, and messages. */
-html :is(button, textarea, [role="group"], [role="radiogroup"]).border.bg-background, html input.border,
-html :is([role="menu"], [role="listbox"], [role="tooltip"], .toaster, .mb-names, .me-list, .mb-behind, .mb-field) {
-  color-scheme: light;
-  --background: 0 0% 100%;
-  --foreground: 223 14% 10%;
-  --card: 0 0% 100%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 223 14% 10%;
-  --primary: 223 14% 10%;
-  --primary-foreground: 0 0% 100%;
-  --muted: 216 23% 92%;
-  --muted-foreground: 220 10% 36%;
-  --accent: 216 23% 90%;
-  --accent-foreground: 223 14% 10%;
-  --destructive: 352 78% 38%;
-  --border: 218 15% 82%;
-  --input: 223 14% 10%;
-  --al-ink: #15171c;
-  --on-edge: #15171c;
-  --al-trace: #944200;
-  --al-trace-bg: #fff4dd;
-  --al-error: #a30f25;
-  --al-error-bg: #fdecea;
-  color: hsl(var(--foreground));
-}
-html :is(button, input, textarea, select, [role="group"], [role="radiogroup"], .rounded-xl, .rounded-2xl, .mb-names, .mb-names li, .mb-card, .mb-behind, .board, .model-editor, .me-list, .me-list li):not([role="switch"], [role="radio"].rounded-full, .gen *) { border-radius: 0; }
 /* A button that is on is ink; the values, so that its hover is ink too. */
 html button[aria-pressed="true"]:is(.border, .bg-primary) {
-  --background: 223 14% 10%;
-  --foreground: 0 0% 100%;
-  --primary: 223 14% 10%;
-  --primary-foreground: 0 0% 100%;
-  --muted: 229 53% 20%;
-  --muted-foreground: 224 50% 79%;
+  --background: var(--pl-ink);
+  --foreground: var(--pl-white);
+  --primary: var(--pl-ink);
+  --primary-foreground: var(--pl-white);
   --accent: 223 14% 22%;
-  --accent-foreground: 0 0% 100%;
-  --destructive: 4 100% 82%; /* what a change in the Timeline added and removed, for ink and not for paper */
-  --al-added: #7fe0b0;
-  --al-added-bg: #123d33;
-  --al-error-bg: #57202b;
+  --accent-foreground: var(--pl-white);
   background: hsl(var(--primary));
   color: hsl(var(--primary-foreground));
   border-color: var(--on-edge);
   box-shadow: inset 0 0 0 1px var(--on-edge);
 }
 html button[aria-pressed="true"] [class*="al-kind-"] { color: inherit; } /* the icon of a selected row, for ink too */
+html :is(button, input, textarea, select, [role="group"], [role="radiogroup"], .rounded-xl, .rounded-2xl, .mb-names, .mb-names li, .mb-card, .mb-behind, .board, .model-editor, .me-list, .me-list li):not([role="switch"], [role="radio"].rounded-full, .gen *) { border-radius: 0; }
 html .al-node-box { rx: 4px; }
 
 /* Tabs are underlined words. */
