@@ -30,9 +30,9 @@ function putPolicies(model: Drawable, put: Put): Set<string> {
  * # Performance & Risk Budget
  * - Tier: P1 (once per model read)
  * - Complexity: O(S * S) where S = statements of one kind, for the names that two contexts share
- * - Cyclomatic Complexity (CC): at most 4 in each inner function, measured with ESLint's complexity rule; target <= 12
+ * - Cyclomatic Complexity (CC): 7, and at most 8 in putPolicies and idOfName, measured with ESLint's complexity rule; target <= 12
  * - Branch Coverage: every branch in test/names.test.ts; target >= 80%
- * - CRAP Score: 4.0 at full coverage; threshold <= 15
+ * - CRAP Score: 8.0 at full coverage; threshold <= 15
  * - Caching: by the caller, on the model
  */
 export function boxesIn(model: Drawable): Box[] {

@@ -104,9 +104,9 @@ function useTokens(p: SideProps["p"], tokens: string | null, go: (to: Partial<Ad
  * # Performance & Risk Budget
  * - Tier: P2 (app view hook)
  * - Complexity: O(p) per render where p = parts of the screens
- * - Cyclomatic Complexity (CC): at most 7 in each inner function, measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 8, and at most 7 in each inner function, measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e one-name.spec.ts reaches each branch; target >= 70%
- * - CRAP Score: 7.0 at full coverage; threshold <= 25
+ * - CRAP Score: 8.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 function useName({ p, v }: SideProps, { shown, pending, ui, playing, show }: { shown: Result | null; pending: boolean; ui: Address; playing: boolean; show: (screen: string, state: string, at: Target) => void }) {

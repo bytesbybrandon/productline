@@ -19,9 +19,9 @@ export interface ChosenName {
  * # Performance & Risk Budget
  * - Tier: P2 (app view hook)
  * - Complexity: O(N) per view or name where N = names of all parts
- * - Cyclomatic Complexity (CC): at most 11, in the hook itself, measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): at most 9, in the hook itself, measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's hooks; e2e one-name.spec.ts and archline's suite reach each branch; target >= 70%
- * - CRAP Score: 11.0 at full coverage; threshold <= 25
+ * - CRAP Score: 9.0 at full coverage; threshold <= 25
  * - Caching: the names and the parts, on the view
  */
 export function useTraced(view: View, nodeId: string | null, setNodeId: (id: string | null) => void, workflow: string | null, chosen?: ChosenName) {

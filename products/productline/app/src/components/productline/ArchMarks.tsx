@@ -11,9 +11,9 @@ const MOVES = /^(Arrow(Left|Right|Up|Down)|Home|End|PageUp|PageDown)$/;
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(L) per key where L = lines of the text
- * - Cyclomatic Complexity (CC): 6 measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 5, in the effect that scrolls, measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e one-name.spec.ts reaches each branch; target >= 70%
- * - CRAP Score: 6.0 at full coverage; threshold <= 25
+ * - CRAP Score: 5.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 export function ArchMarks({ area, text, chosen, children }: { area: RefObject<HTMLTextAreaElement | null>; text: string; chosen: ChosenName; children: ReactNode }) {
