@@ -8,7 +8,8 @@ import { drawPage, drawScreen, statesOf, human, CSS, PLAIN } from '../src/design
 import { parse, check, fixture, here } from './helpers.js';
 
 const run = (text) => frontline(text, { parse, check, file: 'm.dsl' });
-const library = run(fs.readFileSync(path.join(here, '../../productline/app/src/examples/frontline/tool-library.dsl'), 'utf8'));
+const EXAMPLE = fs.readFileSync(path.join(here, '../../productline/app/src/examples/frontline/tool-library.dsl'), 'utf8');
+const library = run(EXAMPLE);
 const draw = (r, name, more) => drawScreen(r, { screen: r.screens.find((s) => s.name === name), ...more });
 const all = (html, re) => [...html.matchAll(re)].map((m) => m[1]);
 
@@ -66,7 +67,8 @@ readmodel Bare() = [paid] => { }
 
 test('the navigation holds the screens the same people use, and for a screen of no one, the others of no one', () => {
   const nav = (name) => all(draw(library, name).split('</nav>')[0], /<a href="#([^"]*)"/g);
-  assert.deepEqual(nav('ToolPage'), library.screens.filter((s) => s.actors.some((a) => a.name === 'Member')).map((s) => s.name));
+  // A card of the catalogue opens ToolPage, so it has no place there (FR-029).
+  assert.deepEqual(nav('ToolPage'), library.screens.filter((s) => s.name !== 'ToolPage' && s.actors.some((a) => a.name === 'Member')).map((s) => s.name));
   assert.deepEqual(nav('MemberStandingScreen'), library.screens.filter((s) => !s.actors.length).map((s) => s.name));
   const r = run(`actor Ann\nactor Bob\n${cmd('Bob', 'b', 'x: id', UI('One') + UI('Both'))}${cmd('Ann', 'a', 'x: id', UI('Both') + UI('Two'))}`);
   assert.deepEqual(['One', 'Both', 'Two'].map((n) => all(draw(r, n).split('</nav>')[0], /<a href="#([^"]*)"/g)), [['One', 'Both'], ['One', 'Both', 'Two'], ['Both', 'Two']]);
@@ -206,6 +208,14 @@ test('FR-027 and FR-029: cards whose first field opens the screen, a way back, a
   const table = draw(tools((t) => t.replace('@front.cards ', '')), 'CataloguePage');
   assert.equal(all(table, /<td data-label="Name">(<a class="g-open")/g).length, 3);
   assert.doesNotMatch(draw(tools((t) => t.replace('opens("ToolPage")', 'opens("ToolPge")')), 'CataloguePage'), /g-open/);
+});
+
+test('FR-029: a link on a row is named by the value it shows, and has a label only where it shows no words', () => {
+  const text = EXAMPLE.replace('name: "Post hole digger"', 'name: " "').replaceAll('name: "Wallpaper steamer"', 'name: ""').replace('name: "Tile cutter"', 'name: "Tile & cutter"');
+  for (const cards of ['@front.cards ', '']) {
+    const names = all(draw(run(text.replace('@front.cards ', cards)), 'CataloguePage'), /<a class="g-open" href="#ToolPage"([^<]*)</g);
+    assert.deepEqual(names, ['>Tile &amp; cutter', ' aria-label="Open Tool"> ', ' aria-label="Open Tool">'], cards);
+  }
 });
 
 test('FR-029: the navigation marks the screen an opened one belongs to', () => {
