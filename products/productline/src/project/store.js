@@ -1,7 +1,9 @@
 // Projects over an injected storage, as eventline's records (spec 069, "Lane C1: the store contract").
 // eventline's own store (products/eventline/site/app/store.js) cannot write `project`, so this store reads, merges and
 // writes the record itself and keeps every field it does not own; test/contract.test.js runs both on one storage.
-import { MODEL, INDEX, META, ARCHLINE_DOCUMENT, TIMELINE_LIMIT, modelName, sameText, checkProject, architectureOn, equal } from './record.js';
+import { MODEL, INDEX, META, ARCHLINE_DOCUMENT, TIMELINE_LIMIT, modelName, sameText, checkProject, architectureOn } from './record.js';
+import { equal } from './equal.js';
+import { mergeScreens } from './screens.js';
 import { DEFAULT_ARCH } from 'archline-axi';
 import { drawable } from './architecture.js';
 
@@ -133,10 +135,12 @@ export function createProjectStore(storage, deps) {
   function mergeProject(base, next, stored, text) {
     if (!next.project && !stored.project) return undefined;
     if (stored.project && !checkProject(stored.project).ok) return stored.project;
-    // Only Architecture and drawn are this store's to change; every other key of project stays as stored (FR-006).
+    // Only Architecture, Screens and drawn are this store's to change; every other key of project stays as stored (FR-006).
     const p = { ...stored.project, v: 1 };
-    p.architecture = mergeArchitecture(base.project?.architecture, next.project?.architecture, stored.project?.architecture);
-    if (!p.architecture) delete p.architecture;
+    for (const [part, mergePart] of [['architecture', mergeArchitecture], ['screens', mergeScreens]]) {
+      p[part] = mergePart(base.project?.[part], next.project?.[part], stored.project?.[part]);
+      if (!p[part]) delete p[part];
+    }
     return withDrawn(p, text, stored);
   }
   function merge(base, next, stored) {
