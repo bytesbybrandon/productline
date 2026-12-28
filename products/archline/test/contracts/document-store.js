@@ -68,11 +68,37 @@ export function documentStoreContract(name, { make, failing, full }) {
     });
   });
 
+  t('a saved revision comes back beside the exact encoding and never reaches the document; without one it is 0', () => {
+    const { store, key, writeRaw } = make();
+    assert.deepEqual(store.peek(key(1)), { ok: true, value: null });
+    const doc = imported();
+    must(store.save(key(1), doc, 41));
+    assert.deepEqual(must(store.peek(key(1))), { rev: 41, text: encodeDocument(doc) });
+    same(must(store.load(key(1))), doc);
+    must(store.save(key(1), doc));
+    assert.deepEqual(must(store.peek(key(1))), { rev: 0, text: encodeDocument(doc) });
+    writeRaw(key(2), 'not json');
+    assert.deepEqual(must(store.peek(key(2))), { rev: 0, text: 'not json' });
+  });
+
+  t('a removed document loads as ok(null), and the other keys keep theirs', () => {
+    const { store, key } = make();
+    const doc = baseline();
+    must(store.save(key(1), doc));
+    must(store.save(key(2), doc));
+    assert.deepEqual(store.remove(key(1)), { ok: true, value: null });
+    assert.deepEqual(store.load(key(1)), { ok: true, value: null });
+    same(must(store.load(key(2))), doc);
+    assert.deepEqual(store.remove(key(3)), { ok: true, value: null });
+  });
+
   for (const f of failing) {
-    t(`${f.label}: load and save return storage-unavailable and do not throw`, () => {
+    t(`${f.label}: load, peek, save and remove return storage-unavailable and do not throw`, () => {
       const { store, key } = f.make();
       storageFailure(store.load(key(1)), 'storage-unavailable', 'load');
+      storageFailure(store.peek(key(1)), 'storage-unavailable', 'load');
       storageFailure(store.save(key(1), baseline()), 'storage-unavailable', 'save');
+      storageFailure(store.remove(key(1)), 'storage-unavailable', 'remove');
     });
   }
 

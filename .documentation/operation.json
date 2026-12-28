@@ -1,16 +1,23 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "76114d3af63d9d6a520623c93dfa28370f4cbfbee0252f209f45b9db55cc9815",
-  "source_fingerprint": "69bd504c17d9118267f71cfa72e04332d8a9a93f202bb92bc54a9faae8825d19",
-  "checkpoint_hash": "28f384f229e1ea7c5170c26dbf9327d767d2b390e0571e8c36b29107c7420986",
+  "plan_hash": "cb079dd7a8aae0c69e688098ff0d41ab42c206dfdda18206c2932f7a898e1a79",
+  "source_fingerprint": "73759f9c04499a5b760afd45a388718bda7bf8999a2a291e2e2ba5d7105478a8",
+  "checkpoint_hash": "39ed9af99923aaa28af27c7684a2c069ee3d21c67561d35b39f0b760b53758d8",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "specs/069-productline/spec.md",
+      "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
       "status": "completed",
-      "output_hash": "3376f67616051716891dfd637416c2f73d6af45d961ac04bebfecc12818f9ef5"
+      "output_hash": "c03b5c91da15e813c4e6e38c82f3976cb74a7a7ec6aa78592432d4156d080575"
+    },
+    {
+      "id": "OP-002",
+      "type": "edit",
+      "path": "products/archline/docs/adr/0013-document-store-and-port-contracts.md",
+      "status": "completed",
+      "output_hash": "0f15f92a683c7e4523098d1960a7ce23ba1181c518febdb2609034edb6ec0e0b"
     }
   ]
 }
