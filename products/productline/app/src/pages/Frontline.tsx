@@ -7,6 +7,7 @@ import { useBack } from "@/hooks/use-back";
 import { download, useModels } from "@/hooks/use-models";
 import type { Target } from "@/hooks/use-light";
 import { useLook, type Look } from "@/hooks/use-look";
+import { usePlay, type Play } from "@/hooks/use-play";
 import { useModelPane } from "@/hooks/use-model-pane";
 import { useSize } from "@/hooks/use-size";
 import { runFrontline, type Part, type Screen, type Shown as Result } from "@/lib/frontline";
@@ -22,6 +23,7 @@ import { ModelNotice } from "@/components/frontline/ModelNotice";
 import { ModelsMenu } from "@/components/frontline/ModelsMenu";
 import { ModelPane } from "@/components/frontline/ModelPane";
 import { Pick } from "@/components/frontline/Pick";
+import { NoScreen, PlayBar, PlayButton } from "@/components/frontline/Play";
 import { WholePage } from "@/components/frontline/Design";
 import { LevelPick, TokensNotice } from "@/components/frontline/Tokens";
 import billingTokens from "@/examples/frontline/billing.tokens.json?raw";
@@ -130,16 +132,16 @@ interface Bar {
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(s) per render where s = screens
- * - Cyclomatic Complexity (CC): 6 measured by ESLint's complexity rule, its tab callback 4; target <= 15
+ * - Cyclomatic Complexity (CC): 8 measured by ESLint's complexity rule, its tab callback 4; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 6.0 at full coverage; threshold <= 25
+ * - CRAP Score: 8.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-function StageTop({ shown, open, page, ui, size, full, onShow, onPage, onSize, onFull }: Bar & { open: Screen | null; page: boolean; onPage: () => void; onSize: (s: Size) => void; onFull: () => void }) {
+function StageTop({ shown, open, page, ui, size, full, playing, onShow, onPage, onSize, onFull }: Bar & { open: Screen | null; page: boolean; playing: boolean; onPage: () => void; onSize: (s: Size) => void; onFull: () => void }) {
   const counts = shown ? gapsByScreen(shown) : new Map<string, number>();
   return (
           <div className="stage__top" inert={full}>
-            <div className="tabs">
+            {!playing && <div className="tabs">
               <button type="button" aria-pressed={!page && !open} onClick={() => onShow(null)}>All screens</button>
               {shown?.drawn.map((s) => {
                 const n = counts.get(idOf(shown.drawn, s)) ?? 0;
@@ -151,28 +153,29 @@ function StageTop({ shown, open, page, ui, size, full, onShow, onPage, onSize, o
                 );
               })}
               <button type="button" aria-pressed={page} onClick={() => onPage()}>{ui.level === "design" ? "Design page" : "Wireframe page"}</button>
-            </div>
+            </div>}
             <div className="sizes">
               <Pick legend="Screen size" name="size" values={[["desktop", "Desktop"], ["tablet", "Tablet"], ["phone", "Phone"]]} value={size} onPick={(size) => onSize(size as Size)} />
-              <button type="button" className="btn" hidden={!open || page} onClick={() => onFull()}>Full screen</button>
+              <button type="button" className="btn" hidden={!open || page || playing} onClick={() => onFull()}>Full screen</button>
             </div>
           </div>
   );
 }
 
 /**
- * The state bar: one screen's states, the gap ones in red, or a line about the board.
+ * The state bar: one screen's states, the gap ones in red, or a line about the board; while a flow is played, its steps and what to do.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(s) per render where s = screens
- * - Cyclomatic Complexity (CC): 8 measured by ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 9 measured by ESLint's complexity rule; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 8.0 at full coverage; threshold <= 25
+ * - CRAP Score: 9.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-function StateBar({ shown, open, ui, look, full, error, onShow }: Omit<Bar, "size"> & { open: Screen | null; look: Look; error: string }) {
+function StateBar({ shown, open, ui, look, full, error, play, onShow }: Omit<Bar, "size"> & { open: Screen | null; look: Look; error: string; play: Play }) {
   const people = new Set(shown?.drawn.flatMap((s) => s.actors.map((a) => a.name)) ?? []).size;
+  if (play.stop !== null) return <PlayBar play={play} level={ui.level} />;
   return (
           <div className="bar" inert={full}>
             {open ? (
@@ -195,28 +198,33 @@ function StateBar({ shown, open, ui, look, full, error, onShow }: Omit<Bar, "siz
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(1) per render, plus the board's
- * - Cyclomatic Complexity (CC): 5 measured by ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 11 measured by ESLint's complexity rule; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 5.0 at full coverage; threshold <= 25
+ * - CRAP Score: 11.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-function Shown({ shown, open, page, ui, size, look, base, full, error, onShow, onPress, onLeave }: Bar & { shown: Result; open: Screen | null; page: boolean; look: Look; base: string; error: string; onPress: (p: Part) => void; onLeave: () => void }) {
+function Shown({ shown, open, page, ui, size, look, base, full, error, play, onShow, onPress, onLeave }: Bar & { play: Play; shown: Result; open: Screen | null; page: boolean; look: Look; base: string; error: string; onPress: (p: Part) => void; onLeave: () => void }) {
   const drawn = ui.level === "design";
   const design = useMemo(() => (drawn ? { theme: look.theme, base } : null), [drawn, look.theme, base]);
+  const { stop, press } = play;
+  const playing = useMemo(() => (stop === null ? null : { press }), [stop, press]);
+  const here = stop === null ? undefined : play.flow!.stops[stop];
+  // A flow can end without having been on any screen.
+  if (stop !== null && (here ? here.id : ui.screen) === null) return <NoScreen gaps={here?.gaps ?? []} />;
   return (
     <div className={error ? "is-stale" : ""}>
         {drawn && <style>{CSS}</style>}
         {page ? (
           <WholePage shown={shown} design={drawn} theme={look.theme} />
         ) : (
-          <Board shown={shown} screen={open && ui.screen} state={ui.state} size={size} full={full} design={design} onOpen={(n) => onShow(n)} onPress={onPress} onLeave={onLeave} />
+          <Board key={stop} shown={shown} screen={open && ui.screen} state={ui.state} size={size} full={full} design={design} playing={playing} onOpen={(n) => onShow(n)} onPress={onPress} onLeave={onLeave} />
         )}
     </div>
   );
 }
 
 /** The page's header: the way home and to the docs, the models, the model pane's switch, and the level of detail. */
-function Top({ models, full, pane, level, look, onLevel, onLeave, onPick, onFiles, onDelete }: { models: Models; full: boolean; pane: ReturnType<typeof useModelPane>; level: Level; look: Look; onLevel: (l: Level) => void; onLeave: (e: React.MouseEvent) => void; onPick: (at: string) => void; onFiles: (files: File[]) => void; onDelete: (id: string) => void }) {
+function Top({ models, full, pane, level, look, play, off, onSay, onLevel, onLeave, onPick, onFiles, onDelete }: { play: Play; off: boolean; onSay: (why: string) => void; models: Models; full: boolean; pane: ReturnType<typeof useModelPane>; level: Level; look: Look; onLevel: (l: Level) => void; onLeave: (e: React.MouseEvent) => void; onPick: (at: string) => void; onFiles: (files: File[]) => void; onDelete: (id: string) => void }) {
   return (
     <>
       <a className="skip" href="#stage">Skip to the screens</a>
@@ -228,8 +236,9 @@ function Top({ models, full, pane, level, look, onLevel, onLeave, onPick, onFile
         <Link className="top__docs" to="/docs/" onClick={onLeave}>Docs</Link>
         <h1 className="sr">frontline: the screens an eventline model states</h1>
         <ModelsMenu models={models} examples={MODELS} onPick={onPick} onFiles={onFiles} onDelete={onDelete} />
-        <button type="button" className="btn" aria-controls="model-pane" onClick={() => pane.hide(!pane.hidden)}>{pane.hidden ? "Show model" : "Hide model"}</button>
+        <button type="button" className="btn" hidden={play.stop !== null} aria-controls="model-pane" onClick={() => pane.hide(!pane.hidden)}>{pane.hidden ? "Show model" : "Hide model"}</button>
         <LevelPick level={level} look={look} models={models} onLevel={onLevel} onFiles={onFiles} />
+        {play.stop === null && <PlayButton play={play} off={off} onSay={onSay} />}
       </header>
     </>
   );
@@ -266,9 +275,15 @@ const Frontline = () => {
   useEffect(() => { document.title = `${name}.dsl - frontline`; }, [name]);
   const open = shown?.drawn.find((s) => idOf(shown.drawn, s) === ui.screen) ?? null;
   const show = (screen: string | null, state = "normal", at: Target = {}) => { setPage(false); setSaid(""); setTarget(at); setUi((u) => ({ ...u, screen, state })); };
+  const off = pending || error !== "";
+  const play = usePlay({
+    shown, text, model: key, drawnBy: [ui.level, look.theme, size],
+    onOpen: (screen, first) => { show(screen); if (first) setLevel("design"); },
+  });
+  const playing = play.stop !== null;
   const fixes = useFixes({
     text,
-    shown: error || pending ? null : shown,
+    shown: off ? null : shown,
     editor,
     setText: (next, byHand) => { typed.current = byHand; mine.current = next; setSaid(""); models.type(next); },
     onShow: show,
@@ -319,25 +334,25 @@ const Frontline = () => {
   const save = () => download(fileName(name), text);
   return (
     <>
-      <Top models={models} full={full} pane={pane} level={ui.level} look={look} onLevel={setLevel} onLeave={(e) => { if (!sure()) e.preventDefault(); }} onPick={pick} onFiles={onFiles} onDelete={remove} />
+      <Top play={play} off={off} onSay={setSaid} models={models} full={full} pane={pane} level={ui.level} look={look} onLevel={setLevel} onLeave={(e) => { if (!sure()) e.preventDefault(); }} onPick={pick} onFiles={onFiles} onDelete={remove} />
       {!full && <DropFile onFiles={onFiles} />}
       <main
-        className={`work${full ? " is-full" : ""}${pane.hidden ? " no-model" : ""}`}
+        className={`work${full ? " is-full" : ""}${pane.hidden ? " no-model" : ""}${playing ? " is-playing" : ""}`}
         id="content"
         style={(pane.width ? { "--model-width": `${pane.width}px` } : {}) as React.CSSProperties}
       >
         <section className="stage" id="stage" tabIndex={-1} aria-label="Screens">
-          <StageTop shown={shown} open={open} page={page} ui={ui} size={size} full={full} onShow={show} onPage={() => setPage(true)} onSize={(size) => setUi((u) => ({ ...u, size }))} onFull={() => setFull(true)} />
-          <StateBar shown={shown} open={open && !page ? open : null} ui={ui} look={look} full={full} error={error} onShow={show} />
-          {shown && <Shown shown={shown} open={open} page={page} ui={ui} size={size} look={look} base={writeAddress({ ...ui, model: at, screen: null, state: "normal" })} full={full} error={error} onShow={show} onPress={(p) => setSaid(wouldRecord(shown.model, p))} onLeave={leave} />}
+          <StageTop shown={shown} open={open} page={page} ui={ui} size={size} full={full} playing={playing} onShow={show} onPage={() => setPage(true)} onSize={(size) => setUi((u) => ({ ...u, size }))} onFull={() => setFull(true)} />
+          <StateBar shown={shown} open={page ? null : open} play={play} ui={ui} look={look} full={full} error={error} onShow={show} />
+          {shown && <Shown shown={shown} open={open} page={page} ui={ui} size={size} look={look} base={writeAddress({ ...ui, model: at, screen: null, state: "normal" })} full={full} error={error} play={play} onShow={(s) => (playing ? setSaid("Exit opens the other screens.") : show(s))} onPress={(p) => { if (!play.pressed(p)) setSaid(wouldRecord(shown.model, p)); }} onLeave={leave} />}
           {text.trim() === "" && <p className="blank">This model is empty. Paste or type an eventline model beside this, open a .dsl file, or pick an example from the menu.</p>}
           <div className="says">
             <ModelNotice models={models} onDownload={save} onRestore={restore}><TokensNotice models={models} /></ModelNotice>
             <p className="say" role="status">{say(error, shown !== null, said)}</p>
           </div>
         </section>
-        <ModelPane name={name} example={example} id={key} onName={models.rename} onDownload={save} text={text} shown={shown} from={from} pending={pending} wrote={fixes.wrote} target={target} errorLine={line} pane={pane} off={full} onType={fixes.type} onShow={show} handle={editor} />
-        {shown && <div inert={full} className="cover-wrap"><Coverage shown={shown} fixes={fixes} off={pending || error !== ""} error={error !== ""} errorLine={line} onFind={show} /></div>}
+        <ModelPane name={name} example={example} id={key} onName={models.rename} onDownload={save} text={text} shown={shown} from={from} pending={pending} wrote={fixes.wrote} target={target} errorLine={line} pane={{ ...pane, hidden: pane.hidden || playing }} off={full} onType={fixes.type} onShow={show} handle={editor} />
+        {shown && <div inert={full} className="cover-wrap"><Coverage shown={shown} fixes={fixes} off={off} error={error !== ""} errorLine={line} onFind={show} /></div>}
       </main>
     </>
   );

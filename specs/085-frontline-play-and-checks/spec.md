@@ -1,6 +1,6 @@
 # Feature Specification: play a flow and see the checks that pass, in frontline's app
 
-**Branch**: `feat/frontline-play-checks` | **Created**: 2026-12-27 | **Status**: Draft, waiting for the answers to the open questions
+**Branch**: `feat/frontline-play-checks` | **Created**: 2026-12-27 | **Status**: Approved, with [plan.md](./plan.md)
 
 **Input**: The owner wants everything the mocks show.
 These are the last two parts of the app mock that frontline's app lacks: rows 10 and 11 of the table in [spec 081](../081-frontline-app-fixes/spec.md).
@@ -81,11 +81,15 @@ Both are right: the mock's own model is older than the app's example, and its fl
 - **FR-008**: At the end the page MUST say that the flow is complete. Restart MUST go to the first stop, and Exit MUST leave.
 - **FR-009**: Each new stop MUST be read out, and the focus MUST never be lost when the pressed button goes away.
 
+- **FR-019**: At a new stop, at any width from 390 pixels, the line that says what to press and the marked button MUST be in sight together. When the level, the look or the size changes, a marked button that was in sight MUST still be, and else the page MUST stay where it is.
+
 ### The score
 
 - **FR-010**: The bar MUST have one cell for each counted check, blue for a pass and red for a miss, in the order of the model's lines.
 - **FR-011**: The text MUST say "N of M checks pass" with the engine's own numbers.
 - **FR-012**: Everything the panel shows today MUST stay: the gaps with their buttons, the other gaps, eventline's findings and the elements with no screen.
+
+- **FR-018**: A failed cell MUST differ from a passing one by more than its color, and the cells MUST be hidden from a screen reader, which reads the text.
 
 ### Both
 
@@ -123,7 +127,10 @@ Both are right: the mock's own model is older than the app's example, and its fl
 - A list of the checks that pass (question 5).
 - The landing page's slider, still wanted from spec 083.
 
-## Open questions
+## Questions, answered 2026-12-27
+
+All six recommendations were accepted.
+Added: a failed cell gets a second sign besides its color (FR-018), and the line that says what to press stays in sight together with the marked button (FR-019).
 
 1. **Should Play change to the full design?** Recommended: yes, as in the mock. The person can go back to the wireframe while playing. A model with no tokens file plays in the plain theme.
 2. **How does a person choose between several flows?** The mock has one flow. Recommended: with one flow, only the button. With more, a small select of the flows stands beside a button that says "Play". No example in the app has more than one.

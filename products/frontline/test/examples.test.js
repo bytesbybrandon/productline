@@ -100,6 +100,16 @@ test('FR-036: a word that names what the command is given, a type of the model, 
   assert.deepEqual([got('title: name', 'title: text'), got('title: "Drill"', 'title: nickname'), got('title: "Drill"', 'title: label')].map(([title]) => title), [undefined, undefined, undefined]);
 });
 
+test('spec 085 FR-017: a type on a field of a declared event is a type of the model, and the name of a field beside it is not', () => {
+  const dsl = (declared, expr) => `event bare\nevent tool-added { ${declared} }\ncontext C {\n  boundary T(id)\n  A -> add(id: id) in T(id)\n    --[default]--> [tool-added]\n    scenario "s" {\n      when add(id: "1")\n      then [tool-added { price: 35 }]\n    }\n  readmodel L() = [tool-added*] => { price: ${expr} }\n    @query(returns=list)\n}\n`;
+  const price = (declared, expr) => examplesOf(parse(dsl(declared, expr))).views.values().next().value?.rows[0].values.get('price');
+  assert.equal(price('price: money', 'money'), '35');
+  assert.equal(price('price: money[]', 'money'), '35');
+  assert.equal(price('price: money', 'cash'), undefined, 'a word the model never uses as a type');
+  assert.equal(price('price, total: price, cost: total', 'total'), undefined, 'a field of the declaration');
+  assert.equal(price('price, at: clock.wall()', 'clock'), undefined, 'a call');
+});
+
 test('FR-036: an event that two contexts record keeps its examples in each', () => {
   const both = model(context('C', 'v: "from C"'), context('D', 'v: "from D"'));
   assert.match(drawn('PC', both), /from C/);

@@ -16,7 +16,8 @@ test("billing loads with its screens, tabs and coverage", async ({ page }) => {
   await expect(page.locator(".thumb")).toHaveCount(3);
   await expect(page.locator(".thumb.is-suggested")).toHaveCount(2);
   await expect(page.locator("#cover-h")).toHaveText("7 gaps");
-  await expect(page.locator(".cells i.is-gap")).toHaveCount(7);
+  await expect(page.locator(".cells i")).toHaveCount(5);
+  await expect(page.locator(".cells i.is-gap")).toHaveCount(4);
 });
 
 test("picking twitter-pure shows its suggested screens and the lines to copy", async ({ page }) => {
