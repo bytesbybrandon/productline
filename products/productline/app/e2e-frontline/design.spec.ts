@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import { runFrontline } from "../src/lib/frontline";
 import { drawPage, readTokens } from "../src/lib/frontline-design";
 import { menuButton, pick } from "./models";
@@ -382,6 +382,31 @@ test("Delete takes the tokens along, and Undo brings both back", async ({ page }
   expect(await tokensKeys(page)).toBe(1);
   await page.locator(".thumb .open").first().click();
   expect(await styleOf(page, "--t-accent")).toBe("#111111");
+});
+
+test("example values from the model's scenarios show in the app and on the design page, each with its scenario", async ({ page }) => {
+  await page.goto("./app/?model=tool-library&level=design");
+  await drop(page, [["examples.dsl", fs.readFileSync(new URL("../../../frontline/test/fixtures/examples.dsl", import.meta.url), "utf8")]]);
+  await expect(menuButton(page)).toContainText("examples");
+  await page.locator(".tabs").getByRole("button", { name: "ToolsPage" }).click();
+  const shows = async (drawn: Locator) => {
+    const form = drawn.locator(".g-form");
+    await expect(form.getByLabel("Name")).toHaveValue('Drill "9000"');
+    await expect(form.getByLabel("Deposit")).toHaveValue("");
+    await expect(form.locator(".g-note")).toHaveText("Example from the scenario “The clerk adds a drill”");
+    const rows = drawn.locator("tbody tr");
+    await expect(rows.nth(0)).toContainText('Saw <b>& "co"</b>');
+    await expect(rows.nth(0).getByLabel("Name")).toHaveValue("");
+    await expect(rows.nth(1).getByLabel("Name")).toHaveValue("Drill two");
+    await expect(rows.nth(2).locator(".g-bar")).toHaveCount(3);
+  };
+  await shows(design(page));
+  await page.locator(".bar").getByRole("button", { name: "NAME_MISSING" }).click();
+  await expect(design(page).locator(".g-form").getByLabel("Deposit")).toHaveValue("5");
+  await page.getByRole("button", { name: "Design page" }).click();
+  const whole = page.frameLocator("iframe.page");
+  await whole.getByRole("link", { name: "Tools", exact: true }).first().click();
+  await shows(whole.locator("#s1 .gen--design"));
 });
 
 for (const width of [390, 820, 1280]) {
