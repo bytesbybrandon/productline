@@ -7,12 +7,13 @@ import { documentStoreContract } from './contracts/document-store.js';
 import { decodeDocument, encodeDocument } from '../src/adapters/document-codec.js';
 import { parse } from './support/archline.js';
 
-// A Storage-shaped fake: getItem, setItem, and an error to throw from either.
+// A Storage-shaped fake: getItem, setItem, removeItem, and an error to throw from either.
 function fakeStorage({ readError, writeError } = {}) {
   const items = new Map();
   return {
     getItem(k) { if (readError) throw readError; return items.has(k) ? items.get(k) : null; },
     setItem(k, v) { if (writeError) throw writeError; items.set(k, String(v)); },
+    removeItem(k) { if (writeError) throw writeError; items.delete(k); },
   };
 }
 const denied = () => new DOMException('The operation is insecure.', 'SecurityError');

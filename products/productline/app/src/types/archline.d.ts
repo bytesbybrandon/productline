@@ -379,6 +379,7 @@ declare module "archline-axi" {
     save(key: string, doc: ArchDocument, rev?: number): Result<null>;
     /** The saved text and its revision, 0 without one, not decoded. */
     peek(key: string): Result<{ rev: number; text: string } | null>;
+    remove(key: string): Result<null>;
   }
   export function webDocumentStore(getStorage: () => Storage, options?: ParseOptions): DocumentStore;
   export interface ArchReferences {

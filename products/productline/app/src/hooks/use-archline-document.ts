@@ -9,6 +9,7 @@ import {
   downloadDocument,
   loadInitial,
   readOther,
+  removeOther,
   shareHashFromLocation,
   shareUrl,
   tabStore,
@@ -22,6 +23,7 @@ interface OpenTab {
   tab: DocumentTab<ArchDocument>;
   init: InitialLoad;
   subscribe: (f: () => void) => () => void;
+  deleteOther: (text: string) => void;
   close: () => void;
 }
 
@@ -33,7 +35,7 @@ function openTab(engine: Archline): OpenTab {
   const tab = createDocumentTab(tabStore, { ...init, failed: !init.storageAvailable }, changed);
   const onStorage = () => {
     tab.heard();
-    changed(); // the other copy may be new
+    changed(); // the other copy may be new or deleted
   };
   const onLeave = (e: BeforeUnloadEvent) => {
     if (tab.view.unsaved) e.preventDefault();
@@ -46,6 +48,10 @@ function openTab(engine: Archline): OpenTab {
     subscribe: (f) => {
       readers.add(f);
       return () => readers.delete(f);
+    },
+    deleteOther: (text) => {
+      removeOther(text);
+      changed(); // the other tabs hear it as a storage event
     },
     close: () => {
       window.removeEventListener("storage", onStorage);
@@ -72,7 +78,7 @@ const shareLinkFor = (doc: ArchDocument) => ({ url: shareUrl(doc), limit: SHARE_
  */
 export function useArchlineDocument(onNotice: (n: Notice) => void) {
   const engine = useEngine();
-  const { tab, init, subscribe } = (current ??= openTab(engine));
+  const { tab, init, subscribe, deleteOther } = (current ??= openTab(engine));
   const { present: doc, past, future, failed, clash } = useSyncExternalStore(subscribe, () => tab.view);
   const other = useSyncExternalStore(subscribe, readOther);
   const noticeRef = useRef(onNotice);
@@ -139,6 +145,7 @@ export function useArchlineDocument(onNotice: (n: Notice) => void) {
     /** The kept other copy's text, or null. */
     other,
     downloadOther: () => other !== null && download(other, "archline-other-copy.json"),
+    deleteOther,
     exportDocument: () => downloadDocument(doc),
     shareLinkFor,
   };

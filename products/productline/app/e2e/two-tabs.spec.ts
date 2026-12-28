@@ -191,6 +191,55 @@ test("a full browser: nothing stored is replaced, and the work waits while the v
   expect(await arch(page, OTHER)).toMatch(/serverless/);
 });
 
+test("the copy is deleted after a question, in every tab, and never a newer one", async ({ page, context }) => {
+  await page.goto("./app");
+  const { clash } = await otherTab(context);
+  await topology(page, "Microservices").click();
+  await clash(`${STYLE} serverless\n`);
+  await question(page).getByRole("button", { name: "Keep mine" }).click();
+  await expect(question(page)).toHaveCount(0);
+  const two = await context.newPage();
+  await two.goto("./app");
+  const strip = (p: Page) => p.getByTestId("other-copy");
+  await expect(strip(two)).toBeVisible();
+  const ask = () => strip(page).getByRole("button", { name: "Delete the copy" }).click();
+
+  await ask();
+  await question(page).getByRole("button", { name: "Cancel" }).click();
+  await expect(question(page)).toHaveCount(0);
+  await expect(strip(page)).toBeVisible();
+  expect(await arch(page, OTHER)).toMatch(/serverless/);
+
+  // Another clash stores a newer copy while this tab asks: the question goes away and the newer copy stays.
+  await ask();
+  await expect(question(page)).toContainText("Delete the copy?");
+  const newer = JSON.stringify(documentOf(`${STYLE} monolith\nzones 3\n`));
+  await two.evaluate(([key, text]) => localStorage.setItem(key, text), [OTHER, newer]);
+  await expect(question(page)).toHaveCount(0);
+  expect(await stored(page, OTHER)).toBe(newer);
+
+  // The same when the answer comes before this tab has heard of it.
+  await ask();
+  const newest = JSON.stringify(documentOf(`${STYLE} monolith\nzones 4\n`));
+  await page.evaluate(([key, text]) => {
+    localStorage.setItem(key, text); // the tab that writes gets no storage event
+    [...document.querySelectorAll<HTMLElement>("[role=alertdialog] button")].find((b) => b.textContent === "Delete")!.click();
+  }, [OTHER, newest]);
+  await expect(question(page)).toHaveCount(0);
+  expect(await stored(page, OTHER)).toBe(newest);
+  await expect(strip(page)).toBeVisible();
+
+  await ask();
+  await question(page).getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(strip(page)).toHaveCount(0);
+  await expect(strip(two)).toHaveCount(0);
+  expect(await stored(page, OTHER)).toBeNull();
+  await page.reload();
+  await expect(topology(page, "Microservices")).toBeChecked();
+  await expect(strip(page)).toHaveCount(0);
+  expect(await arch(page)).toMatch(/microservices/);
+});
+
 test("a clash forced 40 times is asked 40 times, and both documents are stored each time", async ({ page, context }) => {
   test.setTimeout(90_000);
   await page.goto("./app");

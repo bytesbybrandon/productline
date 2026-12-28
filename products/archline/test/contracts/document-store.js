@@ -81,12 +81,24 @@ export function documentStoreContract(name, { make, failing, full }) {
     assert.deepEqual(must(store.peek(key(2))), { rev: 0, text: 'not json' });
   });
 
+  t('a removed document loads as ok(null), and the other keys keep theirs', () => {
+    const { store, key } = make();
+    const doc = baseline();
+    must(store.save(key(1), doc));
+    must(store.save(key(2), doc));
+    assert.deepEqual(store.remove(key(1)), { ok: true, value: null });
+    assert.deepEqual(store.load(key(1)), { ok: true, value: null });
+    same(must(store.load(key(2))), doc);
+    assert.deepEqual(store.remove(key(3)), { ok: true, value: null });
+  });
+
   for (const f of failing) {
-    t(`${f.label}: load, peek and save return storage-unavailable and do not throw`, () => {
+    t(`${f.label}: load, peek, save and remove return storage-unavailable and do not throw`, () => {
       const { store, key } = f.make();
       storageFailure(store.load(key(1)), 'storage-unavailable', 'load');
       storageFailure(store.peek(key(1)), 'storage-unavailable', 'load');
       storageFailure(store.save(key(1), baseline()), 'storage-unavailable', 'save');
+      storageFailure(store.remove(key(1)), 'storage-unavailable', 'remove');
     });
   }
 

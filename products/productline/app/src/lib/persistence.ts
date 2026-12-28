@@ -59,6 +59,11 @@ export const readOther = () => {
   return r.ok ? (r.value?.text ?? null) : null;
 };
 
+/** Deletes the other copy, unless another clash has replaced `text` since the person was asked. */
+export function removeOther(text: string) {
+  if (readOther() === text) saved(store.remove(OTHER_KEY), "the other copy couldn't be deleted");
+}
+
 export function shareHashFromLocation(): string | null {
   const hash = window.location.hash;
   return hash.startsWith(SHARE_PREFIX) ? hash.slice(SHARE_PREFIX.length) : null;

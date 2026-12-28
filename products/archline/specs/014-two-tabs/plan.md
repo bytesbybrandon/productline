@@ -22,13 +22,15 @@ So `document-tab.ts` makes the same decisions for one document: the same revisio
 
 - **Revision:** `save(key, doc, rev)` of the store port writes `"rev"` in front of the document's own fields, and every read takes it off before the codec, which refuses a field it does not know.
   `peek(key)` gives the stored text and its revision without decoding, so a save compares texts only.
-  Both are in the port's contract, and the app still reaches `localStorage` only through `webDocumentStore` (ADR-0013, amended; spec 010 FR-007).
+  `remove(key)` deletes the other copy.
+  All three are in the port's contract, and the app still reaches `localStorage` only through `webDocumentStore` (ADR-0013, amended; spec 010 FR-007).
   Exports, share links and format 7 do not change.
 - **Undo:** the tab remembers which documents it took from another tab.
   Undo past one of them asks.
   Taking one empties the redo list, so a redo never goes past another tab's work.
 - **Other copy:** `archline.document.other` holds an exported file's text, without a revision, so it opens again with Import JSON.
   It is written first; when that fails, nothing is replaced, and the question says so and offers this tab's document as a download.
+  Delete the copy asks through the app's own confirm dialog and then compares the stored copy with the one it asked about, so a newer one stays.
 - **Question:** a dialog that only an answer closes, so it also shows in focus mode and lies over the links that leave the page.
   `Index.tsx` draws it next to the workspace, because `Workspace.tsx` is in productline's build too (FR-009).
 - **The site's own pages:** the landing page is in the same page load, so a change that is not saved waits in memory and still asks before a reload there.

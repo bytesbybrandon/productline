@@ -64,7 +64,7 @@ export function ClashDialog({ d }: { d: ReturnType<typeof useArchlineDocument> }
  * - CRAP Score: 1.0; threshold <= 25
  * - Caching: none
  */
-export function OtherCopy({ onDownload, onHide }: { onDownload: () => void; onHide: () => void }) {
+export function OtherCopy({ onDownload, onHide, onDelete }: { onDownload: () => void; onHide: () => void; onDelete: () => void }) {
   return (
     <div role="status" className="px-4 pt-3" data-testid="other-copy">
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/30 bg-accent/50 px-3 py-2 text-sm text-accent-foreground">
@@ -74,6 +74,9 @@ export function OtherCopy({ onDownload, onHide }: { onDownload: () => void; onHi
         </Button>
         <Button size="sm" variant="ghost" className="rounded-xl" onClick={onHide}>
           Hide
+        </Button>
+        <Button size="sm" variant="ghost" className="rounded-xl" onClick={onDelete}>
+          Delete the copy
         </Button>
       </div>
     </div>

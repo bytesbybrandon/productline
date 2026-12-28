@@ -42,11 +42,12 @@ A change is saved at once, so a tab is almost always up to date and the question
 - **FR-002**: A tab MUST hear of another tab's save, and with no unsaved change of its own MUST show that document without a question.
 - **FR-003**: On a clash, saving MUST stop and the app MUST ask: "Another tab changed this document too. The one you don't choose is kept as a copy.", with **Keep mine** and **Load the other**.
 - **FR-004**: The document that was not chosen MUST be kept in this browser as the other copy, through a reload, and the app MUST offer it as a download. The next clash replaces it.
+  The app MUST also offer to delete it: after a question, the copy is removed from this browser and its offer closes in every open tab, and a newer copy that another clash has stored meanwhile stays.
 - **FR-005**: Taking another tab's document MUST be a step in Undo, and an Undo or Redo that would replace the other tab's work MUST ask first.
 - **FR-006**: Opening the app without a change MUST NOT write anything.
 - **FR-007**: The app MUST ask before a reload or a close while a clash is open or a change is not saved.
 - **FR-008**: A document without a revision MUST open unchanged. The revision MUST stay out of exported files and share links, whose format does not change.
-  The document store port MUST keep the revision beside the document: `save` takes it as an optional third argument, `peek` reads the stored text and its revision without decoding, and a `save` without one writes exactly what it wrote before.
+  The document store port MUST keep the revision beside the document: `save` takes it as an optional third argument, `peek` reads the stored text and its revision without decoding, `remove` deletes a document, and a `save` without one writes exactly what it wrote before.
 - **FR-009**: productline's Architecture has its own store and MUST NOT change: its build stays byte for byte the same as `main`'s.
 
 ## Success Criteria
