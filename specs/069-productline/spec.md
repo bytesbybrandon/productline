@@ -410,6 +410,7 @@ Edge cases: all but "Storage full" on screen, which is tested as the `storage` r
 - **FR-036**: archline's exported JSON MUST open as a project when `decodeDocument` accepts it; the project's Architecture is then opened in the order the store contract gives, gate first, so a gate error shows with the text and loses nothing.
 - **FR-037**: Everything read from a link, a file or storage MUST be checked field by field before use, and a file or link MUST be refused above 1 MB, eventline's limit for files today; records already in storage are not size-checked.
   Spec 084, row S7, changes this for `.json` files: they are refused above 16 MB, so that every project the app can save opens again from its project file.
+  A design tokens file keeps its own, smaller limit of 400 kB (spec 086 FR-003).
 
 ### Bringing in archline's document
 
