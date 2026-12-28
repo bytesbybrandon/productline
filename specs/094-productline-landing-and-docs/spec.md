@@ -133,6 +133,7 @@ What the build has to change:
 - **FR-002**: Every drawing on both pages MUST be written by the engines during the build, from the billing example.
   The build MUST fail when an engine refuses the example or does not draw a name that the page marks.
 - **FR-003**: Each side MUST look as it does in the app, so Architecture is on paper in dark mode too.
+  The app draws it so in dark mode by the owner's choice (spec 078 D14). If that changes, it changes in the app first, and these pages take the same values.
 - **FR-004**: The pages MUST load no engine and no framework. The ceiling for a public page is 200 kB of compressed JavaScript; each of these MUST stay under 10 kB of it, and have a line in the weight check.
 - **FR-005**: They MUST open light, and share the app's switch and its saved choice.
 - **FR-006**: They MUST work at 1280 and 390 px. Only a drawing or a line of code scrolls sideways, inside its own frame, which the keyboard can reach.
@@ -140,6 +141,7 @@ What the build has to change:
 - **FR-007**: Nothing on them MUST move by itself. The line has no animation, so reduced motion needs no second version.
 - **FR-008**: On a phone the drawings MUST stand under each other without the line, because it would cross their text.
 - **FR-009**: The line MUST be hidden from screen readers, and each drawing MUST have a name that says what it shows.
+  A part inside a drawing MUST NOT have a label of its own, because it is no button here as it is in the app.
 - **FR-010**: The sentence MUST be tried with eventline's parser in the tests, over a list of words that includes eventline's own.
 - **FR-011**: The docs MUST name the app's buttons as the app does, and a browser test MUST check each name against the app.
 - **FR-012**: Every model and name on the pages MUST come from the public examples.
@@ -166,3 +168,5 @@ What the build has to change:
 3. **One docs page, or the nine the mock names?** Recommended: one. Five of them belong to productline and are short; the other four are in the tools' own docs.
 4. **Billing or the tool library?** Recommended: billing. It fits on three small drawings, it is the mock's example, and it has a real gap to show in red. frontline's page already has the tool library.
 5. **Does the page open light for everybody?** Recommended: yes, as the app does, and not by the computer's own setting.
+6. **Does Architecture stay light in dark mode?** It stands light between two dark sides, on these pages and in the app.
+   Recommended: leave it as it is for these pages, and decide it for the app, because D14 is the owner's own choice.
