@@ -49,4 +49,10 @@ for (const [mode, c] of Object.entries(MODES)) {
     const pairs = [["foreground", "background"], ["muted-foreground", "background"], ["added", "background"], ["destructive", "background"], ["muted-foreground", "muted"], ["added", "added-bg"], ["destructive", "error-bg"]];
     assert.deepEqual(pairs.map(([a, b]) => [a, b, contrast(on[a], on[b])]).filter(([, , ratio]) => !(ratio >= 4.5)), []);
   });
+
+  test(`${mode}: the icon of a selected row in the Trace list has 3:1`, () => {
+    const on = { ...c, ...values(own, 'html button[aria-pressed="true"]:is(.border, .bg-primary)') };
+    assert.ok(own.includes('html button[aria-pressed="true"] [class*="al-kind-"] { color: inherit; }'), "the icon has the row's own text colour");
+    assert.ok(contrast(on["primary-foreground"], on.background) >= 3);
+  });
 }

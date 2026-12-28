@@ -186,6 +186,7 @@ html button[aria-pressed="true"]:is(.border, .bg-primary) {
   border-color: var(--on-edge);
   box-shadow: inset 0 0 0 1px var(--on-edge);
 }
+html button[aria-pressed="true"] [class*="al-kind-"] { color: inherit; } /* the icon of a selected row, for ink too */
 html .al-node-box { rx: 4px; }
 
 /* Tabs are underlined words. */

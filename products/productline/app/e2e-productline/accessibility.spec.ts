@@ -121,6 +121,7 @@ for (const mode of ["dark", "light"]) {
         await page.getByTestId("node-list").getByRole("button").first().click();
         await expect(page.getByTestId("node-details")).toBeVisible();
         await look("selected node");
+        await expect(page.getByTestId("node-list").getByRole("button", { pressed: true }).locator("svg").first()).toHaveCSS("color", "rgb(255, 255, 255)");
         await page.getByTestId("node-details").getByRole("button").first().click();
         await expect(page.locator(".al-node.is-traced").first()).toBeAttached();
         await look("traced part");
