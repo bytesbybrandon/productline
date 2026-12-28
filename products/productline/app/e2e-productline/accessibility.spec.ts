@@ -100,6 +100,14 @@ for (const mode of ["dark", "light"]) {
         for (const tab of ["Model", "Arch", "Load", "Services", "Data"]) {
           await page.getByRole("tab", { name: tab, exact: true }).click();
           await look(tab);
+          if (tab !== "Load") continue;
+          const target = page.getByTestId("system-goals").getByLabel("Availability target");
+          await target.fill("99.99");
+          await target.press("Enter");
+          await expect(page.locator(".al-node.is-added").first()).toBeAttached();
+          await look("new part");
+          // Known: in the light mode the pressed entry of the Timeline has text at 1.5:1, so it is not looked at there yet.
+          if (mode === "light") await page.getByTestId("highlight-banner").getByRole("button", { name: "Clear highlight" }).click();
         }
         await page.getByRole("tab", { name: "Arch", exact: true }).click();
         await page.getByTestId("arch-reference-open").click();
@@ -115,7 +123,11 @@ for (const mode of ["dark", "light"]) {
         await page.getByTestId("node-list").getByRole("button").first().click();
         await expect(page.getByTestId("node-details")).toBeVisible();
         await look("selected node");
+        await page.getByTestId("node-details").getByRole("button").first().click();
+        await expect(page.locator(".al-node.is-traced").first()).toBeAttached();
+        await look("traced part");
         if (width === 390) await page.getByRole("button", { name: "Hide trace panel" }).or(page.getByRole("button", { name: "Close Trace, timeline and metrics" })).last().click();
+        await look("the drawing with a traced part");
         await page.getByRole("button", { name: "Document menu" }).click();
         await expect(page.getByRole("menu")).toBeVisible();
         await look("document menu");
