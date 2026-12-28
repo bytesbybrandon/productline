@@ -27,7 +27,16 @@ const bare = (form) => (raw, ctx) => (raw === null ? true : ctx.report({ message
 
 const session = (raw, ctx) => (NAMES.test(String(raw ?? '')) ? raw.split(',').map((name) => name.trim()) : ctx.report({ message: 'Expected @front.session(parameter, ...)' }));
 
-const PARSERS = { message, session, empty: quoted('@front.empty("text")'), opens: quoted('@front.opens("ScreenName")'), cards: bare('@front.cards'), aside: bare('@front.aside') };
+// A time as archline's ttl writes it, from a second up, so the two can be compared (spec 092).
+const AGE = /^\s*([1-9]\d*)([smhd])\s*$/;
+const UNITS = { s: 'second', m: 'minute', h: 'hour', d: 'day' };
+function old(raw, ctx) {
+  if (raw === null) return { age: null, text: 'This can be out of date.' };
+  const [, n, unit] = AGE.exec(raw) || [];
+  return n ? { age: n + unit, text: `This can be up to ${n} ${UNITS[unit]}${n === '1' ? '' : 's'} old.` } : ctx.report({ message: 'Expected @front.old or @front.old(5m)' });
+}
+
+const PARSERS = { message, session, old, empty: quoted('@front.empty("text")'), opens: quoted('@front.opens("ScreenName")'), cards: bare('@front.cards'), aside: bare('@front.aside') };
 
 export const RULES = [
   ['unoffered-command', 'A command a person starts that no screen offers', 'A person can only start a command from a screen.', 'Add @trigger(type=ui, name="...") to the command, or copy the line its suggested screen shows.'],

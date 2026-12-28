@@ -62,16 +62,18 @@ function Form({ p, state, playing, onPress }: { p: CommandPart; state: string; p
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(f) per render where f = fields
- * - Cyclomatic Complexity (CC): 7 measured by ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 8 measured by ESLint's complexity rule; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 7.0 at full coverage; threshold <= 25
+ * - CRAP Score: 8.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 function View({ p, state }: { p: ViewPart; state: string }) {
+  const old = p.old && <p className="g-note">{p.old.text}</p>;
   if (p.returns !== "list" && p.returns !== "page") {
     return (
       <>
         <h3>{p.name}</h3>
+        {old}
         <dl className="g-detail">
           {p.fields.map((f) => (
             <div key={f.name}>
@@ -86,7 +88,7 @@ function View({ p, state }: { p: ViewPart; state: string }) {
   const empty = state === `empty:${p.name}`;
   return (
     <>
-      <div className="g-head"><h3>{p.name}</h3></div>
+      <div className="g-head"><div><h3>{p.name}</h3>{old}</div></div>
       {state === `lag:${p.name}` && <p className="g-lag" data-said>@update(async): not caught up yet</p>}
       {empty && (p.empty === null ? <Film text={`${p.name} has no empty state`} said /> : <p className="g-empty" data-said>{p.empty}</p>)}
       {!empty && <Table p={p} />}

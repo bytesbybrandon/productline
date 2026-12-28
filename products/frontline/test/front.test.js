@@ -77,13 +77,33 @@ test('FR-027 to FR-034: cards and aside take no value, opens one quoted name, se
   }
 });
 
+test('spec 092: @front.old takes a time or nothing, and any other value is one finding and no fact', () => {
+  const old = (ann) => run(list(ann)).screens[0].parts[0].old;
+  assert.equal(old(''), null);
+  assert.deepEqual(old('@front.old'), { age: null, text: 'This can be out of date.' });
+  for (const [age, words] of [['30s', '30 seconds'], ['1m', '1 minute'], ['5m', '5 minutes'], ['1h', '1 hour'], ['10d', '10 days']]) assert.deepEqual(old(`@front.old(${age})`), { age, text: `This can be up to ${words} old.` });
+  assert.equal(old('@front.old( 5m )').age, '5m');
+  for (const ann of ['@front.old()', '@front.old(0m)', '@front.old(500ms)', '@front.old(5 min)', '@front.old("5m")', '@front.old(1.5h)']) {
+    assert.deepEqual(said(list(ann)), ['Expected @front.old or @front.old(5m)'], ann);
+    assert.equal(old(ann), null, ann);
+  }
+  const onCommand = run(model('@front.old(5m)')).findings.map((f) => f.message);
+  assert.ok(onCommand.includes('@front.old goes on a read model, not on a command'), onCommand.join('\n'));
+});
+
+test('spec 092: the five checks say the same with the fact as without it', () => {
+  const checks = (text) => run(text).coverage.map(({ id, entries, passed }) => [id, entries.length, passed?.length]);
+  assert.deepEqual(checks(list('@front.old(5m)')), checks(list('')));
+  assert.deepEqual(layout(list('@front.old(5m)')), []);
+});
+
 test('the annotation file imports nothing, and the form of each passes the parser with a value where | stands', () => {
   assert.doesNotMatch(fs.readFileSync(path.join(here, '..', 'src', 'annotations.js'), 'utf8'), /\bimport\b.*\bfrom\b|\brequire\(/);
   const SAMPLE = { refusals: 'NO="x"', parameters: 'a', screens: 'Home', text: 'None' };
   for (const { namespace, name, on, form, about, values } of ANNOTATIONS) {
     assert.deepEqual([namespace, FRONT.annotations[name].on], ['front', on]);
     assert.ok(about.endsWith('.'), name);
-    const value = FRONT.annotations[name].parse(form === '' ? null : form.slice(1, -1).replace('|', SAMPLE[values]), { report: (r) => assert.fail(`${name}: ${r.message}`) });
+    const value = FRONT.annotations[name].parse(form === '' ? null : form.slice(1, -1).replace('|', SAMPLE[values] ?? values[0]), { report: (r) => assert.fail(`${name}: ${r.message}`) });
     assert.notEqual(value, undefined, name);
   }
 });
