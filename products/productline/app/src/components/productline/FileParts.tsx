@@ -29,13 +29,18 @@ export function FileParts({ files, screens }: { files: ProjectFiles; screens: bo
             <DialogDescription>{report?.about}</DialogDescription>
           </DialogHeader>
           {!!report?.lines.length && (
-            <ul className="max-h-80 space-y-2 overflow-y-auto break-words p-1 text-sm" tabIndex={0} aria-label="Files">
+            <ul className="max-h-80 space-y-2 overflow-y-auto break-words p-1 text-sm" tabIndex={0} aria-label="Details">
               {report.lines.map((line, i) => (
                 <li key={i}>{line}</li>
               ))}
             </ul>
           )}
           <DialogFooter>
+            {report?.download && (
+              <Button variant="outline" className="rounded-xl" onClick={report.download}>
+                Download
+              </Button>
+            )}
             <Button className="rounded-xl" onClick={close}>
               OK
             </Button>

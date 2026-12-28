@@ -23,6 +23,8 @@ const FILES = "src/lib/project-files.ts";
 const FILES_CEILING = 5_000;
 // productline's landing page: no engine and no framework (spec 094 FR-004).
 const LANDING_CEILING = 10_000;
+// The Room, which that page loads after itself (spec 094 FR-015).
+const ROOM_CEILING = 15_000;
 const BUILDS = [
   {
     name: "archline",
@@ -34,7 +36,7 @@ const BUILDS = [
     ],
   },
   { name: "productline", dist: "../dist-productline/", routes: [{ route: "/", pages: [], ceiling: APP_CEILING }], later: { name: "the drawing", ceiling: DRAWING_CEILING } },
-  { name: "the landing page", dist: "../dist-landing/", routes: [{ route: "/", pages: [], ceiling: LANDING_CEILING }] },
+  { name: "the landing page", dist: "../dist-landing/", routes: [{ route: "/", pages: [], ceiling: LANDING_CEILING }], room: "room.ts" },
   // frontline's / and /docs are public pages that carry the engine; /app is a workspace (spec 075 FR-017, spec 076 FR-019, spec 077 FR-010).
   {
     name: "frontline",
@@ -74,7 +76,7 @@ function report(what, bytes, ceiling) {
   over ||= !fits;
   console.log(`${what}: ${(bytes / 1000).toFixed(2)} kB of compressed JavaScript (ceiling ${ceiling / 1000} kB)${fits ? "" : " OVER"}`);
 }
-for (const { name, dist: folder, routes, later } of BUILDS) {
+for (const { name, dist: folder, routes, later, room } of BUILDS) {
   const dist = new URL(folder, import.meta.url);
   const manifest = JSON.parse(fs.readFileSync(new URL(".vite/manifest.json", dist), "utf8"));
   const entry = Object.keys(manifest).find((key) => manifest[key].isEntry);
@@ -82,6 +84,11 @@ for (const { name, dist: folder, routes, later } of BUILDS) {
   const gzipped = (key) => gzipSync(fs.readFileSync(new URL(manifest[key].file, dist)), { level: 9 }).length;
   const weigh = (keys) => keys.reduce((sum, key) => sum + gzipped(key), 0);
   for (const { route, pages, ceiling } of routes) report(`${name} ${route}`, weigh([...chunksOf(manifest, [entry, ...pages])]), ceiling);
+  if (room) {
+    const first = chunksOf(manifest, [entry]);
+    if (first.has(room)) throw new Error("the Room is in the landing page's own script");
+    report(`${name}, the Room`, weigh([...chunksOf(manifest, [room])].filter((key) => !first.has(key))), ROOM_CEILING);
+  }
   if (later) {
     // Every chunk the page can still ask for, so a new one counts too.
     const first = chunksOf(manifest, [entry]);

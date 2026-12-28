@@ -9,28 +9,31 @@ This document covers what the app adds: what each route loads, how fast a key sh
 
 ## Route weights
 
-The compressed JavaScript each route loads, counted by `scripts/check-route-weights.mjs` after the three builds in `npm run build`, which CI runs on every pull request.
+The compressed JavaScript each route loads, counted by `scripts/check-route-weights.mjs` after the four builds in `npm run build`, which CI runs on every pull request.
 
 | Build | Route | Kind | Ceiling | Measured 2026-12-25 |
 |---|---|---|---|---|
-| archline | `/` | public page | 200 kB | 160.32 kB |
-| archline | `/docs/<slug>` | public page | 200 kB | 173.63 kB |
-| archline | `/app` | tool page | 285 kB | 263.82 kB |
-| productline | `/` | tool page | 285 kB | 279.95 kB |
+| archline | `/` | public page | 200 kB | 161.66 kB |
+| archline | `/docs/<slug>` | public page | 200 kB | 174.98 kB |
+| archline | `/app` | tool page | 285 kB | 265.44 kB |
+| productline | `/` | tool page | 285 kB | 282.19 kB |
 | productline | completion, loaded after `/` with the drawing | chunk | 14 kB | 11.06 kB |
-| productline | the drawing, loaded after `/` | chunk | 80 kB | 69.13 kB |
-| productline | Screens, loaded when that side opens | chunk | 55 kB | 45.54 kB |
-| productline | the code for files, loaded when one is opened, dropped or downloaded | chunk | 5 kB | 3.62 kB |
-| frontline | `/` | public page | 200 kB | 189.40 kB |
-| frontline | `/docs` | public page | 200 kB | 192.66 kB |
-| frontline | `/app` | tool page | 285 kB | 232.38 kB |
+| productline | the drawing, loaded after `/` | chunk | 80 kB | 71.87 kB |
+| productline | Screens, loaded when that side opens | chunk | 55 kB | 45.57 kB |
+| productline | the code for files, loaded when one is opened, dropped or downloaded | chunk | 5 kB | 4.19 kB |
+| frontline | `/` | public page | 200 kB | 179.69 kB |
+| frontline | `/docs` | public page | 200 kB | 182.96 kB |
+| frontline | `/app` | tool page | 285 kB | 222.72 kB |
+| the landing page | `/` | public page without an engine | 10 kB | 3.00 kB |
+| the landing page | the Room, loaded when its place is about to be seen | chunk | 15 kB | 4.07 kB |
 
 A public page is one a visitor lands on; a tool page is one they work in.
 frontline's `/` and `/docs` are public pages that also carry the engine, because they show what the engine finds.
+productline's landing page loads no engine and no framework, so its ceiling is its own (spec 094 FR-004).
 The drawing is the pane beside the Model's text, the list of what the checks find, and eventline's engine; `/` works without it, and its limit is its own (spec 078 FR-004).
 Completion is the editor's suggestions, their sentences and frontline's annotations.
-productline fetches it soon after the page, together with the drawing, so the split saves nothing in total: the two add 80.1 kB to the 279.95 kB of `/`.
-frontline's `/app` fetches completion when its editor first gets the focus, so its row leaves out those 11.00 kB.
+productline fetches it soon after the page, together with the drawing, so the split saves nothing in total: the two add 82.9 kB to the 282.19 kB of `/`.
+frontline's `/app` fetches completion when its editor first gets the focus, so its row leaves out those 11.06 kB.
 Screens is frontline's engine and the parts of its page, and the build fails when `/` would load any of them at first.
 A new build or route is added to `BUILDS` in that script with one of these two ceilings.
 A pull request that changes a route's weight reports each route before and after.
@@ -44,6 +47,7 @@ A budget is the pause before the work plus the work, written as both, so a longe
 |---|---|---|---|---|---|---|
 | archline, productline | the redrawn architecture diagram | 140 ms | < 160 ms | < 300 ms | `e2e-productline/follow.spec.ts` (spec 071 SC-001) | 146 to 155 ms on `billing.dsl` and `twitter-pure.dsl` |
 | archline, productline | the diagram redrawn from the `.arch` text | 140 ms | < 160 ms, < 360 ms on 72 kB of model | < 300 ms, < 500 ms on 72 kB | `e2e/arch-text.spec.ts`, `e2e-productline/arch-text.spec.ts` (spec 091) | 158 ms in archline on `twitter-pure.dsl`; in productline 153 to 172 ms on `billing.dsl`, 182 to 346 ms on `model-large.dsl` |
+| archline | the diagram redrawn from the model's text | 140 ms | < 160 ms | < 300 ms | `e2e/model-text.spec.ts` (spec 091) | 160 to 168 ms on `twitter-pure.dsl` |
 | archline, productline | the second tab's text and diagram | 2 s store burst | < 500 ms | < 2.5 s | `e2e-productline/tabs.spec.ts` (spec 071) | not recorded |
 | productline | the editor's text and highlighting | none | < 50 ms | < 50 ms | `e2e-productline/editor-timing.spec.ts` (spec 074 SC-002) | 2.4 to 24.9 ms on both models |
 | productline | the status line and the error mark | 140 ms | < 160 ms | < 300 ms | `e2e-productline/editor-timing.spec.ts` (spec 074 SC-003) | 141.9 to 154.9 ms on both models |

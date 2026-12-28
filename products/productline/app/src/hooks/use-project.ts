@@ -11,6 +11,7 @@ import {
   setTokens as setTokensOf,
   screensOn,
   modelName,
+  archlineOffer,
   openArchitecture,
   withoutErrors,
   translate,
@@ -22,10 +23,12 @@ import {
   type Part,
   type ProjectPart,
   type ProjectRecord,
+  type ProjectStore,
   type Shared,
   type Summary,
   type WriteResult,
 } from "@/lib/project";
+import type { BroughtIn } from "@/lib/project-files";
 import { projectStore as store, storeDeps, schedule, MODEL_KEY, INDEX_KEY } from "@/lib/project-store";
 import { createParseCache } from "@/lib/model/parse-cache";
 import { statusOf, type Status } from "@/lib/model/status";
@@ -731,6 +734,27 @@ export function useProject() {
     },
     [flushFirst, show, sync],
   );
+  /** Brings archline's design in through `bring` and shows its Architecture; null when what is on screen must stay (spec 069 User Story 3). */
+  const bringIn = useCallback(
+    (bring: (from: ProjectStore) => BroughtIn) => {
+      const r = flushFirst() && !unkept(tab.current) ? bring(store) : null;
+      if (r?.ok) {
+        const t = tab.current!;
+        if (t.record.id === r.record.id) {
+          // Added to the project on screen: one more step of its undo list.
+          t.history.change(t.record as ProjectRecord, r.record);
+          t.redoable = 0;
+          t.fixed = [];
+          t.goodArch = null;
+          adopt(r.record);
+        } else show(r.record);
+        showSide("architecture");
+      }
+      sync();
+      return r;
+    },
+    [flushFirst, adopt, show, showSide, sync],
+  );
   /** Every saved project, and what is on screen where it is not saved (spec 084 User Story 4.4). */
   const everyProject = useCallback((): Shared[] => {
     const { record } = onScreen();
@@ -872,6 +896,8 @@ export function useProject() {
     share,
     onScreen,
     addProjects,
+    archlineOffer: () => archlineOffer(store)?.name ?? null,
+    bringIn,
     everyProject,
     exported,
     exportedAt: store.meta().exportedAt,
