@@ -197,7 +197,8 @@ A read model sits right of the events that feed it, and a processor right of the
 A read model that no recorded event feeds sits just before the first command that reads it.
 When a policy starts on one of its events, that event's box sits just before the read model, with an arrow into it.
 When a policy starts on an event with no read model, the board draws the event's arrow straight into the processor.
-A box used before or after its place is drawn again there as a repeat marked `↻`, so no arrow runs back in time.
+What a box uses is drawn before it.
+In a loop, the box an arrow comes back to is drawn again right of the arrow's source as a repeat marked `↻`, so no arrow runs back in time.
 A profile list that includes `eventline:eventmodeling`, directly or through another profile, such as `--profile eventmodeling`, `slicerm` or `workshop`, draws an implied to-do read model between them instead, as Event Modeling does.
 
 The diagrams only draw what the model says.

@@ -20,8 +20,8 @@
  *   - a processor sits right of what it reads, and the command or events it
  *     produces sit right of the processor
  *   - a command decides from the events in its on [...] with dotted arrows; facts with no box are a note
- *   - an arrow never runs back in time: a box used left of its place is drawn again there as a repeat,
- *     and a box produced right of its place is repeated just right of what produces it
+ *   - before a box is drawn, what it uses is drawn; in a loop, the box an arrow comes back to is repeated
+ *     right of the arrow's source, so an arrow never runs back in time and a repeat follows its original
  *
  * Slices follow the four Event Modeling patterns the README maps one to one:
  *   state change, state view, automation, translation.
@@ -151,11 +151,10 @@ function grid() {
   const cells = (lane) => g.occupied.get(lane) || g.occupied.set(lane, []).get(lane);
   g.taken = (lane, col) => !!cells(lane)[col];
   g.free = (lane, from) => { let c = Math.max(0, from); while (g.taken(lane, c)) c++; return c; };
+  g.stack = (lane, col) => { const row = cells(lane)[col] || 0; cells(lane)[col] = row + 1; return row; }; // takes the next row of a cell
   g.put = (id, lane, label, col, extra = {}) => {
     if (g.nodes.has(id)) return g.nodes.get(id);
-    const row = cells(lane)[col] || 0;
-    cells(lane)[col] = row + 1;
-    const n = { id, lane, label, col, row, ...extra };
+    const n = { id, lane, label, col, row: g.stack(lane, col), ...extra };
     g.nodes.set(id, n);
     g.colOf.set(id, col);
     return n;
@@ -491,7 +490,6 @@ function placeViews(model, g, h, part) {
     const planned = !!view.annotations.planned;
     const v = g.put(`view:${box}`, 'command', h.viewLabel(box), col, { kind: 'view', sub: planned ? 'planned' : 'state view', slice: 'state view', planned, ranges: [[view.line, view.endLine]], fullNotes: view.notes, notes: [] });
     if (at.first && !stacked.has(at.first)) stacked.set(at.first, v);
-    v.notes.push(...viewNotes(h, view, g));
     for (const s of view.sources) if (g.nodes.has(`evt:${s.name}`)) g.addEdge(`evt:${s.name}`, v.id, 'projects');
     g.bump(col);
     g.slices.push({ type: 'state view', name: view.name, nodes: [v.id, ...view.sources.map((s) => `evt:${s.name}`).filter((id) => g.nodes.has(id))] });
@@ -526,7 +524,7 @@ function placeForeignSources(g, h, view) {
 /* A read is the label of a from [...] fact: its freshness, and whether it may be empty. */
 const readLabel = (f) => [f.freshness ? `fresh ${f.freshness}` : '', f.optional ? 'may be empty' : ''].filter(Boolean).join(', ');
 
-/* A command reads a read model (when it sits to its right, placeRepeats draws a repeat of it left of the command). */
+/* A command reads a read model (when it sits to its right, placeRepeats repeats the command right of it). */
 function placeReads(g, h, cmds) {
   for (const cmd of cmds) for (const f of cmd.from) if (Model.refBox(f)) g.addEdge(readModel(g, h, Model.refBox(f)).id, `cmd:${cmd.name}`, 'reads', readLabel(f)); // an ambiguous read draws nothing (#51)
 }
@@ -758,56 +756,132 @@ function placeUnusedWorkers(model, g, part) {
   }
 }
 
+/**
+ * The rest of the read models, once the policies have placed every event box: the arrow from each source that had no box before (369),
+ * and the notes, which name the sources that have none.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(v·s²) where v = read models, s = sources of one, a handful (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 4 measured (in its callback); target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 4.0 measured; threshold <= 10
+ * - Caching: none
+ */
+function feedViews(model, g, h, part) {
+  part.views.forEach((view, i) => {
+    const v = g.nodes.get(`view:${Model.box(model, 'view', view)}`);
+    const { nodes } = g.slices[i]; // placeViews pushes one slice per read model, before any other
+    for (const id of view.sources.map((s) => `evt:${s.name}`)) if (g.nodes.has(id) && !nodes.includes(id)) { g.addEdge(id, v.id, 'projects'); nodes.push(id); }
+    v.notes.push(...viewNotes(h, view, g));
+  });
+}
+
+/**
+ * What each unit uses, from the arrows into it. An event waits for its first recorder only, the command it hangs under or else
+ * the first policy: a later one orders nothing, or it could come before a command whose events it reads.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(E) where E = arrows (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 7 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 7.0 measured; threshold <= 10
+ * - Caching: none
+ */
+function usesByUnit(g, unit) {
+  const uses = new Map();
+  const recorded = new Set();
+  for (const e of g.edges) {
+    if (e.kind === 'emits') {
+      if (g.nodes.get(e.to).owner || recorded.has(e.to)) continue;
+      recorded.add(e.to);
+    }
+    const [from, to] = [unit(e.from), unit(e.to)];
+    if (from !== to) (uses.get(to) || uses.set(to, new Set()).get(to)).add(from);
+  }
+  return uses;
+}
+
+/**
+ * Before a box is drawn, draws what it uses (369): goes through the units in today's column order and places what each one uses first.
+ * A unit is a command with its actors and the events under it, or any other box. A loop is cut at the arrow that comes back to a unit
+ * already being placed; placeRepeats then repeats the box it points to. Units that shared a column still do, unless one uses the other.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(N + E) plus the sorts of the units and of what each uses, where N = boxes, E = arrows (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 2.0 measured; threshold <= 10
+ * - Largest nested function: CC 5 measured (branch cov 100%, CRAP 5.0), `place`
+ * - Caching: none
+ */
+function orderColumns(g, cmds) {
+  const unitOf = new Map(cmds.flatMap((cmd) => cmd.actorIds.map((id) => [id, `cmd:${cmd.name}`])));
+  const unit = (id) => unitOf.get(id) || g.nodes.get(id).owner || id;
+  const uses = usesByUnit(g, unit);
+  const col = (id) => g.nodes.get(id).col;
+  const byCol = (ids) => [...ids].sort((a, b) => col(a) - col(b));
+  const at = new Map(); // unit -> its new column, undefined while what it uses is being placed
+  let end = -1;
+  let last; // the old column of the unit placed last
+  const place = (u) => {
+    if (at.has(u)) return;
+    at.set(u, undefined);
+    const used = byCol(uses.get(u) || []);
+    used.forEach(place);
+    if (last !== col(u) || used.some((x) => at.get(x) === end)) end++;
+    at.set(u, end);
+    last = col(u);
+  };
+  byCol(new Set([...g.nodes.keys()].map(unit))).forEach(place);
+  g.occupied.clear();
+  for (const n of g.nodes.values()) {
+    n.col = at.get(unit(n.id));
+    n.row = g.stack(n.lane, n.col);
+    g.colOf.set(n.id, n.col);
+  }
+  g.end = end + 1;
+}
+
 /* A repeat's sub-label: "repeat", plus the original's when that is what draws the box dashed (assumed, planned, not modeled...). */
 const repeatSub = (o) => (o.sub && Object.keys(dashFlags(o)).length ? `repeat · ${o.sub}` : 'repeat');
 
 /* The flags that draw a box dashed, copied onto its repeats. */
 const dashFlags = (o) => Object.fromEntries(['assumed', 'declared', 'implied', 'planned', 'elsewhere'].filter((k) => o[k] || (k === 'declared' && o[k] === false)).map((k) => [k, o[k]])); // declared: false is "not declared"
 
-/* Which end of a backward arrow is the shared one to repeat: what a processor or command produces, and a shared processor, are targets. */
-const repeatsTarget = (e, to) => e.kind === 'invokes' || e.kind === 'emits' || to.kind === 'policy';
-
-/* Where a backward arrow's repeat goes: under the emitting command (hang), right of the source (out), or left of the target (in). */
-const sideOf = (g, e) => {
-  if (e.kind === 'emits' && g.nodes.get(e.from).kind === 'command') return 'hang';
-  return repeatsTarget(e, g.nodes.get(e.to)) ? 'out' : 'in';
-};
-
-/* The arrows that run from a later column to an earlier one, grouped by the box their repeats sit beside. */
+/* The arrows that run from a later column to an earlier one, grouped by the box they leave. */
 function backwardGroups(g) {
   const col = (id) => g.nodes.get(id).col;
   const groups = new Map();
-  for (const e of g.edges.filter((x) => col(x.from) > col(x.to))) {
-    const side = sideOf(g, e);
-    const key = `${side}>${side === 'in' ? e.to : e.from}`;
-    (groups.get(key) || groups.set(key, []).get(key)).push({ e, side });
-  }
+  for (const e of g.edges) if (col(e.from) > col(e.to)) (groups.get(e.from) || groups.set(e.from, []).get(e.from)).push(e);
   return [...groups.values()];
 }
 
 /* A repeat box: its original's kind, label and dashed look, marked as a repeat, with no notes or lines of its own. */
 const repeatFields = (o, hang) => ({ kind: o.kind, repeatOf: o.id, sub: repeatSub(o), ...dashFlags(o), ...(hang ? { indent: 26 } : {}) });
 
-/* One group's repeats: a new column beside its box (none when hung under a command), one repeat per original, the arrows rewired to them. */
+/* One box's repeats: under it for a command, whose only backward arrows go to events another command owns, else in a new column right of it;
+   one repeat per original, the arrows rewired to them. */
 function placeGroup(g, list, repeatId) {
-  const { e: first, side } = list[0];
-  const anchor = g.nodes.get(side === 'in' ? first.to : first.from);
-  const at = side === 'out' ? anchor.col + 1 : anchor.col; // read live: earlier inserts shift columns
-  if (side !== 'hang') g.insert(at);
-  const end = side === 'in' ? 'from' : 'to';
+  const anchor = g.nodes.get(list[0].from);
+  const hang = anchor.kind === 'command';
+  const at = hang ? anchor.col : anchor.col + 1; // read live: earlier inserts shift columns
+  if (!hang) g.insert(at);
   const made = new Map();
-  for (const { e } of list) {
-    const o = g.nodes.get(e[end]);
-    if (!made.has(o.id)) made.set(o.id, g.put(repeatId(o.id), o.lane, o.label, at, repeatFields(o, side === 'hang')));
-    e[end] = made.get(o.id).id;
+  for (const e of list) {
+    const o = g.nodes.get(e.to);
+    if (!made.has(o.id)) made.set(o.id, g.put(repeatId(o.id), o.lane, o.label, at, repeatFields(o, hang)));
+    e.to = made.get(o.id).id;
   }
   g.bump(at);
 }
 
 /**
  * Last phase: no arrow runs back in time. Each arrow from a later column to an earlier one is rewired, one for one,
- * to a repeat of its shared end: the source in a new column just left of the target, or the target in a new column
- * just right of the source. A command's emit into an event another command owns hangs the repeat under the command.
+ * to a repeat of its target in a new column just right of its source, so a repeat is never left of its original.
+ * A command's emit into an event another command owns hangs the repeat under the command.
  * One repeat per original per box it sits beside; one new column per such box.
  *
  * # Performance & Risk Budget
@@ -816,7 +890,7 @@ function placeGroup(g, list, repeatId) {
  * - Cyclomatic Complexity (CC): 2 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 2.0 measured; threshold <= 10
- * - Largest nested function: CC 7 measured (branch cov 100%, CRAP 7.0), `placeGroup`
+ * - Largest nested function: CC 5 measured (branch cov 100%, CRAP 5.0), `placeGroup`
  * - Caching: none
  */
 function placeRepeats(g) {
@@ -917,7 +991,9 @@ function layoutBoard(model, todo, part = model) {
   placeViews(model, g, h, part);
   placeReads(g, h, cmds);
   placePolicies(model, g, h, todo, part);
+  feedViews(model, g, h, part);
   placeDecides(g, h, cmds);
+  orderColumns(g, cmds);
   placeRepeats(g);
   placeUnusedWorkers(model, g, part);
   for (const cmd of cmds) g.slices.push({ type: model.actorKind(cmd.actor) === 'external' ? 'translation' : 'state change', name: cmd.name, nodes: [...new Set(membersOf.get(cmd))] });
