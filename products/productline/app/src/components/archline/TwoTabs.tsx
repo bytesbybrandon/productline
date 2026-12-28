@@ -14,16 +14,16 @@ import type { useArchlineDocument } from "@/hooks/use-archline-document";
 import type { Texts } from "@/lib/document-tab";
 import { saveFile } from "@/lib/save-file";
 
-const FILES = { arch: ["the .arch text", "arch"], model: ["the model's text", "dsl"] } as const;
+const FILES = { arch: [".arch text", "arch"], model: ["model's text", "dsl"] } as const;
 
 /** A button for each text with an error, which no document can hold. */
-const TextDownloads = ({ texts, file }: { texts: Texts; file: string }) =>
+const TextDownloads = ({ texts, file, earlier = "" }: { texts: Texts; file: string; earlier?: "earlier " | "" }) =>
   (["arch", "model"] as const).map((box) => {
     const [name, ending] = FILES[box];
     const text = texts[box];
     return text === undefined ? null : (
       <Button key={box} size="sm" variant="outline" className="rounded-xl" onClick={() => saveFile(`${file}.${ending}`, text, "text/plain")}>
-        Download {name}
+        {`Download the ${earlier}${name}`}
       </Button>
     );
   });
@@ -34,9 +34,9 @@ const TextDownloads = ({ texts, file }: { texts: Texts; file: string }) =>
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(1) per render
- * - Cyclomatic Complexity (CC): 3 counted by hand; target <= 15
+ * - Cyclomatic Complexity (CC): 5 counted by hand; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e two-tabs.spec.ts reaches each branch; target >= 70%
- * - CRAP Score: 3.0 at full coverage; threshold <= 25
+ * - CRAP Score: 5.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 export function ClashDialog({ d }: { d: ReturnType<typeof useArchlineDocument> }) {
@@ -66,9 +66,18 @@ export function ClashDialog({ d }: { d: ReturnType<typeof useArchlineDocument> }
             <TextDownloads texts={d.held} file="archline-this-tab" />
           </div>
         )}
+        {d.other !== null && (
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <p>A copy from an earlier question is still kept. Your answer replaces it.</p>
+            <Button size="sm" variant="outline" className="rounded-xl" onClick={d.downloadOther}>
+              Download the earlier copy
+            </Button>
+            <TextDownloads texts={d.otherTexts} file="archline-other-copy" earlier="earlier " />
+          </div>
+        )}
         <AlertDialogFooter>
           {!d.storageOk && (
-            <Button variant="outline" className="rounded-xl" onClick={d.exportDocument}>
+            <Button variant="outline" className="mt-2 rounded-xl sm:mt-0" onClick={d.exportDocument}>
               Download
             </Button>
           )}

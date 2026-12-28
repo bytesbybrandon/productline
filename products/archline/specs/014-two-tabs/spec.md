@@ -43,6 +43,7 @@ A change is saved at once, so a tab is almost always up to date and the question
 - **FR-003**: On a clash, saving MUST stop and the app MUST ask: "Another tab changed this document too. The one you don't choose is kept as a copy.", with **Keep mine** and **Load the other**.
   The focus starts on Keep mine, because the question can open while someone types ([issue 425](https://github.com/bytesbybrandon/productline/issues/425)).
 - **FR-004**: The document that was not chosen MUST be kept in this browser as the other copy, through a reload, and the app MUST offer it as a download. The next clash replaces it.
+  While an earlier copy is kept, the question MUST say that the answer replaces it, and MUST offer that copy, and its text with an error, as downloads (issue 425).
   A text with an error, `.arch` or model, that this tab holds is in no document, so Load the other MUST keep it beside the copy, with a download of its own, and MUST leave it in its box when the storage takes neither; the question offers that download too when the storage is full (issue 425).
   The app MUST also offer to delete it: after a question, the copy is removed from this browser and its offer closes in every open tab, and a newer copy that another clash has stored meanwhile stays.
 - **FR-005**: Taking another tab's document MUST be a step in Undo, and an Undo or Redo that would replace the other tab's work MUST ask first.

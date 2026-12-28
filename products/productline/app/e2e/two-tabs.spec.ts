@@ -166,6 +166,43 @@ for (const box of ["arch", "model"] as const) {
   });
 }
 
+test("a second clash says that the answer replaces the earlier copy, and offers all of it first", async ({ page, context }) => {
+  await page.goto("./app");
+  const { clash } = await otherTab(context);
+  await topology(page, "Microservices").click();
+  await expect.poll(() => stored(page)).toContain("microservices");
+  await typeBad(page, "arch");
+  await page.getByRole("tab", { name: "Model", exact: true }).click();
+  await boxOf.model(page).fill(BAD.model);
+  await expect(page.getByTestId("unsaved-text")).toBeVisible();
+  const earlier = question(page).getByText("A copy from an earlier question is still kept. Your answer replaces it.");
+  const load = question(page).getByRole("button", { name: "Load the other" });
+  const download = (name: string) => question(page).getByRole("button", { name });
+
+  await clash(`${STYLE} serverless\n`);
+  await expect(question(page)).toBeVisible();
+  await expect(earlier).toHaveCount(0);
+  await load.click();
+  await expect(question(page)).toHaveCount(0);
+
+  await topology(page, "Monolith").click();
+  await expect.poll(() => arch(page)).toContain("monolith");
+  await clash(`${STYLE} serverless\nzones 3\n`);
+  await expect(earlier).toBeVisible();
+  await expect(download("Keep mine")).toBeFocused();
+  const copy = await fileOf(page, download("Download the earlier copy"));
+  expect(JSON.parse(copy.text).arch).toContain("microservices");
+  expect((await fileOf(page, download("Download the earlier .arch text"))).text).toBe(BAD.arch);
+  expect((await fileOf(page, download("Download the earlier model's text"))).text).toBe(BAD.model);
+  await settled(page);
+  expect((await new AxeBuilder({ page }).include("[role=alertdialog]").analyze()).violations).toEqual([]);
+  // Without a text with an error, the new copy leaves none of the earlier one's behind.
+  await load.click();
+  await expect(question(page)).toHaveCount(0);
+  expect(await arch(page, OTHER)).toContain("monolith");
+  await expect(page.getByTestId("other-copy").getByRole("button", { name: "text" })).toHaveCount(0);
+});
+
 test("the question shows in focus mode, and a tab from before revisions is asked about", async ({ page, context }) => {
   await page.goto("./app");
   const { write } = await otherTab(context);
