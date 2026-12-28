@@ -1,9 +1,11 @@
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ProjectTab } from "@/hooks/use-project";
-import type { Diagram } from "@/lib/model/board-view";
+import { renamed, type Box } from "@/lib/model/board-lines";
+import type { Diagram, Drawable } from "@/lib/model/board-view";
 import type { Zoom } from "@/lib/model/board-zoom";
 import type { Profile } from "@/lib/model/findings";
 import type { Choice } from "@/lib/model/contexts-view";
+import { boxesIn } from "@/lib/model/names";
 import { sideOf, type Side } from "@/lib/model/side";
 import { prefKey, type Preference } from "@/lib/preferences";
 import { reportError } from "@/lib/report-error";
@@ -22,10 +24,14 @@ export interface View {
   unfolded: boolean;
   /** Which of eventline's checks run. */
   profile: Profile;
+  /** Architecture opens on its Arch tab, as `billing.arch` asks. */
+  archText: boolean;
+  /** A line of the `.arch` text to select there, once. */
+  archLine: number | null;
 }
 /** What a drawing opens at, as in eventline's app (spec 078 FR-013). */
 export const OPENS_AT: Zoom = "height";
-const START: View = { selected: null, diagram: "eventmodel", zoom: OPENS_AT, links: false, unfolded: false, profile: "core" };
+const START: View = { selected: null, diagram: "eventmodel", zoom: OPENS_AT, links: false, unfolded: false, profile: "core", archText: false, archLine: null };
 
 export type ModelView = ReturnType<typeof useModelView>;
 
@@ -36,11 +42,34 @@ export function useModelView(p: ProjectTab) {
   const change = (patch: Partial<View>) =>
     setHeld((h) => ({ serial: p.serial, view: { ...(h.serial === p.serial ? h.view : { ...START, ...p.opensAt }), ...patch } }));
   const sides: Side[] = ["model", ...(p.on ? (["architecture"] as const) : []), ...(p.screens ? (["screens"] as const) : [])];
-  return { ...view, change, sides, side: sideOf(p.side, sides), showSide: p.showSide };
+  const side = sideOf(p.side, sides);
+  useRetyped(p, side, view.selected, (selected) => change({ selected }));
+  const showSide = (to: Side, archText = false, archLine: number | null = null) => {
+    change({ archText, archLine });
+    p.showSide(to);
+  };
+  return { ...view, change, sides, side, showSide, switched: p.switched };
+}
+
+/** Keeps a name chosen when it is retyped on a side without eventline's drawing, which does it on the Model side (spec 091 User Story 3.4). */
+function useRetyped(p: ProjectTab, side: Side, selected: string | null, choose: (id: string | null) => void) {
+  const was = useRef<{ serial: number; model: unknown; boxes: Box[] } | null>(null);
+  useEffect(() => {
+    if (was.current?.model === p.names && was.current?.serial === p.serial) return;
+    const before = was.current?.serial === p.serial ? was.current.boxes : [];
+    const boxes = p.names ? boxesIn(p.names as Drawable) : [];
+    was.current = { serial: p.serial, model: p.names, boxes };
+    if (side !== "model" && selected && before.some((b) => b.id === selected)) {
+      const now = renamed(before, boxes, selected);
+      if (now !== selected) choose(now);
+    }
+  });
 }
 
 // Each side has its own switch, so the one that appears next takes the focus from the control that opened its side.
 export const switchFocus = { asked: false };
+// The part of the panel under the drawing whose heading takes the focus from a control that went away.
+export const panelFocus: { asked: Side | null } = { asked: null };
 
 // The choices as this page last read or made them, also for a browser that stores nothing.
 const held = new Map<Preference, string | null>();

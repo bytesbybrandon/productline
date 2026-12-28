@@ -94,8 +94,10 @@ test("a message with an Undo outlives the arrival of the workspace", async ({ pa
 test("the code is fetched ahead: when the browser is idle, and when the pointer or the focus reaches the switch", async ({ page }) => {
   const asked: string[] = [];
   await seed(page, [record("a", billing, ON)], "#project=a");
+  // The first page may still fetch, so it is left before the count starts.
+  await page.goto("about:blank");
   page.on("request", (r) => { if (CODE.test(r.url())) asked.push(r.url()); });
-  await page.reload();
+  await page.goto("./#project=a");
   await expect(board(page)).toBeVisible();
   await expect.poll(() => asked.length).toBe(1);
   await toSide(page, "Architecture").click();

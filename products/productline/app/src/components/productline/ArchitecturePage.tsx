@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type CSSProperties } from "react";
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Redo2, Undo2 } from "lucide-react";
 import { AppToaster } from "@/components/AppToaster";
@@ -7,6 +7,7 @@ import { Logo } from "@/components/productline/Logo";
 import { ModelPanel } from "@/components/productline/ModelPanel";
 import { ProjectBar } from "@/components/productline/ProjectBar";
 import { CanvasNotices, LinkNotice, ProjectNotices } from "@/components/productline/ProjectNotices";
+import { SidesFrame, SidesPanel } from "@/components/productline/SidesPanel";
 import { SideSwitch } from "@/components/productline/SideSwitch";
 import { Button } from "@/components/ui/button";
 import { useArchitecture } from "@/hooks/use-architecture";
@@ -34,14 +35,14 @@ export const CanvasTop = ({ p, v }: Omit<ArchitectureProps, "files">) => (
 );
 
 /** The Model tab. Below 1024 px its panel lies over the drawing and the switch above it. */
-export const ModelTab = ({ p, v }: Omit<ArchitectureProps, "files">) => (
+export const ModelTab = ({ p, v, panel }: Omit<ArchitectureProps, "files"> & { panel: ReactNode }) => (
   <div className="flex grow flex-col space-y-4">
     <div className="space-y-2 lg:hidden">
       <LinkNotice p={p} />
       <SideSwitch v={v} />
     </div>
     <ProjectNotices p={p} />
-    <ModelPanel p={p} className="model-panel-fill" />
+    {panel}
   </div>
 );
 
@@ -61,6 +62,7 @@ function Waiting({ p, v, files, held, failed, onRetry }: ArchitectureProps & { h
     },
     [held],
   );
+  const Under = failed ? SidesPanel : SidesFrame;
   const says = failed ? (
     <div role="alert" className="text-sm" data-testid="architecture-failed">
       <p>The architecture did not load. The text works without it.</p>
@@ -106,13 +108,14 @@ function Waiting({ p, v, files, held, failed, onRetry }: ArchitectureProps & { h
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
             <div className="flex min-h-full flex-col p-4">
-              <ModelTab p={p} v={v} />
+              <ModelTab p={p} v={v} panel={<ModelPanel p={p} className="model-panel-fill" />} />
             </div>
           </div>
         </aside>
         <section id="diagram-region" aria-label="Architecture" className="flex min-w-0 flex-1 flex-col outline-none" tabIndex={-1}>
           <CanvasTop p={p} v={v} />
           <div className="hidden p-4 lg:block">{says}</div>
+          <Under p={p} v={v} />
         </section>
         <div style={{ "--drawer-width": `${right}rem` } as CSSProperties} className={`${PANEL} border-l xl:flex`} />
       </main>

@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { NameButtons } from "@/hooks/use-name-buttons";
 import { idOf, inputFor, isPart, leftoversOf, type Playing } from "@/lib/frontline-view";
 import type { CommandPart, CoverageItem, Input, Part, Screen as EngineScreen, ViewPart } from "@/lib/frontline";
 
@@ -56,6 +58,8 @@ function Form({ p, state, playing, onPress }: { p: CommandPart; state: string; p
   );
 }
 
+const ViewName = ({ name }: { name: string }) => (useContext(NameButtons) ? <button type="button">{name}</button> : name);
+
 /**
  * A read model: a table for a list or page, with its empty or catching-up state, else a detail of its fields.
  *
@@ -72,7 +76,7 @@ function View({ p, state }: { p: ViewPart; state: string }) {
   if (p.returns !== "list" && p.returns !== "page") {
     return (
       <>
-        <h3>{p.name}</h3>
+        <h3><ViewName name={p.name} /></h3>
         {old}
         <dl className="g-detail">
           {p.fields.map((f) => (
@@ -88,7 +92,7 @@ function View({ p, state }: { p: ViewPart; state: string }) {
   const empty = state === `empty:${p.name}`;
   return (
     <>
-      <div className="g-head"><div><h3>{p.name}</h3>{old}</div></div>
+      <div className="g-head"><div><h3><ViewName name={p.name} /></h3>{old}</div></div>
       {state === `lag:${p.name}` && <p className="g-lag" data-said>@update(async): not caught up yet</p>}
       {empty && (p.empty === null ? <Film text={`${p.name} has no empty state`} said /> : <p className="g-empty" data-said>{p.empty}</p>)}
       {!empty && <Table p={p} />}

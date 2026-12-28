@@ -1,17 +1,14 @@
 import { useId, useRef } from "react";
 import { toast } from "sonner";
-import { AppWindow, Layers, EyeOff } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { FindingMarks } from "@/components/model/FindingMarks";
 import { ModelEditor, type EditorHandle } from "@/components/model/ModelEditor";
 import { StatusLine } from "@/components/model/StatusLine";
-import { switchFocus } from "@/hooks/use-model-view";
 import type { ProjectTab } from "@/hooks/use-project";
 import { formatEdit } from "@/lib/eventline-app";
 import { cn } from "@/lib/utils";
 import "./model-panel.css";
 
-interface Props extends Pick<React.ComponentProps<typeof ModelEditor>, "lit" | "litName" | "onCaret"> {
+interface Props extends Pick<React.ComponentProps<typeof ModelEditor>, "lit" | "litName" | "soft" | "onCaret"> {
   p: ProjectTab;
   className?: string;
   /** The editor, for the drawing beside it (spec 078 FR-024). */
@@ -28,13 +25,12 @@ interface Props extends Pick<React.ComponentProps<typeof ModelEditor>, "lit" | "
 }
 
 /**
- * The Model: the editor, its status line with Format, and the button that adds or hides Architecture (spec 071 FR-021
- * to FR-024, spec 074 FR-018 to FR-053). It is the page alone while Architecture is off, and the workspace's Model tab while on.
+ * The Model: the editor and its status line with Format (spec 071 FR-021 to FR-024, spec 074 FR-018 to FR-053). It is the page alone while Architecture is off, and the workspace's Model tab while on.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(1) per render apart from the editor
- * - Cyclomatic Complexity (CC): 7, and 7 in format, measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 6, and 7 in format, measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e-productline covers each branch; target >= 70%
  * - CRAP Score: 7.0 at full coverage; threshold <= 25
  * - Caching: none
@@ -67,24 +63,6 @@ export function ModelPanel({ p, className, editor: given, drawn, found, onType =
       {found && <FindingMarks key={`marks-${p.serial}`} found={found} />}
       <StatusLine id={statusId} status={p.status} drawn={drawn} readOnly={p.readOnly} onFormat={format} />
       {children}
-
-      {!p.readOnly && !p.unreadable && (
-        <div className="mt-2 flex flex-wrap gap-2">
-          <Aspect name="Architecture" icon={Layers} on={p.on} onAdd={p.addArchitecture} onHide={p.hideArchitecture} />
-          <Aspect name="Screens" icon={AppWindow} on={p.screens} onAdd={() => { switchFocus.asked = true; p.addScreens(); }} onHide={p.hideScreens} />
-        </div>
-      )}
     </div>
-  );
-}
-
-/** The button that adds a side to the project, or hides it. */
-function Aspect({ name, icon, on, onAdd, onHide }: { name: string; icon: typeof Layers; on: boolean; onAdd: () => void; onHide: () => void }) {
-  const Icon = on ? EyeOff : icon;
-  return (
-    <Button variant={on ? "outline" : "default"} className="rounded-xl" onClick={on ? onHide : onAdd}>
-      <Icon className="mr-1.5 h-4 w-4" />
-      {on ? "Hide" : "Add"} {name}
-    </Button>
   );
 }

@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
 import { settled } from "../e2e/settled";
 import fs from "node:fs";
-import { billing, board, box, modelText, record, seed, withArchitecture } from "./helpers";
+import { details, billing, board, box, modelText, record, seed, withArchitecture } from "./helpers";
 
 // WCAG 2.2 A and AA as far as axe checks it, on the Model alone and on the workspace (spec 071 SC-005), with the
 // rule archline's suite leaves out for diagram nodes, whose separate SVG texts axe joins without a space.
@@ -53,7 +53,7 @@ for (const mode of ["dark", "light"]) {
       await page.getByRole("combobox", { name: "Find a name" }).fill("ship");
       expect(await violations(page, "names")).toEqual([]);
       await page.keyboard.press("Enter");
-      await page.getByRole("button", { name: /^What the model says/ }).click();
+      await details(page).click();
       await expect(box(page, "cmd:addShipment").or(board(page)).first()).toBeVisible();
       await page.waitForTimeout(300);
       expect(await violations(page, "one context")).toEqual([]);
@@ -129,11 +129,22 @@ for (const mode of ["dark", "light"]) {
         await expect(page.getByTestId("node-details")).toBeVisible();
         await look("selected node");
         await expect(page.getByTestId("node-list").getByRole("button", { pressed: true }).locator("svg").first()).toHaveCSS("color", "rgb(255, 255, 255)");
-        await page.getByTestId("node-details").getByRole("button").first().click();
+        await page.getByTestId("node-details").getByRole("button").nth(1).click(); // the press on the part chose the first (spec 091 FR-014)
         await expect(page.locator(".al-node.is-traced").first()).toBeAttached();
         await look("traced part");
         if (width === 390) await page.getByRole("button", { name: "Hide trace panel" }).or(page.getByRole("button", { name: "Close Trace, timeline and metrics" })).last().click();
         await look("the drawing with a traced part");
+        // The chosen name in both texts (spec 091 FR-015).
+        await drawer("Show design panel");
+        await expect(page.getByTestId("arch-text")).toBeVisible();
+        await arch.fill(`${good}\ncache InvoiceStatus redis`);
+        await arch.evaluate((el: HTMLTextAreaElement) => { el.setSelectionRange(el.value.length - 8, el.value.length - 8); el.click(); });
+        await expect(page.getByTestId("arch-lit")).toHaveCount(1);
+        await look("Arch with a chosen name");
+        await page.getByRole("tab", { name: "Model", exact: true }).click();
+        await expect(page.getByTestId("lit-line").first()).toBeAttached();
+        await look("Model with a chosen name");
+        if (width === 390) await page.getByRole("button", { name: "Hide design panel" }).or(page.getByRole("button", { name: "Close Model and design" })).last().click();
         await page.getByRole("button", { name: "Document menu" }).click();
         await expect(page.getByRole("menu")).toBeVisible();
         await look("document menu");

@@ -15,6 +15,9 @@ const holds = (p: Part, line: number) => p.line <= line && line <= p.endLine;
 /** The element a line belongs to, when a screen draws it. */
 export const elementAt = (drawn: Drawn, line: number): Part | undefined => partsOf(drawn).find((p) => holds(p, line));
 
+/** The screens that have the element on a line. */
+export const screensWith = (drawn: Drawn, line: number): Drawn => drawn.filter((s) => s.parts.some((p) => holds(p, line)));
+
 /** The same element in a newer result: by kind and name, and the nearest one when two share them. */
 export const sameElement = (drawn: Drawn, was: Part): Part | undefined =>
   partsOf(drawn)
@@ -54,6 +57,12 @@ export function runsOf(marks: Mark[], before: (i: number) => number, count: numb
     else out.push({ from: i + 1, to: i + 1, mark });
   }
   return out;
+}
+
+/** The id of the screen that has an element: the open one when it does, else a stated one first. */
+export function placeOn(shown: Shown, part: Part, open: string | null): string | undefined {
+  const on = shown.drawn.filter((s) => s.parts.some((p) => p.kind === part.kind && p.line === part.line)).sort((a, b) => Number(b.stated) - Number(a.stated)).map((s) => idOf(shown.drawn, s));
+  return on.find((id) => id === open) ?? on[0];
 }
 
 /** The screen that has the element on a line, a stated one first, in the state of the refusal the line writes. */

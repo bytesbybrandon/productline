@@ -161,3 +161,18 @@ test.describe("without JavaScript", () => {
     expect(await open(page).getAttribute("href")).toMatch(/#play=[\w-]+$/);
   });
 });
+
+test("a shared link has its address, words and picture, and the sitemap lists it (FR-020)", async ({ request }) => {
+  const map = await (await request.get(`${pages.site}sitemap.xml`)).text();
+  for (const path of [pages.site, `${pages.site}docs/`, pages.productline]) {
+    const html = await (await request.get(path)).text();
+    const url = `https://bytesbybrandon.github.io${path}`;
+    expect(html).toContain(`<link rel="canonical" href="${url}"`);
+    expect(html).toContain(`<meta property="og:url" content="${url}"`);
+    for (const name of ["og:title", "og:description", "og:image:alt"]) expect(html).toMatch(new RegExp(`<meta property="${name}" content="[^"]*productline`));
+    expect(html).toContain(`<meta property="og:image" content="https://bytesbybrandon.github.io${pages.site}og.png"`);
+    expect(map).toContain(`<loc>${url}</loc>`);
+  }
+  const png = await (await request.get(`${pages.site}og.png`)).body();
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+});

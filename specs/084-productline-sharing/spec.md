@@ -256,4 +256,4 @@ The team lead settled them on 2026-12-27: as recommended, apart from number 6.
 7. **Do "Bring in archline's design" and "Reset" belong here?**
    Spec 074 put both in this slice.
    Recommended: no.
-   Bringing in archline's design (spec 069 FR-038 to FR-040) is ready in the store and gets its own small pull request after these two; "Reset" does not come back, as "Hide Architecture" and undo do its job.
+   Bringing in archline's design (spec 069 FR-038 to FR-040) is ready in the store and gets its own small pull request after these two; "Reset" does not come back, as "Hide from project" and undo do its job.

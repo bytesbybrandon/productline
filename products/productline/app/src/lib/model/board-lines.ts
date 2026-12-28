@@ -18,7 +18,7 @@ const lineAt = (text: string, at: number) => text.slice(0, at).split("\n").lengt
 const uncommented = (text: string, comments: [number, number][]) =>
   comments.reduce((t, [a, b]) => t.slice(0, a) + t.slice(a, b).replace(/[^\n]/g, " ") + t.slice(b), text);
 
-const whole = (name: string) => `(?<![\\w-])${name.replace(/[.*+?^|()[\]\\{}$]/g, "\\$&")}(?![\\w-])`;
+export const whole = (name: string) => `(?<![\\w-])${name.replace(/[.*+?^|()[\]\\{}$]/g, "\\$&")}(?![\\w-])`;
 
 /**
  * The lines of a box: the engine's, or for an event every line of code that writes its name.

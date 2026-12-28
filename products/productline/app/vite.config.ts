@@ -17,7 +17,7 @@ const frontlineEngine = fs.realpathSync(path.resolve(import.meta.dirname, "../..
 // frontline's parts that the Screens side of productline shows too, and its engine (spec 086 FR-006).
 const FRONTLINE_SHARED = [
   ...["Board", "Coverage", "Design", "Fix", "ModelLines", "Numbered", "Pick", "Play", "Screen", "Stage", "Tokens"].map((name) => src(`components/frontline/${name}.tsx`)),
-  ...["fixes", "full", "light", "look", "menu", "play", "run", "size"].map((name) => src(`hooks/use-${name}.ts`)),
+  ...["fixes", "full", "light", "look", "menu", "name-buttons", "play", "run", "size"].map((name) => src(`hooks/use-${name}.ts`)),
   ...["", "-design", "-fix", "-gaps", "-lines", "-play", "-view"].map((name) => src(`lib/frontline${name}.ts`)),
   src("styles/frontline-parts.css"),
   frontlineEngine,
@@ -181,11 +181,25 @@ const MODE_FIRST = `<meta name="color-scheme" content="light" />
       } catch { /* Storage is blocked: the page opens light. */ }
     </script>`;
 
+// What a shared link to the app shows; the picture is the landing page's (landing/public/og.png).
+const SHARED_LINK = `<link rel="canonical" href="https://bytesbybrandon.github.io/productline/app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="productline" />
+    <meta property="og:title" content="productline" />
+    <meta property="og:description" content="productline is one app for an event model, its architecture and its screens." />
+    <meta property="og:url" content="https://bytesbybrandon.github.io/productline/app/" />
+    <meta property="og:image" content="https://bytesbybrandon.github.io/productline/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="productline, beside a room with Model and Architecture on its walls and Screens on its floor" />
+    <meta name="twitter:card" content="summary_large_image" />`;
+
 // index.html is archline's; the other builds swap what is not theirs, before any script runs (spec 076 FR-018, FR-024).
 // frontline's build also starts from its own entry, so archline's engine in main.tsx stays out of it (spec 075 FR-004).
 const SWAPS: Record<string, [string | RegExp, string][]> = {
   productline: [
-    ["<title>archline</title>", "<title>productline</title>"],
+    ["<title>archline</title>", `<title>productline</title>
+    ${SHARED_LINK}`],
     ["/favicon.svg", "/src/icons/productline.svg"],
     [/(<meta name="description" content=")[^"]*/, "$1productline is one app for an event model, its architecture and its screens."],
     ['<meta name="color-scheme" content="light" />', MODE_FIRST],
@@ -261,7 +275,7 @@ export default defineConfig(({ mode }) => {
       port: 8080,
     },
     // ArchReference links to archline's .arch docs from both builds (spec 071 FR-050).
-    define: { __ARCHLINE_BASE__: JSON.stringify(pages.archline), __EVENTLINE_BASE__: JSON.stringify(pages.root), ...(build === "frontline" && { __FRONTLINE_HELP__: cli("help"), __FRONTLINE_VERSION__: cli("--version") }) },
+    define: { __SITE_BASE__: JSON.stringify(pages.site), __ARCHLINE_BASE__: JSON.stringify(pages.archline), __EVENTLINE_BASE__: JSON.stringify(pages.root), ...(build === "frontline" && { __FRONTLINE_HELP__: cli("help"), __FRONTLINE_VERSION__: cli("--version") }) },
     // The manifest lets scripts/check-route-weights.mjs follow each route's chunks (spec 010 SC-007).
     build: { manifest: true, outDir },
     plugins: [pageSwaps(build), react(), routeCopies(routes), moduleGraphCheck(build)],

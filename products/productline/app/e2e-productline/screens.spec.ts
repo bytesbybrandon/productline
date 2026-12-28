@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
 import fs from "node:fs";
-import { addArchitecture, board, modelText, nodes, projectId, record, seed, stored, undoButton } from "./helpers";
+import { addArchitecture, board, hideSide, modelText, nodes, projectId, record, seed, stored, undoButton } from "./helpers";
 
 // Screens, the third side of a project (spec 086): its place, what it draws, its corrections and Play, and its look.
 const library = fs.readFileSync(new URL("../src/examples/frontline/tool-library.dsl", import.meta.url), "utf8");
@@ -44,7 +44,7 @@ test("Add Screens opens the side, the switch offers it from every side, one Undo
   await expect(nodes(page).first()).toBeVisible();
   await page.getByTestId("side-switch").filter({ visible: true }).getByRole("button", { name: "Screens" }).click();
   await expect(cover(page)).toBeVisible();
-  await button(page, "Hide Screens").click();
+  await hideSide(page, "Screens");
   await expect(board(page)).toBeVisible();
   expect((await stored(page, "a")).project.screens).toEqual({ on: false });
 });
@@ -388,7 +388,8 @@ for (const width of [1280, 900, 390]) {
 // Every property of every element, its ::before and ::after included, once nothing moves.
 const looks = (page: Page, root: string) => page.locator(root).first().evaluate((el) => {
   for (const a of document.getAnimations()) try { a.finish(); } catch { a.cancel(); /* it has no end */ }
-  return [el, ...el.querySelectorAll("*")].flatMap((e) => ["", "::before", "::after"].map((p) => {
+  // Without the button in a read model's heading, which only productline has (spec 091 FR-017); one-name.spec.ts compares its picture.
+  return [el, ...el.querySelectorAll("*:not(h3 > button)")].flatMap((e) => ["", "::before", "::after"].map((p) => {
     const s = getComputedStyle(e, p || null);
     return p && s.content === "none" ? "" : `${e.tagName}.${e.getAttribute("class")}${p} ${[...s].filter((n) => !n.startsWith("--") && !/^(perspective|transform)-origin$/.test(n)).map((n) => `${n}:${s.getPropertyValue(n)}`).join(";").replace(/#\w+-arr/g, "#arr")}`; // an arrow's id is new on each visit
   }));

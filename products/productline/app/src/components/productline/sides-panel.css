@@ -1,0 +1,23 @@
+/* The panel under the drawing of every side (spec 091 FR-020): folded, one row of headings; open, a part for each side. */
+.sp { display: flex; flex-shrink: 0; align-items: flex-start; gap: 0.25rem 0.75rem; margin-top: auto; padding: 0.25rem 0; border-top: 1px solid hsl(var(--border)); line-height: 1.5; overflow-wrap: anywhere; }
+#diagram-region .sp { padding-inline: 1rem; }
+.sp-fold { flex-shrink: 0; }
+.sp-fold[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.sp-parts { display: flex; flex: 1; flex-wrap: wrap; gap: 0 1.25rem; min-width: 0; }
+.sp-part { min-width: 0; }
+.sp-part h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; min-height: 1.75rem; font-size: inherit; font-weight: 600; }
+.sp-part h2 span:focus { outline: none; }
+.sp-part h2 span:focus-visible, .sp-parts:focus-visible, .sp-link:focus-visible, .sp-do:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; border-radius: 0.25rem; }
+.sp-link { min-height: 1.5rem; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 0.2em; }
+.sp-do { min-height: 1.75rem; padding: 0 0.625rem; border: 1px solid hsl(var(--input)); border-radius: 0.75rem; background: hsl(var(--background)); color: hsl(var(--foreground)); font-weight: 600; }
+.sp-do:hover { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); }
+.sp-flag, .sp-lost { border: 1px solid hsl(var(--border)); border-left: 4px solid var(--al-trace); border-radius: 0.375rem; background: var(--al-trace-bg); color: var(--al-ink); }
+.sp-flag { padding: 0 0.375rem; }
+.sp-lost { padding: 0.25rem 0.5rem; }
+.sp-body:not([hidden]) { display: grid; gap: 0.375rem; justify-items: start; padding-bottom: 0.25rem; }
+.sp[data-open] .sp-parts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-height: min(40vh, 13rem); overflow: auto; }
+@media (max-width: 899px) {
+  .sp[data-open] { flex-direction: column; }
+  .sp[data-open] .sp-parts { width: 100%; flex: none; }
+  .sp[data-open] .sp-parts { grid-template-columns: minmax(0, 1fr); max-height: 8rem; }
+}

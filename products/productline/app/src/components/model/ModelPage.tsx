@@ -4,7 +4,9 @@ import type { EditorHandle } from "@/components/model/ModelEditor";
 import { useFindings } from "@/components/model/use-findings";
 import { usePlaces } from "@/components/model/use-places";
 import { ModelPanel } from "@/components/productline/ModelPanel";
+import { SidesPanel } from "@/components/productline/SidesPanel";
 import { SideSwitch } from "@/components/productline/SideSwitch";
+import { TextFiles } from "@/components/productline/TextFiles";
 import { later } from "@/hooks/use-later";
 import { useChoice, type ModelView } from "@/hooks/use-model-view";
 import type { ProjectTab } from "@/hooks/use-project";
@@ -72,9 +74,9 @@ export function Edge({ value, onChange, controls, range = SPLIT }: { value: numb
  * # Performance & Risk Budget
  * - Tier: P2 (app view)
  * - Complexity: O(T) per key while a box is selected, where T = text length: its lines are followed to where they are now
- * - Cyclomatic Complexity (CC): 14 measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 13 measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e contexts.spec.ts, drawing.spec.ts, drawing-lines.spec.ts, findings.spec.ts and layout.spec.ts reach each branch; target >= 70%
- * - CRAP Score: 14.0 at full coverage; threshold <= 25
+ * - CRAP Score: 13.0 at full coverage; threshold <= 25
  * - Caching: the selected box's lines, on the drawing and the text
  */
 export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelView; textless: boolean; onHide: (hide: boolean) => void }) {
@@ -113,13 +115,19 @@ export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelV
     if (there && there !== shown) places.open(there);
     else places.select(id);
   };
-  // A new drawing: the caret wins while the text has the focus, else the selected box is kept, under its new name too.
+  const brought = useRef(v.switched && v.selected !== null);
+  const [asked, setAsked] = useState(0);
+  // A new drawing: a name at the caret wins while the text has the focus, else the selected box is kept, under its new name too.
   const drawn = (now: Box[]) => {
     const caret = caretNow();
-    places.drawn(now, caret === null ? undefined : boxAt(now, text, caret, model?.actors));
+    places.drawn(now, caret === null ? undefined : (boxAt(now, text, caret, model?.actors) ?? undefined));
+    // The lines of a name chosen on another side come into view too (spec 091 User Story 3).
+    if (brought.current && now.some((b) => b.id === v.selected)) {
+      brought.current = false;
+      setAsked((n) => n + 1);
+    }
   };
   // The first line of a box that was just pressed, or of the selected one when the text comes back (FR-023).
-  const [asked, setAsked] = useState(0);
   const first = lit[0];
   useEffect(() => {
     if (!textless && first) editor.current?.reveal(first);
@@ -151,6 +159,7 @@ export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelV
     <div className="model-page" data-text={textless ? "hidden" : "shown"} style={{ "--mp-text": `${percent}%` } as React.CSSProperties}>
       <section id="model" tabIndex={-1} aria-label="The model's text" className="mp-text" hidden={textless}>
         <div id={textId} className="mp-fill">
+          <TextFiles p={p} v={v} />
           <ModelPanel p={p} editor={editor} lit={lit} litName={box?.label.replace(/\(.*/, "")} onCaret={follow} drawn={!!engine} found={found}>
             {typeof drawing === "object" && (
               <drawing.Findings engine={drawing.engine} findings={checked} waits={waits} profile={v.profile} onProfile={(profile) => v.change({ profile })} onPoint={point} />
@@ -193,7 +202,6 @@ export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelV
             v={v}
             places={places}
             badges={badges}
-            line={ranges[0]?.[0]}
             onOpen={open}
             onFind={find}
             onDrawn={drawn}
@@ -203,6 +211,7 @@ export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelV
             }}
           />
         )}
+        <SidesPanel p={p} v={v} />
       </section>
     </div>
   );
