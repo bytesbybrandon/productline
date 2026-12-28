@@ -1,11 +1,16 @@
 import { useEffect, useState } from "react";
 import { runFrontline, type Shown as Result } from "@/lib/frontline";
-import { MOST } from "@/lib/frontline-models";
+import { MOST } from "@/lib/frontline-view";
 
 export const TOO_LARGE = { ok: false, message: "This model is too large to draw", line: undefined } as const;
 
+// The status line: the CLI's error, and that the screens shown are older when there are any; else what a pressed button would record.
+// ModelNotice says that a model is too large.
+export const say = (error: string, kept: boolean, said: string) => (error === TOO_LARGE.message ? kept && "The screens are from the last version that was drawn." : error && kept ? `${error}. The screens are from the last version that parsed.` : error || said);
+
 /**
  * Runs the engine on the text, at once for an example and 300 ms after typing stops, and keeps the last result that parsed.
+ * productline passes its own pause and the parser that all its sides share (spec 086 FR-015).
  * A text over the limit for files is not run: at 988 kB the engine and the board hold the page for half a minute.
  * Marks pl:status and pl:painted after each run, for the keypress budget (e2e-frontline/budget.spec.ts).
  *
@@ -17,7 +22,7 @@ export const TOO_LARGE = { ok: false, message: "This model is too large to draw"
  * - CRAP Score: 5.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-export function useRun(text: string, typed: React.MutableRefObject<boolean>) {
+export function useRun(text: string, typed: React.MutableRefObject<boolean>, { pause = 300, parse }: { pause?: number; parse?: (text: string) => unknown } = {}) {
   const [shown, setShown] = useState<Result | null>(null);
   const [error, setError] = useState("");
   const [line, setLine] = useState<number>();
@@ -26,16 +31,16 @@ export function useRun(text: string, typed: React.MutableRefObject<boolean>) {
   const [runs, setRuns] = useState(0);
   useEffect(() => {
     const timer = setTimeout(() => {
-      const r = text.length > MOST ? TOO_LARGE : runFrontline(text);
+      const r = text.length > MOST ? TOO_LARGE : runFrontline(text, undefined, parse);
       if (r.ok) { setShown(r); setFrom(text); }
       setError(r.ok ? "" : r.message);
       setLine(r.ok ? undefined : r.line);
       setRead(text);
       setRuns((n) => n + 1);
-    }, typed.current ? 300 : 0);
+    }, typed.current ? pause : 0);
     typed.current = false;
     return () => clearTimeout(timer);
-  }, [text, typed]);
+  }, [text, typed, pause, parse]);
   // PERFORMANCE-STANDARDS.md: pl:status once the result is in the page, pl:painted after the next frame is drawn.
   useEffect(() => {
     if (!runs) return;

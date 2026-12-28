@@ -41,9 +41,9 @@ const plain = <T>(data: T): T => JSON.parse(JSON.stringify(data, (k, v) => (MODE
  * - CRAP Score: 9.0; threshold <= 15
  * - Caching: none
  */
-export function runFrontline(text: string, run = frontline): Run {
+export function runFrontline(text: string, run = frontline, parse: (text: string) => unknown = eventline.parse): Run {
   try {
-    const r = run(text, { parse: eventline.parse, check: eventline.check, file: FILE });
+    const r = run(text, { parse, check: eventline.check, file: FILE });
     const { screens, copy, noScreen } = screenRows(r);
     return { ok: true, counts: countsOf(r), screens, copy, noScreen, findings: findingRows(r), html: r.html, drawn: plain(r.screens), coverage: plain(r.coverage), system: r.model.system?.name ?? null, model: r.model, result: r };
   } catch (e) {

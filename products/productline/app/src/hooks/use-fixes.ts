@@ -18,6 +18,8 @@ interface Options {
   editor: React.RefObject<EditorHandle | null>;
   setText: (text: string, typed: boolean) => void;
   onShow: (screen: string | null, state?: string, at?: Target) => void;
+  /** The page's own undo list, when it has one: the text before each correction still on top of it, and its undo (spec 086 FR-014). */
+  steps?: { before: string[]; undo: () => void };
 }
 
 const box = () => document.querySelector<HTMLTextAreaElement>("#model-pane textarea")!;
@@ -47,9 +49,10 @@ function insertLarge({ from, to, insert }: ReturnType<typeof changeBetween>, nex
  * - CRAP Score: 7.0 at full coverage; threshold <= 15
  * - Caching: none
  */
-export function useFixes({ text, shown, editor, setText, onShow }: Options) {
+export function useFixes({ text, shown, editor, setText, onShow, steps }: Options) {
   // The text before each action, for Undo.
-  const [before, setBefore] = useState<string[]>([]);
+  const [own, setBefore] = useState<string[]>([]);
+  const before = steps?.before ?? own;
   const [note, setNote] = useState<Note | null>(null);
   const focusNext = useRef<FocusNext | null>(null);
   const writing = useRef(false);
@@ -63,7 +66,8 @@ export function useFixes({ text, shown, editor, setText, onShow }: Options) {
     const change = changeBetween(text, next);
     const caret = change.from + change.insert.length;
     writing.current = true;
-    if (!insertLarge(change, next)) editor.current!.apply({ ...change, selStart: caret, selEnd: caret });
+    // A hidden text box takes no edit, and the browser would put it in the control that has the focus.
+    if (box().offsetParent && !insertLarge(change, next)) editor.current!.apply({ ...change, selStart: caret, selEnd: caret });
     writing.current = false;
     // The editor has already sent the same text through type, unless the browser refused its edit.
     setText(next, false);
@@ -92,7 +96,8 @@ export function useFixes({ text, shown, editor, setText, onShow }: Options) {
 
   const undo = () => {
     const was = before[before.length - 1];
-    write(was);
+    if (steps) steps.undo();
+    else write(was);
     setBefore(before.slice(0, -1));
     setNote({ says: "Undone." });
     focusNext.current = before.length > 1 ? "undo" : 0;
