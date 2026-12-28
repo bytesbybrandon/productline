@@ -90,8 +90,8 @@ export function archlineOffer(store) {
   if (raw == null) return null;
   let doc = null;
   try { doc = JSON.parse(raw); } catch { /* offered, so that the person hears why it does not open */ }
-  const untouched = doc && doc.source == null && !(Array.isArray(doc.history) && doc.history.length);
+  const untouched = doc && doc.source == null && !doc.history?.length;
   const fingerprint = fnv1a(raw);
   if (untouched || store.meta().archline === fingerprint) return null;
-  return { name: typeof doc?.source?.text === 'string' ? modelName(doc.source.text) : 'Untitled', fingerprint };
+  return { name: modelName(doc?.source?.text), fingerprint };
 }

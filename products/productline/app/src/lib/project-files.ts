@@ -23,12 +23,12 @@ export const { zip } = zipper;
  * - CRAP Score: 7.0 at full coverage; threshold <= 15
  * - Caching: none
  */
-export function bringDesignIn(run: (bring: (store: ProjectStore) => BroughtIn) => BroughtIn | null, { parse }: StoreDeps, why: (reason: string) => string) {
+export function bringDesignIn(run: (bring: (store: ProjectStore) => BroughtIn) => BroughtIn | null, { parse }: StoreDeps, why: Record<string, string>) {
   const r = run((store) => bringIn(store, { parse }));
   if (r?.ok) return { done: r.added ? `The design from archline is now in ${r.record.name}.` : `${r.record.name} opened as a new project.` };
   const title = "The design was not brought in";
   if (!r) return { report: { title, about: "What is on screen is not saved, and it would be lost. Save it or download it first.", lines: [] } };
-  if (r.reason !== "archline-refused") return { report: { title, about: `Nothing was changed: ${why(r.reason)}.`, lines: [] } };
+  if (r.reason !== "archline-refused") return { report: { title, about: `Nothing was changed: ${why[r.reason] ?? r.reason}.`, lines: [] } };
   const { text } = r;
   if (text === null) return { report: { title, about: "It is no longer in this browser.", lines: [] } };
   const download = () => saveFile("archline.json", text, "application/json");

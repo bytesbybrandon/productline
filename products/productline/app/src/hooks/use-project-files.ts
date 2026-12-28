@@ -127,12 +127,12 @@ export function useProjectFiles(p: ProjectTab) {
     const shown = p.side === "architecture" && p.on;
     // The Architecture side has its own messages: it is there before the message is, and its switch takes the focus.
     const { done, report: problem } = flushSync(() => {
-      const result = bringDesignIn(p.bringIn, storeDeps, (reason) => WHY[reason] ?? reason);
-      switchFocus.asked = !!result.done && !shown;
-      return result;
+      switchFocus.asked = !shown;
+      return bringDesignIn(p.bringIn, storeDeps, WHY);
     });
-    if (done) toast.success(done);
-    else setReport(problem!);
+    if (done) return void toast.success(done);
+    switchFocus.asked = false;
+    setReport(problem!);
   });
 
   return { input, takeTokens, projectFile, textFiles, exportAll, bringIn, open, choose: () => input.current?.click(), report, close: () => setReport(null) };
