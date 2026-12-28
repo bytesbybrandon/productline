@@ -22,6 +22,7 @@
 - `use-project.ts` gives what is on screen at the moment of the press, adds projects, and lists every project for the export, with unsaved text in it.
 - `FileParts.tsx`, the picker, the drop and the report, stands beside the two sides, because opening files can change the side.
 - `DropFile` moves out of frontline's folder and gets its sentence from its page.
+- With it goes a small fix from the walk: a long parse error over the drawing scrolls, so that on a phone it no longer takes the drawing's room.
 
 ## Risks
 
