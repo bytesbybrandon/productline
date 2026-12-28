@@ -1,6 +1,6 @@
 # Feature Specification: The sides together
 
-**Branch**: `docs/productline-sides-together-spec` | **Created**: 2026-12-27 | **Status**: Draft, waits for the answers under [Questions](#questions)
+**Branch**: `docs/productline-sides-together-spec` | **Created**: 2026-12-27 | **Status**: Approved on 2026-12-27, with the answers under [Questions](#questions)
 
 **Input**: Item 4 of the [brief's order of work](../069-productline/brief.md): the three unfolded sides with their fixes, one selection across them, `billing.arch` beside `billing.dsl`, and writing eventline directly in archline.
 [Spec 078](../078-productline-model-diagrams/spec.md) and [spec 086](../086-productline-screens/spec.md) both left parts of the owner's mock to this spec.
@@ -127,7 +127,8 @@ It has not changed since `243b26f`, the version [spec 078's parity list](../078-
 - **FR-007**: The first model typed into archline MUST keep the architecture text, which the engine's import alone would reset.
 - **FR-008**: "Load" and "Open .dsl" MUST fill the text at once when there is no model. When there is one, they MUST ask first: "Keep the architecture" is today's update, and "Start again" is today's import.
 - **FR-009**: An emptied model text in archline MUST be followed like any other: the parts of the model go away, and the architecture text stays.
-- **FR-010**: While archline holds text that it cannot save, it MUST say so beside the text, and the browser MUST ask before the page closes.
+- **FR-010**: While archline holds text that it cannot save, it MUST say so beside the text, with a button that downloads the text as it is, and the browser MUST ask before the page closes.
+  Pull request 1 does this for the `.arch` text and 2 for the model.
 - **FR-011**: An undo, or a change from another tab, MUST replace the text in the box.
 
 ### One name
@@ -145,6 +146,7 @@ It has not changed since `243b26f`, the version [spec 078's parity list](../078-
 
 - **FR-020**: The panel MUST stand under the drawing on every side, folded at first, and stay folded or open from one side to the next.
 - **FR-021**: It MUST have a part for each side: its name, what it says about the chosen name, its corrections, and "Add" or "Hide". Without a chosen name each part says what the side answers.
+  A part MUST have room for one more warning, because M44 comes before the first release (question 5).
 - **FR-022**: Each correction MUST be one step of the project's undo and one timeline entry, and keep the focus in the panel.
 - **FR-023**: "Remove the cache" MUST also work when the model's annotation or a load line asks for the cache: it then writes `cache <name> none`.
 - **FR-024**: A heading's count MUST be the number of things in that part to check, as in the mock:
@@ -224,8 +226,8 @@ Each leaves `main` whole, and each is useful if the next never comes.
 
 | # | Holds | Needs on `main` | Adds to `/` |
 |---|---|---|---|
-| 1 | `.arch` follows as you type, in both apps, with runs: FR-001 to FR-005, FR-011 | Nothing | 0.5 kB |
-| 2 | archline's model text follows: FR-006 to FR-010 | 1, for the runs | 0 |
+| 1 | `.arch` follows as you type, in both apps, with runs: FR-001 to FR-005, FR-011, and FR-010 for that text | Nothing | 0.5 kB |
+| 2 | archline's model text follows: FR-006 to FR-009, and FR-010 for it | 1, for the runs | 0 |
 | 3 | One name on every side, and `billing.dsl` beside `billing.arch`: FR-012 to FR-019, FR-025 | 397 for its Screens part | 1 kB |
 | 4 | The panel, its corrections and counts: FR-020 to FR-024, FR-026, FR-027, FR-035 | 3, and 397 for its Screens part | 1 kB |
 | 5 | One context and "Find a name" on every side: FR-028 to FR-032 | 3, and 397 for its Screens part | 0.5 kB |
@@ -256,11 +258,16 @@ The kilobytes are limits I set, not measurements; each pull request reports its 
 
 ## Questions
 
+Answered on 2026-12-27: yes to every recommendation, with what is added below.
+
 1. **May "Apply" and the three import buttons go away in archline too?** Recommended: yes. The brief asks for it, and two ways to apply one text would confuse. It changes the 84 test lines above.
 2. **Does archline's model text get eventline's editor, with colors and completion?** Recommended: no, it keeps its plain box and only follows. The editor would reopen spec 071 FR-004, and nobody asked for more than following. productline is where the full editor is.
 3. **What happens in archline to a text that cannot be saved yet?** Recommended: say so, and ask before closing (FR-010). The other way is to keep it in a storage key of its own, which also survives a crash.
+   Added: the message offers to download the text as it is, so that an error never costs work.
 4. **"N to check" stands beside each side's name in the panel. Does it also go on the switch above the drawing?** Recommended: no, only on the panel's headings, as in the mock, which are under the drawing on every side. The same number twice on one page says nothing more, and the switch would change its width once frontline's engine has loaded.
 5. **Is the warning on a cached read model (M44) left out?** Recommended: yes, until frontline has a fact such as "this can be 5 minutes old" that a screen can show. That is a small spec of its own in frontline, and still wanted before the first release.
+   Added: that frontline spec is other work, and the panel leaves room for the warning.
 6. **Do "Add" and "Hide" move from under the text into the panel?** Recommended: yes, as the mock and spec 078's M46 have it. They stay in the page's first load, so a side can be added before the rest arrives.
 7. **Should a line whose name is gone also offer the names it could point to?** Spec 069 FR-017 asks for that, and the mock has only "change it". Recommended: the mock's now, because archline's own message beside the line already lists the names that exist; the menu needs archline's engine to say which word is wrong. This leaves FR-017 met in part.
+   Added: this stays open, and it is the first thing to add when this spec is done.
 8. **Is it right that parts cannot be moved while one context is drawn?** Recommended: yes (FR-030). The other way is to save positions for each context, which changes what a project saves.
