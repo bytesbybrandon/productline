@@ -26,6 +26,8 @@ nameMode();
 
 const OLD = "openInvoice";
 const LABEL = "Open invoice";
+/** A long name as the drawings have room for it: 12 characters. */
+const cut = (name: string) => (name.length > 12 ? `${name.slice(0, 11)}…` : name);
 /** A name as frontline writes it on a screen. */
 const human = (name: string) => {
   const words = name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase();
@@ -43,7 +45,7 @@ function write() {
   const name = rename.value.replace(/\W/g, "").replace(/^[\d_]+/, "");
   if (name !== rename.value) rename.value = name;
   if (!name) return; // an empty field keeps the last name
-  for (const [el, as] of texts) el.textContent = as(name);
+  for (const [el, as] of texts) el.textContent = as(cut(name));
   inRoom(name);
 }
 rename.addEventListener("input", write);
@@ -65,7 +67,7 @@ const line = get<SVGElement>(".line");
  * - Caching: none
  */
 function draw() {
-  if (getComputedStyle(line).display === "none") return;
+  if (three.hidden || getComputedStyle(line).display === "none") return;
   const from = three.getBoundingClientRect();
   const box = (el: Element) => {
     const r = el.getBoundingClientRect();
@@ -93,7 +95,7 @@ async function openRoom() {
   try {
     const { show } = await import("./room");
     const room = get<HTMLElement>(".room");
-    inRoom = await show(room, get("[data-name]").textContent!, human);
+    inRoom = await show(room, OLD, cut, human);
     write(); // a name typed while the Room loaded
     room.hidden = false;
     three.hidden = true;

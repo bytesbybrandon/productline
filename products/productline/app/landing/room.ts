@@ -310,8 +310,8 @@ function draw(canvas: HTMLCanvasElement, g: CanvasRenderingContext2D, camera: Ca
 
 const TIME = 700;
 
-/** Puts the room into `box`, and returns what renames its command. `human` writes a name as frontline does on a screen. */
-export async function show(box: HTMLElement, name: string, human: (name: string) => string) {
+/** Puts the room into `box`, and returns what renames its command. `cut` shortens a name for a block, and `human` writes it as frontline does on a screen. */
+export async function show(box: HTMLElement, name: string, cut: (name: string) => string, human: (name: string) => string) {
   const canvas = box.querySelector("canvas")!;
   const buttons = [...box.querySelectorAll("button")];
   const g = canvas.getContext("2d");
@@ -325,7 +325,7 @@ export async function show(box: HTMLElement, name: string, human: (name: string)
   let color = colors();
   let camera: Camera | undefined;
   let frame = 0;
-  const paint = (ratio?: number) => { if (camera) draw(canvas, g, camera, color, name, human, ratio); };
+  const paint = (ratio?: number) => { if (camera) draw(canvas, g, camera, color, cut(name), human, ratio); };
   const target = () => look(view, canvas.clientWidth, canvas.clientHeight, phone.matches);
   const stay = () => { cancelAnimationFrame(frame); camera = target(); paint(); };
   const tell = () => canvas.setAttribute("aria-label", `The billing example as a room of blocks. ${name} records a fact on the Model wall, is part of the API Server on the Architecture wall, and is a form on the Screens floor.`);

@@ -19,6 +19,34 @@ const open = async (page: Page) => {
   await expect(page.locator(".three")).toBeHidden();
 };
 
+// Nothing on the page may fail unseen.
+const errors: string[] = [];
+test.beforeEach(({ page }) => { errors.length = 0; page.on("pageerror", (e) => errors.push(e.message)); });
+test.afterEach(() => expect(errors).toEqual([]));
+
+for (const width of [390, 768, 1280, 1920]) {
+  test(`nothing moves from the first frame at ${width} px, with the fonts and the Room late (FR-018)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.addInitScript(() => {
+      const w = window as unknown as { moved: number };
+      w.moved = 0;
+      new PerformanceObserver((list) => { for (const e of list.getEntries()) w.moved += (e as unknown as { value: number }).value; }).observe({ type: "layout-shift", buffered: true });
+    });
+    let letIn = () => {};
+    const wait = new Promise<void>((done) => (letIn = done));
+    await page.route(/\.woff2$/, async (route) => { await wait; await route.continue(); });
+    await page.goto(site, { waitUntil: "commit" });
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.waitForTimeout(500); // the page as it is without its fonts
+    expect(await page.evaluate(() => document.fonts.check("700 20px Archivo"))).toBe(false);
+    letIn();
+    await page.evaluate(() => document.fonts.load("700 20px Archivo"));
+    await expect(room(page)).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => (window as unknown as { moved: number }).moved)).toBeLessThan(0.02);
+  });
+}
+
 for (const [width, height] of [[1280, 800], [390, 844], [768, 1024], [1920, 1080]]) {
   test(`nothing moves when the Room arrives at ${width} px (FR-018)`, async ({ page }) => {
     await page.setViewportSize({ width, height });
@@ -103,6 +131,18 @@ test("a screen reader hears what the canvas shows, with the name typed last", as
   await expect(page.getByRole("img", { name: /openInvoice records a fact on the Model wall/ })).toBeVisible();
   await page.getByLabel("Rename this command").fill("sendBill");
   await expect(page.getByRole("img", { name: /sendBill records a fact on the Model wall, is part of the API Server on the Architecture wall, and is a form on the Screens floor/ })).toBeVisible();
+});
+
+test("a long name ends in a sign on the blocks, and a screen reader hears all of it", async ({ page }) => {
+  await open(page);
+  const field = page.getByLabel("Rename this command");
+  await field.fill("aVeryLongCommandName");
+  await expect(page.getByRole("img", { name: /aVeryLongCommandName records/ })).toBeVisible();
+  const long = await picture(page);
+  await field.fill("aVeryLongCom"); // 12 characters are drawn whole
+  expect(await picture(page)).not.toBe(long);
+  await field.fill("aVeryLongCoXY"); // the same first 11 and the sign
+  expect(await picture(page)).toBe(long);
 });
 
 test("a name typed while the Room loads is in it", async ({ page }) => {

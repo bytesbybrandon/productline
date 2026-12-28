@@ -16,10 +16,13 @@ const drawn = async (page: Page) => {
   await page.evaluate(() => document.fonts.ready);
 };
 
+// Nothing on the page may fail unseen.
+const errors: string[] = [];
+test.beforeEach(({ page }) => { errors.length = 0; page.on("pageerror", (e) => errors.push(e.message)); });
+test.afterEach(() => expect(errors).toEqual([]));
+
 for (const width of [1280, 390]) {
   test(`a new name shows on the three sides at ${width} px, and nothing makes the page wider`, async ({ page }) => {
-    const errors: string[] = [];
-    page.on("pageerror", (e) => errors.push(e.message));
     await page.setViewportSize({ width, height: 800 });
     await drawn(page);
     await rename(page).fill("send Bill!");
@@ -28,12 +31,17 @@ for (const width of [1280, 390]) {
     await expect(side(page, "Architecture").locator(".al-edge-label").filter({ hasText: "sendBill" })).toHaveCount(1);
     await expect(side(page, "Screens").locator(".gen h3, .gen button").filter({ hasText: "Send bill" })).toHaveCount(2);
     await expect(page.locator(".three, .side").getByText("openInvoice")).toHaveCount(0);
+    await rename(page).fill("aVeryLongCommandName");
+    await expect(side(page, "Model").locator("[data-id='cmd:openInvoice']")).toContainText("aVeryLongCo…(");
+    await expect(side(page, "Screens").locator(".gen h3, .gen button").filter({ hasText: "A very long co…" })).toHaveCount(2);
+    await rename(page).fill("sendBill");
     await rename(page).fill("");
     await expect(side(page, "Model").getByText("sendBill").first()).toBeVisible(); // an empty field keeps the last name
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-    expect(errors).toEqual([]);
   });
 }
+
+
 
 test("the headline, the field and one name on three sides are on the first screen", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -47,7 +55,7 @@ test("the line crosses no label and no other box, at any width and with any name
   await drawn(page);
   for (const width of [900, 1024, 1280, 1920, 2560]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const name of ["openInvoice", "pay", "WWWWWWWWWWWW"]) {
+    for (const name of ["openInvoice", "pay", "WWWWWWWWWWWWWWWW"]) {
       await rename(page).fill(name);
       const look = () => page.evaluate(() => {
         const line = document.querySelector(".line")!;
