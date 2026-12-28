@@ -31,6 +31,8 @@ It is one step between `placeDecides` and `placeRepeats`, and it changes three t
 
 - **Order.** Go through the boxes in today's order, and place what each one uses first, as `orderCommands` already does for commands.
   A command, its actors and the events under it move as one.
+  An event waits for its first recorder only: the command it hangs under, else the first policy that records it.
+  A later recorder orders nothing, and gets a repeat of the event beside it, as today.
 - **Side.** A backward arrow always repeats its target, right of its source.
   `sideOf` loses its `in` answer.
 - **Arrows.** A read model gets its arrow from every event box that feeds it, after the policies are placed.
@@ -38,8 +40,11 @@ It is one step between `placeDecides` and `placeRepeats`, and it changes three t
 Three things follow without further code:
 
 - A repeat is never left of its original, because an arrow runs backward only when its source is right of its target.
-- A model without a loop has no repeat.
+- A model without a loop, where each event is recorded in one place, has no repeat.
 - A board on which every arrow already runs forward keeps its order.
+
+The first prototype let every recorder order its event.
+Two commands that record the same event showed why that is wrong: when the second one also reads what the first records, the second was drawn first, and a command came before the event it reads.
 
 ## What it does to the models
 
@@ -47,7 +52,7 @@ Measured with a prototype outside the repository, on the 57 `.dsl` files in the 
 
 | | Today | With the rule |
 |---|---|---|
-| Repeats | 54 | 13 |
+| Repeats | 54 | 17 |
 | Repeats left of their original | 12 | 0 |
 
 The issue's model is not in those files.
@@ -56,18 +61,19 @@ It goes from 3 repeats, 2 of them on the left, to 2 on the right, in exactly the
 | Model | Repeats | What moves |
 |---|---|---|
 | `billing`, `payment-webhook`, `swipe-right`, `swipe-right-pair-stream`, `twitter-pure`, `username` (eventline's examples) | 0 → 0 | nothing |
-| `rate-limiter` (eventline's example) | 1 → 0 | the automation that also records `request-logged` comes before `makeRequest` |
+| `rate-limiter` (eventline's example) | 1 → 1 | nothing: its repeat is already on the right |
 | `payment-webhook` (archline's version) | 2 → 2 | both repeats go from the left to the right |
 | `tinder` | 1 → 1 | the repeat goes from the left to the right |
-| `tool-library` (frontline's fixture) | 2 → 2 | both repeats go from the left to the right |
+| `tool-library` (frontline's fixture) | 2 → 2 | `reserveTool` comes before `handOverTool`, which hands over what was reserved; both repeats go from the left to the right, and one of them is now the command `reserveTool` |
 | `tool-library` (frontline's example) | 1 → 1 | the repeat goes from the left to the right |
 | `shop`, `forms`, `flows/billing` (fixtures) | 1 → 0 each | |
 | `every-place` (fixture) | 7 → 3 | |
 | `flows` (frontline's fixture) | 0 → 0 | one missing arrow is drawn, and its boxes are ordered by it |
 | `model-30k`, `model-large` (test models) | 24 → 0, 6 → 0 | |
 
-- An exact search over every loop finds that 12 repeats is the fewest possible, against the rule's 13.
-  The one extra is in `every-place`.
+- Every other file keeps its board exactly.
+- An exact search over every loop finds that 12 repeats is the fewest possible, against the rule's 17.
+  Four of the five extra are the one in `rate-limiter`, which is in the repository four times (see Q2), and one is in `every-place`.
 - On these files' 76 boards of a single context, and on whole boards under the `eventmodeling` rule set too, no arrow runs backward and no repeat is left of its original.
 - The Mermaid and DOT exports change for two models only, the issue's and `flows`, each by its missing arrow.
 
@@ -79,45 +85,47 @@ It goes from 3 repeats, 2 of them on the left, to 2 on the right, in exactly the
 
 | Model | Layout | Parse and draw |
 |---|---|---|
-| `twitter-pure`, 2 kB | 0.12 → 0.15 ms | 0.59 → 0.64 ms |
-| `model-30k`, 30 kB | 1.47 → 1.49 ms | 18.75 → 20.55 ms |
-| the large fixture, 72 kB | 4.67 → 5.38 ms | 60.79 → 76.52 ms |
+| `twitter-pure`, 2 kB | 0.13 → 0.16 ms | 0.68 → 0.63 ms |
+| `model-30k`, 30 kB | 1.53 → 1.70 ms | 19.49 → 21.20 ms |
+| the large fixture, 72 kB | 4.79 → 5.89 ms | 61.27 → 74.54 ms |
 
-  The added time is mostly in routing the longer arrows.
+  Most of the added time is outside the layout, probably in routing the longer arrows.
   All stay inside the budgets of [PERFORMANCE-STANDARDS.md](../../products/eventline/PERFORMANCE-STANDARDS.md): 50 ms at 30 kB and 250 ms at 130 kB.
-  In two runs of `scripts/bench.js`, the rows from 1x to 50x stay within its noise, because copies of `twitter-pure` have no repeats, and the board of the `large` row goes from 60 to 68 ms to 74 ms.
+  In two runs of `scripts/bench.js` each, the board at 50x takes 139 and 139 ms before and 136 and 142 ms after, and the board of the `large` row 60 and 68 ms before and 81 and 82 ms after.
+- **Bundle.** `site/eventline.js` grows from 55,679 to 56,063 bytes gzip, under its limit of 62,500.
 
 ## Requirements
 
-- **FR-001**: What records an event MUST be drawn before what uses it, and what a box reads before that box, unless they are in a loop. This includes policies that start on a timer or on `from [...]`.
+- **FR-001**: The first recorder of an event MUST be drawn before what uses the event, and what a box reads before that box, unless they are in a loop. This includes policies that start on a timer or on `from [...]`. A test MUST check this order itself, not only that no arrow runs backward, which repeats make true for any order.
 - **FR-002**: A repeat MUST be right of its original, on every board and under every rule set.
-- **FR-003**: A model without a loop MUST have no repeats.
+- **FR-003**: A model without a loop, where each event is recorded in one place, MUST have no repeats. A second recorder of an event MUST NOT be moved before the first.
 - **FR-004**: A board without a repeat MUST stay as it is, unless one of its arrows was missing (FR-005).
 - **FR-005**: A read model MUST have an arrow from each event box that feeds it, whoever records the event.
 - **FR-006**: The issue's model MUST be drawn in the issue's expected order, with one repeat of `Payees` and one of `Payments`.
-- **FR-007**: The new step MUST be linear in boxes and arrows, apart from sorting what each box uses, and carry its budget block. The benchmark before and after goes in the pull request; its `large` row is the one with repeats.
+- **FR-007**: The new step MUST be linear in boxes and arrows, apart from sorting what each box uses, keep each function within the P0 limits (CC 8, CRAP 10), and carry budget blocks. The benchmark before and after goes in the pull request; its `large` row is the one with repeats.
 - **FR-008**: The recorded diagrams MUST be recorded again only where the table above says so, and the pull request lists each difference.
 - **FR-009**: `docs/ARCHITECTURE.md` and `EVENTLINE-AXI.md` MUST state the new rule, and the tests of spec 017 that expect a repeat on the left MUST expect it on the right.
 
 ## Open questions
 
 - **Q1. Which box is repeated when a command reads something that comes later?**
-  Spec 017 repeats what is read, left of the command.
-  To keep repeats on the right, either the command is repeated after what it reads, or the left box is called the original and the later one the repeat.
-  With the second, an event's original would stand apart from the command that records it.
-  **Recommendation**: repeat the command. It is one rule for every arrow.
-- **Q2. Is it right that a second recorder of an event also comes first?**
+  The issue says that the first place a box is needed gets the original, and any later place gets the repeat.
+  Read literally, an event that a command reads before it is recorded would have its original beside the reader, and a repeat under the command that records it.
+  The rule keeps the event with its recorder and repeats the reading command after the event, as `reserveTool` in `tool-library`.
+  **Recommendation**: repeat the command. It is one rule for every arrow, and an event stays with the command that records it.
+- **Q2. May a second recorder of an event keep its repeat, although another order would save it?**
   In `rate-limiter`, `makeRequest` records `request-logged`, and so does a fallback automation.
-  The rule puts the automation first and saves the repeat, but a reader may expect the main path first.
-  **Recommendation**: yes, because the issue asks for the fewest repeats and the model does not say which path is the main one. This is the change people will notice most, so the owner should see its picture.
+  Putting the automation first saves the repeat, and then the fallback path comes before the main one.
+  The issue asks for the fewest repeats, so this departs from it.
+  **Recommendation**: keep the repeat. The board stays as it is, and the repeat is on the right.
 - **Q3. Are longer arrows acceptable in large models?**
   **Recommendation**: yes. The issue asks for it, and a large model is mostly read one context at a time.
 - **Q4. Does a `flow` break ties?**
-  Tried on every model: it changes the board of 6 files and of the issue's model, saves one repeat in all, and in `flows` nearly doubles the length of the arrows (37 to 69 columns).
+  Tried on every model, by placing each flow's steps first: it changes the board of 6 files and of the issue's model, saves one repeat in all, and in `flows` nearly doubles the length of the arrows (37 to 69 columns). A weaker tie-break was not tried.
   **Recommendation**: no. A flow is one story through the model, and the board keeps the written order.
 - **Q5. Must the number of repeats be the fewest possible?**
   An exact search grows exponentially with the size of a loop.
-  **Recommendation**: no. The rule is one repeat above the fewest over all 57 files.
+  **Recommendation**: no. Apart from Q2, the rule is one repeat above the fewest over all 57 files.
 - **Q6. Does the missing arrow belong in this change?**
   The issue says that recorded diagrams change only in order, and this adds an arrow in two models.
   **Recommendation**: yes. The expected order depends on that arrow, and the board must draw what the model states.
