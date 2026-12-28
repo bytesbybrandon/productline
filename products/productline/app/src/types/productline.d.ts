@@ -76,6 +76,7 @@ declare module "productline-project" {
     apply(from: ProjectRecord, to: ProjectRecord): WriteResult;
     keepMine(next: ProjectRecord): WriteResult;
     loadTheirs(id: string): OpenResult;
+    findSame(shared: Shared): ProjectRecord | null;
     discardProject(id: string): WriteResult;
     meta(): Record<string, unknown>;
     setMeta(fields: Record<string, unknown>): { ok: true; meta: Record<string, unknown> } | Failure;
@@ -120,5 +121,21 @@ declare module "productline-project" {
     | { ok: true; from: "text" | "drawn"; diagnostics: Diagnostic[]; unplaced: string[]; doc: ArchDocument }
     | { ok: false; from: "text" | "drawn" | null; diagnostics: Diagnostic[] };
   export function openArchitecture(record: ProjectRecord, deps: { parse: (text: string) => unknown }): Opened | null;
+  /** A project that is not saved: what a link holds. */
+  export type Shared = Pick<ProjectRecord, "name" | "text" | "project">;
+  export type ReadLink =
+    | { kind: "play" | "share" | "archline"; record: Shared }
+    | { kind: "project"; id: string }
+    | { kind: "none" }
+    | { kind: "invalid"; reason?: string };
+  export function readLink(hash: string, deps: { parse: (text: string) => unknown }): ReadLink;
+  export function shareLink(
+    record: Shared,
+    deps: { parse: (text: string) => unknown; view?: string },
+  ): { ok: true; hash: string; long: boolean } | { ok: false; reason: "empty" | "too-large" };
   export function translate(text: string, parse: (text: string) => unknown): { ok: true; [key: string]: unknown } | { ok: false; message: string };
+}
+
+declare module "productline-project/files" {
+  export function projectFile(record: import("productline-project").Shared): { name: string; text: string };
 }

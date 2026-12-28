@@ -3,9 +3,11 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "main": "src/index.js",
   "exports": {
     ".": "./src/index.js",
+    "./files": "./src/project/files.js",
     "./package.json": "./package.json"
   },
   "description": "The productline project store: one eventline model and its aspects, saved, merged, linked and exported in the browser.",
