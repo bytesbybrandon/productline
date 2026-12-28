@@ -1,40 +1,47 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "7471e73be9107179a14eb0fce4aae8fc2c567fc3a69768830f7237cd6e7b2e0e",
-  "source_fingerprint": "33495783261706b4621e4fcce63161295a55413f010766f23e3e1dc5119a61ce",
-  "checkpoint_hash": "da8d47ff7813879190387d2758fdcaad6ba9ed22606221786c48acd46a537b97",
+  "plan_hash": "3ff849ed44ceb0ccc734fea68d8ae2ca207786dc384a83da3d5b36db7a9cba3a",
+  "source_fingerprint": "8484569bf2df139ee2b41098845b85365a2e297500d0ba1893cdd11f5280008d",
+  "checkpoint_hash": "41a8815eb480b337f5eca9868e99401fb0a2c1083a1b7fa2c4ee57edf2a7b6e0",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
+      "path": "products/archline/specs/010-archline-ui/spec.md",
       "status": "completed",
-      "output_hash": "98d0178e9a8f9c178f02ff5a2cf0a69c76538bb3d337b24bdcffff8d4e25fa51"
+      "output_hash": "54b2564364d1d6049b8da783be48808f83916b7f6bddf5fc53e45414e92ee7c3"
     },
     {
       "id": "OP-002",
+      "type": "edit",
+      "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
+      "status": "completed",
+      "output_hash": "9660d5e6fd4e61a361b187023878ee638eb9a0d6b2644e3a505cc8f43709f9c1"
+    },
+    {
+      "id": "OP-003",
       "type": "edit",
       "path": "README.md",
       "status": "completed",
       "output_hash": "c20f41a6683511939439404b3dfebade54dd9f51dc2400b3cc72f12615f0a569"
     },
     {
-      "id": "OP-003",
+      "id": "OP-004",
       "type": "edit",
       "path": "products/eventline/site/index.html",
       "status": "completed",
       "output_hash": "c952abef627d989dc5f5b103089df4e1e08f327ab869503edae84c4e7c972550"
     },
     {
-      "id": "OP-004",
+      "id": "OP-005",
       "type": "edit",
       "path": "products/eventline/README.md",
       "status": "completed",
       "output_hash": "7eae971f02dc49f837eb7ee62bb0557acf5af9a44737f747c07c89db21bf6b82"
     },
     {
-      "id": "OP-005",
+      "id": "OP-006",
       "type": "edit",
       "path": "products/archline/README.md",
       "status": "completed",

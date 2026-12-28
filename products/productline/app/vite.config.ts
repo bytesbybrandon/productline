@@ -24,6 +24,9 @@ const FRONTLINE_ONLY = [
   src("lib/frontline.ts"),
   src("lib/frontline-view.ts"),
   src("styles/frontline.css"),
+  src("styles/frontline-parts.css"),
+  src("hooks/use-run.ts"),
+  src("hooks/use-full.ts"),
   src("pages/FrontlineLanding.tsx"),
   src("hooks/use-answers.ts"),
   src("icons/frontline.svg"),
@@ -66,6 +69,7 @@ const KEPT = {
   "eventline-app/comments": eventline("lib/comments.js"),
   "eventline-app/store": eventline("site/app/store.js"),
   "eventline-app/session": eventline("site/app/session.js"),
+  "eventline-app/zip": eventline("site/app/zip.js"),
 };
 
 // What each build must not contain (spec 071 FR-004, research R3): a module id equal to, or below, one of these paths.
@@ -176,6 +180,7 @@ const SWAPS: Record<string, [string | RegExp, string][]> = {
     ['<meta name="color-scheme" content="light" />', MODE_FIRST],
   ],
   frontline: [
+    ['<html lang="en">', '<html lang="en" class="fl">'], // the scope of frontline-parts.css
     ["<title>archline</title>", "<title>frontline</title>"],
     ["/favicon.svg", "/src/icons/frontline.svg"],
     ["/src/main.tsx", "/src/frontline-main.tsx"],

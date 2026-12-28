@@ -180,3 +180,6 @@ html :is(h1, h2):has(+ .mp-asks) { font-size: 1.75rem; font-weight: 740; font-st
 html .board { --board-mark: #fff; background: #0d1430; }
 html .board.is-light { --board-mark: #15171c; background: #fff; }
 @media (max-width: 359.98px) { html :is(h1, h2):has(+ .mp-asks) { font-size: 1.375rem; } }
+
+/* Files over the page (spec 084 FR-022). */
+.dropping { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 2rem; background: hsl(var(--background) / 0.92); outline: 4px dashed hsl(var(--foreground)); outline-offset: -1rem; font-size: 1.5rem; font-weight: 700; text-align: center; pointer-events: none; }

@@ -81,7 +81,7 @@ function Notices({ behind, drawn, told }: { behind?: string | null; drawn: boole
   return (
     <div role="status" data-testid="board-status">
       {behind && (
-        <p className="mb-behind text-sm">
+        <p className="mb-behind text-sm" tabIndex={0}>
           {drawn ? "Behind: the drawing shows the last text that could be read. " : "Nothing is drawn yet. "}
           <span className="font-mono text-xs">{behind}</span>
         </p>

@@ -12,8 +12,8 @@
 
 ## PR B: files
 
-- [ ] T010 `readFiles` for any mix of files, and the mark at the start of a file (FR-022, FR-023)
-- [ ] T011 "Project file" and "Text files" in the menu (FR-020, FR-021)
-- [ ] T012 "Open files" and the drop (FR-022 to FR-025)
-- [ ] T013 "Export all" and its date (FR-030 to FR-035)
-- [ ] T014 Browser tests for User Stories 3 and 4, and axe
+- [x] T010 `readFiles` for any mix of files, and `exportFiles`, with tests in `test/files.test.js` (FR-023, FR-031 to FR-033)
+- [x] T011 "Project file" and "Text files" in the menu (FR-020, FR-021)
+- [x] T012 "Open files" and the drop (FR-022 to FR-025)
+- [x] T013 "Export all" and its date (FR-030 to FR-035)
+- [x] T014 Browser tests for User Stories 3 and 4, and axe

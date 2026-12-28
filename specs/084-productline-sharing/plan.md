@@ -17,8 +17,12 @@
 ## PR B: files
 
 - `readFiles` takes any mix of files and gives a result for each project.
-- "Project file", "Text files", "Open files" and "Export all" join the menu; the zip and the reading load on a press or a drop.
-- `DropFile` gets its sentence from its page.
+- `exportFiles` in the store gives the names and texts of an export, and eventline's `zip.js` makes the zip.
+- `use-project-files.ts` holds the four actions, and `project-files.ts` the code they load on a press or a drop: the store's files, eventline's `acceptImport` and its zip.
+- `use-project.ts` gives what is on screen at the moment of the press, adds projects, and lists every project for the export, with unsaved text in it.
+- `FileParts.tsx`, the picker, the drop and the report, stands beside the two sides, because opening files can change the side.
+- `DropFile` moves out of frontline's folder and gets its sentence from its page.
+- With it goes a small fix from the walk: a long parse error over the drawing scrolls, so that on a phone it no longer takes the drawing's room.
 
 ## Risks
 
