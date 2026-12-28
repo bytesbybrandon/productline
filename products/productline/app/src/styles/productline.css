@@ -89,7 +89,7 @@ html:root:not([data-mode="dark"]) {
 
 /* On paper, and on what is white in both modes: buttons, fields, groups of choices, lists that drop down, and messages. */
 html:root:not([data-mode="dark"]),
-html :is(button, textarea, [role="group"], [role="radiogroup"]).border.bg-background,
+html :is(button[role="combobox"], textarea, [role="group"], [role="radiogroup"]).border.bg-background,
 html input.border,
 html :is([role="menu"], [role="listbox"], [role="tooltip"], .toaster, .mb-names, .me-list, .mb-behind, .mb-field) {
   color-scheme: light;
@@ -102,7 +102,9 @@ html :is([role="menu"], [role="listbox"], [role="tooltip"], .toaster, .mb-names,
   --al-error: #a30f25;
   --on-edge: #15171c;
 }
-html :is(button, textarea, [role="group"], [role="radiogroup"]).border.bg-background,
+/* A second button is white only on paper; on navy it is the page's own colour with a thin line, so the main one, which is white, stands out. */
+html:where(:not([data-mode="dark"])) button.border.bg-background,
+html :is(button[role="combobox"], textarea, [role="group"], [role="radiogroup"]).border.bg-background,
 html input.border,
 html :is([role="menu"], [role="listbox"], [role="tooltip"], .toaster, .mb-names, .me-list, .mb-behind, .mb-field) {
   --background: var(--pl-white);
