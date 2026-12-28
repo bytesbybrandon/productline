@@ -26,7 +26,7 @@ Each language keeps its own docs, and the page links to them.
 |---|---|---|
 | Mark, "Docs", "eventline", "archline", "Open the app" | To build | The same, with frontline and a light and dark switch. On a phone the three tools are only at the end of the page |
 | "Describe your system once." and the button "Write your first sentence" | To build | The same |
-| The room, turned by scrolling through six stops | Waits for [spec 093](../093-productline-room/spec.md)'s answer | Three real drawings stand in its place; see [With and without the Room](#with-and-without-the-room) |
+| The room, turned by scrolling through six stops | Waits for spec 093's answer (pull request 408) | Three real drawings stand in its place; see [With and without the Room](#with-and-without-the-room) |
 | The stops "event model", "architecture" and "screens", each with its text | To build | Three sections, one for each side, with that side's whole drawing |
 | "Rename it once." with a field | To build | The same field, directly over the three drawings, on the first screen |
 | "Leave a wall blank." with two switches | To build as text; switches left out | Without walls there is nothing to blank. The files section says that Architecture is added later and that hiding it loses nothing |
@@ -74,10 +74,11 @@ Both pages are plain HTML, written during the site's build.
 - One small script does the rename, the line, the sentence, the switch for light and dark, and the three states in the docs.
 
 A React page like frontline's was the other way.
-frontline's landing page has 188 kB of its 200 with one engine, and this page would need three.
+frontline's landing page has 188 kB of its 200 with its own engine and eventline's parser, and this page would need archline's too.
 
 The prototype was made this way.
-The landing page is 17.8 kB compressed with its styles and drawings, of which 1.2 kB is script, and the docs page 13.5 kB.
+The landing page is 17.8 kB compressed with its styles and drawings, and the docs page 13.5 kB.
+Its script is 1.2 kB so far, with the rename and the line; the sentence, the switch and the three states are not in it yet.
 Fonts come on top: about 90 kB for Archivo and 15 kB for each weight of IBM Plex Mono, which the app uses too.
 
 ## User Scenarios & Testing
@@ -147,6 +148,6 @@ Fonts come on top: about 90 kB for Archivo and 15 kB for each weight of IBM Plex
 
 1. **May the landing page be published before the Room is decided?** Recommended: yes. It is complete without it, and the Room would change one place.
 2. **Is the mock's walk by scrolling dropped, also if the Room is built?** Recommended: yes, for the reasons under "With and without the Room". It is in the owner's mock, so the owner decides.
-3. **One docs page, or the ten the mock names?** Recommended: one. Six of them belong to productline and are short; the other four are in the tools' own docs.
+3. **One docs page, or the nine the mock names?** Recommended: one. Five of them belong to productline and are short; the other four are in the tools' own docs.
 4. **Billing or the tool library?** Recommended: billing. It fits on three small drawings, it is the mock's example, and it has a real gap to show in red. frontline's page already has the tool library.
 5. **Does the page open light for everybody?** Recommended: yes, as the app does, and not by the computer's own setting.
