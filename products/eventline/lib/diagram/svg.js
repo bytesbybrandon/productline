@@ -136,12 +136,12 @@ const boxAttr = (opts, n) => (n.repeatOf ? ` data-of="${esc(n.repeatOf)}"` : idA
 /* A repeat's mark, inside its bottom-right corner, clear of the link badges (top right) and the playground's issue badge (top left). */
 const repeatMark = (n, g, t) => (n.repeatOf ? `<text x="${n1(g.x + g.w - 9)}" y="${n1(g.y + g.h - 8)}" text-anchor="middle" font-family="${SANS}" font-size="11" fill="${n.kind === 'event' && !n.assumed ? t.accentInk : t.soft}">↻</text>` : ''); // above a read model's underline; ink like the sub-label
 
-/* A boundary bracket: its dashed outline and its label, placed by boardGeometry. */
+/* A boundary bracket, or one part of it: its dashed outline and its label, placed by boardGeometry. The first part has the id and the links. */
 function bracketSvg(b, opts, t) {
-  const gt = opts.links && opts.links.get(b.id);
+  const gt = b.part === 1 && opts.links && opts.links.get(b.id);
   let gs = `<rect x="${n1(b.x)}" y="${n1(b.y)}" width="${n1(b.w)}" height="${n1(b.h)}" rx="10" fill="${t.accent}" fill-opacity="0.12" stroke="${t.ink}" stroke-width="1.3" stroke-dasharray="7 4"/>`;
   if (b.label) gs += `<text x="${n1(b.label.bx)}" y="${n1(b.label.by)}" font-family="${MONO}" font-size="10.5" font-weight="700" fill="${t.ink}" stroke="${t.bg}" stroke-width="3" paint-order="stroke">${esc(b.text)}</text>`;
-  return `<g class="gp"${idAttr(opts, b.id)} data-id="${esc(b.id)}">${gs}${badges(gt, { x: b.x, y: b.y + 9, w: b.w }, t)}</g>`;
+  return `<g class="gp"${b.part === 1 ? idAttr(opts, b.id) : ''} data-id="${esc(b.id)}">${gs}${badges(gt, { x: b.x, y: b.y + 9, w: b.w }, t)}</g>`;
 }
 
 /* One board arrow: its straight runs as routed by boardGeometry, dashed for a read and dotted for a decision, and its label. */

@@ -674,7 +674,13 @@ function placeRuleEvents(g, r, w, at, label) {
   const { rule, placed, members } = r;
   for (const em of rule.emits) {
     const id = `evt:${em.event}`;
-    if (!g.nodes.has(id)) { const col = g.next('event', at); g.put(id, 'event', em.event, col, { kind: 'event' }); g.bump(col); placed.push(id); }
+    if (!g.nodes.has(id)) {
+      const col = g.next('event', at);
+      if ([...g.nodes.values()].some((n) => n.col === col && n.kind === 'command')) g.insert(col); // under a command that records nothing, it would read as that command's event
+      g.put(id, 'event', em.event, col, { kind: 'event' });
+      g.bump(col);
+      placed.push(id);
+    }
     g.addEdge(w.id, id, 'emits', label);
     members.push(id);
   }
@@ -811,9 +817,9 @@ function usesByUnit(g, unit) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(N + E) plus the sorts of the units and of what each uses, where N = boxes, E = arrows (derived by reading the code)
- * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 1 measured (its place 5); target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 2.0 measured; threshold <= 10
+ * - CRAP Score: 1 measured (its place 5); threshold <= 10
  * - Largest nested function: CC 5 measured (branch cov 100%, CRAP 5.0), `place`
  * - Caching: none
  */
@@ -836,13 +842,139 @@ function orderColumns(g, cmds) {
     last = col(u);
   };
   byCol(new Set([...g.nodes.keys()].map(unit))).forEach(place);
+  setColumns(g, (n) => at.get(unit(n.id)));
+  g.end = end + 1;
+}
+
+/* Gives every box its new column, and its row there. */
+function setColumns(g, colOf) {
   g.occupied.clear();
   for (const n of g.nodes.values()) {
-    n.col = at.get(unit(n.id));
+    n.col = colOf(n);
     n.row = g.stack(n.lane, n.col);
     g.colOf.set(n.id, n.col);
   }
-  g.end = end + 1;
+}
+
+/**
+ * The columns as keepTogether moves them, each with everything in it: the boundary of its command, whether it has a box in the command
+ * or event row, the columns its arrows come from, and the arrows from a cause to its effect, which are all but reads,
+ * decisions and the ones that run back, which placeRepeats draws to a repeat beside the cause.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(N + E) (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 6 measured; threshold <= 10
+ * - Caching: none
+ */
+function columnsOf(g, cmds) {
+  const names = [];
+  const solid = [];
+  const from = Array.from({ length: g.end }, () => []);
+  for (const cmd of cmds) names[g.colOf.get(`cmd:${cmd.name}`)] = cmd.boundary && Model.refBox(cmd.boundary);
+  for (const n of g.nodes.values()) if (n.lane !== 'actor') solid[n.col] = true;
+  const arrows = g.edges.map((e) => ({ kind: e.kind, a: g.colOf.get(e.from), b: g.colOf.get(e.to) })).filter((e) => e.a !== e.b);
+  for (const { a, b } of arrows) from[Math.max(a, b)].push(Math.min(a, b)); // an arrow that runs back keeps its side too, so a loop keeps its repeat
+  return { names, solid, from, effects: arrows.filter((e) => e.a < e.b && e.kind !== 'reads' && e.kind !== 'decides') };
+}
+
+/**
+ * The first run of the boundary's cards from place `at` on: it ends before a box in the command or event row that is not the boundary's.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(C) where C = columns (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 8 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 8 measured; threshold <= 10
+ * - Caching: none
+ */
+function nextRun(board, order, name, at) {
+  const own = (i) => board.names[order[i]] === name;
+  let start = at;
+  while (start < order.length && !own(start)) start++;
+  if (start === order.length) return null;
+  let end = start + 1;
+  for (let i = end; i < order.length && (own(i) || !board.solid[order[i]]); i++) if (own(i)) end = i + 1;
+  return { start, end };
+}
+
+/**
+ * The order with the next run moved up to this one, and what the next one uses moved before both; null when something between
+ * them comes from this run, because an effect stays beside its cause.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(C + E) where C = columns, E = arrows into the columns between the runs (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 4 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 4 measured; threshold <= 10
+ * - Caching: none
+ */
+function joinRuns(board, order, run, next) {
+  const between = order.slice(run.end, next.start);
+  const [cards, more] = [order.slice(run.start, run.end), order.slice(next.start, next.end)];
+  const inRun = new Set(cards);
+  if (between.some((c) => board.from[c].some((f) => inRun.has(f)))) return null;
+  const used = new Set(more.flatMap((c) => board.from[c]));
+  for (const c of [...between].reverse()) if (used.has(c)) board.from[c].forEach((f) => used.add(f));
+  return [...order.slice(0, run.start), ...between.filter((c) => used.has(c)), ...cards, ...more, ...between.filter((c) => !used.has(c)), ...order.slice(next.end)];
+}
+
+/* How many times two neighbours in the command and event rows are of one boundary: the more, the fewer parts. */
+function joints(board, order) {
+  const names = order.filter((c) => board.solid[c]).map((c) => board.names[c]);
+  return names.filter((name, i) => name && name === names[i - 1]).length;
+}
+
+/**
+ * Whether the new order draws fewer parts and moves no effect further from its cause.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(C + E) where C = columns, E = arrows (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 2 measured; threshold <= 10
+ * - Caching: none
+ */
+function isCalmer(board, before, after) {
+  if (joints(board, after) <= joints(board, before)) return false;
+  const [was, is] = [before, after].map((order) => { const at = []; order.forEach((c, i) => { at[c] = i; }); return at; });
+  return board.effects.every(({ a, b }) => is[b] - is[a] <= was[b] - was[a]);
+}
+
+/**
+ * Keeps a boundary's cards together where time allows (395): a run of its cards moves up to the run before it when nothing between
+ * them comes from that run, and when the board is calmer for it. Every arrow keeps its direction.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(N + E), plus O(C + E) for each pair of neighbouring runs of one boundary, where C = columns (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 6 measured; threshold <= 10
+ * - Caching: none
+ */
+function keepTogether(g, cmds) {
+  const board = columnsOf(g, cmds);
+  let order = [...Array(g.end).keys()];
+  for (const name of new Set(board.names.filter(Boolean))) {
+    let run = nextRun(board, order, name, 0);
+    while (run) {
+      const next = nextRun(board, order, name, run.end);
+      const joined = next && joinRuns(board, order, run, next);
+      if (joined && isCalmer(board, order, joined)) {
+        order = joined;
+        run = nextRun(board, order, name, run.start);
+      } else run = next;
+    }
+  }
+  const at = [];
+  order.forEach((c, i) => { at[c] = i; });
+  setColumns(g, (n) => at[n.col]);
 }
 
 /* A repeat's sub-label: "repeat", plus the original's when that is what draws the box dashed (assumed, planned, not modeled...). */
@@ -994,6 +1126,7 @@ function layoutBoard(model, todo, part = model) {
   feedViews(model, g, h, part);
   placeDecides(g, h, cmds);
   orderColumns(g, cmds);
+  keepTogether(g, cmds);
   placeRepeats(g);
   placeUnusedWorkers(model, g, part);
   for (const cmd of cmds) g.slices.push({ type: model.actorKind(cmd.actor) === 'external' ? 'translation' : 'state change', name: cmd.name, nodes: [...new Set(membersOf.get(cmd))] });
