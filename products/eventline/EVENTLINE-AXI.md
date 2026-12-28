@@ -302,6 +302,14 @@ const model = parse(text); // the same parse as the main entry, and it throws th
 
 `eventline-axi/parser` exports `parse` only; check a thrown error's numeric `line` to tell a `ParseError` from a bug.
 
+A tool that also checks, but shows no diagram, can load the rules without the SVG drawing and the Mermaid and DOT exports:
+
+```js
+const { parse, check } = require('eventline-axi/check');
+
+const findings = check(parse(text)); // the same findings as the main entry
+```
+
 ## Output Formats
 
 - `toon` (default) - Token-efficient structured output that a TOON decoder reads

@@ -211,3 +211,50 @@ test("Undo keeps the last 100 steps", () => {
   a.commit(a.view.present);
   assert.equal(a.view.past.length, 100);
 });
+
+test("spec 091 FR-004: a run of typing is one step, saved once when it ends", () => {
+  const { s, open } = browser({ rev: 1, text: "x" });
+  const tab = open();
+  for (const d of ["xa", "xab", "xabc"]) {
+    assert.deepEqual(tab.runStart(), { d: "x" });
+    tab.type({ d });
+  }
+  assert.equal(shows(tab), "xabc");
+  assert.equal(s.writes, 0);
+  tab.endRun();
+  tab.endRun();
+  assert.equal(s.writes, 1);
+  assert.deepEqual(tab.view.past, [{ d: "x" }]);
+  tab.type({ d: "xabcd" });
+  tab.undo();
+  assert.equal(shows(tab), "xabc");
+  tab.undo();
+  assert.equal(shows(tab), "x");
+  assert.equal(s.doc!.text, "x");
+});
+
+test("a run that ends where it started is no step, and any other change ends a run", () => {
+  const { s, open } = browser({ rev: 1, text: "x" });
+  const tab = open();
+  const start = tab.view.present;
+  tab.type({ d: "xa" });
+  tab.type(start);
+  tab.endRun();
+  assert.deepEqual([tab.view.past, s.writes], [[], 0]);
+  tab.type({ d: "xb" });
+  tab.commit({ d: "xb moved" });
+  assert.deepEqual(tab.view.past, [{ d: "x" }, { d: "xb" }]);
+  assert.equal(s.doc!.text, "xb moved");
+});
+
+test("another tab's save is asked about while this one types, or holds a text that is in no document", () => {
+  for (const typing of [true, false]) {
+    const { s, open } = browser({ rev: 1, text: "x" });
+    const [a, b] = [open(), open()];
+    if (typing) a.type({ d: "xa" });
+    b.commit({ d: "xb" });
+    a.heard(!typing);
+    assert.equal(a.view.clash, true);
+    assert.equal(s.doc!.text, "xb");
+  }
+});

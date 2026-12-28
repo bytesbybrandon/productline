@@ -31,6 +31,12 @@ test('twitter-ui: the Timeline page has rows, page controls and its states', () 
   for (const s of ['Timeline · UserTimeline(userId)', 'previous page · next page', 'empty-state text not written (check 4)', '<b>not caught up yet</b>', '<b>not found</b><span class="tag">convention</span>', 'media <i>optional, type not stated</i>']) has(page, s);
 });
 
+test('spec 092: the wireframe says how old a read model can be, under its name, and nothing where the model does not', () => {
+  const page = (ann) => html('m.dsl', `readmodel V(id) = [e*(id)] => { id }\n  @query(returns=list) @trigger(type=ui, name="Home") ${ann}\n`);
+  has(page('@front.old(5m)'), 'V(id)</div><div class="cite">This can be up to 5 minutes old.</div>');
+  assert.doesNotMatch(page(''), /This can be/);
+});
+
 test('every link points at a line of the page, and the page loads nothing from outside', () => {
   for (const name of FIXTURES) {
     const page = html(name);

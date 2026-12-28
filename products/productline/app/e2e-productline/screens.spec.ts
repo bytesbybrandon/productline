@@ -482,11 +482,21 @@ for (const mode of ["light", "dark"]) {
       const { violations } = await new AxeBuilder({ page }).withTags(TAGS).exclude(".gen").analyze();
       expect(violations.flatMap((v) => v.nodes.map((n) => `${where}: ${v.id} at ${n.target.join(" ")}: ${n.any[0]?.message ?? v.help}`))).toEqual([]);
     };
+    // A drawing taller than its thumbnail is cut off there, and axe takes the part nobody sees for what is behind the next caption. So the
+    // drawings are hidden for axe, and the captions are held to lie clear of the thumbnails.
+    const checkBoard = async (where: string) => {
+      const [caps, sheets] = await Promise.all([".thumb .cap", ".thumb .sheet"].map((s) => page.locator(s).evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON() as DOMRect))));
+      expect(caps.length).toBeGreaterThan(5);
+      expect(caps.filter((c) => sheets.some((b) => c.left < b.right && b.left < c.right && c.top < b.bottom && b.top < c.bottom)), where).toEqual([]);
+      const hidden = await page.addStyleTag({ content: ".thumb .gen, .thumb .gen * { visibility: hidden !important; }" });
+      await check(where);
+      await hidden.evaluate((e) => (e as Element).remove());
+    };
     await open(page);
     await expect(cover(page)).toBeVisible();
-    await check("board");
+    await checkBoard("board");
     await page.setViewportSize({ width: 390, height: 844 });
-    await check("390 px");
+    await checkBoard("390 px");
     await page.setViewportSize({ width: 1280, height: 800 });
     await write(page);
     await tab(page, "ToolPage").click();

@@ -12,6 +12,7 @@ import {
   screensOn,
   modelName,
   openArchitecture,
+  withoutErrors,
   translate,
   shareLink,
   readLink,
@@ -61,6 +62,12 @@ interface Tab {
   record: ProjectRecord | Draft;
   base: ProjectRecord | null;
   lastGood: string | null;
+  /** The `.arch` text the drawing holds: the last one without an error (spec 091 FR-002). Null until a text from elsewhere is drawn. */
+  goodArch: string | null;
+  /** The same at the last save, where the next run's timeline entry starts. */
+  savedArch: string | null;
+  /** The text the last key was typed in; a run is about one text. */
+  typedIn: Part;
   opened: Opened | null;
   /** The first error of the text while the diagram is behind it, with the parser's line (FR-031). */
   behind: string | null;
@@ -139,10 +146,19 @@ function savedState(t: Tab): SavedState {
   if (t.notice?.kind === "deleted") return "Not saved: deleted in another tab";
   if (!t.storageOk) return "Not saved: storage full or blocked";
   if (!saved(t.record)) return "Draft";
-  return t.record.text !== t.base?.text ? "Saving" : "Saved";
+  return typing(t) ? "Saving" : "Saved";
 }
 
 const saved = (r: ProjectRecord | Draft): r is ProjectRecord => typeof r.id === "string";
+// A text on screen is ahead of the saved one.
+const typing = ({ record, base }: Tab) => record.text !== base?.text || record.project?.architecture?.text !== base?.project?.architecture?.text;
+const archTextOf = (t: Tab) => (t.unreadable ? undefined : t.record.project?.architecture?.text);
+/** Why the drawing is behind the `.arch` text, with the line, or null. */
+function archProblem({ opened }: Tab): string | null {
+  const d = opened?.ok === false && opened.diagnostics.find((x) => x.severity === "error" && x.rule !== "model");
+  if (!d) return null;
+  return d.source?.line ? `line ${d.source.line}: ${d.message}` : d.message;
+}
 
 /** What another tab did to this tab's last save that only the person can settle: deleted it, or saved over it in the same instant. */
 function takenFrom(mine: ProjectRecord): ProjectNotice {
@@ -227,8 +243,18 @@ export function useProject() {
       return;
     }
     const r = t.record;
-    const o = openArchitecture({ ...(r as ProjectRecord), project: { ...r.project!, drawn: t.lastGood ?? undefined } }, { parse: cachedParse });
+    const project = { ...r.project!, drawn: t.lastGood ?? undefined };
+    const drawFrom = (text: string) =>
+      openArchitecture({ ...(r as ProjectRecord), project: { ...project, architecture: { ...project.architecture!, text } } }, { parse: cachedParse });
+    const typed = project.architecture!.text;
+    let o = drawFrom(typed);
     t.opened = o;
+    if (o?.ok) t.goodArch = typed;
+    else {
+      // An error in the .arch text: its last good version stays, with the model and the positions of now.
+      t.goodArch ??= withoutErrors({ ...(r as ProjectRecord), project }, { parse: cachedParse });
+      o = drawFrom(t.goodArch);
+    }
     if (o?.ok) {
       t.shown = o.doc;
       if (o.from === "text") t.lastGood = r.text;
@@ -249,15 +275,18 @@ export function useProject() {
       t.storageOk = true;
       if (t.notice?.kind === "storage") t.notice = null;
       redraw();
+      t.savedArch = t.goodArch;
     },
     [redraw],
   );
 
   const newHistory = useCallback(() => {
-    const burst = writeBurst(store, storeDeps);
+    const burst = writeBurst(store, storeDeps, () => [tab.current!.savedArch ?? undefined, tab.current!.goodArch ?? undefined]);
     return createHistory({
       schedule,
       onEnd: (step) => {
+        // The last key may not be drawn yet, and the entry is about what is drawn.
+        if (redrawTimer.current) redraw();
         const r: WriteResult = burst(step);
         if (r.ok) adopt(r.record);
         else fail(r, step.after);
@@ -266,7 +295,7 @@ export function useProject() {
         return r;
       },
     });
-  }, [adopt, fail, sync]);
+  }, [adopt, fail, redraw, sync]);
 
   const show = useCallback(
     (record: ProjectRecord | Draft, opts: { readOnly?: boolean; unreadable?: "newer" | "damaged" | null; link?: string } = {}) => {
@@ -277,6 +306,9 @@ export function useProject() {
         record,
         base: saved(record) ? record : null,
         lastGood: record.project?.drawn ?? record.text,
+        goodArch: null,
+        savedArch: null,
+        typedIn: "model",
         opened: null,
         behind: null,
         shown: null,
@@ -300,6 +332,7 @@ export function useProject() {
       if (saved(record)) store.setMeta({ last: record.id });
       showAddress(tab.current);
       redraw();
+      tab.current.savedArch = tab.current.goodArch;
     },
     [newHistory, redraw],
   );
@@ -375,20 +408,21 @@ export function useProject() {
     return r.record;
   }, [fail]);
 
-  const type = useCallback(
-    (text: string) => {
+  const edit = useCallback(
+    (part: Part, make: <R extends ProjectRecord | Draft>(before: R) => R) => {
       const t = tab.current!;
       if (t.readOnly) return;
       performance.mark("pl:key");
-      const before = t.record;
-      const follows = before.name === modelName(before.text);
-      const next = { ...before, text, name: follows ? modelName(text) : before.name };
+      if (t.typedIn !== part) flushFirst();
+      t.typedIn = part;
+      const next = make(t.record);
       const record = ensureSaved();
       if (!record) {
         t.record = next;
       } else {
-        const after = { ...record, text, name: next.name };
-        t.history.edit(record, after);
+        const after = make(record);
+        // After a failed save the step starts from what is stored, so the text that was not saved is saved with this one.
+        t.history.edit(t.storageOk ? record : (t.base ?? record), after);
         t.record = after;
         t.redoable = 0;
         t.fixed = [];
@@ -400,8 +434,25 @@ export function useProject() {
       }, REDRAW_MS);
       sync();
     },
-    [ensureSaved, redraw, sync],
+    [ensureSaved, flushFirst, redraw, sync],
   );
+  const type = useCallback(
+    (text: string) => edit("model", (r) => ({ ...r, text, name: r.name === modelName(r.text) ? modelName(text) : r.name })),
+    [edit],
+  );
+  const typeArch = useCallback(
+    (text: string) => {
+      if (tab.current!.unreadable) return;
+      edit("architecture", (r) => ({ ...r, project: { ...r.project!, architecture: { ...r.project!.architecture!, text } } }));
+    },
+    [edit],
+  );
+  /** Draws the last key and ends the run, before the control that is pressed next reads the document. */
+  const leaveArch = useCallback(() => {
+    if (redrawTimer.current) redraw();
+    flushFirst();
+    sync();
+  }, [flushFirst, redraw, sync]);
 
   // A step of its own: flush, write from the base, record the step only when the write worked.
   const change = useCallback(
@@ -481,7 +532,9 @@ export function useProject() {
         const known = new Set((from?.history ?? []).map((e: { id: string }) => e.id));
         const a = current.project!.architecture!;
         const timeline = [...(a.timeline ?? []), ...history.filter((e: { id: string }) => !known.has(e.id))];
-        return { ...current, project: { ...current.project!, architecture: { ...a, text: arch, positions, timeline } } };
+        // A moved part leaves the text as it was typed, which may have an error the drawing does not.
+        const text = arch === from?.arch ? a.text : arch;
+        return { ...current, project: { ...current.project!, architecture: { ...a, text, positions, timeline } } };
       });
     },
     [change],
@@ -496,6 +549,7 @@ export function useProject() {
       t.redoable += which === "undo" ? 1 : -1;
       t.fixed = which === "undo" ? t.fixed.slice(0, -1) : [];
       const r = store.apply(pair[0], pair[1]);
+      t.goodArch = null;
       if (r.ok) adopt(r.record);
       else fail(r, pair[1]);
       sync();
@@ -617,6 +671,7 @@ export function useProject() {
       t.redoable = 0;
       t.fixed = [];
       t.lastGood = r.record.project?.drawn ?? r.record.text;
+      t.goodArch = null;
       adopt(r.record);
     } else fail(r, t.record);
     sync();
@@ -713,6 +768,7 @@ export function useProject() {
       t.history.external(stored, parts);
       if (parts[0] !== "positions") [t.redoable, t.fixed] = [0, []];
       t.lastGood = stored.project?.drawn ?? stored.text;
+      t.goodArch = null;
       adopt(stored);
       sync();
     };
@@ -825,12 +881,16 @@ export function useProject() {
     duplicate,
     remove,
     // A burst under way is a step too: undo ends it first.
-    canUndo: !t.readOnly && (t.history.size() > 0 || (saved(t.record) && t.record.text !== t.base?.text)),
+    canUndo: !t.readOnly && (t.history.size() > 0 || (saved(t.record) && typing(t))),
     canRedo: t.redoable > 0,
     doc,
     view,
     stats,
     type,
+    archText: archTextOf(t) ?? doc.arch,
+    archProblem: archProblem(t),
+    typeArch,
+    leaveArch,
     flush,
     commit,
     undo,
