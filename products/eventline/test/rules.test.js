@@ -305,6 +305,27 @@ test('#394: each given step and line break keeps its own line, and one step stay
   assert.throws(() => parse(lines('    given [went { id: 1 },\n      went { zed: 1 }]')), { message: 'Expected an event name, found end of input (line 4)', line: 4 });
 });
 
+test('#403: a finding inside a scenario belongs to the command or read model that holds it, so @accept there reaches it', () => {
+  const on = (rule, body, head = 'user -> go(id)', rest = '\n  --[default]--> [went { id }]') => {
+    const text = `context C {\n${head} @accept(rule="${rule}", reason="later")${rest}\n  scenario "s" {\n${body}\n  }\n}\n`;
+    const all = check(parse(text));
+    const f = all.find((x) => x.rule === rule);
+    assert.deepEqual([f.accepted, f.subject.line], [{ reason: 'later' }, 2], rule);
+    assert.ok(!all.some((x) => x.rule === 'accept-unused'), rule);
+    return f;
+  };
+  assert.equal(on('scenario-unknown-event', '    given [gone]\n    when go(id: 1)\n    then [went { id: 1 }]').line, 5, 'the finding stays on its step');
+  on('scenario-unknown-field', '    when go(id: 1)\n    then [went { zed: 1 }]');
+  on('scenario-steps', '    when go(id: 1)');
+  on('scenario-then-mismatch', '    when go(id: 1)\n    then reject NOPE');
+  on('scenario-empty', '');
+  on('scenario-steps', '    when go(id: 1)\n    then [went]', 'readmodel V(id) = [went*(id)] => { id }', '');
+  // Only the command that holds the scenario: the accept of the next one does not reach it.
+  const other = check(parse('user -> go(id)\n  --[default]--> [went { id }]\n  scenario "s" {\n    given [gone]\n    when go(id: 1)\n    then [went { id: 1 }]\n  }\nuser -> stay(id) @accept(rule="scenario-unknown-event", reason="later")\n  --[default]--> [stayed { id }]\n'));
+  assert.equal(other.find((f) => f.rule === 'scenario-unknown-event').accepted, undefined);
+  assert.ok(other.some((f) => f.rule === 'accept-unused'));
+});
+
 test('a rejection is covered by a step scenario that expects it, no word match needed', () => {
   assert.ok(!ids(STEPPED('    when pay(id: 1)\n    then reject NO_FUNDS'), 'slicerm').includes('rejection-uncovered'));
   assert.ok(ids(STEPPED('    when pay(id: 1)\n    then [paid { id: 1 }]'), 'slicerm').includes('rejection-uncovered'));
