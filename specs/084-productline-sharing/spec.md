@@ -62,7 +62,7 @@ Settled by spec 069 and not opened again here: S1 to S7.
 | S4 | Opening a link saves nothing until the person changes something, and replaces nothing | FR-030, User Story 5 |
 | S5 | A link over 6,000 characters can be copied, with a warning that points to the file | FR-031 |
 | S6 | A project file holds everything, hidden aspects and the timeline included, and opening one always makes a new project | FR-033 |
-| S7 | A link or file over 1 MB is refused | FR-037 |
+| S7 | A link, a `.dsl` or a `.arch` file over 1 MB is refused, and a `.json` file over 16 MB, so that every project the app can save opens again from its project file | FR-037, as changed on 2026-12-27 |
 
 Proposed here:
 

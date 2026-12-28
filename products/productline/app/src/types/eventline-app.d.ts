@@ -104,7 +104,7 @@ declare module "eventline-app/session" {
     needsLeaveWarning(): boolean;
   }
   const session: {
-    acceptImport(name: string, bytes: Uint8Array): { ok: true; name: string; text: string } | { ok: false; reason: "empty" | "too-large" | "binary" };
+    acceptImport(name: string, bytes: Uint8Array, most?: number): { ok: true; name: string; text: string } | { ok: false; reason: "empty" | "too-large" | "binary" };
     createSession(deps: { store: Store; modelName: (text: string) => string; schedule: (fn: () => void, ms: number) => () => void; onChange: (s: State) => void }): Session;
   };
   export default session;

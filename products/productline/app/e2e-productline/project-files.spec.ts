@@ -58,6 +58,21 @@ test("3.1: the project file holds every part, a hidden Architecture included, an
   expect(await all(page)).toHaveLength(2);
 });
 
+test("S7: a project file over 1 MB opens again as it was, and one over 16 MB is refused", async ({ page }) => {
+  // Hidden, so the page does not draw 1.5 MB.
+  const large = { project: { v: 1, architecture: { ...ARCH, on: false, text: ARCH.text + '// "a" \\ "b"\n'.repeat(100_000) } } };
+  await seed(page, [record("a", billing, { name: "Large", ...large })], "#project=a");
+  const file = await download(page, "Download project file");
+  expect(file.bytes.length).toBeGreaterThan(1_500_000);
+  await pick(page, [{ name: file.name, text: file.bytes }]);
+  await expect(message(page)).toContainText("Large opened as a new project.");
+  const opened = await stored(page, await projectId(page));
+  expect(opened.id).not.toBe("a");
+  expect(opened.text === billing && JSON.stringify(opened.project) === JSON.stringify(large.project)).toBe(true);
+  await pick(page, [{ name: "huge.json", text: Buffer.alloc(16 * 1024 * 1024 + 1, " ") }]);
+  await expect(report(page)).toContainText("huge.json: it is over 16 MB");
+});
+
 test("3.2, 3.3 and SC-005: the text files are read by both command-line tools", async ({ page }, info) => {
   await seed(page, [record("a", billing, { name: "Über" }), record("b", billing, { name: "Über", ...withArch })], "#project=a");
   const one = await download(page, "Download text files");
