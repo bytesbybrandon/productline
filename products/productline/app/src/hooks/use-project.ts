@@ -151,6 +151,7 @@ function savedState(t: Tab): SavedState {
 const saved = (r: ProjectRecord | Draft): r is ProjectRecord => typeof r.id === "string";
 // A text on screen is ahead of the saved one.
 const typing = ({ record, base }: Tab) => record.text !== base?.text || record.project?.architecture?.text !== base?.project?.architecture?.text;
+const archTextOf = (t: Tab) => (t.unreadable ? undefined : t.record.project?.architecture?.text);
 /** Why the drawing is behind the `.arch` text, with the line, or null. */
 function archProblem({ opened }: Tab): string | null {
   const d = opened?.ok === false && opened.diagnostics.find((x) => x.severity === "error" && x.rule !== "model");
@@ -877,7 +878,7 @@ export function useProject() {
     view,
     stats,
     type,
-    archText: t.unreadable ? doc.arch : (t.record.project?.architecture?.text ?? doc.arch),
+    archText: archTextOf(t) ?? doc.arch,
     archProblem: archProblem(t),
     typeArch,
     leaveArch,
