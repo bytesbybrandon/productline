@@ -86,6 +86,7 @@ test("the workspace has no accessibility violations in any panel", async ({ page
   await page.getByRole("button", { name: "Cancel" }).click();
   await model.fill(drawn);
   await expect(page.getByTestId("unsaved-text")).toHaveCount(0);
+  await page.getByRole("tab", { name: "Arch", exact: true }).click();
   await page.getByTestId("arch-reference-open").click();
   await expect(page.getByTestId("arch-reference")).toBeVisible();
   found.push(...(await violations(page, "Statements")));
