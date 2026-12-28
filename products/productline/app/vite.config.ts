@@ -24,6 +24,9 @@ const FRONTLINE_ONLY = [
   src("lib/frontline.ts"),
   src("lib/frontline-view.ts"),
   src("styles/frontline.css"),
+  src("styles/frontline-parts.css"),
+  src("hooks/use-run.ts"),
+  src("hooks/use-full.ts"),
   src("pages/FrontlineLanding.tsx"),
   src("hooks/use-answers.ts"),
   src("icons/frontline.svg"),
@@ -176,6 +179,7 @@ const SWAPS: Record<string, [string | RegExp, string][]> = {
     ['<meta name="color-scheme" content="light" />', MODE_FIRST],
   ],
   frontline: [
+    ['<html lang="en">', '<html lang="en" class="fl">'], // the scope of frontline-parts.css
     ["<title>archline</title>", "<title>frontline</title>"],
     ["/favicon.svg", "/src/icons/frontline.svg"],
     ["/src/main.tsx", "/src/frontline-main.tsx"],

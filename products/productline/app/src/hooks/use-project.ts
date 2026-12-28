@@ -9,6 +9,8 @@ import {
   modelName,
   openArchitecture,
   translate,
+  shareLink,
+  readLink,
   type Failure,
   type History,
   type Opened,
@@ -22,6 +24,7 @@ import { projectStore as store, storeDeps, schedule, MODEL_KEY, INDEX_KEY } from
 import { createParseCache } from "@/lib/model/parse-cache";
 import { statusOf, type Status } from "@/lib/model/status";
 import { readAddress, writeAddress, type Side } from "@/lib/model/side";
+import { headOf, readLinkView, withSide, type LinkView } from "@/lib/model/link-view";
 import { STARTER } from "@/lib/model/starter";
 
 // One parse per text for the status line, the diagram and its error (spec 074 FR-053, research R2); callers only read the model.
@@ -45,6 +48,9 @@ export type ProjectNotice =
   | { kind: "storage" }
   | { kind: "practice" }
   | null;
+
+/** Why a link was not opened (spec 084 FR-011, User Story 2.6). */
+export type Refusal = "damaged" | "too-large" | "unsaved";
 
 interface Tab {
   record: ProjectRecord | Draft;
@@ -70,6 +76,11 @@ interface Tab {
   side: string | null;
   /** Counts the projects opened in this tab, so the editor starts afresh for each (spec 074 FR-030, FR-031). */
   serial: number;
+  /** The link this draft came from, which stays the address until it is saved (spec 084 FR-008). */
+  link: string | null;
+  /** How the link asks to look at the project (spec 084 FR-005). */
+  opensAt: Partial<LinkView>;
+  refused: Refusal | null;
 }
 
 /** The open project's saved state in words, the first that applies (spec 074 FR-017). */
@@ -130,6 +141,17 @@ function takenFrom(mine: ProjectRecord): ProjectNotice {
   const parts = store.lost(mine);
   return parts.length ? { kind: "conflict", parts, mine } : null;
 }
+/** What the link, or else the address, says about how to look at this project. */
+function askedFor(record: ProjectRecord | Draft, link?: string): ReturnType<typeof readLinkView> {
+  if (link) return readLinkView(link);
+  const { id, side } = address();
+  return { view: {}, side: id === record.id ? side : null };
+}
+// What is on screen is not in storage, and only the person can settle it.
+const unkept = (t: Tab | null) => ["conflict", "deleted", "storage"].includes(t?.notice?.kind ?? "");
+/** The address of what is on screen. */
+const addressOf = (t: Tab) => (saved(t.record) ? writeAddress(t.record.id, t.side) : (t.link ?? window.location.pathname + window.location.search));
+const showAddress = (t: Tab) => window.history.replaceState(null, "", addressOf(t));
 const architectureOn = (r: ProjectRecord | Draft) => r.project?.architecture?.on === true;
 const emptyDraft = (): Draft => ({ name: modelName(""), text: "" });
 // A browser with nothing saved starts from eventline's small model (spec 078 FR-018).
@@ -231,11 +253,10 @@ export function useProject() {
   }, [adopt, fail, sync]);
 
   const show = useCallback(
-    (record: ProjectRecord | Draft, opts: { readOnly?: boolean; unreadable?: "newer" | "damaged" | null } = {}) => {
+    (record: ProjectRecord | Draft, opts: { readOnly?: boolean; unreadable?: "newer" | "damaged" | null; link?: string } = {}) => {
       const t = tab.current;
       if (t?.history) t.history.flush();
-      const here = address();
-      const side = here.id === record.id ? here.side : null;
+      const asked = askedFor(record, opts.link);
       tab.current = {
         record,
         base: saved(record) ? record : null,
@@ -252,13 +273,14 @@ export function useProject() {
         status: { kind: "empty", message: "" },
         names: null,
         namesText: "",
-        side,
+        side: asked.side,
         serial: ++serial.current,
+        link: saved(record) ? null : (opts.link ?? null),
+        opensAt: asked.view,
+        refused: null,
       };
-      if (saved(record)) {
-        store.setMeta({ last: record.id });
-        window.history.replaceState(null, "", writeAddress(record.id, side));
-      } else if (window.location.hash) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      if (saved(record)) store.setMeta({ last: record.id });
+      showAddress(tab.current);
       redraw();
     },
     [newHistory, redraw],
@@ -282,9 +304,26 @@ export function useProject() {
     [show],
   );
 
+  // A share link opens as a draft, or as the saved project that is the same (spec 084 FR-006 to FR-011); `false` when it is none.
+  const openLink = useCallback(
+    (hash: string): boolean | Refusal => {
+      const link = readLink(hash, { parse: cachedParse });
+      if (link.kind === "none") return false;
+      if (link.kind === "invalid") return link.reason === "too-large" ? "too-large" : "damaged";
+      if (link.kind === "project") return open(link.id, true);
+      show(store.findSame(link.record) ?? link.record, { link: hash });
+      return true;
+    },
+    [open, show],
+  );
+
   if (!tab.current) {
     const last = store.meta().last;
-    if (!open(hashId(), true) && !open(typeof last === "string" ? last : null, false)) show(firstDraft());
+    const opened = open(hashId(), true) || openLink(window.location.hash);
+    if (opened !== true) {
+      if (!open(typeof last === "string" ? last : null, false)) show(firstDraft());
+      tab.current!.refused = opened || null;
+    }
   }
 
   // Every action that ends a burst flushes it first and stops on a failed write (research R7).
@@ -312,8 +351,9 @@ export function useProject() {
     t.record = r.record;
     t.base = r.record;
     t.storageOk = true;
+    t.link = null;
     store.setMeta({ last: r.record.id });
-    window.history.replaceState(null, "", writeAddress(r.record.id, t.side));
+    showAddress(t);
     return r.record;
   }, [fail]);
 
@@ -369,9 +409,10 @@ export function useProject() {
     (side: Side) => {
       flushFirst();
       const t = tab.current!;
-      if (saved(t.record) && t.side !== side) {
+      if ((saved(t.record) || t.link) && t.side !== side) {
         t.side = side;
-        window.history.pushState(null, "", writeAddress(t.record.id, side));
+        t.link &&= withSide(t.link, side);
+        window.history.pushState(null, "", addressOf(t));
       }
       sync();
     },
@@ -550,6 +591,27 @@ export function useProject() {
     tab.current!.notice = null;
     sync();
   }, [sync]);
+  const dismissRefused = useCallback(() => {
+    tab.current!.refused = null;
+    sync();
+  }, [sync]);
+
+  /** Saves a draft as it is (spec 084 User Story 2.2); whether that worked. */
+  const save = useCallback(() => {
+    const record = ensureSaved();
+    sync();
+    return !!record;
+  }, [ensureSaved, sync]);
+  /** A link to what is on screen, the last key included (spec 084 FR-001). An Architecture that cannot be read stays out. */
+  const share = useCallback(
+    (view: string) => {
+      flushFirst();
+      sync();
+      const t = tab.current!;
+      return shareLink(t.unreadable ? { ...t.record, project: undefined } : t.record, { parse: cachedParse, view });
+    },
+    [flushFirst, sync],
+  );
 
   // Another tab saved: end this tab's burst, then take the stored record and redraw at once (research R7, FR-043).
   useEffect(() => {
@@ -581,14 +643,30 @@ export function useProject() {
     // Closing or reloading on a text that is not saved asks first, as long as the person has not chosen.
     const onLeave = (e: BeforeUnloadEvent) => {
       onHide();
-      if (["conflict", "deleted", "storage"].includes(tab.current?.notice?.kind ?? "")) e.preventDefault();
+      if (unkept(tab.current)) e.preventDefault();
     };
-    // A #project= typed or followed in this tab opens that project (FR-020); the app's own address writes fire no event.
+    const onLink = (hash: string) => {
+      const t = tab.current!;
+      if (t.link && headOf(hash) === headOf(t.link)) {
+        // Back or Forward between the sides of a draft from a link.
+        t.link = hash;
+        t.side = readLinkView(hash).side;
+        return;
+      }
+      const isLink = readLink(hash, { parse: cachedParse }).kind !== "none";
+      // A link to a part of the page, such as "Skip to the diagram", must not take the draft's own link away.
+      if (!isLink) return void (t.link && showAddress(t));
+      const refused = !flushFirst() || unkept(t) ? "unsaved" : openLink(hash);
+      if (typeof refused !== "string") return;
+      t.refused = refused;
+      showAddress(t);
+    };
+    // A #project= or a share link typed or followed in this tab opens (FR-020, spec 084 FR-006); the app's own address writes fire no event.
     const onHash = () => {
       const { id, side } = address();
       const t = tab.current!;
-      if (!id) return;
-      if (t.record.id === id) {
+      if (!id) onLink(window.location.hash);
+      else if (t.record.id === id) {
         t.side = side;
         flushFirst();
       } else if (flushFirst() && !open(id, true)) show(emptyDraft());
@@ -604,7 +682,7 @@ export function useProject() {
       window.removeEventListener("beforeunload", onLeave);
       window.removeEventListener("hashchange", onHash);
     };
-  }, [adopt, fail, sync, flushFirst, open, show]);
+  }, [adopt, fail, sync, flushFirst, open, openLink, show]);
 
   useEffect(() => () => {
     if (redrawTimer.current) clearTimeout(redrawTimer.current);
@@ -644,6 +722,12 @@ export function useProject() {
     side: t.side,
     showSide,
     serial: t.serial,
+    fromLink: !!t.link,
+    opensAt: t.opensAt,
+    refused: t.refused,
+    dismissRefused,
+    save,
+    share,
     focus: focus.current,
     tookFocus,
     rename,
