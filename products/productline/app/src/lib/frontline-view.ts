@@ -10,6 +10,9 @@ export const SIZES = {
 } as const;
 export type Size = keyof typeof SIZES;
 
+// Measured in Chromium: at 385 kB a key takes 0.3 s and at 988 kB 2 to 4 s, so the limit is under eventline's own 1 MB (spec 082 FR-004).
+export const MOST = 400_000;
+
 /** What stands beside one open screen: the guides and the border. */
 export const BESIDE = 42;
 

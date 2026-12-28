@@ -36,14 +36,14 @@ const plain = <T>(data: T): T => JSON.parse(JSON.stringify(data, (k, v) => (MODE
  * # Performance & Risk Budget
  * - Tier: P1 (runs on every pause in typing)
  * - Complexity: O(n) in the model's size, as frontline() is
- * - Cyclomatic Complexity (CC): 9 measured by ESLint's complexity rule; target <= 12
+ * - Cyclomatic Complexity (CC): 10 measured by ESLint's complexity rule; target <= 12
  * - Branch Coverage: 100% from test/frontline.test.js (a model, a parse error, a non-parse error); target >= 80%
  * - CRAP Score: 9.0; threshold <= 15
  * - Caching: none
  */
-export function runFrontline(text: string, run = frontline): Run {
+export function runFrontline(text: string, run = frontline, parse: (text: string) => unknown = eventline.parse): Run {
   try {
-    const r = run(text, { parse: eventline.parse, check: eventline.check, file: FILE });
+    const r = run(text, { parse, check: eventline.check, file: FILE });
     const { screens, copy, noScreen } = screenRows(r);
     return { ok: true, counts: countsOf(r), screens, copy, noScreen, findings: findingRows(r), html: r.html, drawn: plain(r.screens), coverage: plain(r.coverage), system: r.model.system?.name ?? null, model: r.model, result: r };
   } catch (e) {

@@ -1,7 +1,7 @@
 // Spec 078 FR-035: the project and its side in the address.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readAddress, sideOf, writeAddress } from "../src/lib/model/side.ts";
+import { placeIn, readAddress, sideOf, writeAddress } from "../src/lib/model/side.ts";
 
 test("an address holds the project and its side, and reads back", () => {
   assert.equal(writeAddress("a b&c", null), "#project=a%20b%26c");
@@ -14,8 +14,18 @@ test("other addresses name no project, and a damaged one is no error", () => {
 });
 
 test("a side the project does not have, or nobody knows, shows Model", () => {
-  assert.equal(sideOf("architecture", true), "architecture");
-  assert.equal(sideOf("architecture", false), "model");
-  assert.equal(sideOf("screens", true), "model");
-  assert.equal(sideOf(null, true), "model");
+  const all = ["model", "architecture", "screens"] as const;
+  assert.equal(sideOf("architecture", all), "architecture");
+  assert.equal(sideOf("screens", all), "screens");
+  assert.equal(sideOf("architecture", ["model", "screens"]), "model");
+  assert.equal(sideOf("room", all), "model");
+  assert.equal(sideOf(null, all), "model");
+});
+
+test("spec 086 FR-004: the place on Screens follows its side, in a project's address and in a link's", () => {
+  const place = "screen=Plans+%26+more&level=design";
+  assert.equal(writeAddress("a", "screens", place), `#project=a&side=screens&${place}`);
+  assert.equal(writeAddress("a", "model", place), "#project=a&side=model");
+  for (const hash of [writeAddress("a", "screens", place), `#share=abc&d=flow&side=screens&${place}`]) assert.equal(placeIn(hash), place);
+  assert.equal(placeIn("#project=a&side=screens"), "");
 });
