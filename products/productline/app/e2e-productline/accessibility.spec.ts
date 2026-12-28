@@ -155,6 +155,11 @@ for (const mode of ["dark", "light"]) {
       await page.getByTestId("projects-menu").click();
       await expect(page.getByRole("menuitem", { name: /^Copy link: / })).toBeVisible();
       expect((await violations(page, "the menu of an empty model")).filter((v) => !v.includes(": aria-hidden-focus at "))).toEqual([]);
+      await page.keyboard.press("Escape");
+      await page.getByTestId("open-files").setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("x") });
+      await expect(page.getByTestId("file-report")).toBeVisible();
+      await page.getByTestId("file-report").evaluate((e) => Promise.all(e.getAnimations().map((x) => x.finished)));
+      expect(await violations(page, "the files that were not opened")).toEqual([]);
     });
 
     test("a button that is on can be read under the pointer", async ({ page }) => {

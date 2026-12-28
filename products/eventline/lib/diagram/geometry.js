@@ -550,8 +550,8 @@ function inBands(bands, y0, y1) {
 }
 
 /**
- * The x-intervals that block a band [y0, y1]: rectangles and segments that reach into it, in the order they were added
- * (freeStart can depend on that order), sorted by start.
+ * The x-intervals that block a band [y0, y1] from x0 on: rectangles and segments that reach into it, in the order they were added
+ * (freeStart can depend on that order), sorted by start. One that ends left of x0 cannot move a label that starts there or later.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
@@ -561,12 +561,13 @@ function inBands(bands, y0, y1) {
  * - CRAP Score: 7 measured; threshold <= 10
  * - Caching: the band index of obstacles()
  */
-function blockers(obs, y0, y1) {
+function blockers(obs, y0, y1, x0) {
   const out = [];
-  for (const k of inBands(obs.rb, y0, y1)) { const o = obs.rects[k]; if (o.y < y1 && o.y + o.h > y0) out.push([o.x, o.x + o.w]); }
+  const add = (a, b) => { if (b > x0 - 1.5) out.push([a, b]); };
+  for (const k of inBands(obs.rb, y0, y1)) { const o = obs.rects[k]; if (o.y < y1 && o.y + o.h > y0) add(o.x, o.x + o.w); }
   for (const k of inBands(obs.sb, y0, y1)) {
     const [[ax, ay], [bx, by]] = obs.segs[k];
-    if (Math.max(ay, by) + 0.7 > y0 && Math.min(ay, by) - 0.7 < y1) out.push([Math.min(ax, bx) - 0.7, Math.max(ax, bx) + 0.7]);
+    if (Math.max(ay, by) + 0.7 > y0 && Math.min(ay, by) - 0.7 < y1) add(Math.min(ax, bx) - 0.7, Math.max(ax, bx) + 0.7);
   }
   return out.sort((a, b) => a[0] - b[0]);
 }
@@ -586,7 +587,7 @@ function freeStart(ivs, w, xlo, xhi) {
 /* Places one label at the first free spot of its band and adds it to the obstacles; returns null when none is free before xhi. */
 function placeText(obs, text, baseline, xlo, xhi, size, mono) {
   const probe = textBox(text, 0, baseline, size, mono);
-  const s = freeStart(blockers(obs, probe.y, probe.y + probe.h), probe.w, xlo, xhi);
+  const s = freeStart(blockers(obs, probe.y, probe.y + probe.h, xlo), probe.w, xlo, xhi);
   if (s === null) return null;
   const box = textBox(text, s, baseline, size, mono);
   obs.add(box);
@@ -636,7 +637,7 @@ function placeLabels(routes, lines, brackets, boxes, notes, px, widen) {
   for (const b of brackets) {
     // a label that does not fit inside its bracket, past what crosses it there, widens the bracket's last column
     const probe = textBox(b.text, 0, b.y - 5, 10.5, true);
-    const within = blockers(obs, probe.y, probe.y + probe.h).filter(([x0]) => x0 < b.x + b.w);
+    const within = blockers(obs, probe.y, probe.y + probe.h, b.x + 8).filter(([x0]) => x0 < b.x + b.w);
     const over = freeStart(within, probe.w, b.x + 8, Infinity) - 1.5 + probe.w - (b.x + b.w - 8);
     if (over > 0) grew = growFor({ col: b.c1, min: px.colW[b.c1] + over + 4 }, 0, widen) || grew;
     b.label = placeText(obs, b.text, b.y - 5, b.x + 8, Infinity, 10.5, true);

@@ -110,6 +110,11 @@ declare module "eventline-app/session" {
   export default session;
 }
 
+declare module "eventline-app/zip" {
+  const zip: { zip(files: { name: string; text: string }[]): Uint8Array<ArrayBuffer> };
+  export default zip;
+}
+
 declare module "eventline-app/comments" {
   const comments: { blockComments(text: string): { spans: [number, number][] } };
   export default comments;
