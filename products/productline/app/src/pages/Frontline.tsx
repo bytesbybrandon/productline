@@ -50,7 +50,7 @@ function Top({ models, full, pane, level, look, play, off, onSay, onLevel, onLea
         <h1 className="sr">frontline: the screens an eventline model states</h1>
         <ModelsMenu models={models} examples={MODELS} onPick={onPick} onFiles={onFiles} onDelete={onDelete} />
         <button type="button" className="btn" hidden={play.stop !== null} aria-controls="model-pane" onClick={() => pane.hide(!pane.hidden)}>{pane.hidden ? "Show model" : "Hide model"}</button>
-        <LevelPick level={level} look={look} models={models} onLevel={onLevel} onFiles={onFiles} />
+        <LevelPick level={level} look={look} tokens={models.view.tokens} saveAs={fileName(models.view.name, "tokens.json")} onLevel={onLevel} onFiles={onFiles} onRemove={() => models.setTokens(null)} />
         {play.stop === null && <PlayButton play={play} off={off} onSay={onSay} />}
       </header>
     </>

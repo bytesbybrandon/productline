@@ -108,6 +108,8 @@ declare module "productline-project" {
   export function hide(record: ProjectRecord): ProjectRecord;
   export function addScreens(record: ProjectRecord): ProjectRecord;
   export function hideScreens(record: ProjectRecord): ProjectRecord;
+  export function fileBase(name: string): string;
+  export function setTokens(record: ProjectRecord, tokens: string | null): ProjectRecord;
   export function screensOn(record: { project?: ProjectPart }): boolean;
   export function modelName(text: string): string;
 

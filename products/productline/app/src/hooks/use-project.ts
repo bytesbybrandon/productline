@@ -8,6 +8,7 @@ import {
   hide,
   addScreens as addScreensTo,
   hideScreens as hideScreensOf,
+  setTokens as setTokensOf,
   screensOn,
   modelName,
   openArchitecture,
@@ -460,6 +461,8 @@ export function useProject() {
     if (change(addScreensTo)?.ok) showSide("screens");
   }, [change, showSide]);
   const hideScreens = useCallback(() => change(hideScreensOf), [change]);
+  /** The Screens side's tokens file, or null for none; false when it could not be saved, which the page says. */
+  const setTokens = useCallback((tokens: string | null) => change((r) => setTokensOf(r, tokens))?.ok === true, [change]);
 
   // An Architecture change from the workspace, mapped onto the project (research R6, data-model.md).
   const commit = useCallback(
@@ -796,6 +799,7 @@ export function useProject() {
     hideArchitecture,
     addScreens,
     hideScreens,
+    setTokens,
     pick,
     newProject,
     keepMine,

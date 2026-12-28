@@ -2,9 +2,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { EditorHandle } from "@/components/model/ModelEditor";
 import { Coverage } from "@/components/frontline/Coverage";
 import { LineKey, Numbered } from "@/components/frontline/Numbered";
-import { Pick } from "@/components/frontline/Pick";
 import { PlayButton } from "@/components/frontline/Play";
 import { Shown, StageTop, StateBar } from "@/components/frontline/Stage";
+import { LevelPick, Refused } from "@/components/frontline/Tokens";
 import { ModelPanel } from "@/components/productline/ModelPanel";
 import { ScreensHead, ScreensPanes, type SideProps } from "@/components/productline/ScreensPage";
 import { useFixes } from "@/hooks/use-fixes";
@@ -15,8 +15,10 @@ import { usePlay } from "@/hooks/use-play";
 import { REDRAW_MS } from "@/hooks/use-project";
 import { say, useRun } from "@/hooks/use-run";
 import { useSize } from "@/hooks/use-size";
-import { idOf, readAddress, wouldRecord, writeAddress, type Address, type Level } from "@/lib/frontline-view";
+import { readTokens, setBy } from "@/lib/frontline-design";
+import { MOST, idOf, openTokens, readAddress, wouldRecord, writeAddress, type Address } from "@/lib/frontline-view";
 import { writeAddress as projectAddress } from "@/lib/model/side";
+import { fileBase } from "@/lib/project";
 import "@/styles/frontline-parts.css";
 import "@/styles/screens.css";
 
@@ -53,6 +55,43 @@ function NoScreens({ text, error, line, drawn, onLine }: { text: string; error: 
   );
 }
 
+/** The project's tokens file (spec 086 User Story 3): the look it gives, and choosing and removing it, each one step of the project's undo. */
+function useTokens(p: SideProps["p"], tokens: string | null, go: (to: Partial<Address>) => void, setSaid: (said: string) => void) {
+  const look = useLook(tokens);
+  const [wrong, setWrong] = useState<{ file: string; problems: string[] } | null>(null);
+  // The open project, and none once the side is gone: a file that is read slowly must not land in another one.
+  const at = useRef<number | null>(null);
+  useEffect(() => {
+    at.current = p.serial;
+    return () => { at.current = null; };
+  }, [p.serial]);
+  // A file that came from elsewhere, such as the header's Undo: what was said of the last one is over.
+  const mine = useRef(tokens);
+  useEffect(() => {
+    if (mine.current === tokens) return;
+    mine.current = tokens;
+    setSaid("");
+  }, [tokens, setSaid]);
+  const set = (to: string | null, said: string) => {
+    if (to !== mine.current && !p.setTokens(to)) return;
+    mine.current = to;
+    setWrong(null);
+    look.setPlain(false);
+    go({ level: "design" });
+    setSaid(said);
+  };
+  const onFiles = async ([file]: File[]) => {
+    const { serial } = p;
+    const bytes = new Uint8Array(await file.slice(0, MOST + 1).arrayBuffer().catch(() => new ArrayBuffer(0)));
+    if (at.current !== serial) return;
+    const r = openTokens(bytes, readTokens);
+    if ("text" in r) set(r.text, setBy(readTokens(r.text)));
+    else setWrong({ file: file.name, problems: r.problems });
+  };
+  const onRemove = () => set(null, "Removed the tokens file. Undo at the top brings it back.");
+  return { look, wrong, close: () => setWrong(null), menu: { tokens, look, onFiles, onRemove } };
+}
+
 /**
  * What the side knows and does: the run of the engine on the project's text, the open place, the corrections, Play and the light.
  *
@@ -61,16 +100,17 @@ function NoScreens({ text, error, line, drawn, onLine }: { text: string; error: 
  * - Complexity: O(s) per render where s = screens
  * - Cyclomatic Complexity (CC): 12 measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e screens.spec.ts reaches each branch; target >= 70%
- * - CRAP Score: 13.0 at full coverage; threshold <= 25
+ * - CRAP Score: 12.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 function useScreens({ p, onHide, full, onFull }: SideProps) {
   const text = p.record.text;
   const tokens = p.record.project?.screens?.tokens ?? null;
   const { ui, go, write } = usePlace(p, tokens);
-  const look = useLook(tokens);
   const [page, setPage] = useState(false);
   const [said, setSaid] = useState("");
+  const file = useTokens(p, tokens, go, setSaid);
+  const { look } = file;
   const [target, setTarget] = useState<Target>({});
   const typed = useRef(false);
   const editor = useRef<EditorHandle>(null);
@@ -121,7 +161,7 @@ function useScreens({ p, onHide, full, onFull }: SideProps) {
   // In the words of the line under the text; the engine's own name a file that a project does not have.
   const why = error && p.status.kind === "error" ? p.status.message.replace(/\.$/, "") : error;
   const base = projectAddress(p.record.id ?? "", "screens", write({ ...ui, screen: null, state: "normal" }));
-  return { text, ui, go, look, page, setPage, said, setSaid, editor, size, shown, error, why, line, leave, open, show, off, play, playing: play.stop !== null, fixes, light, toLine, base };
+  return { text, ui, go, look, file, page, setPage, said, setSaid, editor, size, shown, error, why, line, leave, open, show, off, play, playing: play.stop !== null, fixes, light, toLine, base };
 }
 type Screens = ReturnType<typeof useScreens>;
 
@@ -140,6 +180,7 @@ function Stage({ s, full, onFull }: { s: Screens; full: boolean; onFull: SidePro
       )}
       <NoScreens text={s.text} error={s.why} line={s.line} drawn={shown && shown.drawn.length} onLine={s.toLine} />
       <div className="says">
+        <div className="kept" role="status">{s.file.wrong && <Refused wrong={s.file.wrong} onClose={s.file.close} />}</div>
         <p className="say" role="status">{(some || !error) && say(s.why, some, s.said)}</p>
       </div>
     </section>
@@ -154,7 +195,7 @@ function Stage({ s, full, onFull }: { s: Screens; full: boolean; onFull: SidePro
  * - Complexity: O(1) per render apart from its parts
  * - Cyclomatic Complexity (CC): 6 measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e screens.spec.ts reaches each branch; target >= 70%
- * - CRAP Score: 7.0 at full coverage; threshold <= 25
+ * - CRAP Score: 6.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 export function ScreensSide({ held, ...props }: SideProps & { held: React.RefObject<[number, number] | null> }) {
@@ -184,7 +225,7 @@ export function ScreensSide({ held, ...props }: SideProps & { held: React.RefObj
       text={<ModelPanel p={p} editor={s.editor} lit={light.lit} onType={fixes.type} drawn frame={frame} />}
     >
       <ScreensHead v={v} textless={textless} onHide={onHide} out={playing} inert={full}>
-        <Pick legend="Level of detail" name="level" values={[["wire", "Wireframe"], ["design", "Full design"]]} value={s.ui.level} onPick={(level) => s.go({ level: level as Level })} />
+        <LevelPick level={s.ui.level} onLevel={(level) => s.go({ level })} off={p.readOnly} saveAs={`${fileBase(p.record.name)}.tokens.json`} {...s.file.menu} />
         {!playing && <PlayButton play={play} off={off} onSay={s.setSaid} />}
       </ScreensHead>
       <Stage s={s} full={full} onFull={onFull} />

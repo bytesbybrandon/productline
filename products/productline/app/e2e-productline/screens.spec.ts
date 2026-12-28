@@ -241,6 +241,91 @@ test("a link carries the side and its screen to a browser that has nothing saved
   await other.close();
 });
 
+const brand = (color: string) => JSON.stringify({ color: { accent: { $value: color } }, brand: { ink: { $value: "#123456" } } });
+const accent = (page: Page) => page.locator(".gen").first().evaluate((el) => getComputedStyle(el).getPropertyValue("--t-accent"));
+const tokensMenu = (page: Page) => page.locator("#tokens-menu");
+async function choose(page: Page, name: string, text: string) {
+  await button(page, "Tokens file").click();
+  const chooser = page.waitForEvent("filechooser");
+  await tokensMenu(page).getByRole("button", { name: /^Open/ }).click();
+  await (await chooser).setFiles([{ name, mimeType: "application/json", buffer: Buffer.from(text) }]);
+}
+
+test("a tokens file changes only the drawn screens, is there after a reload, and goes and comes back with one Undo", async ({ page }) => {
+  await open(page, "&level=design");
+  await expect(page.locator(".bar")).toContainText("This is frontline's plain theme.");
+  await tab(page, "ToolPage").click();
+  const around = () => page.evaluate(() => [document.body, ...document.querySelectorAll("header, .sc-head .btn, .stage, .tabs button, .cover, #model")].map((el) => { const s = getComputedStyle(el); return [s.color, s.backgroundColor, s.fontFamily, s.fontSize, s.getPropertyValue("--t-accent")].join(); }));
+  const before = await around();
+  await choose(page, "brand.json", brand("#123456"));
+  await expect.poll(() => accent(page)).toBe("#123456");
+  await expect(page.locator(".say")).toContainText("tokens.json sets 1 of 29 names, 1 not used");
+  await page.mouse.move(0, 0);
+  await expect.poll(around).toEqual(before);
+  await page.reload();
+  await expect.poll(() => accent(page)).toBe("#123456");
+  await choose(page, "other.json", brand("#654321"));
+  await expect.poll(() => accent(page)).toBe("#654321");
+  await undoButton(page).click();
+  await expect.poll(() => accent(page)).toBe("#123456");
+  await expect(page.locator(".say")).toBeEmpty();
+  await button(page, "Tokens file").click();
+  const saved = page.waitForEvent("download");
+  await tokensMenu(page).getByRole("button", { name: "Download" }).click();
+  expect((await saved).suggestedFilename()).toBe(`${(await stored(page, "a")).name}.tokens.json`);
+  await tokensMenu(page).getByRole("button", { name: "Remove" }).click();
+  await expect(button(page, "Tokens file")).toBeFocused();
+  await expect(page.locator(".say")).toContainText("Removed the tokens file.");
+  expect((await stored(page, "a")).project.screens).toEqual({ on: true });
+  await undoButton(page).click();
+  await expect.poll(() => accent(page)).toBe("#123456");
+});
+
+test("a project with a tokens file opens on the full design, and a file that is not one gives its reasons and changes nothing", async ({ page }) => {
+  await open(page, "", library, { on: true, tokens: brand("#123456") });
+  await expect(page.getByRole("radio", { name: "Full design" })).toBeChecked();
+  const kept = (await stored(page, "a")).project.screens;
+  await choose(page, "wrong.json", '{ "color": { "accent": { "$value": "red" }, "text": { "$value": 3 } } }');
+  await expect(page.locator(".kept")).toContainText("wrong.json was not opened, and nothing has changed.");
+  await expect(page.locator(".kept li")).toHaveCount(2);
+  await button(page, "Close").click();
+  await expect(page.locator(".kept")).toBeHidden();
+  await choose(page, "big.json", `${brand("#654321")}${" ".repeat(400_000)}`);
+  await expect(page.locator(".kept li")).toHaveText("The file is larger than 400 kB.");
+  expect((await stored(page, "a")).project.screens).toEqual(kept);
+  expect(await accent(page)).toBe("#123456");
+});
+
+test("another tab's tokens file shows here at once", async ({ page, context }) => {
+  await open(page, "&level=design");
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await choose(other, "brand.json", brand("#123456"));
+  await expect.poll(() => accent(page)).toBe("#123456");
+});
+
+test("a practice attempt's tokens file can be downloaded, and not changed", async ({ page }) => {
+  await seed(page, [record("a", library, { ...project({ on: true, tokens: brand("#123456") }), practice: { status: "finished" } })], "#project=a&side=screens");
+  await button(page, "Tokens file").click();
+  await expect(tokensMenu(page).getByRole("button", { name: "Open another" })).toBeDisabled();
+  await expect(tokensMenu(page).getByRole("button", { name: "Remove" })).toBeDisabled();
+  await expect(tokensMenu(page).getByRole("button", { name: "Download" })).toBeEnabled();
+});
+
+for (const width of [1280, 900, 390]) {
+  test(`at ${width} px the tokens menu is whole and nothing runs off the side`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await open(page, "&level=design");
+    await button(page, "Tokens file").click();
+    const box = (await tokensMenu(page).boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(await pageScroll(page)).toBe(0);
+    // Nothing of the page lies over it.
+    expect(await tokensMenu(page).evaluate((el) => { const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + 20)); })).toBe(true);
+  });
+}
+
 // Every property of every element, its ::before and ::after included, once nothing moves.
 const looks = (page: Page, root: string) => page.locator(root).first().evaluate((el) => {
   for (const a of document.getAnimations()) try { a.finish(); } catch { a.cancel(); /* it has no end */ }
@@ -339,6 +424,10 @@ for (const mode of ["light", "dark"]) {
     await tab(page, "ToolPage").click();
     await one(page).locator(".g-part").first().hover();
     await check("screen");
+    await page.getByText("Full design").click();
+    await button(page, "Tokens file").click();
+    await check("tokens menu");
+    await page.keyboard.press("Escape");
     await page.locator("#play").click();
     await expect(page.locator(".cue")).toBeVisible();
     await check("playing");

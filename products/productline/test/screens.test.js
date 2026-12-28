@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addScreens, checkProject, createHistory, createProjectStore, hideScreens, projectFile, readLink, screensOn, shareLink, turnOn, writeBurst } from '../src/index.js';
+import { addScreens, checkProject, createHistory, createProjectStore, hideScreens, setTokens, projectFile, readLink, screensOn, shareLink, turnOn, writeBurst } from '../src/index.js';
 import { billing, fakeDeps, fakeStorage } from './helpers.js';
 
 const withTokens = (r, tokens) => ({ ...r, project: { ...r.project, screens: { ...r.project.screens, tokens } } });
@@ -56,6 +56,13 @@ test('spec 086 FR-002: add and hide are one step each in the one undo list, besi
   assert.equal(store.apply(...history.undo()).record.project.screens, undefined);
   assert.equal(store.apply(...history.redo()).record.project.screens.on, true);
   assert.equal(r.project, undefined);
+});
+
+test('spec 086 User Story 3: setting a tokens file and removing it change nothing else', () => {
+  const on = addScreens({ id: 'a', name: 'Shop', text: 'system S {}\n', project: { v: 1, architecture: { on: true } } });
+  const set = setTokens(on, '{}');
+  assert.deepStrictEqual(set, { ...on, project: { ...on.project, screens: { on: true, tokens: '{}' } } });
+  assert.deepStrictEqual(setTokens(set, null), on);
 });
 
 test('spec 086 FR-001: undoing "Add Screens" keeps a tokens file that another tab set since, hidden', () => {

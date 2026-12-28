@@ -8,6 +8,8 @@ export {
   addScreens,
   hideScreens,
   screensOn,
+  setTokens,
+  fileBase,
   modelName,
   openArchitecture,
   translate,
