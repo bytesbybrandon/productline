@@ -2,10 +2,10 @@
 
 ## Pull request 1: share frontline's parts
 
-- [ ] T001 Record the computed styles of frontline's pages on main
-- [ ] T002 `Stage.tsx`, `use-run.ts` and `use-full.ts` out of `pages/Frontline.tsx` (FR-006)
-- [ ] T003 `frontline-parts.css` inside its scope, and variables for the colors a dark theme changes (FR-010, FR-011)
-- [ ] T004 The new files in the build check and the suite list
+- [x] T001 Record the computed styles of frontline's pages on main
+- [x] T002 `Stage.tsx`, `use-run.ts` and `use-full.ts` out of `pages/Frontline.tsx` (FR-006)
+- [x] T003 `frontline-parts.css` inside its scope, and variables for the colors a dark theme changes (FR-010, FR-011)
+- [x] T004 The new files in the build check and the suite list
 - [ ] T005 Compare the styles, run frontline's suite unchanged, compare archline's and productline's builds (FR-006, FR-018)
 - [ ] T006 Docs through docs-steward
 
