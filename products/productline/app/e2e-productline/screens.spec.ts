@@ -312,6 +312,40 @@ test("a practice attempt's tokens file can be downloaded, and not changed", asyn
   await expect(tokensMenu(page).getByRole("button", { name: "Download" })).toBeEnabled();
 });
 
+const drop = (page: Page, files: [string, string][]) =>
+  page.evaluate((list) => {
+    const data = new DataTransfer();
+    for (const [name, text] of list) data.items.add(new File([text], name));
+    for (const name of ["dragover", "drop"]) document.body.dispatchEvent(new DragEvent(name, { dataTransfer: data, bubbles: true, cancelable: true }));
+  }, files);
+
+test("a dropped tokens file goes to the Screens side in sight, as it is on the disk, and nowhere else", async ({ page }) => {
+  const text = `${brand("#123456")}\r\n`;
+  const report = page.getByTestId("file-report");
+  await open(page, "&screen=ToolPage");
+  await drop(page, [["brand.json", text]]);
+  await expect.poll(() => accent(page)).toBe("#123456");
+  await expect(page.locator(".say")).toContainText("tokens.json sets 1 of 29 names");
+  expect((await stored(page, "a")).project.screens).toEqual({ on: true, tokens: text });
+  await drop(page, [["wrong.json", '{ "color": { "accent": { "$value": "red" } } }']]);
+  await expect(page.locator(".kept")).toContainText("wrong.json was not opened, and nothing has changed.");
+  await drop(page, [["a.json", brand("#654321")], ["b.json", brand("#654321")]]);
+  await expect(report).toContainText("a.json: a project has one tokens file. Drop one of them alone");
+  await button(page, "OK").click();
+  await side(page, "Model").click();
+  await expect(board(page)).toBeVisible();
+  await drop(page, [["brand.json", brand("#654321")]]);
+  await expect(report).toContainText("brand.json: it is a design tokens file. Open Screens in a project you can change, and drop it there");
+  expect((await stored(page, "a")).project.screens.tokens).toBe(text);
+});
+
+test("a tokens file dropped with a project changes neither project", async ({ page }) => {
+  await open(page, "&screen=ToolPage");
+  await drop(page, [["other.dsl", library], ["brand.json", brand("#123456")]]);
+  await expect(page.getByTestId("file-report")).toContainText("brand.json: it is a design tokens file. Drop it alone, once the project it is for is open");
+  expect((await stored(page, "a")).project.screens).toEqual({ on: true });
+});
+
 for (const width of [1280, 900, 390]) {
   test(`at ${width} px the tokens menu is whole and nothing runs off the side`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });

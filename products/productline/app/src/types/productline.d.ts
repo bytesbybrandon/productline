@@ -150,6 +150,6 @@ declare module "productline-project/files" {
   export function readFiles(
     files: TextFile[],
     deps: { parse: (text: string) => unknown },
-  ): { opened: { file: string; record: Shared }[]; refused: { file: string; reason: string; message?: string }[] };
+  ): { opened: { file: string; record: Shared }[]; refused: { file: string; reason: string; message?: string }[]; tokens: string[] };
   export function exportFiles(records: Shared[]): { files: TextFile[]; unreadable: string[] };
 }

@@ -103,13 +103,18 @@ function useTokens(p: SideProps["p"], tokens: string | null, go: (to: Partial<Ad
  * - CRAP Score: 12.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-function useScreens({ p, onHide, full, onFull }: SideProps) {
+function useScreens({ p, onHide, takeTokens, full, onFull }: SideProps) {
   const text = p.record.text;
   const tokens = p.record.project?.screens?.tokens ?? null;
   const { ui, go, write } = usePlace(p, tokens);
   const [page, setPage] = useState(false);
   const [said, setSaid] = useState("");
   const file = useTokens(p, tokens, go, setSaid);
+  const { onFiles } = file.menu;
+  useEffect(() => {
+    takeTokens.current = p.readOnly ? null : onFiles;
+    return () => { takeTokens.current = null; };
+  });
   const { look } = file;
   const [target, setTarget] = useState<Target>({});
   const typed = useRef(false);
