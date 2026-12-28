@@ -236,7 +236,7 @@ The kilobytes are limits I set, not measurements; each pull request reports its 
 ### What changes on purpose
 
 - **archline's build changes** in 1 and 2, which ends "archline's build stays byte for byte the same" from specs 084 and 086. In 3 to 5 its files may change and its behaviour may not: its suite passes unedited.
-- **Tests that press Apply, Import model, Update model or Import as new** have to change: 84 lines in 25 files of archline's and productline's suites (question 1). Each keeps what it checks.
+- **Tests that press Apply, Import model, Update model or Import as new** have to change: 84 lines in 24 files of archline's and productline's suites (question 1). Each keeps what it checks.
 - **Docs**: the app's Getting started and Arch language pages, and `products/archline/docs/guardrails/FRONTEND.md`, through docs-steward, with the pictures of those pages.
 
 ### Files shared with other work
@@ -244,7 +244,7 @@ The kilobytes are limits I set, not measurements; each pull request reports its 
 | Files | Who else | How we stay apart |
 |---|---|---|
 | `components/archline/*`, `lib/document-tab.ts`, `use-archline-document.ts` | Nobody now | This work owns them until 5 merges |
-| `ScreensSide.tsx`, `ScreensPage.tsx`, `SideSwitch.tsx`, `ModelPanel.tsx`, `pages/Project.tsx`, `use-project.ts`, `check-route-weights.mjs` | Spec 086 | 1 and 2 touch only `use-project.ts` of these; 3 waits for 397 |
+| `ScreensSide.tsx`, `ScreensPage.tsx`, `SideSwitch.tsx`, `ModelPanel.tsx`, `pages/Project.tsx`, `use-project.ts`, `check-route-weights.mjs` | Spec 086 | 1 and 2 touch only `use-project.ts` of these; 3 to 5 start once 397 is on `main`, or leave these files out until it is |
 | `src/project/history.js`, `architecture.js` | Spec 086, tokens file | 1 changes how a run ends; the tokens file only adds a step |
 
 ## Tests
@@ -259,7 +259,7 @@ The kilobytes are limits I set, not measurements; each pull request reports its 
 1. **May "Apply" and the three import buttons go away in archline too?** Recommended: yes. The brief asks for it, and two ways to apply one text would confuse. It changes the 84 test lines above.
 2. **Does archline's model text get eventline's editor, with colors and completion?** Recommended: no, it keeps its plain box and only follows. The editor would reopen spec 071 FR-004, and nobody asked for more than following. productline is where the full editor is.
 3. **What happens in archline to a text that cannot be saved yet?** Recommended: say so, and ask before closing (FR-010). The other way is to keep it in a storage key of its own, which also survives a crash.
-4. **Do the counts also go on the switch above the drawing?** Recommended: no, only on the panel's headings, which are in view on every side. It would also make `/` wait for frontline's engine.
+4. **Do the counts also go on the switch above the drawing?** Recommended: no, only on the panel's headings, which are under the drawing on every side. The same number twice on one page says nothing more, and the switch would change its width once frontline's engine has loaded.
 5. **Is the warning on a cached read model (M44) left out?** Recommended: yes, until frontline has a fact such as "this can be 5 minutes old" that a screen can show. That is a small spec of its own in frontline, and still wanted before the first release.
 6. **Do "Add" and "Hide" move from under the text into the panel?** Recommended: yes, as the mock and spec 078's M46 have it. They stay in the page's first load, so a side can be added before the rest arrives.
 7. **Should a line whose name is gone also offer the names it could point to?** Spec 069 FR-017 asks for that, and the mock has only "change it". Recommended: the mock's now, because archline's own message beside the line already lists the names that exist; the menu needs archline's engine to say which word is wrong. This leaves FR-017 met in part.
