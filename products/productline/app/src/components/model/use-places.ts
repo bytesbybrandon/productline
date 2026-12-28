@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { ModelView } from "@/hooks/use-model-view";
+import { OPENS_AT, type ModelView } from "@/hooks/use-model-view";
 import type { DrawingEngine } from "@/lib/eventline-app";
 import { statementAt, type Box, type Range } from "@/lib/model/board-lines";
 import type { Diagram, Drawable } from "@/lib/model/board-view";
@@ -56,7 +56,7 @@ export function usePlaces(engine: DrawingEngine | null, model: Drawable | null, 
       selected: to.selected ?? null,
       context: { shown: to.context, among: contextsIn(rows), names },
       links: v.links && to.context === EVERYTHING,
-      zoom: to.context === shown ? v.zoom : 1,
+      zoom: to.context === shown ? v.zoom : OPENS_AT,
     });
   };
 

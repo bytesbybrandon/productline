@@ -156,6 +156,7 @@ export function BoardCanvas(props: Props) {
   const suppress = useRef(false);
   const byPress = useRef(false);
   const gesture = useRef<{ at: number; axis: "x" | "y" | null }>({ at: 0, axis: null });
+  const asked = useRef(zoom);
   const latest = useRef(props);
   useLayoutEffect(() => {
     latest.current = props;
@@ -169,6 +170,15 @@ export function BoardCanvas(props: Props) {
     drawn.svg.style.height = `${size.height * next}px`;
     scale.current = next;
     latest.current.onScale(next);
+  };
+  // A fitted drawing changes size with its pane and its text, and what was at the pane's corner stays there.
+  const refit = (put?: () => void) => {
+    const el = pane.current!;
+    const from = typeof zoom === "number" ? null : { left: el.scrollLeft, top: el.scrollTop, scale: scale.current };
+    resize();
+    put?.();
+    const grown = from?.scale ? scale.current / from.scale : 1;
+    if (from && grown !== 1) el.scrollTo(from.left * grown, from.top * grown);
   };
 
   const id = over && drawn.boxes.has(over.id) ? over.id : selected;
@@ -186,12 +196,11 @@ export function BoardCanvas(props: Props) {
     for (const a of drawn.arrows) a.el.classList.toggle("is-on", !!lit?.arrows.has(a));
   }, [traced, selected, drawn]);
 
-  // A new drawing takes the old one's place at its size, so the scroll stays; so does the focus on a box.
+  // A new drawing takes the old one's place, so the scroll stays; so does the focus on a box.
   useLayoutEffect(() => {
     const el = pane.current!;
     const focused = el.contains(document.activeElement) ? boxOf(document.activeElement!)?.dataset.id : undefined;
-    resize();
-    el.replaceChildren(drawn.svg);
+    refit(() => el.replaceChildren(drawn.svg));
     if (focused) (drawn.els.find((n) => n.dataset.id === focused) ?? el).focus({ preventScroll: true });
     latest.current.onDrawn([...drawn.boxes.values()]);
     // The first frame that shows it (SC-001).
@@ -214,7 +223,8 @@ export function BoardCanvas(props: Props) {
     const was = scale.current;
     const to = point.current;
     point.current = null;
-    if (was !== scaleNow()) {
+    // A new drawing has its size already, and asking for the pane's again would lay all of it out.
+    if (asked.current !== zoom && was !== scaleNow()) {
       const r = el.getBoundingClientRect();
       const at = to ?? { x: r.left + r.width / 2, y: r.top + r.height / 2 };
       const before = drawn.svg.getBoundingClientRect();
@@ -224,7 +234,7 @@ export function BoardCanvas(props: Props) {
       el.scrollLeft += after.left + (at.x - before.left) * grown - at.x;
       el.scrollTop += after.top + (at.y - before.top) * grown - at.y;
     }
-    const watch = new ResizeObserver(resize);
+    const watch = new ResizeObserver(() => refit());
     watch.observe(el);
     return () => watch.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -252,7 +262,6 @@ export function BoardCanvas(props: Props) {
   }, [selected, fitted]);
 
   // Fit width and Fit height start at the drawing's top left corner. Not for a new drawing: its scroll stays.
-  const asked = useRef(zoom);
   useLayoutEffect(() => {
     if (asked.current !== zoom && (zoom === "width" || zoom === "height")) pane.current!.scrollTo(0, 0);
     asked.current = zoom;

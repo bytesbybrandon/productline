@@ -8,7 +8,7 @@ No saved project changes.
 |---|---|---|---|
 | `diagram` | `eventmodel`, `context`, `contextmap`, `flow` | `eventmodel` | A |
 | `selected` | a box id, or none | none | A |
-| `zoom` | fit, fit width, fit height, or a scale from 0.2 to 3 | 1, full size | A |
+| `zoom` | fit, fit width, fit height, or a scale from 0.2 to 3 | fit height | A |
 | `unfolded` | yes or no | no | B |
 | `context` | undecided, or overview, everything or a context's name, with the names of the contexts and statements there were then; another model, one with under half of its names from before, is undecided again | undecided: a large model gives overview, others everything | B |
 | `links` | on or off; off while a context is drawn | off | B |
@@ -29,7 +29,8 @@ Screens can add its own value later; an unsaved draft has no address, as today.
 | Key | Value |
 |---|---|
 | `productline.v1.ui.looseEnds` | `on` or `off`, off at first |
-| `productline.v1.ui.lightBoard` | `on` or `off`, off at first |
+| `productline.v1.ui.mode` | `dark` or `light`; anything else is read as light |
+| `productline.v1.ui.lightBoard` | `on` or `off`; without one the drawing follows the mode, and a switch of the mode removes it |
 | `productline.v1.ui.split` | whole percent from 20 to 70, 38 at first; anything else is read as 38 |
 | `productline.v1.ui.textHidden` | `on` or `off`, off at first |
 

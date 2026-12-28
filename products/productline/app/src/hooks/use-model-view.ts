@@ -23,7 +23,9 @@ export interface View {
   /** Which of eventline's checks run. */
   profile: Profile;
 }
-const START: View = { selected: null, diagram: "eventmodel", zoom: 1, links: false, unfolded: false, profile: "core" };
+/** What a drawing opens at, as in eventline's app (spec 078 FR-013). */
+export const OPENS_AT: Zoom = "height";
+const START: View = { selected: null, diagram: "eventmodel", zoom: OPENS_AT, links: false, unfolded: false, profile: "core" };
 
 export type ModelView = ReturnType<typeof useModelView>;
 

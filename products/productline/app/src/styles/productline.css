@@ -9,8 +9,8 @@ html:root {
   --radius: 0px;
 }
 
-/* Dark, which the page opens with: navy. The page has data-mode="light" or "dark"; without one it is dark. */
-html:root:not([data-mode="light"]) {
+/* Dark: navy. The page has data-mode="light" or "dark"; without one it is light. */
+html:root[data-mode="dark"] {
   color-scheme: dark;
 
   --background: 228 57% 12%; /* navy #0D1430 */
@@ -47,8 +47,8 @@ html:root:not([data-mode="light"]) {
   --on-edge: #ffffff; /* the line around a button that is on */
 }
 
-/* Light: theme.css's own paper, with ink for its blue. */
-html:root[data-mode="light"] {
+/* Light, which the page opens with: theme.css's own paper, with ink for its blue. */
+html:root:not([data-mode="dark"]) {
   color-scheme: light;
   --foreground: 223 14% 10%; /* ink #15171C */
   --card-foreground: 223 14% 10%;

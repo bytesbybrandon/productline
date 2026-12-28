@@ -107,7 +107,7 @@ test("the switch shows the Model or archline's workspace, with the same text and
   await expect(side(page, "Model")).toBeFocused();
   await expect(board(page)).toBeVisible();
   await expect(nodes(page)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Light drawing" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Light drawing" })).toHaveAttribute("aria-pressed", "false");
   expect(await selected(page)).toEqual(["cmd:refundInvoice"]);
   await expect(page.getByTestId("saved-state")).toHaveAttribute("data-state", "Saved");
 });

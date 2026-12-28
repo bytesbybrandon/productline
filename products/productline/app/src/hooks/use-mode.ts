@@ -5,7 +5,7 @@ export type Mode = "dark" | "light";
 
 // The page's own attribute is the mode: vite.config.ts's MODE_FIRST sets it before the first paint, and productline.css reads it.
 const root = document.documentElement;
-const current = (): Mode => (root.dataset.mode === "light" ? "light" : "dark");
+const current = (): Mode => (root.dataset.mode === "dark" ? "dark" : "light");
 
 function setMode(mode: Mode) {
   root.dataset.mode = mode;
