@@ -39,7 +39,7 @@ export default function GettingStarted() {
       <H2>Write a model</H2>
       <Steps>
         <li>Open the <strong>Model</strong> tab.</li>
-        <li>Pick a <strong>Bundled example</strong> (twitter-pure, rate-limiter or payment-webhook) and press <strong>Load</strong>, or type or paste your own model, or use <strong>Open .dsl</strong>.</li>
+        <li>Pick an <strong>Example</strong> (twitter-pure, rate-limiter or payment-webhook) and press <strong>Load</strong>, or type or paste your own model, or use <strong>Open .dsl</strong>.</li>
         <li>The diagram follows the text as you type. It now shows your actors, commands, read models and workers.</li>
       </Steps>
       <P>

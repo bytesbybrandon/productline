@@ -169,3 +169,26 @@ test("FR-008: an example is loaded at once without a model; with one, archline a
   await expect(page.getByTestId("import-error")).toBeVisible();
   await expect(page.getByTestId("source-name")).toHaveText("twitter-pure");
 });
+
+test("a press on the error's line selects it in the text and brings it into view, in both tabs", async ({ page }) => {
+  const text = await open(page);
+  await page.getByRole("button", { name: "Load", exact: true }).click();
+  await expect(page.getByTestId("source-name")).toHaveText("twitter-pure");
+  const selected = (id: string) => page.getByTestId(id).evaluate((e) => {
+    const box = e as HTMLTextAreaElement;
+    return { text: box.value.slice(box.selectionStart, box.selectionEnd), scrolled: box.scrollTop > 0 && box.scrollTop < box.scrollHeight - box.clientHeight, focused: document.activeElement === box };
+  });
+  const last = { scrolled: true, focused: true };
+  // In the middle of a text whose long lines wrap, so neither end of the scrolling is right.
+  await text.fill(`${await text.inputValue()}\nactor\n${"// a note\n".repeat(80)}`);
+  await text.evaluate((e) => (e.scrollTop = 0));
+  await page.getByRole("button", { name: /^Show line \d+/ }).click();
+  expect(await selected("eventline-text")).toEqual({ ...last, text: "actor" });
+
+  await page.getByRole("tab", { name: "Arch" }).click();
+  const arch = page.getByTestId("arch-text");
+  await arch.fill(`${await arch.inputValue()}${"\n".repeat(60)}zon\n${"\n".repeat(60)}`);
+  await arch.evaluate((e) => (e.scrollTop = 0));
+  await page.getByTestId("arch-diagnostic").click();
+  expect(await selected("arch-text")).toEqual({ ...last, text: "zon" });
+});

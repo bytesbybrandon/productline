@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EXAMPLES, type SourceInfo } from "@/lib/archline";
 import { reportError } from "@/lib/report-error";
+import { selectLine } from "@/lib/select-line";
 import { ImportIllustration } from "./ImportIllustration";
 import { UnsavedText } from "./UnsavedText";
 
@@ -21,8 +22,8 @@ interface Props {
   onLoad: (text: string, name: string) => void;
 }
 
-/** The parser's message, with the line it names. */
-function Problem({ id, message, text }: { id: string; message: string; text: string }) {
+/** The parser's message, and the line it names, which a press selects in the text. */
+function Problem({ id, message, text, onLine }: { id: string; message: string; text: string; onLine: (line: number) => void }) {
   const line = Number(/\(line (\d+)\)/.exec(message)?.[1]);
   return (
     <div
@@ -36,10 +37,15 @@ function Problem({ id, message, text }: { id: string; message: string; text: str
         <span className="font-mono text-xs">{message}</span>
       </div>
       {line > 0 && (
-        <pre tabIndex={0} role="group" aria-label="The line with the error" className="overflow-x-auto rounded-lg bg-card px-2 py-1 font-mono text-2xs text-foreground">
+        <button
+          type="button"
+          onClick={() => onLine(line)}
+          className="block min-h-6 w-full overflow-x-auto whitespace-pre rounded-lg bg-card px-2 py-1 text-left font-mono text-2xs text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span className="sr-only">Show line </span>
           <span className="text-muted-foreground">{line} │ </span>
           {text.split("\n")[line - 1]}
-        </pre>
+        </button>
       )}
     </div>
   );
@@ -49,6 +55,7 @@ function Problem({ id, message, text }: { id: string; message: string; text: str
 export function ImportPanel({ text, problem, type, leave, current, onLoad }: Props) {
   const [example, setExample] = useState(EXAMPLES[0].id);
   const [unread, setUnread] = useState<string | null>(null);
+  const area = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const id = useId();
 
@@ -89,7 +96,7 @@ export function ImportPanel({ text, problem, type, leave, current, onLoad }: Pro
 
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-0 flex-1 space-y-1.5">
-          <Label htmlFor={`${id}-example`}>Bundled example</Label>
+          <Label htmlFor={`${id}-example`}>Example</Label>
           <Select value={example} onValueChange={setExample}>
             <SelectTrigger id={`${id}-example`} className="h-10 rounded-xl bg-card font-mono text-sm" data-testid="example-select">
               <SelectValue />
@@ -122,6 +129,7 @@ export function ImportPanel({ text, problem, type, leave, current, onLoad }: Pro
         {!text && <ImportIllustration className="mx-auto h-24 w-full max-w-illustration" />}
         <Textarea
           id={`${id}-text`}
+          ref={area}
           value={text}
           onChange={(e) => type(e.target.value)}
           onBlur={leave}
@@ -137,7 +145,7 @@ export function ImportPanel({ text, problem, type, leave, current, onLoad }: Pro
 
       {problem && <UnsavedText file={`${current?.name ?? "model"}.dsl`} text={text} />}
 
-      {message && <Problem id={`${id}-error`} message={message} text={text} />}
+      {message && <Problem id={`${id}-error`} message={message} text={text} onLine={(line) => selectLine(area.current, line)} />}
 
       <p className="text-xs text-muted-foreground">
         The diagram follows this text. Positions and the choices in the Load, Services and Data tabs are kept.

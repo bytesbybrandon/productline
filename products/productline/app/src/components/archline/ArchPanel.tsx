@@ -2,6 +2,7 @@ import { useId, useMemo, useRef } from "react";
 import { AlertCircle, AlertTriangle, Info } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { selectLine } from "@/lib/select-line";
 import { cn } from "@/lib/utils";
 import { ArchReference } from "./ArchReference";
 import { UnsavedText } from "./UnsavedText";
@@ -58,15 +59,6 @@ export function ArchPanel({ doc, text, unsaved, onType, onLeave }: Props) {
     addedRange.current = null;
   };
 
-  const goTo = (line: number) => {
-    const el = area.current;
-    if (!el) return;
-    const lines = text.split("\n");
-    const start = lines.slice(0, line - 1).reduce((n, l) => n + l.length + 1, 0);
-    el.focus();
-    el.setSelectionRange(start, start + (lines[line - 1]?.length ?? 0));
-  };
-
   return (
     <div className="flex grow flex-col space-y-4" data-testid="arch-panel">
       <p className="text-sm text-muted-foreground">
@@ -105,7 +97,7 @@ export function ArchPanel({ doc, text, unsaved, onType, onLeave }: Props) {
                 <li key={i}>
                   <button
                     type="button"
-                    onClick={() => d.source.line && goTo(d.source.line)}
+                    onClick={() => d.source.line && selectLine(area.current, d.source.line)}
                     className={cn(
                       "flex w-full gap-2 rounded-xl border px-3 py-2 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       style,
