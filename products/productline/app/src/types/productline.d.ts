@@ -37,7 +37,7 @@ declare module "productline-project" {
     practice?: { status: string; [key: string]: unknown };
     [key: string]: unknown;
   }
-  export type Part = "model" | "architecture" | "positions";
+  export type Part = "model" | "architecture" | "screens" | "positions";
   export type Failure =
     | { ok: false; reason: "storage" | "deleted" | "practice" | "newer" | "damaged" }
     | { ok: false; reason: "conflict"; parts: Part[]; current: ProjectRecord };
@@ -109,6 +109,8 @@ declare module "productline-project" {
   export function hide(record: ProjectRecord): ProjectRecord;
   export function addScreens(record: ProjectRecord): ProjectRecord;
   export function hideScreens(record: ProjectRecord): ProjectRecord;
+  export function fileBase(name: string): string;
+  export function setTokens(record: ProjectRecord, tokens: string | null): ProjectRecord;
   export function screensOn(record: { project?: ProjectPart }): boolean;
   export function modelName(text: string): string;
 
@@ -148,6 +150,6 @@ declare module "productline-project/files" {
   export function readFiles(
     files: TextFile[],
     deps: { parse: (text: string) => unknown },
-  ): { opened: { file: string; record: Shared }[]; refused: { file: string; reason: string; message?: string }[] };
+  ): { opened: { file: string; record: Shared }[]; refused: { file: string; reason: string; message?: string }[]; tokens: string[] };
   export function exportFiles(records: Shared[]): { files: TextFile[]; unreadable: string[] };
 }

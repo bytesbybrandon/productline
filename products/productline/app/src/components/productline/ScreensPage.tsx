@@ -6,6 +6,7 @@ import { SideSwitch } from "@/components/productline/SideSwitch";
 import { later } from "@/hooks/use-later";
 import { switchFocus, useChoice, type ModelView } from "@/hooks/use-model-view";
 import type { ProjectTab } from "@/hooks/use-project";
+import type { TokensTaker } from "@/hooks/use-project-files";
 import { SCREENS_SPLIT, splitOf } from "@/lib/model/split";
 
 // The Screens side (spec 086): what the page has at once, the text and the way back, while frontline's parts load after it.
@@ -17,6 +18,7 @@ export interface SideProps {
   v: ModelView;
   textless: boolean;
   onHide: (hide: boolean) => void;
+  takeTokens: TokensTaker;
   /** One screen fills the display, so the page's header is out of reach. */
   full: boolean;
   onFull: (full: boolean) => void;

@@ -12,6 +12,11 @@ export const screensOn = (record) => record.project?.screens?.on === true;
 
 const show = (record, on) => ({ ...record, project: { v: 1, ...record.project, screens: { ...record.project?.screens, on } } });
 export const addScreens = (record) => show(record, true);
+// `tokens` is the file's text, or null for none.
+export const setTokens = (record, tokens) => {
+  const { tokens: _was, ...screens } = record.project.screens;
+  return { ...record, project: { ...record.project, screens: tokens === null ? screens : { ...screens, tokens } } };
+};
 export const hideScreens = (record) => (record.project?.screens ? show(record, false) : record);
 
 // Whether a saved project `m` is the one of a link: a link that carries no Screens says nothing about it (FR-019).
