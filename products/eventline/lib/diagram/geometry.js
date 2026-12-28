@@ -62,6 +62,30 @@ const noteW = (t) => Math.max(textW(t, 9.5), sansW(t, 9.5) + 3);
 
 /* ---------- index space ---------- */
 
+/**
+ * A boundary's columns as runs, each drawn as one part (395): a run ends where a box that is not the boundary's would be inside.
+ * A repeat of its own card is no such box. `boxesIn` gives the boxes of a column within the boundary's rows.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(C + N) where C = the columns from the boundary's first card to its last, N = the boxes in them (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 5 measured; threshold <= 10
+ * - Caching: none
+ */
+function partsOf(group, own, boxesIn) {
+  const members = new Set(group.members);
+  const parts = [];
+  let open = false;
+  for (let c = Math.min(...own); c <= Math.max(...own); c++) {
+    if (!own.has(c)) open = open && boxesIn(c).every((n) => members.has(n.repeatOf));
+    else if (open) parts[parts.length - 1][1] = c;
+    else { parts.push([c, c]); open = true; }
+  }
+  return parts;
+}
+
 /* Slots, where each box sits, and brackets as index ranges. */
 function gridOf(board) {
   const rows = Object.fromEntries(LANES.map((l) => [l, 1]));
@@ -71,14 +95,16 @@ function gridOf(board) {
   for (const lane of LANES) for (let r = 0; r < rows[lane]; r++) { slotOf[`${lane}:${r}`] = slots.length; slots.push({ lane, row: r }); }
   const at = new Map(board.nodes.map((n) => [n.id, { c: n.col, s: slotOf[`${n.lane}:${n.row}`] }]));
   const taken = new Set([...at.values()].map((p) => `${p.c}:${p.s}`));
+  const byCol = Array.from({ length: board.cols }, () => []);
+  for (const n of board.nodes) byCol[n.col].push(n);
   const brackets = [];
   for (const g of board.groups) {
     const ps = g.members.map((id) => at.get(id)).filter(Boolean);
     if (!ps.length) continue;
-    const cs = ps.map((p) => p.c);
     const ss = ps.map((p) => p.s);
-    const br = { id: g.id, group: g, c0: Math.min(...cs), c1: Math.max(...cs), s0: Math.min(...ss), s1: Math.max(...ss) };
-    brackets.push(Object.assign(br, { rect: rectOf(br) }));
+    const [s0, s1] = [Math.min(...ss), Math.max(...ss)];
+    const parts = partsOf(g, new Set(ps.map((p) => p.c)), (c) => byCol[c].filter((n) => at.get(n.id).s >= s0 && at.get(n.id).s <= s1));
+    parts.forEach(([c0, c1], i) => { const br = { id: g.id, group: g, part: i + 1, parts: parts.length, c0, c1, s0, s1 }; brackets.push(Object.assign(br, { rect: rectOf(br) })); });
   }
   return { slots, at, taken, brackets, cols: board.cols, S: slots.length };
 }
@@ -202,37 +228,14 @@ function bracketExcess(grid, pts, a, b) {
 }
 
 /**
- * A lower bound on the excess of every route from a to b (#133): 2 when a bracket h holds both ends and a bracket w spans
- * at least h's slots in columns strictly between the ends, else 0. Proof: each bracket adds at least 0 (an even number of
- * crossings when it holds neither or both ends, an odd one when it holds one). A route passes x = 2·w.c0 + 1, inside w across;
- * there it is either inside h, so inside w, which holds neither end (two crossings of w), or outside h, which holds both
- * (two crossings of h). Route points never lie on an outline, so each crossing is counted.
- *
- * # Performance & Risk Budget
- * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(B + h·B) where B = brackets, h = brackets that hold both ends; O(B²) at worst (derived by reading the code)
- * - Cyclomatic Complexity (CC): 2 measured (walled 3, its test of w 4); target <= 8
- * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 2 measured (walled 3, its test of w 4); threshold <= 10
- * - Caching: none; routeEdges calls it at most once per arrow, only when the arrow's first try breaks the rule
- */
-function excessFloor(grid, a, b) {
-  const lo = Math.min(a.c, b.c);
-  const hi = Math.max(a.c, b.c);
-  const walled = (h) => inBracket(h, a) && inBracket(h, b) && grid.brackets.some((w) => w.c0 > lo && w.c1 < hi && w.s0 <= h.s0 && w.s1 >= h.s1);
-  return grid.brackets.some(walled) ? 2 : 0;
-}
-
-/**
  * Each arrow's route: the first shape and run offsets that keep the bracket rule, else the one that breaks it least.
- * The search stops early once a route reaches the arrow's floor (excessFloor), since no later try can do better.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(E·K·3^r·(B + p·b)) where E = arrows, K = channels tried, r <= 3 runs, B = brackets (listing offsets and the end-inside test still visit every bracket), p = route points, b = brackets within a route's horizontal extent; the K·3^r factor is paid only by arrows whose first try breaks the rule and whose floor is below their least excess (derived by reading the code)
- * - Cyclomatic Complexity (CC): 1 measured (its per-arrow callback 8, was 6 before #133); target <= 8
- * - Branch Coverage: 100% measured (its per-arrow callback 93.3%); target >= 90%
- * - CRAP Score: 1 measured (its per-arrow callback 8); threshold <= 10
+ * - Complexity: O(E·K·3^r·(B + p·b)) where E = arrows, K = channels tried, r <= 3 runs, B = brackets (listing offsets and the end-inside test still visit every bracket), p = route points, b = brackets within a route's horizontal extent; the K·3^r factor is paid only by arrows whose first try breaks the rule (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 1 measured (its per-arrow callback 6); target <= 8
+ * - Branch Coverage: 100% measured (its per-arrow callback 88.9%, under target); target >= 90%
+ * - CRAP Score: 1 measured (its per-arrow callback 6); threshold <= 10
  * - Caching: none
  */
 function routeEdges(board, grid) {
@@ -240,14 +243,11 @@ function routeEdges(board, grid) {
     const a = grid.at.get(e.from);
     const b = grid.at.get(e.to);
     let best = null;
-    let floor = -1;
     for (const c of candidates(grid, e, a, b)) {
       for (const choice of combos(c.runs.map((r) => runOptions(grid, r)))) {
         const excess = bracketExcess(grid, polyline({ ...c, a, b }, indexProvider(choice.map((o) => o.off))).pts, a, b);
         if (!best || excess < best.excess) best = { e, a, b, shape: c.shape, runs: c.runs.map((r, i) => ({ ...r, zone: choice[i].zone, bracket: choice[i].b })), excess };
         if (!excess) return best;
-        if (floor < 0) floor = excessFloor(grid, a, b);
-        if (best.excess <= floor) return best;
       }
     }
     return best;
@@ -683,7 +683,7 @@ function placeBoxes(board, grid, px, info) {
   const brackets = grid.brackets.map((b) => {
     const x = px.gapAt[b.c0].lEdge;
     const y = px.chanAt[b.s0].bEdge;
-    return { id: b.id, group: b.group, c1: b.c1, text: `${b.group.label}${b.group.sub ? ` · ${b.group.sub}` : ''}`, x, y, w: px.gapAt[b.c1 + 1].rEdge - x, h: px.chanAt[b.s1 + 1].tEdge - y };
+    return { id: b.id, part: b.part, group: b.group, c1: b.c1, text: `${b.group.label}${b.group.sub ? ` · ${b.group.sub}` : ''}${b.parts > 1 ? ` · ${b.part} of ${b.parts}` : ''}`, x, y, w: px.gapAt[b.c1 + 1].rEdge - x, h: px.chanAt[b.s1 + 1].tEdge - y };
   });
   return { boxes, notes, brackets };
 }
@@ -725,5 +725,5 @@ function boardGeometry(board) {
   }
 }
 
-module.exports = { boardGeometry, gridOf, routeEdges, excessFloor, assignTracks, polyline, noteLines, nodeSize, textW, sansW, textBox, noteW, outlineCrossings, inBracket, rectOf,
+module.exports = { boardGeometry, gridOf, routeEdges, assignTracks, polyline, noteLines, nodeSize, textW, sansW, textBox, noteW, outlineCrossings, inBracket, rectOf,
   M, LABEL_W, TOP, BOX_H, DOWN_X, LABEL_X, TREE_NOTE, TRACK, EDGE, LABELLED, PAD, SIZE };
