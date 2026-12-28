@@ -229,7 +229,7 @@ for (const hidden of [false, true]) {
   });
 }
 
-test("an answer during play: Keep mine plays on with the focus in the screens, Load the other ends it in the text", async ({ page, context }) => {
+test("an answer during play or in full screen: Keep mine plays on with the focus in the screens, the others end in the text", async ({ page, context }) => {
   await page.goto("./app/?model=tool-library");
   await model(page).press("End");
   await page.keyboard.type(" ");
@@ -237,16 +237,16 @@ test("an answer during play: Keep mine plays on with the focus in the screens, L
   const key = `frontline.app.v1.model.${new URL(page.url()).searchParams.get("model")}`;
   const two = await context.newPage();
   await two.goto("./favicon.svg");
-  for (const [answer, playing] of [["Keep mine", 1], ["Load the other", 0]] as const) {
+  for (const [mode, answer, playing] of [["Play", "Keep mine", 1], ["Play", "Load the other", 0], ["Full screen", "Keep mine", 0]] as const) {
     await model(page).press("Control+End");
     await page.keyboard.type("\n// mine");
     await two.evaluate((k) => { const m = JSON.parse(localStorage.getItem(k)!); localStorage.setItem(k, JSON.stringify({ ...m, rev: m.rev + 1, text: `${m.text}\n// theirs` })); }, key);
     await expect(notice(page)).toContainText("Another tab changed this model too.");
-    await page.getByRole("button", { name: /^Play/ }).first().click();
-    await expect(page.locator(".is-playing")).toHaveCount(1);
+    await page.getByRole("button", { name: mode }).first().click();
+    await expect(page.locator(".is-playing, .is-full")).toHaveCount(1);
     await notice(page).getByRole("button", { name: answer }).press("Enter");
     await expect(notice(page)).toBeEmpty();
-    await expect(page.locator(".is-playing")).toHaveCount(playing);
+    await expect(page.locator(".is-playing, .is-full")).toHaveCount(playing);
     await expect(playing ? page.locator("#stage") : model(page)).toBeFocused();
     if (playing) await page.getByRole("button", { name: "Exit" }).click();
   }
