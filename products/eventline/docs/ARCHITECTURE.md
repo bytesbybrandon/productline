@@ -85,7 +85,11 @@ The board graph is internal and is not public API; the library API and the outpu
 - A dotted "decides from" arrow runs from each event box a command reads in `on [...]` to the command; the only other edge from an event into the actor row is the solid arrow into a processor that `core` draws in place of an implied read model.
   The command's `checks ...` note keeps only the facts that have no box.
   Command ordering still uses them.
-- An arrow that would run from a later column to an earlier one is drawn from or to a repeat instead: the source is repeated just left of a command or read model it feeds, and the target just right of the processor or command that produces it, or under the second command that records an event; a command's own event keeps its short return arrow.
+- Before a box is drawn, what it uses is drawn: what records an event comes before what reads it, whether a command or a policy records it.
+  An event waits for its first recorder only.
+  A command, its actors and the events under it move as one.
+- A loop is cut at the arrow that comes back to a box already being placed.
+  That arrow is drawn to a repeat of its target instead, just right of its source, or under the second command that records an event, so a repeat is never left of its original; a command's own event keeps its short return arrow.
   A repeat has the id `rep:<n>:<original id>`, keeps its original's look, is marked `↻` and `repeat`, leads where its original leads, and is left out of the counts, the slices, the boundary brackets and the Mermaid and DOT exports.
 - `boardGeometry(board)` in `lib/diagram/geometry.js` lays the board out, and `renderBoard` only draws what it returns.
   An arrow touches only its two ends: it never passes through another box, a note under a box, or a bracket label.
