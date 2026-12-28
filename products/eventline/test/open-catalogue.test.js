@@ -33,15 +33,16 @@ test('every catalogue entry is eventline core', () => {
   }
 });
 
-test('RULES equals 1.22 apart from namespace and tier, plus exactly always-repeated (#185), flow-step and flow-gap (#34), with why and fix texts reworded (#185, #51, #198), slicerm and key order included', () => {
+test('RULES equals 1.22 apart from namespace and tier, plus exactly always-repeated (#185), flow-step and flow-gap (#34) and scenario-unknown-field (#394), with why and fix texts reworded (#185, #51, #198), slicerm and key order included', () => {
   const main = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'rules-1.22.json'), 'utf8'));
   // #185: always-repeated is new, and these four keep everything but their why and fix text.
   const reworded = new Set(['missing-default', 'no-events', 'unknown-return', 'unknown-await', 'boundary-arity', 'id-conflict', 'split-guard']); // #51 rewords boundary-arity and id-conflict, #198 split-guard's fix
   const keep = (r) => (reworded.has(r.id) ? without(r, 'why', 'fix') : r);
-  assert.equal(JSON.stringify(RULES.filter((r) => !['always-repeated', 'flow-step', 'flow-gap', 'ambiguous-name', 'unknown-context', 'cross-context-read'].includes(r.id)).map((r) => keep(without(r, 'namespace', 'tier')))), JSON.stringify(main.map(keep)));
+  assert.equal(JSON.stringify(RULES.filter((r) => !['always-repeated', 'flow-step', 'flow-gap', 'ambiguous-name', 'unknown-context', 'cross-context-read', 'scenario-unknown-field'].includes(r.id)).map((r) => keep(without(r, 'namespace', 'tier')))), JSON.stringify(main.map(keep)));
   assert.deepEqual(without(RULES.find((r) => r.id === 'always-repeated'), 'why', 'fix', 'title'), { id: 'always-repeated', namespace: 'eventline', tier: 'core', profile: 'core', severity: 'warn', category: 'structure' });
   assert.deepEqual(without(RULES.find((r) => r.id === 'flow-step'), 'why', 'fix', 'title', 'example'), { id: 'flow-step', namespace: 'eventline', tier: 'core', profile: 'core', severity: 'error', category: 'references' });
   assert.deepEqual(without(RULES.find((r) => r.id === 'flow-gap'), 'why', 'fix', 'title', 'example'), { id: 'flow-gap', namespace: 'eventline', tier: 'core', profile: 'core', severity: 'warn', category: 'triggers' });
+  assert.deepEqual(without(RULES.find((r) => r.id === 'scenario-unknown-field'), 'why', 'fix', 'title', 'example'), { id: 'scenario-unknown-field', namespace: 'eventline', tier: 'core', profile: 'core', severity: 'warn', category: 'scenarios' });
   assert.deepEqual(RULES.filter((r) => r.slicerm).map((r) => [r.id, r.slicerm]), [['event-contract-mismatch', 'warn'], ['slice-multiple-views', 'warn'], ['automation-reads-event', 'warn']]);
 });
 

@@ -43,6 +43,8 @@ const ONLY = {
     'src/hooks/use-message.ts',
     'src/hooks/use-peeling.ts',
     'src/lib/frontline-film.ts',
+    'src/lib/frontline-font.ts',
+    'src/hooks/use-dressed.ts',
     'src/hooks/use-model-pane.ts',
     'src/hooks/use-back.ts',
     'src/lib/frontline-models.ts',
