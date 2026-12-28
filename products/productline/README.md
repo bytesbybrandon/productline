@@ -1,6 +1,6 @@
 # productline
 
-productline is one app for an event model and the aspects built on it: the Model (eventline), Architecture (archline) and, later, Screens (frontline).
+productline is one app for an event model and the aspects built on it: the Model (eventline), Architecture (archline) and Screens (frontline).
 This folder holds the project store, and `app/` holds the app, published at `/productline/app/`.
 
 ## The project store
@@ -11,7 +11,7 @@ A project with only the Model has no `project` field, so every model saved in ev
 
 It covers:
 
-- Turning Architecture on and off, keeping its text, positions and timeline while it is hidden.
+- Turning Architecture and Screens on and off, keeping what each one saves while it is hidden.
 - Keeping `drawn`, the last model text that could be drawn, while the current text is half typed.
 - Merging two tabs part by part: a conflict only when both changed the same text, and each box's last move winning.
 - Undo for the whole project, with a burst of typing as one step and one timeline entry.
@@ -29,10 +29,12 @@ A project opens whatever state its parts are in: a problem in Architecture never
 productline's build opens a project from this store and shows its Model: the text beside its drawing.
 A model with several contexts and more than 60 names opens on a card for each context, and is then drawn one context at a time.
 Under the text, eventline's checks say what they find and how to fix it, and each finding leads to its lines and its box.
-Once Architecture is added, a switch shows either the Model or archline's workspace, and the address keeps the side as `&side=model` or `&side=architecture`.
+Once Architecture or Screens is added, a switch shows one side at a time, and the address keeps it as `&side=model`, `&side=architecture` or `&side=screens`.
+Screens draws every screen the model states as a wireframe or a full design, lists what is missing, writes corrections into the model's text and plays a flow.
+Its parts are frontline's own, loaded when the side opens.
 The diagram follows the text 140 ms after the last key, and a half-typed line keeps the last good diagram with a note that it is behind.
 A build check fails a build when it holds another's modules, and productline never writes the keys archline's app saves.
-[Spec 071](../../specs/071-productline-app-shell/spec.md) and [spec 078](../../specs/078-productline-model-diagrams/spec.md) give the details.
+[Spec 071](../../specs/071-productline-app-shell/spec.md), [spec 078](../../specs/078-productline-model-diagrams/spec.md) and [spec 086](../../specs/086-productline-screens/spec.md) give the details.
 
 ## Using the store
 
