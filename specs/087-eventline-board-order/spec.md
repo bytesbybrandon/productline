@@ -84,7 +84,7 @@ It goes from 3 repeats, 2 of them on the left, to 2 on the right, in exactly the
 - **Wider brackets.** A command that a policy needs early is drawn away from the other commands of its boundary, so the bracket spans what lies between.
   In `model-large` no two of the 60 brackets shared a column before, and 111 pairs do now.
   In `model-30k` 234 pairs did before, and 234 do now.
-  No other file has brackets that share a column.
+  The number of such pairs changes in no other file.
 - **Drawing time.** Medians of 60 alternating runs, in two rounds:
 
 | Model | Layout | Parse and draw |
@@ -97,7 +97,7 @@ It goes from 3 repeats, 2 of them on the left, to 2 on the right, in exactly the
   Most of that was in placing the arrows' labels, where `blockers` collected and sorted every obstacle in a band, also those left of where the label may start.
   It now skips those, which changes no drawing.
   All stay inside the budgets of [PERFORMANCE-STANDARDS.md](../../products/eventline/PERFORMANCE-STANDARDS.md): 50 ms at 30 kB and 250 ms at 130 kB.
-- **Bundle.** `site/eventline.js` grows from 55,679 to 56,063 bytes gzip, under its limit of 62,500.
+- **Bundle.** `site/eventline.js` grows from 55,679 to 55,934 bytes gzip, under its limit of 62,500.
 
 ## Requirements
 
