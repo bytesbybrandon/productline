@@ -61,6 +61,7 @@ const ONLY = {
     'src/hooks/use-play.ts',
     'src/lib/frontline-play.ts',
     'src/lib/frontline-design.ts',
+    'src/lib/frontline-font.ts',
     'src/styles/frontline-landing.css',
     'src/pages/FrontlineDocs.tsx',
     'src/lib/frontline-docs.ts',

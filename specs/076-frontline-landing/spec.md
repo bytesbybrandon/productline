@@ -166,6 +166,11 @@ The visitor drags an edge across one screen: on its left is the wireframe, on it
   Neither is drawn by hand, and an answer on the page does not draw them again.
 - **FR-027**: The edge MUST be a slider with a name and a value in words, moved by mouse, touch and keyboard, where an arrow key moves it by one percent of the width.
 - **FR-028**: The design's code MUST NOT be part of what `/` loads first; it loads when the section is within a window's height of the view.
+- **FR-029**: The full design on this page MUST have the font that the tokens file names, Bricolage Grotesque, with its licence published beside it.
+  The app shows a font only where it is installed (spec 083 FR-009), because it opens anyone's tokens file and cannot hold every font that one may name.
+  This page always shows the same file, so it can ship that one font, and the visitor sees the brand as its file states it.
+  It is the file that eventline's site serves, loaded with the design's code, and taken away when the visitor leaves the page.
+  The design is drawn once the font is there, or without it after two seconds, so no text changes font in front of the visitor.
 
 **Checks**
 
@@ -188,7 +193,7 @@ The visitor drags an edge across one screen: on its left is the wireframe, on it
 | The wall: "It caught four more", four sheets | Changed | The same wall. The count and the size of the model are counted. The words are rewritten to say what each check finds. |
 | Wall sheet: the stale fact | Changed | The mock shows a renamed button. The engine's check finds a message for a refusal code the model no longer has, so the sheet says that. |
 | Under each sheet: the fix and the finished part | Changed | The fix is the line written into the model. The part is the engine's part, drawn at the wireframe level, with gray bars for data. |
-| Wireframe and full design slider with `tokens.json` | Built | Added on 2026-12-27. The screens are the engine's, so they show what the model holds: gray bars where it gives no example value. The font of the tokens file shows only where it is installed. |
+| Wireframe and full design slider with `tokens.json` | Built | Added on 2026-12-27. The screens are the engine's, so they show what the model holds: gray bars where it gives no example value. The page ships the font of its tokens file (FR-029). |
 | "Nothing left out." with one strip per open gap | Built | |
 | "Peel off the rest", "Open the app", the sentence with the number left | Built | |
 | Facts: Made for, Also does, Leaves alone | Changed | "Plays a flow as a clickable prototype" goes, because nothing plays a flow. |

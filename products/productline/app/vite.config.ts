@@ -47,6 +47,7 @@ const FRONTLINE_ONLY = [
   src("lib/frontline-play.ts"),
   src("hooks/use-menu.ts"),
   src("lib/frontline-design.ts"),
+  src("lib/frontline-font.ts"),
   src("styles/frontline-landing.css"),
   src("pages/FrontlineDocs.tsx"),
   src("lib/frontline-docs.ts"),
@@ -258,6 +259,8 @@ export default defineConfig(({ mode }) => {
         ...(build === "productline" ? [{ find: /^\.\/Logo$/, replacement: src("components/productline/Logo.tsx") }] : []),
         { find: "@/route-table", replacement: src(`route-tables/${build}.tsx`) },
         { find: "@", replacement: path.resolve(import.meta.dirname, "./src") },
+        // One file of each font: the tool library's, on frontline's landing page, is the one eventline's site serves (spec 076 FR-029).
+        { find: "eventline-fonts", replacement: eventline("site/assets/fonts") },
         ...Object.entries(KEPT).map(([find, replacement]) => ({ find, replacement })),
       ],
     },

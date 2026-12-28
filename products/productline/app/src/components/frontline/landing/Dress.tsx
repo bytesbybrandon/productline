@@ -31,7 +31,7 @@ export const Dress = memo(function Dress({ shown }: { shown: Shown }) {
     const near = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
       near.disconnect();
-      import("@/components/frontline/landing/Dressed").then(setLate, (error) => reportError(error, "the full design did not load, so the landing page shows the wireframe"));
+      Promise.all([import("@/components/frontline/landing/Dressed"), import("@/lib/frontline-font").then((font) => font.ready)]).then(([m]) => setLate(m)).catch( (error) => reportError(error, "the full design did not load, so the landing page shows the wireframe"));
     }, { rootMargin: "100% 0px" });
     near.observe(frame.current!);
     return () => near.disconnect();

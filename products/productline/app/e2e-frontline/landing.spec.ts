@@ -235,6 +235,45 @@ test("the slider rests between the two looks after one sweep, and the right one 
   for (const title of [".easel", ".look"]) expect(await page.locator(`${title} .gen--wire .g-title`).evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeLessThan(24);
 });
 
+const hasFont = (page: Page) => page.evaluate(() => [...document.fonts].some((f) => f.family.includes("Bricolage") && f.status === "loaded"));
+
+test("the design has the font of its tokens file, with its licence, and the app does not get it", async ({ page }) => {
+  const fonts: string[] = [];
+  page.on("request", (r) => { if (r.url().includes("bricolage")) fonts.push(r.url()); });
+  await page.goto("./");
+  await page.waitForLoadState("networkidle");
+  expect(fonts).toEqual([]); // not part of the first load
+  await toSlider(page);
+  expect(await hasFont(page)).toBe(true);
+  expect(fonts).toHaveLength(1);
+  const assets = fs.readdirSync(new URL("../dist-frontline/assets/", import.meta.url));
+  const licence = await page.request.get(new URL(assets.find((f) => f.startsWith("OFL-bricolage"))!, fonts[0]).href);
+  expect(await licence.text()).toContain("SIL Open Font License");
+  await page.locator(".last__go").getByRole("link", { name: "Open the app" }).click();
+  await expect(page.locator(".board")).toBeVisible();
+  expect(await hasFont(page)).toBe(false);
+});
+
+test("without the font the design still comes, in the next font of the file", async ({ page }) => {
+  await page.route(/bricolage/, (route) => route.abort());
+  await page.goto("./");
+  await toSlider(page);
+  await expect(slider(page)).toBeVisible();
+  expect(await hasFont(page)).toBe(false);
+});
+
+test("a font that never answers does not hold the design back, and nothing on the page moves", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route(/bricolage/, () => {});
+  await page.goto("./");
+  await page.locator(".dress__frame").scrollIntoViewIfNeeded();
+  const tall = () => page.evaluate(() => document.documentElement.scrollHeight);
+  const before = await tall();
+  await expect(page.locator(".look--dressed .gen--design")).toBeVisible();
+  expect(await tall()).toBe(before);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
 test("the mouse drags the edge, and stops the sweep", async ({ page }) => {
   await page.goto("./");
   await toSlider(page);
