@@ -45,19 +45,22 @@ export function shareLink(record, { parse, view = '' }) {
 function readShare(value) {
   const p = JSON.parse(decode(value));
   if (!p || p.v !== 1 || typeof p.name !== 'string' || typeof p.text !== 'string') return INVALID;
+  const parts = { ...readArchitecture(p.architecture), ...readScreens(p.screens) };
   const record = { name: p.name.trim() ? p.name : modelName(p.text), text: normalize(p.text) };
-  const a = p.architecture;
-  if (a !== undefined) {
-    if (!a || typeof a.text !== 'string' || !validPositions(a.positions ?? {})) return INVALID;
-    record.project = { v: 1, architecture: { on: true, rev: 1, text: a.text, positions: a.positions ?? {} } };
-  }
-  return p.screens === undefined ? { kind: 'share', record } : readScreens(record, p.screens);
+  return { kind: 'share', record: Object.keys(parts).length ? { ...record, project: { v: 1, ...parts } } : record };
 }
 
-function readScreens(record, given) {
-  const screens = { on: true, ...(given?.tokens !== undefined && { tokens: given.tokens }) };
-  if (!given || typeof given !== 'object' || !validScreens(screens)) return INVALID;
-  return { kind: 'share', record: { ...record, project: { v: 1, ...record.project, screens } } };
+// Each part of a link, nothing when the link has none; a damaged one throws, which readLink reports.
+function readArchitecture(a) {
+  if (a === undefined) return {};
+  if (!a || typeof a.text !== 'string' || !validPositions(a.positions ?? {})) throw new Error('damaged');
+  return { architecture: { on: true, rev: 1, text: a.text, positions: a.positions ?? {} } };
+}
+function readScreens(s) {
+  if (s === undefined) return {};
+  const screens = { on: true, ...(s?.tokens !== undefined && { tokens: s.tokens }) };
+  if (!s || typeof s !== 'object' || !validScreens(screens)) throw new Error('damaged');
+  return { screens };
 }
 
 // #m= is an eventline model id or a whole archline document.
