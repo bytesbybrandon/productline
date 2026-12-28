@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
+import { settled } from "./settled";
 
 // WCAG 2.2 A and AA, as far as axe can check it. Everything it finds fails the test.
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -9,6 +10,7 @@ const NAME_RULE = "label-content-name-mismatch";
 
 /** What axe finds, a line each, so one run shows every place to fix. */
 async function violations(page: Page, where: string) {
+  await settled(page);
   const all = await new AxeBuilder({ page }).withTags(TAGS).disableRules([NAME_RULE]).analyze();
   const names = await new AxeBuilder({ page }).withRules([NAME_RULE]).exclude(".al-node").analyze();
   return [...all.violations, ...names.violations].flatMap((v) => v.nodes.map((n) => `${where}: ${v.id} at ${n.target.join(" ")}: ${n.any[0]?.message ?? v.help}`));
@@ -118,8 +120,6 @@ for (const width of [320, 390]) test(`the workspace has no accessibility violati
   await page.getByRole("button", { name: "Document menu" }).click();
   const menu = page.getByRole("menu");
   await expect(menu.getByRole("group", { name: "Topology" })).toBeVisible();
-  // Colours are measured once the menu has faded in.
-  await menu.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
   // An open menu hides the page behind it from assistive technology and keeps focus inside, as Radix menus do, so the
   // page's controls behind it are hidden but can't be reached.
   found.push(...(await violations(page, "document menu")).filter((v) => !v.includes(": aria-hidden-focus at ")));

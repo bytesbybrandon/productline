@@ -1174,6 +1174,8 @@ user -> pay(id) in Account(id)
   Anything else, such as `Given a user`, stays prose, kept exactly as written.
   Mixing the two in one scenario is an error.
 - `validate` warns when a step scenario lacks `when` or `then`, runs a different command, names an event nobody records or reads, or expects an event or rejection the command does not have.
+  It also warns when a step names a field its event does not have, or an argument its command does not have.
+  It says nothing about an event whose fields the model does not fully state.
 - A rejection covered by a `then reject CODE` step needs no word match in prose for `--profile slicerm`.
 - Read models and policies take prose scenarios for now.
 

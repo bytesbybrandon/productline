@@ -146,6 +146,9 @@ declare module "productline-project/files" {
     name: string;
     text: string;
   }
+  /** The most bytes of a .json file that is opened. */
+  export const MAX_PROJECT_FILE: number;
+  export function isJson(name: string): boolean;
   export function projectFile(record: Shared): TextFile;
   export function cliFiles(record: Shared): TextFile[];
   export function readFiles(
