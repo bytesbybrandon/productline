@@ -2,7 +2,7 @@
 
 /* Checks every built page against WCAG 2.2 AA with axe and fails on serious or critical violations.
  * Usage: node scripts/a11y.js <dir>, where <dir> holds what GitHub Pages serves, as scripts/build-pages.js writes it
- * (the products page, eventline's landing page and app, the docs under eventline/docs/, and archline's app under archline/).
+ * (productline's landing page, eventline's landing page and app, the docs under eventline/docs/, and archline's app under archline/).
  * The tree is served at `site` from pages.json, like on GitHub Pages, so root-relative links resolve.
  * Each page opens with reduced motion, so colours are measured once nothing is fading in (archline spec 010 US3).
  */
