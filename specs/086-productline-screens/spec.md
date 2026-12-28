@@ -1,6 +1,6 @@
 # Feature Specification: Screens, the third side of a project in productline
 
-**Branch**: `docs/productline-screens-spec` | **Created**: 2026-12-27 | **Status**: Draft, waiting for answers to the questions at the end
+**Branch**: `docs/productline-screens-spec` | **Created**: 2026-12-27 | **Status**: Approved, with [plan.md](./plan.md); question 7 waits for the owner
 
 **Input**: A project in productline's app has a Model side and an Architecture side.
 The owner wants the third, Screens, before productline's first release: frontline inside productline, in productline's theme.
@@ -44,7 +44,7 @@ M numbers are rows of [spec 078's parity list](../078-productline-model-diagrams
 | A cached read model whose screen does not say it can be old (M44) | Its own spec, after Screens: it needs Architecture and Screens at once |
 | "2 to check" on a side (M43) | "The sides together" |
 | The Room, with a floor for Screens (M53) | Its own spec, after Screens |
-| A `billing.front` file | Left out, and question 7 asks whether it is still wanted: frontline reads these facts from the model text today |
+| A `billing.front` file | Waiting for the owner (question 7); left out until then |
 
 All of these are still wanted before the first release; the last depends on the answer.
 
@@ -163,7 +163,7 @@ The build check that keeps frontline out of productline was switched off for it.
 
 ## Pull requests
 
-1. **Share frontline's parts.** Move the stage, tabs, states and top controls out of frontline's page; give the parts what they now look up by fixed selectors; split `frontline.css` into the page's rules and the shared parts' rules. Nothing changes for anyone. It starts when spec 085 is on `main`.
+1. **Share frontline's parts.** Move the stage, tabs, states and top controls out of frontline's page; split `frontline.css` into the page's rules and the shared parts' rules. Nothing changes for anyone. It starts when spec 085 is on `main`.
 2. **The side.** The saved part, the switch, "Add Screens", the screens, the coverage panel with corrections, Play, the address, the styles and the weight check. The full design has the plain theme.
 3. **The tokens file.** Set, replace and remove in the tokens menu, then links and project files. Dropping it and "Text files" need spec 084's files pull request on `main`; if that is late, they follow on their own.
 
@@ -178,7 +178,10 @@ The build check that keeps frontline out of productline was switched off for it.
 
 New code goes into new files where it can: `components/productline/ScreensSide.tsx`, `hooks/use-screens.ts` and `src/project/screens.js`.
 
-## Questions
+## Questions, answered 2026-12-27
+
+The recommendations on questions 1 to 6, 8 and 9 were accepted.
+Question 7 is waiting for the owner and blocks nothing.
 
 1. **Which text pane does Screens get?** Recommended: productline's editor with frontline's line marks added (FR-009). It is the same text on every side, so it should be the same editor with the same Undo.
 2. **Can people edit the tokens on the page?** Recommended: no, only choose, replace, remove and download the starter file, as in frontline. A small built-in editor can come later if someone asks.
@@ -186,6 +189,6 @@ New code goes into new files where it can: `components/productline/ScreensSide.t
 4. **Does a chosen name follow to another side now?** Today the Model side shares its selection with no other side. Recommended: no. Inside Screens, the text and the screens find each other (FR-021), which is as far as the Model side goes. The other way is to let Model and Screens share one selection now, as they show the same text, with Architecture to follow in "The sides together".
 5. **What does "Fit height" mean for a screen?** Recommended: nothing. It is for diagrams. A screen is drawn as in frontline: the largest size that fits the width at 45% or more.
 6. **What else may a tokens file set?** Recommended: exactly what frontline's engine reads on the day pull request 3 starts. A new token belongs in the engine, so that frontline's app and CLI get it too, and it needs no change here.
-7. **Is a `billing.front` file still wanted?** frontline's README calls it the home of these facts, "in a later slice". Today frontline reads them from `billing.dsl` and writes its corrections there. Recommended: not in this work, and not needed for the first release. It would be a new format in the engine first, and frontline's app and CLI would need it too.
+7. **Is a `billing.front` file still wanted?** Waiting for the owner. frontline's README calls it the home of these facts, "in a later slice". Today frontline reads them from `billing.dsl` and writes its corrections there. Recommended: not in this work, and not needed for the first release. It would be a new format in the engine first, and frontline's app and CLI would need it too.
 8. **Where does a dropped tokens file (FR-020) go when Screens is not open?** Recommended: nowhere. A message says to open Screens and drop it there, so a file never changes a side that is out of sight.
 9. **Is Play part of the first release of this side?** Recommended: yes, in pull request 2. It comes with the shared parts, and leaving it out would take extra work.
