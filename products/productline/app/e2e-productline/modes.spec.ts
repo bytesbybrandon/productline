@@ -9,24 +9,26 @@ const drawn = (page: Page) => board(page).locator("svg > rect").first().getAttri
 const NAVY = "rgb(13, 20, 48)";
 const PAPER = "rgb(249, 249, 246)";
 
-test("the page opens dark, and the keyboard switches it on both sides", async ({ page }) => {
+test("a first visit is light, whatever the device prefers, and the keyboard switches it on both sides", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("./");
-  await expect.poll(() => paper(page)).toBe(NAVY);
-  await toLight(page).focus();
+  await expect.poll(() => paper(page)).toBe(PAPER);
+  await expect(page.getByRole("button", { name: "Light drawing" })).toHaveAttribute("aria-pressed", "true");
+  await toDark(page).focus();
   await page.keyboard.press("Enter");
-  await expect(toDark(page)).toBeFocused();
-  expect(await paper(page)).toBe(PAPER);
+  await expect(toLight(page)).toBeFocused();
+  expect(await paper(page)).toBe(NAVY);
   await addArchitecture(page).click();
   await expect(nodes(page).first()).toBeVisible();
-  expect(await paper(page)).toBe(PAPER);
-  await toDark(page).click();
   expect(await paper(page)).toBe(NAVY);
   // Architecture's drawing stays on paper.
   await expect(page.locator("#diagram-region")).toHaveCSS("background-color", PAPER);
+  await toLight(page).click();
+  expect(await paper(page)).toBe(PAPER);
 });
 
-for (const [chosen, back] of [["dark", NAVY], ["light", PAPER]] as const) {
-  test(`a reload in ${chosen} mode never shows the other one`, async ({ page }) => {
+for (const [chosen, back] of [["nothing", PAPER], ["light", PAPER], ["dark", NAVY], ["another", PAPER]] as const) {
+  test(`a load with ${chosen} stored never shows the other mode`, async ({ page }) => {
     // Every frame's colour, from before the page's own first line.
     await page.addInitScript(() => {
       const seen = ((window as unknown as { seen: string[] }).seen = [] as string[]);
@@ -37,8 +39,9 @@ for (const [chosen, back] of [["dark", NAVY], ["light", PAPER]] as const) {
       look();
     });
     await page.goto("./");
-    await toLight(page).click();
-    if (chosen === "dark") await toDark(page).click();
+    if (chosen === "dark" || chosen === "light") await toDark(page).click();
+    if (chosen === "light") await toLight(page).click();
+    if (chosen === "another") await page.evaluate(() => localStorage.setItem("productline.v1.ui.mode", "another"));
     await page.reload();
     await expect(board(page)).toBeVisible();
     expect(await page.evaluate(() => [...new Set((window as unknown as { seen: string[] }).seen)])).toEqual([back]);
@@ -47,20 +50,29 @@ for (const [chosen, back] of [["dark", NAVY], ["light", PAPER]] as const) {
     await page.reload();
     await expect(page.locator("#root")).toBeEmpty();
     expect(await paper(page)).toBe(back);
+    await expect(page.locator("meta[name=color-scheme]")).toHaveAttribute("content", chosen === "dark" ? "dark" : "light");
   });
 }
+
+test("without scripts the page is light", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, colorScheme: "dark" });
+  const page = await context.newPage();
+  await page.goto(baseURL!);
+  await expect(page.locator("body")).toHaveCSS("background-color", PAPER);
+  await context.close();
+});
 
 test("a second tab keeps its mode until it is loaded again, and can still switch", async ({ page, context }) => {
   await page.goto("./");
   const other = await context.newPage();
   await other.goto("./");
-  await toLight(page).click();
-  expect(await paper(other)).toBe(NAVY);
-  await toLight(other).click();
+  await toDark(page).click();
+  expect(await paper(other)).toBe(PAPER);
   await toDark(other).click();
+  await toLight(other).click();
   await page.reload();
-  await expect(toLight(page)).toBeVisible();
-  expect(await paper(page)).toBe(NAVY);
+  await expect(toDark(page)).toBeVisible();
+  expect(await paper(page)).toBe(PAPER);
 });
 
 for (const old of [null, "on", "off", "", "other"]) {
@@ -73,20 +85,20 @@ for (const old of [null, "on", "off", "", "other"]) {
       await expect(light).toHaveAttribute("aria-pressed", String(on));
       await expect.poll(() => drawn(page)).toBe(on ? "#ffffff" : "#0a0e1a");
     };
-    await is(old === "on");
-    await toLight(page).click();
-    await is(true);
+    await is(!old || old === "on");
     await toDark(page).click();
     await is(false);
+    await toLight(page).click();
+    await is(true);
     await light.click();
     await page.reload();
-    await is(true);
-    await toLight(page).click();
-    await is(true);
-    await light.click();
     await is(false);
     await toDark(page).click();
     await is(false);
+    await light.click();
+    await is(true);
+    await toLight(page).click();
+    await is(true);
   });
 }
 
@@ -94,10 +106,10 @@ test("a switch on Architecture brings the Model's drawing along", async ({ page 
   await page.goto("./");
   await page.getByRole("button", { name: "Light drawing" }).click();
   await addArchitecture(page).click();
-  await toLight(page).click();
   await toDark(page).click();
+  await toLight(page).click();
   await page.getByTestId("side-switch").getByRole("button", { name: "Model" }).click();
-  await expect.poll(() => drawn(page)).toBe("#0a0e1a");
+  await expect.poll(() => drawn(page)).toBe("#ffffff");
 });
 
 test("a name the bar cuts is whole in the button's name and its tooltip", async ({ page }) => {
@@ -111,27 +123,27 @@ test("the mode works for the visit when storage is blocked", async ({ page }) =>
     for (const name of ["getItem", "setItem"] as const) Storage.prototype[name] = () => { throw new DOMException("blocked", "SecurityError"); };
   });
   await page.goto("./");
-  await expect.poll(() => paper(page)).toBe(NAVY);
-  await toLight(page).click();
-  expect(await paper(page)).toBe(PAPER);
+  await expect.poll(() => paper(page)).toBe(PAPER);
   await toDark(page).click();
   expect(await paper(page)).toBe(NAVY);
+  await toLight(page).click();
+  expect(await paper(page)).toBe(PAPER);
 });
 
 for (const [width, model, architecture] of [[320, "menu", "menu"], [390, "menu", "menu"], [700, "bar", "menu"], [800, "bar", "bar"], [1100, "bar", "menu"], [1280, "bar", "bar"]] as const) {
   test(`the switch is in one place at ${width} px: ${model} on the Model, ${architecture} on Architecture`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     const at = async (where: string) => {
-      await expect(toLight(page)).toHaveCount(where === "bar" ? 1 : 0);
-      const item = (await openProjects(page)).getByRole("menuitem", { name: "Switch to light mode" });
+      await expect(toDark(page)).toHaveCount(where === "bar" ? 1 : 0);
+      const item = (await openProjects(page)).getByRole("menuitem", { name: "Switch to dark mode" });
       await expect(item).toHaveCount(where === "menu" ? 1 : 0);
       if (where === "menu") {
         await page.keyboard.press("ArrowDown"); // New project
         await page.keyboard.press("ArrowDown");
         await expect(item).toBeFocused();
         await page.keyboard.press("Enter");
-        expect(await paper(page)).toBe(PAPER);
-        await (await openProjects(page)).getByRole("menuitem", { name: "Switch to dark mode" }).click();
+        expect(await paper(page)).toBe(NAVY);
+        await (await openProjects(page)).getByRole("menuitem", { name: "Switch to light mode" }).click();
       } else await page.keyboard.press("Escape");
       await expect(page.getByTestId("projects-list")).toHaveCount(0);
     };

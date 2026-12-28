@@ -70,6 +70,22 @@ test("the caret selects an event on its name, else the statement around it, and 
   expect(b.x + b.width).toBeLessThanOrEqual(pane.x + pane.width);
 });
 
+for (const width of [1280, 390]) {
+  test(`at Fit height the caret brings a box from outside the pane into view, at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page);
+    await expect(page.getByTestId("zoom")).toHaveText(/^Fit height/);
+    const where = async () => {
+      const [b, pane] = [(await box(page, "cmd:refundInvoice").boundingBox())!, (await board(page).boundingBox())!];
+      return b.x >= pane.x && b.x + b.width <= pane.x + pane.width && b.y >= pane.y && b.y + b.height <= pane.y + pane.height;
+    };
+    expect(await where()).toBe(false);
+    await caretTo(page, billing.indexOf("Admin -> refundInvoice") + 12);
+    expect(await selected(page)).toEqual(["cmd:refundInvoice"]);
+    expect(await where()).toBe(true);
+  });
+}
+
 test("a click in the text selects too", async ({ page }) => {
   await open(page);
   await modelText(page).click({ position: { x: 200, y: 12 + 20 * (lineOf("Customer -> openInvoice") - 1) + 10 } });
