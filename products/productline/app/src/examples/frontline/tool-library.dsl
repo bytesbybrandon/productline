@@ -19,6 +19,11 @@ context Lending {
   Librarian -> addTool(toolId: id, name: text, category: text, deposit: number) in Tool(toolId)
     @trigger(type=cli, name="toolctl")
     --[default]--> [tool-added { toolId, name, category, deposit }]
+    scenario "The library adds a wallpaper steamer" {
+      given [tool-added { toolId: "t-014", name: "Tile cutter", category: "Floors", deposit: 40 }, tool-added { toolId: "t-022", name: "Post hole digger", category: "Garden", deposit: 60 }]
+      when addTool(toolId: "t-031", name: "Wallpaper steamer", category: "Decorating", deposit: 25)
+      then [tool-added { toolId: "t-031", name: "Wallpaper steamer", category: "Decorating", deposit: 25 }]
+    }
 
   readmodel ToolCatalogue(category: text) = [tool-added*(category)] => {
     toolId: id, name: text, category: text, deposit: number
@@ -44,6 +49,16 @@ context Lending {
     --[taken overlaps pickupOn to dueOn]--> reject TOOL_TAKEN
     --[count(loans) >= 3]--> reject LOAN_LIMIT
     --[default]--> [tool-reserved { reservationId, toolId, name, memberId, pickupOn, dueOn }]
+    scenario "A member reserves the tile cutter" {
+      given [tool-added { toolId: "t-014", name: "Tile cutter", category: "Floors", deposit: 40 }]
+      when reserveTool(toolId: "t-014", pickupOn: 2027-01-08, dueOn: 2027-01-11)
+      then [tool-reserved { reservationId: "r-118", toolId: "t-014", name: "Tile cutter", memberId: "m-007", pickupOn: 2027-01-08, dueOn: 2027-01-11 }]
+    }
+    scenario "The same member reserves a hedge trimmer too" {
+      given [tool-added { toolId: "t-008", name: "Hedge trimmer", category: "Garden", deposit: 45 }]
+      when reserveTool(toolId: "t-008", pickupOn: 2027-01-02, dueOn: 2027-01-09)
+      then [tool-reserved { reservationId: "r-097", toolId: "t-008", name: "Hedge trimmer", memberId: "m-007", pickupOn: 2027-01-02, dueOn: 2027-01-09 }]
+    }
 
   readmodel MyLoans(memberId: id) = [tool-reserved*(memberId), loan-extended*(memberId)] => {
     reservationId: id, name: text, pickupOn: date, dueOn: date
