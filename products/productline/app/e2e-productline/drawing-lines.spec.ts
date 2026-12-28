@@ -101,7 +101,7 @@ test("pointing at a box or focusing it lights what leads to and from it, and say
   await expect(box(page, "evt:invoice-refunded")).toHaveClass(/is-on/);
   await expect(box(page, "cmd:sendInvoiceEmail")).not.toHaveClass(/is-on/);
   await expect(box(page, "cmd:sendInvoiceEmail")).toHaveCSS("opacity", "0.14");
-  await page.getByRole("heading", { name: "Model", exact: true }).hover();
+  await page.getByRole("heading", { name: "Model", exact: true, level: 1 }).hover();
   await expect(trace).toContainText("Point at a box");
   await box(page, "evt:invoice-refunded").focus();
   await expect(trace).toContainText("invoice-refunded is an event.");
@@ -153,4 +153,10 @@ test("a retyped name stays selected", async ({ page }) => {
   await modelText(page).blur();
   await expect(box(page, "cmd:payBack")).toBeAttached();
   await expect.poll(() => selected(page)).toEqual(["cmd:payBack"]);
+  // Also while the caret is in the text, on no name.
+  await modelText(page).fill(`${billing.replaceAll("refundInvoice", "giveBack")}\n\n`);
+  await expect(box(page, "cmd:giveBack")).toBeAttached();
+  await expect.poll(() => selected(page)).toEqual(["cmd:giveBack"]);
+  await modelText(page).press("ControlOrMeta+End");
+  await expect.poll(() => selected(page)).toEqual([]);
 });

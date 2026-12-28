@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
 import fs from "node:fs";
-import { addArchitecture, board, modelText, nodes, projectId, record, seed, stored, undoButton } from "./helpers";
+import { addArchitecture, board, hideSide, modelText, nodes, projectId, record, seed, stored, undoButton } from "./helpers";
 
 // Screens, the third side of a project (spec 086): its place, what it draws, its corrections and Play, and its look.
 const library = fs.readFileSync(new URL("../src/examples/frontline/tool-library.dsl", import.meta.url), "utf8");
@@ -44,7 +44,7 @@ test("Add Screens opens the side, the switch offers it from every side, one Undo
   await expect(nodes(page).first()).toBeVisible();
   await page.getByTestId("side-switch").filter({ visible: true }).getByRole("button", { name: "Screens" }).click();
   await expect(cover(page)).toBeVisible();
-  await button(page, "Hide Screens").click();
+  await hideSide(page, "Screens");
   await expect(board(page)).toBeVisible();
   expect((await stored(page, "a")).project.screens).toEqual({ on: false });
 });

@@ -7,9 +7,10 @@ import { Shown, StageTop, StateBar } from "@/components/frontline/Stage";
 import { LevelPick, Refused } from "@/components/frontline/Tokens";
 import { ModelPanel } from "@/components/productline/ModelPanel";
 import { ScreensHead, ScreensPanes, type SideProps } from "@/components/productline/ScreensPage";
+import { SidesPanel } from "@/components/productline/SidesPanel";
 import { NameButtons } from "@/hooks/use-name-buttons";
 import { TextFiles } from "@/components/productline/TextFiles";
-import { useChosen } from "@/hooks/use-chosen";
+import { useChosen, useShowsName } from "@/hooks/use-chosen";
 import { useFixes } from "@/hooks/use-fixes";
 import { useFull } from "@/hooks/use-full";
 import { useLight, type Target } from "@/hooks/use-light";
@@ -110,8 +111,9 @@ function useTokens(p: SideProps["p"], tokens: string | null, go: (to: Partial<Ad
  * - CRAP Score: 8.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-function useName({ p, v }: SideProps, { shown, pending, ui, playing, show }: { shown: Result | null; pending: boolean; ui: Address; playing: boolean; show: (screen: string, state: string, at: Target) => void }) {
+function useName({ p, v, textless }: SideProps, { editor, shown, pending, ui, playing, show }: { editor: React.RefObject<EditorHandle | null>; shown: Result | null; pending: boolean; ui: Address; playing: boolean; show: (screen: string, state: string, at: Target) => void }) {
   const chosen = useChosen(p, v);
+  useShowsName(chosen, editor, textless);
   const line = /^(cmd|view):/.test(chosen.id ?? "") ? chosen.boxes.find((b) => b.id === chosen.id)?.lines[0]?.[0] : undefined;
   const part = shown && line ? elementAt(shown.drawn, line) : undefined;
   const brought = useRef(v.switched && chosen.id !== null);
@@ -180,7 +182,7 @@ function useScreens(side: SideProps) {
     shown, text, model: p.serial, drawnBy: [ui.level, look.theme, size],
     onOpen: (screen, first) => { show(screen); if (first) go({ level: "design" }); },
   });
-  const name = useName(side, { shown, pending, ui, playing: play.stop !== null, show });
+  const name = useName(side, { editor, shown, pending, ui, playing: play.stop !== null, show });
   const mine = useRef(text);
   const fixes = useFixes({
     text,
@@ -248,9 +250,9 @@ function Stage({ s, full, onFull }: { s: Screens; full: boolean; onFull: SidePro
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(1) per render apart from its parts
- * - Cyclomatic Complexity (CC): 6 measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 8 measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e screens.spec.ts reaches each branch; target >= 70%
- * - CRAP Score: 6.0 at full coverage; threshold <= 25
+ * - CRAP Score: 8.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 export function ScreensSide({ held, ...props }: SideProps & { held: React.RefObject<[number, number] | null> }) {
@@ -284,6 +286,7 @@ export function ScreensSide({ held, ...props }: SideProps & { held: React.RefObj
         {!playing && <PlayButton play={play} off={off} onSay={s.setSaid} />}
       </ScreensHead>
       <Stage s={s} full={full} onFull={onFull} />
+      {!playing && !full && <SidesPanel p={p} v={v} stage={{ shown, show: s.show }} />}
       {shown && <div inert={full} className="cover-wrap"><Coverage shown={shown} fixes={fixes} off={off || p.readOnly} error={s.error !== ""} errorLine={s.line} onFind={s.show} /></div>}
     </ScreensPanes>
   );

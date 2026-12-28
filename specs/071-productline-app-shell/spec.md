@@ -14,7 +14,7 @@ The owner runs that test and makes the go-or-narrow call; this lane builds the t
 
 archline's React app moves to `products/productline/app/` and becomes productline's app.
 One source tree builds it twice: once as archline's app at `/productline/archline/`, unchanged, and once as productline's app at `/productline/app/`.
-productline's app opens a project with only the Model: a text box and one "Add Architecture" button.
+productline's app opens a project with only the Model: a text box, and "Add Architecture" in the panel under the drawing (spec 091).
 With Architecture on, the text box sits in the left panel beside archline's canvas, and the diagram follows the text as it is typed.
 `/productline/` stays the products page it is today; the landing page there is a later lane.
 The app is reached by its address only: this lane adds no link to it from the products page or from eventline.
@@ -43,9 +43,9 @@ archline's diagram of the model appears beside the text, with archline's panels 
 
 **Acceptance Scenarios**:
 
-1. **Given** a new project, **When** the app opens, **Then** it shows the text box and one "Add Architecture" button, and no canvas, Architecture tab, message or count (spec 069 FR-011).
+1. **Given** a new project, **When** the app opens, **Then** it shows the text box and "Add Architecture" in the panel under the drawing, and no canvas, Architecture tab, message or count (spec 069 FR-011).
 2. **Given** `billing.dsl` in the text box, **When** the engineer presses "Add Architecture", **Then** the diagram of `billing.dsl` with archline's default `.arch` text appears, the text box stays in view beside it, and the project record gains `project.architecture` with `on: true`.
-3. **Given** Architecture on, **When** the engineer presses "Hide Architecture", **Then** the app shows the Model alone again, and pressing "Add Architecture" brings back the same `.arch` text, positions and timeline (spec 069 FR-010).
+3. **Given** Architecture on, **When** the engineer opens the panel and presses "Hide from project" in Architecture's part, **Then** the app shows the Model alone again, and pressing "Add Architecture" brings back the same `.arch` text, positions and timeline (spec 069 FR-010).
 
 ---
 
@@ -184,9 +184,9 @@ Spec review, 2026-12-25 (team lead):
 - **FR-020**: The app MUST open the project named by `#project=<id>`, else the last project opened in this browser (the field `last` of `productline.v1.meta`, written each time a project opens), else a new project.
   A new project is in memory only until its first key or other change, which runs the store's `create` at once, before the burst starts, so every burst write has a saved record to write to.
   Once a project is saved, the address MUST show its `#project=<id>`.
-- **FR-021**: With Architecture off, the app MUST show the project list (FR-024), the project's name, the text box and an "Add Architecture" button, and nothing else of Architecture (spec 069 FR-011).
+- **FR-021**: With Architecture off, the app MUST show the project list (FR-024), the project's name, the text box and "Add Architecture" in the panel under the drawing, and nothing else of Architecture (spec 069 FR-011).
 - **FR-022**: "Add Architecture" MUST turn Architecture on in one click and show archline's workspace, with the text box in the left panel's first tab, "Model", open by default at every width: beside the canvas from 1024 px, as archline's left panel is, and over the canvas below that, where closing it shows the diagram and the header's panel button opens it again.
-- **FR-023**: "Hide Architecture" in the Model tab MUST change only `architecture.on` (spec 069 FR-010).
+- **FR-023**: "Hide from project" in Architecture's part of the panel MUST change only `architecture.on` (spec 069 FR-010).
 - **FR-024**: The Model panel MUST list the projects saved in this browser by name, most recently changed first, with no practice attempt, and offer "New project"; picking one ends the burst and opens it.
 
 ### Following the model
@@ -213,7 +213,7 @@ Spec review, 2026-12-25 (team lead):
 ### What this build leaves out
 
 - **FR-050**: The productline build MUST NOT show archline's "Import model" tab, whose job the text box takes, or the header's Reset, Open JSON, Export JSON and Share items and its docs item, whose jobs go to lane C3 (share and files) and lane D2 (docs).
-  Reset has no replacement in this lane: "Hide Architecture" and undo cover it.
+  Reset has no replacement in this lane: "Hide from project" and undo cover it.
   The logo MUST link to the productline app's own root instead of archline's landing page, and ArchReference's link to the `.arch` language docs MUST point at archline's published docs page, `pages.json` `archline` plus `docs/arch-language`, since the productline build has no docs.
   Focus mode stays as it is.
 

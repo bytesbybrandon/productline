@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { EditorHandle } from "@/components/model/ModelEditor";
 import type { ModelView } from "@/hooks/use-model-view";
 import type { ProjectTab } from "@/hooks/use-project";
 import { blockSpans } from "@/lib/eventline-app";
@@ -70,4 +71,13 @@ export function useChosen(p: ProjectTab, v: ModelView) {
       if (caret !== null && text === namesText) change({ selected: boxAt(boxes, text, caret, model?.actors) });
     },
   };
+}
+
+/** Brings the chosen name's first line into view when the text appears and when the name is chosen elsewhere than in this text. */
+export function useShowsName({ id, lit }: Pick<Chosen, "id" | "lit">, editor: React.RefObject<EditorHandle | null>, textless = false) {
+  useEffect(() => {
+    if (!textless && lit[0] && editor.current?.caret() === null) editor.current.reveal(lit[0]);
+    // Only for another name or a text that comes back: typing moves the lines too, and must not scroll the text.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, textless]);
 }

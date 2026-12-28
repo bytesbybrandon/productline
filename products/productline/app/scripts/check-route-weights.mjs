@@ -18,6 +18,9 @@ const SCREENS_CEILING = 55_000;
 // archline's workspace on a project, which the page asks for after itself (spec 091 FR-033).
 const ARCHITECTURE = "src/components/productline/ArchitectureSide.tsx";
 const ARCHITECTURE_CEILING = 65_000;
+// frontline's engine without the Screens side, with which the panel under the drawing finds a name's screen (spec 091 FR-035).
+const ON_SCREENS = "src/components/productline/OnScreens.tsx";
+const ON_SCREENS_CEILING = 25_000;
 // The code for files and zips, asked for when a file is opened, dropped or downloaded (spec 084 FR-043).
 const FILES = "src/lib/project-files.ts";
 const FILES_CEILING = 5_000;
@@ -104,6 +107,8 @@ for (const { name, dist: folder, entry: page, routes, later, room } of BUILDS) {
     report(`${name}, ${later.name}`, weigh(drawing), later.ceiling);
     report(`${name}, Screens`, weigh(screens), SCREENS_CEILING);
     report(`${name}, Architecture`, weigh(architecture), ARCHITECTURE_CEILING);
+    const onScreens = [...chunksOf(manifest, [ON_SCREENS])].filter((key) => ![...first, ...completion, ...drawing].includes(key));
+    report(`${name}, a name's screen`, weigh(onScreens), ON_SCREENS_CEILING);
     report(`${name}, project files`, weigh(files), FILES_CEILING);
   }
 }
