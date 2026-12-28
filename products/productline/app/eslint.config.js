@@ -30,10 +30,14 @@ const keptOnly = {
 // frontline's saved models have an adapter of their own, so productline's build does not get them (spec 082).
 // productline's files have one too, so the code loads when a file is asked for (spec 084 FR-043).
 const keptAdapters = ["src/lib/eventline-app.ts", "src/lib/completion.ts", "src/lib/frontline-store.ts", "src/lib/project-files.ts", "src/types/eventline-app.d.ts"];
-// eventline's whole engine: frontline's page holds it, productline loads it after the page (spec 078 FR-002).
+// eventline's whole engine: productline loads it after the page (spec 078 FR-002). frontline's page holds only its parser and checks (#420).
 const drawingOnly = {
   name: "eventline-axi",
-  message: "Only src/lib/frontline.ts imports eventline-axi; the drawing loads it with loadEngine from @/lib/eventline-app.",
+  message: "No file imports all of eventline-axi; the drawing loads it with loadEngine from @/lib/eventline-app.",
+};
+const checksOnly = {
+  name: "eventline-axi/check",
+  message: "Only src/lib/frontline.ts imports eventline-axi/check.",
 };
 // no-restricted-imports does not see import(), so each engine is named here too (spec 078 FR-002).
 const engineImport = (names) => ({
@@ -85,23 +89,23 @@ export default tseslint.config(
     // Flat config replaces a rule's options per block, so there is one block per group of files (spec 071 research R10).
     files: ["src/**/*.{ts,tsx}"],
     ignores: [...engineAdapters, ...storeAdapters, ...frontlineAdapters, ...keptAdapters],
-    rules: { "no-restricted-imports": ["error", { paths: [engineOnly, storeOnly, frontlineOnly, drawingOnly], patterns: [keptOnly] }] },
+    rules: { "no-restricted-imports": ["error", { paths: [engineOnly, storeOnly, frontlineOnly, drawingOnly, checksOnly], patterns: [keptOnly] }] },
   },
   {
     files: engineAdapters,
-    rules: { "no-restricted-imports": ["error", { paths: [storeOnly, frontlineOnly, drawingOnly], patterns: [keptOnly] }] },
+    rules: { "no-restricted-imports": ["error", { paths: [storeOnly, frontlineOnly, drawingOnly, checksOnly], patterns: [keptOnly] }] },
   },
   {
     files: storeAdapters,
-    rules: { "no-restricted-imports": ["error", { paths: [engineOnly, frontlineOnly, drawingOnly], patterns: [keptOnly] }] },
+    rules: { "no-restricted-imports": ["error", { paths: [engineOnly, frontlineOnly, drawingOnly, checksOnly], patterns: [keptOnly] }] },
   },
   {
     files: frontlineAdapters,
-    rules: { "no-restricted-imports": ["error", { paths: [engineOnly, storeOnly], patterns: [keptOnly] }] },
+    rules: { "no-restricted-imports": ["error", { paths: [engineOnly, storeOnly, drawingOnly], patterns: [keptOnly] }] },
   },
   {
     files: keptAdapters,
-    rules: { "no-restricted-imports": ["error", { paths: [engineOnly, storeOnly, frontlineOnly, drawingOnly] }] },
+    rules: { "no-restricted-imports": ["error", { paths: [engineOnly, storeOnly, frontlineOnly, drawingOnly, checksOnly] }] },
   },
   {
     // Flat config replaces a rule's options per block, so the blocks below repeat the href rules.
@@ -112,7 +116,7 @@ export default tseslint.config(
     files: ["src/{components,pages,docs}/**/*.{ts,tsx}"],
     ignores: ["src/components/ui/**"],
     rules: {
-      "no-restricted-imports": ["error", { paths: [engineOnly, storeOnly, frontlineOnly, drawingOnly], patterns: [adapters, keptOnly] }],
+      "no-restricted-imports": ["error", { paths: [engineOnly, storeOnly, frontlineOnly, drawingOnly, checksOnly], patterns: [adapters, keptOnly] }],
       "no-restricted-syntax": [
         "error",
         { selector: "ExportAllDeclaration", message: "Name what is exported." },

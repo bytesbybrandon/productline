@@ -35,15 +35,15 @@ function golden(name, text) {
 }
 const withoutWireframe = (text) => text.split('\n').filter((l) => !l.startsWith('wireframe: ')).join('\n');
 
-test('FR-001 to FR-003: one package, frontline-axi 0.4.2, publishable, with the CLI and the library', () => {
+test('FR-001 to FR-003: one package, frontline-axi 0.5.0, publishable, with the CLI and the library', () => {
   assert.equal(pkg.name, 'frontline-axi');
-  assert.equal(pkg.version, '0.4.2');
+  assert.equal(pkg.version, '0.5.0');
   assert.equal(pkg.private, undefined);
   assert.equal(pkg.main, 'src/index.js');
   assert.equal(pkg.exports['.'], './src/index.js');
   assert.deepEqual(pkg.bin, { 'frontline-axi': 'bin/frontline-axi.mjs' });
   assert.deepEqual(pkg.files, ['bin', 'src']);
-  assert.match(pkg.dependencies['eventline-axi'], /eventline-axi-1\.31\.0\.tgz$/);
+  assert.match(pkg.dependencies['eventline-axi'], /eventline-axi-1\.32\.0\.tgz$/);
   assert.match(pkg.dependencies['@productline/kernel'], /kernel-0\.1\.2\.tgz$/);
   assert.equal(fs.existsSync(path.join(root, 'bin', 'frontline.mjs')), false);
 });
@@ -57,7 +57,7 @@ test('FR-004: no reference to the old package or command is left outside specs/,
   const lock = JSON.parse(fs.readFileSync(path.join(repo, 'package-lock.json'), 'utf8')).packages;
   assert.equal(lock['node_modules/frontline-axi'].resolved, 'products/frontline');
   const entry = lock['products/frontline'];
-  assert.deepEqual([entry.name, entry.version, entry.bin], ['frontline-axi', '0.4.2', { 'frontline-axi': 'bin/frontline-axi.mjs' }]);
+  assert.deepEqual([entry.name, entry.version, entry.bin], ['frontline-axi', '0.5.0', { 'frontline-axi': 'bin/frontline-axi.mjs' }]);
 });
 
 test('SC-002 and FR-007: --version and -v print the version and resolve nothing but the entry', () => {

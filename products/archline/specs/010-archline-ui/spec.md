@@ -69,7 +69,7 @@ An engineer opens archline, imports an eventline model or starts from the baseli
 
 1. **Given** a first visit, **When** the workspace opens, **Then** the baseline diagram, the header with the three style settings and the panel tabs (Import model, Arch, Load, Services, Data, Trace, Timeline, Metrics) are shown as in Dyad at `e073b39`.
 2. **Given** the twitter-pure example, **When** it is imported and Microservices is chosen, **Then** the diagram, Trace list and Timeline come from `project(doc)` and `metrics(doc, view)` of archline's engine, and every node lists what caused it.
-3. **Given** an invalid load, `.arch` line or eventline text, **When** it is applied, **Then** the engine's message is shown next to the input and the document is unchanged.
+3. **Given** an invalid load, `.arch` line or eventline text, **When** it is entered, **Then** the engine's message is shown next to the input and the document is unchanged; an `.arch` text is followed as it is typed (spec 091).
 4. **Given** a changed document, **When** the page is reloaded, **Then** it is restored through `webDocumentStore`; when storage is full or blocked, the app warns once, shows "Not saved" and keeps working in memory.
 5. **Given** a design, **When** a share link is made and opened in a new tab, **Then** the same design opens; a link over 6,000 characters is refused with a pointer to export.
 6. **Given** keyboard-only use, **When** the user tabs through the workspace, **Then** the skip link, every control, every diagram node and every list item are reachable, and Dyad's keyboard table (undo, redo, arrows, Escape) works.
@@ -206,6 +206,7 @@ The unmasked first capture showed every pixel outside these regions equal to Dya
 | Share dialog | The share link's text and its selection; the field is still compared | Not Appendix B: the link holds the format 7 document (spec 009 User Story 5) below the archline address (FR-009) |
 | Landing, settled and with the zone demand | The live drawing; the sheet and its figures are still compared | The box office's `ticket-mailer` writes the `ticket-mailed` event it records to the Event Store (B6 and B12, spec 002 N2) |
 | Docs: Reading the diagram, Loads and promises | Each drawing | The same `ticket-mailer` write as the landing drawing |
+| The Arch tab; Docs: The .arch language | Not compared with Dyad since spec 091; archline's own references still pin both scenes whole | Not Appendix B: the diagram follows the text in archline, so the tab has no Apply, Discard and Applied, and the page no longer says to press Apply |
 | Docs: Rules and findings | The rules only archline has, left out (`display: none`) so the page lays out as Dyad's | The page lists the engine's `RULES`, and archline's adds `name-ambiguous` (B8), `event-unrecorded` (B12), `read-model-unfed` (B14) and `relay-unwritten` (B16, #275) |
 
 Paused SVG animations keep the time they paused at, which varies from run to run, so the visual spec sets every paused drawing to time 0 before it compares, in both builds.

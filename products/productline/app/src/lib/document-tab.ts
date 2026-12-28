@@ -52,6 +52,7 @@ export function createDocumentTab<D extends object>(
 ) {
   let view: TabView<D> = { past: start.previous ? [start.previous] : [], present: start.doc, future: [], unsaved: false, failed: start.failed, clash: false };
   let base = start.saved; // what this tab last saved or took
+  let running = false; // the last step is a run of typing, not saved yet
   let highest = base?.rev ?? 0; // a save by a tab from before revisions must not lower it
   const taken = new WeakSet<D>(); // documents another tab made: Undo past one would replace that tab's work
 
@@ -87,17 +88,37 @@ export function createDocumentTab<D extends object>(
     write(stored);
   };
 
+  /** Ends a run of typing: it is saved, or it is no step when it ends where it started. */
+  const endRun = () => {
+    if (!running) return;
+    running = false;
+    const { past, present } = view;
+    if (past[past.length - 1] === present) set({ past: past.slice(0, -1) });
+    else settle();
+  };
+
   return {
     get view() {
       return view;
     },
     save: () => settle(),
+    /** What the next edit of a run is made from, so a run is one step and one timeline entry (spec 091 FR-004). */
+    runStart: () => (running ? view.past[view.past.length - 1] : view.present),
+    /** An edit in a run of typing, made from `runStart`. */
+    type(doc: D) {
+      if (doc === view.present) return;
+      set(running ? { present: doc } : step(doc));
+      running = true;
+    },
+    endRun,
     commit(doc: D) {
+      endRun();
       if (doc === view.present) return;
       set(step(doc));
       settle();
     },
     undo() {
+      endRun();
       const { past, present, future } = view;
       if (!past.length) return;
       set({ past: past.slice(0, -1), present: past[past.length - 1], future: [present, ...future] });
@@ -105,20 +126,22 @@ export function createDocumentTab<D extends object>(
     },
     // Taking a document empties the redo list, so a redo never goes past another tab's work.
     redo() {
+      endRun();
       const { past, present, future } = view;
       if (!future.length) return;
       set({ past: [...past, present], present: future[0], future: future.slice(1) });
       settle();
     },
-    /** Another tab may have saved. */
-    heard() {
+    /** Another tab may have saved. `asks` when this tab holds a text that is in no document yet. */
+    heard(asks = false) {
+      endRun();
       const stored = store.read();
       if (stored === "failed" || !stored || same(stored, base)) return;
       if (stored.text === store.encode(view.present)) return agree(stored);
       const doc = store.decode(stored.text);
       if (!doc) return;
       // Storage has no lock: two tabs saving in the same instant write the same revision, and a tab from before revisions writes none.
-      if (view.unsaved || (base && stored.rev <= base.rev)) return set({ unsaved: true, clash: true });
+      if (asks || view.unsaved || (base && stored.rev <= base.rev)) return set({ unsaved: true, clash: true });
       take(stored, doc);
     },
     keepMine() {

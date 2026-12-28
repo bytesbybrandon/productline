@@ -25,19 +25,19 @@ const SAMPLES = [
   },
   {
     filePath: "src/lib/frontline.ts",
-    text: 'import { project } from "archline-axi";\nimport { turnOn } from "productline-project";\nimport { frontline } from "frontline-axi";\nexport const a = [project, turnOn, frontline];\n',
-    expected: ["1 archline-axi", "2 productline-project"],
+    text: 'import { project } from "archline-axi";\nimport { turnOn } from "productline-project";\nimport { frontline } from "frontline-axi";\nimport checks from "eventline-axi/check";\nimport eventline from "eventline-axi";\nexport const a = [project, turnOn, frontline, checks, eventline];\n',
+    expected: ["1 archline-axi", "2 productline-project", "5 eventline-axi"],
   },
   {
     filePath: "src/lib/project.ts",
     text: 'import { project } from "archline-axi";\nimport { turnOn } from "productline-project";\nexport const a = [project, turnOn];\n',
     expected: ["1 archline-axi"],
   },
-  // spec 078 FR-002: eventline's whole engine, imported at once anywhere but in frontline's adapter, or loaded outside its own.
+  // spec 078 FR-002: eventline's whole engine, imported at once anywhere, or loaded outside its own adapter; and its checks, imported outside frontline's.
   {
     filePath: "src/components/DrawingRuleCheck.tsx",
-    text: 'import eventline from "eventline-axi";\nexport const A = () => String([eventline, import("eventline-axi"), import("archline-axi"),\nimport("eventline-app/complete")]);\n',
-    expected: ["1 eventline-axi", "2 import()", "2 import()", "3 import()"],
+    text: 'import eventline from "eventline-axi";\nexport const A = () => String([eventline, import("eventline-axi"), import("archline-axi"),\nimport("eventline-app/complete"), checks]);\nimport checks from "eventline-axi/check";\n',
+    expected: ["1 eventline-axi", "2 import()", "2 import()", "3 import()", "4 eventline-axi/check"],
   },
   {
     filePath: "src/hooks/drawing-rule-check.ts",
@@ -50,7 +50,7 @@ const SAMPLES = [
     expected: ["1 eventline-axi", "3 import()"],
   },
 ];
-const NAMES = ["archline-axi", "productline-project", "@/lib/project-store", "eventline-app", "frontline-axi", "eventline-axi"];
+const NAMES = ["eventline-axi/check", "archline-axi", "productline-project", "@/lib/project-store", "eventline-app", "frontline-axi", "eventline-axi"];
 
 const eslint = new ESLint();
 let failed = false;

@@ -8,8 +8,7 @@ import { frontline, FRONT, countsOf, screenRows, findingRows, checkRows, tally, 
 import { drawPage, statesOf, readTokens, writeTokens, TOKENS, PLAIN } from '../src/design.js';
 import Formatter, { scalar } from './output.mjs';
 
-const { parse } = createRequire(import.meta.url)('eventline-axi/parser');
-const { check: checkModel } = createRequire(import.meta.url)('eventline-axi');
+const { parse, check: checkModel } = createRequire(import.meta.url)('eventline-axi/check');
 
 const FORMATS = ['toon', 'json', 'text'];
 const COMMON = { format: { type: 'string', short: 'f', default: 'toon' }, help: { type: 'boolean', short: 'h' } };

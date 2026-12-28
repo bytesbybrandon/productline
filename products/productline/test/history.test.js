@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_ARCH } from 'archline-axi';
-import { createProjectStore, createHistory, writeBurst, turnOn, openArchitecture } from '../src/index.js';
+import { createProjectStore, createHistory, writeBurst, turnOn, openArchitecture, withoutErrors } from '../src/index.js';
 import { billing, fakeDeps, fakeStorage, parse } from './helpers.js';
 
 const OVERDUE = 'el:read-model:billing.overdueinvoices';
@@ -189,4 +189,45 @@ test('undoing the first Add Architecture takes the part away, and redo brings it
   assert.equal(undone.record.project?.architecture, undefined);
   const redone = store.apply(model, on);
   assert.equal(redone.record.project.architecture.on, true);
+});
+
+test('spec 091 FR-004 and FR-005: a run in the .arch text is one step and one entry, and a text with an error is saved as typed', () => {
+  const storage = fakeStorage();
+  const deps = fakeDeps();
+  const store = createProjectStore(storage, deps);
+  let drawn = [];
+  const history = createHistory({ schedule: deps.schedule, onEnd: writeBurst(store, deps, () => drawn) });
+  const r = store.create({ text: billing }).record;
+  const on = store.write(r, turnOn(r)).record;
+  const typed = (record, text) => ({ ...record, project: { ...record.project, architecture: { ...record.project.architecture, text } } });
+  const line = 'cache OverdueInvoices redis ttl 5m\n';
+  history.edit(on, typed(on, `${DEFAULT_ARCH}cac`));
+  history.edit(on, typed(on, DEFAULT_ARCH + line));
+  history.flush();
+  const one = store.get(on.id);
+  assert.equal(one.project.architecture.text, DEFAULT_ARCH + line);
+  assert.equal(timeline(one).length, 1);
+  assert.equal(history.size(), 1);
+
+  // A run that ends in an error is saved, and has no entry while the drawing is the same.
+  drawn = [DEFAULT_ARCH + line, DEFAULT_ARCH + line];
+  history.edit(one, typed(one, `${DEFAULT_ARCH}${line}zon`));
+  history.flush();
+  const two = store.get(on.id);
+  assert.equal(two.project.architecture.text, `${DEFAULT_ARCH}${line}zon`);
+  assert.equal(timeline(two).length, 1);
+  assert.equal(withoutErrors(two, { parse }), (DEFAULT_ARCH + line).trimEnd());
+
+  // The run that corrects it has the entry, made from the last text that was drawn.
+  drawn = [DEFAULT_ARCH + line, `${DEFAULT_ARCH}${line}zones 3\n`];
+  history.edit(two, typed(two, `${DEFAULT_ARCH}${line}zones 3\n`));
+  history.flush();
+  assert.equal(timeline(store.get(on.id)).length, 2);
+  const back = store.apply(...history.undo()).record;
+  assert.equal(back.project.architecture.text, `${DEFAULT_ARCH}${line}zon`);
+});
+
+test('withoutErrors gives the default text when no line can be blamed', () => {
+  const record = { id: '1', text: billing, project: { v: 1, architecture: { on: true, rev: 1, text: '' } } };
+  assert.equal(openArchitecture({ ...record, project: { v: 1, architecture: { on: true, rev: 1, text: withoutErrors(record, { parse }) } } }, { parse }).ok, true);
 });
