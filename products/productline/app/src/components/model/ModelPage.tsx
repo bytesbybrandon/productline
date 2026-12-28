@@ -117,10 +117,10 @@ export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelV
   };
   const brought = useRef(v.switched && v.selected !== null);
   const [asked, setAsked] = useState(0);
-  // A new drawing: the caret wins while the text has the focus, else the selected box is kept, under its new name too.
+  // A new drawing: a name at the caret wins while the text has the focus, else the selected box is kept, under its new name too.
   const drawn = (now: Box[]) => {
     const caret = caretNow();
-    places.drawn(now, caret === null ? undefined : boxAt(now, text, caret, model?.actors));
+    places.drawn(now, caret === null ? undefined : (boxAt(now, text, caret, model?.actors) ?? undefined));
     // The lines of a name chosen on another side come into view too (spec 091 User Story 3).
     if (brought.current && now.some((b) => b.id === v.selected)) {
       brought.current = false;

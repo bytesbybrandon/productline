@@ -173,7 +173,7 @@ It has not changed since `243b26f`, the version [spec 078's parity list](../078-
 ### Limits
 
 - **FR-033**: `/` MUST stay under 285 kB. Archline's workspace loads after the page, behind a frame that shows at once and does not move (PR 432), which took `/` from 282.18 kB to 226.67 kB. Pull request 3 adds 2.0 kB instead of the 1 kB planned, because the chosen name and the two texts as buttons are on every side. That gives 228.68 kB, to which 4 and 5 together MUST add at most 1.5 kB.
-- **FR-034**: The panel's texts and corrections, the Context row and the overview MUST load after the page, inside the 80 kB for the drawing, which the panel takes from 73.34 kB to 75.4 kB. Architecture asks for them after its own drawing.
+- **FR-034**: The panel's texts and corrections, the Context row and the overview MUST load after the page, inside the 80 kB for the drawing, which the panel takes from 73.34 kB to 75.5 kB. Architecture asks for them after its own drawing.
 - **FR-035**: The panel needs frontline's engine to know which screen has a name. It MUST load only while Screens is on, after the page, as a chunk of its own with a line in the weight check: 20.6 kB, of at most 25 kB.
   It is asked for at the first chosen name that can be on a screen. The check that keeps it out of what `/` loads first stays.
 - **FR-036**: archline's `/app` MUST stay under its 285 kB, and the build check of spec 071 FR-004 MUST stay as it is.

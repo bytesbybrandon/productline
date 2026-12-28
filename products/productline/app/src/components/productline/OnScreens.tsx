@@ -8,19 +8,18 @@ import { idOf, MOST } from "@/lib/frontline-view";
 /** The Screens side's own run of the engine, and how it shows a screen. */
 export interface Stage { shown: Shown | null; show: (screen: string, state: string, at: { line: number }) => void }
 
-/** The engine's last run that worked on the model as it was read, after the page has painted, unless the side has its own. */
+/** The engine's last run that worked on the model as it was read, in an idle moment so that a key goes first, unless the side has its own. */
 function useShown(p: ProjectTab, stage?: Stage): Shown | null {
   const [own, setOwn] = useState<Shown | null>(null);
   const { namesText, parse } = p;
   const given = stage !== undefined;
   useEffect(() => {
     if (given || namesText.length > MOST) return;
-    let timer = 0;
-    const frame = requestAnimationFrame(() => { timer = window.setTimeout(() => {
+    const waiting = (window.requestIdleCallback ?? setTimeout)(() => {
       const r = runFrontline(namesText, undefined, parse);
       if (r.ok) setOwn(r);
-    }); });
-    return () => { cancelAnimationFrame(frame); clearTimeout(timer); };
+    });
+    return () => (window.cancelIdleCallback ?? clearTimeout)(waiting);
   }, [given, namesText, parse]);
   return stage ? stage.shown : own;
 }
