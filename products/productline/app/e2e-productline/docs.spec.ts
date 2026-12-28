@@ -126,7 +126,20 @@ test("the three states show one at a time, by keyboard too", async ({ page }) =>
   await expect(shown).toContainText("Kept");
   await page.getByRole("radio", { name: "Half typed" }).press("ArrowRight");
   await expect(shown).toHaveCount(1);
-  await expect(shown).toContainText("OverdueInvoices is not a read model");
+  await expect(shown).toContainText("says “1 to check”");
+});
+
+test("the app says “1 to check” for the renamed example, as the docs say", async ({ page }) => {
+  await page.goto(docs);
+  const [line, , renamed] = await page.locator(".state pre").allTextContents();
+  const choice = (await page.locator(".state .choice code").first().textContent())!;
+  expect(billing).toContain(line);
+  await seed(page, [record("a", billing, { project: { v: 1, architecture: { on: true, rev: 1, text: `${choice}\n` } } })], "#project=a");
+  const heading = part(page, "architecture").getByRole("heading");
+  await expect(heading).toHaveText("Architecture");
+  await modelText(page).fill(billing.replace(line, renamed));
+  await expect(heading).toHaveText("Architecture1 to check");
+  expect((await stored(page, "a")).project.architecture.text).toBe(`${choice}\n`); // kept
 });
 
 test("each link leads to a page or a section, and the example opens in the app", async ({ page, request }) => {
