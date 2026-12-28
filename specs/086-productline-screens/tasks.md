@@ -28,4 +28,4 @@
 - [x] T018 Set, replace and remove, with undo and reasons (User Story 3)
 - [x] T019 The file in links, project files and duplicates (FR-005)
 - [x] T020 Dropping it, and "Text files", after spec 084's files (FR-005, FR-020)
-- [ ] T021 Docs through docs-steward
+- [x] T021 Docs through docs-steward
