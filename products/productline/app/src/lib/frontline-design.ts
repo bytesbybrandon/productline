@@ -1,10 +1,10 @@
 // The one adapter over frontline's full design (spec 083): apart from frontline.ts, so the landing page does not load it.
 // Type-strippable with no @/ import, so node --test runs it.
-import { CSS, PLAIN, TOKENS, drawPage, drawScreen, readTokens, writeTokens } from "frontline-axi/design";
+import { CSS, PLAIN, TOKENS, drawPage, drawScreen, human, readTokens, writeTokens } from "frontline-axi/design";
 import type { Theme, Tokens } from "frontline-axi/design";
 import type { Part } from "./frontline.ts";
 
-export { CSS, drawPage, drawScreen, readTokens };
+export { CSS, drawPage, drawScreen, human, readTokens };
 export type { Theme, Tokens };
 const NAMES = TOKENS.length;
 /** The plain theme as a file to start from. */

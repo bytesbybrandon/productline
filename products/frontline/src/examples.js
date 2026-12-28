@@ -7,9 +7,11 @@ const unescaped = (text) => text.replace(/\\(["\\n])/g, (_, c) => (c === 'n' ? '
 const WORD = /^[\p{L}\p{N}_][\p{L}\p{N}_-]*$/u;
 const TYPE = /^(\w+)(\[.*\])?$/;
 const typeOf = (expr) => TYPE.exec(expr ?? '')?.[1];
-// The types eventline offers, and the ones frontline draws an input for. A model adds those it gives its parameters.
+// The types eventline offers, and the ones frontline draws an input for. A model adds those it gives its parameters and the fields of the events it declares.
 const USUAL = ['text', 'number', 'id', 'datetime', 'yesno', 'list', 'date', 'boolean'];
-const typesOf = (model) => new Set([...USUAL, ...[...model.commands, ...model.views].flatMap((el) => el.paramDefs.map((p) => typeOf(p.type))).filter(Boolean)]);
+// In a declaration, a word that names another of its fields is that field and not a type.
+const declaredTypes = ({ fields }) => (fields || []).map((f) => typeOf(f.expr)).filter((word) => !fields.some((f) => f.name === word));
+const typesOf = (model) => new Set([...USUAL, ...[...model.commands, ...model.views].flatMap((el) => el.paramDefs.map((p) => typeOf(p.type))), ...model.declarations.flatMap(declaredTypes)].filter(Boolean));
 const NUMBER_OR_TIME = /^(-?\d+(\.\d+)?|\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:?\d\d)?)$/;
 
 // A value as the scenario writes it: a quoted text, a number, a date or a word. A list, a call and a sum are not one value, and a word in names (a field, a parameter, a type) stands for something else.
