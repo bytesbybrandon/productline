@@ -56,6 +56,11 @@ test("an action on a 10x model takes less than 300 ms", async ({ page }) => {
   await page.getByTestId("model-text").fill(ten);
   await expect(page.locator(".thumb .open").filter({ hasText: "AuditsScreen" })).toHaveCount(1);
   await expect(page.locator(".cover [aria-disabled=true]")).toHaveCount(0);
+  // The bar takes more rows, so that no cell gets too thin to see (spec 085).
+  const cells = await page.locator(".cells").evaluate((el) => [...el.children].map((c) => [c.getBoundingClientRect().width, el.getBoundingClientRect().right - c.getBoundingClientRect().right]));
+  expect(cells.length).toBeGreaterThan(200);
+  expect(Math.min(...cells.map(([width]) => width))).toBeGreaterThanOrEqual(4);
+  expect(Math.min(...cells.map(([, room]) => room))).toBeGreaterThanOrEqual(-1);
   const press = (label: string) => page.evaluate((name) => new Promise<number>((done) => {
     const button = [...document.querySelectorAll<HTMLElement>("li.gap button")].find((b) => b.textContent!.startsWith(name))!;
     const input = button.closest("form")?.querySelector("input");

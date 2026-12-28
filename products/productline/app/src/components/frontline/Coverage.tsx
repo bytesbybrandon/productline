@@ -1,12 +1,12 @@
 import { useEffect, useId, useRef } from "react";
-import type { Shown } from "@/lib/frontline";
+import { checksOf, type Shown } from "@/lib/frontline";
 import { openGaps, wordsFor, type Gap } from "@/lib/frontline-gaps";
 import { placeOf } from "@/lib/frontline-fix";
 import type { Fixes } from "@/hooks/use-fixes";
 import { Fix } from "@/components/frontline/Fix";
 
 // The coverage panel (spec 075 FR-008, spec 081): frontline's gaps with the mock's controls, then what the mock has no place for:
-// eventline's findings and the elements with no screen. The engine reports only what fails, so there are no passing cells.
+// eventline's findings and the elements with no screen.
 
 interface Item { id: string; gap: Gap; title: string; why: string; screen: string | null; state: string }
 
@@ -50,12 +50,12 @@ function Did({ fixes, undoRef, error, line }: { fixes: Fixes; undoRef: React.Ref
 }
 
 /**
- * The panel: the count, a cell per gap, each gap that opens its screen, the other gaps, eventline's findings and the elements with no screen.
+ * The panel: the count, a cell per check and how many pass (spec 085), each gap that opens its screen, the other gaps, eventline's findings and the elements with no screen.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(f) per render where f = findings
- * - Cyclomatic Complexity (CC): 5 measured by ESLint's complexity rule, its focus effect 10; target <= 15
+ * - Cyclomatic Complexity (CC): 9 measured by ESLint's complexity rule, its focus effect 10; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
  * - CRAP Score: 10.0 at full coverage; threshold <= 25
  * - Caching: none
@@ -86,8 +86,9 @@ export function Coverage({ shown, fixes, off, error, errorLine, onFind }: Props)
     <section ref={panel} className="cover" id="cover" aria-labelledby="cover-h">
       <h2 id="cover-h" tabIndex={-1}>{total ? `${total} ${total === 1 ? "gap" : "gaps"}` : "Everything is covered"}</h2>
       <Did fixes={fixes} undoRef={undo} error={error} line={errorLine} />
-      <div className="cells" aria-hidden="true">{Array.from({ length: total }, (_, i) => <i key={i} className="is-gap" />)}</div>
+      {c.checks > 0 && <div className="cells" aria-hidden="true">{checksOf(shown).map((ok, i) => <i key={i} className={ok ? "" : "is-gap"} />)}</div>}
       <p>
+        {c.checks > 0 && <b className="score">{c.checks_passed} of {c.checks} checks pass{gaps.length > 0 && `, and ${gaps.length} other ${gaps.length === 1 ? "gap" : "gaps"}`}.</b>}{" "}
         {c.stated_screens} stated and {c.suggested_screens} suggested screens; {c.coverage} coverage findings and {c.gaps} other gaps;
         {" "}{c.errors} errors, {c.warnings} warnings and {c.infos} notes from eventline.
       </p>

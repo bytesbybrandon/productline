@@ -43,6 +43,8 @@ const FRONTLINE_ONLY = [
   src("hooks/use-models.ts"),
   src("hooks/use-look.ts"),
   src("hooks/use-size.ts"),
+  src("hooks/use-play.ts"),
+  src("lib/frontline-play.ts"),
   src("hooks/use-menu.ts"),
   src("lib/frontline-design.ts"),
   src("styles/frontline-landing.css"),
