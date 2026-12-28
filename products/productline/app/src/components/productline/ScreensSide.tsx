@@ -226,7 +226,7 @@ function useScreens(side: SideProps) {
   });
   const chosen = useRef(v.context !== undefined).current;
   const [found, setFound] = useState(0);
-  const where = useWhere(p, v, () => setFound((n) => n + 1));
+  const where = useWhere(p, v, editor, () => setFound((n) => n + 1));
   // Before the name, whose own screen wins over the one that this closes.
   const only = useOnly(where, chosen, { shown, pending, ui, playing: play.stop !== null, go });
   const name = useName(side, { editor, found, shown, pending, ui, playing: play.stop !== null, show });

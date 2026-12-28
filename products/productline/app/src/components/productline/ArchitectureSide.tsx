@@ -27,7 +27,7 @@ import { HOME, WORDMARK } from "@/lib/wordmark";
 export function ArchitectureSide({ p, v, files, held, framed }: ArchitectureProps & { held: Held; framed: boolean }) {
   const chosen = useChosen(p, v);
   const editor = useRef<EditorHandle>(null);
-  const { shown, row, overview } = useWhere(p, v);
+  const { shown, row, overview } = useWhere(p, v, editor);
   const homes = useMemo(() => (p.names ? homesOf(p.names as Drawable) : null), [p.names]);
   const part = useMemo(() => (shown && homes ? { name: shown, view: partOfView(p.view, homes, shown) } : undefined), [shown, homes, p.view]);
   // Who typed while this code was on its way types on.

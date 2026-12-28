@@ -25,6 +25,12 @@ async function expectClean(page: Page) {
     expect(violations.filter((x) => x.impact === "serious" || x.impact === "critical").map((x) => [x.id, x.nodes.map((n) => n.html)])).toEqual([]);
   }
 }
+/** The line that opens the context is among those the text shows. */
+const textAt = (page: Page, context: string) =>
+  modelText(page).evaluate((t: HTMLTextAreaElement, words) => {
+    const top = t.value.split("\n").indexOf(words) * parseFloat(getComputedStyle(t).lineHeight);
+    return top >= t.scrollTop && top < t.scrollTop + t.clientHeight;
+  }, `context ${context} {`);
 /** The large model with all three sides on, on its overview. */
 async function all(page: Page) {
   await seed(page, [record("a", large)], "#project=a");
@@ -63,6 +69,11 @@ test("scenario 1: a chosen context is the only one on every side, and scenario 3
   await contextList(page).selectOption("Stock");
   await expect(page.locator(".board .one")).toHaveCount(0);
   await expect(thumbs(page).filter({ hasText: "StockCountPage" })).toHaveCount(1);
+  await expect.poll(() => textAt(page, "Stock")).toBe(true);
+  // The list is the context's; the numbers and their cells are the project's, so the cells stay away.
+  await expect(page.locator("#cover-h")).toHaveText(/gaps in Stock$/);
+  await expect(page.locator(".cover .score")).toHaveText(/ of 540 checks pass/);
+  await expect(page.locator(".cover .cells")).toHaveCount(0);
   await side(page, "Model");
   await expect(contextList(page)).toHaveValue("in:Stock");
   expect(await selected(page)).toEqual([]);
@@ -76,6 +87,7 @@ test("scenario 2: a large model shows the overview's cards on every side, and a 
   await card(page, "Billing").click();
   await expect(nodeNamed(page, "CurrentInvoices")).toBeVisible();
   await expect(contextList(page)).toBeFocused();
+  await expect.poll(() => textAt(page, "Billing")).toBe(true);
   await contextList(page).selectOption("overview");
   await side(page, "Screens");
   await expect(cards(page)).toHaveCount(20);
