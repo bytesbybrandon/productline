@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
+import { keyToDrawing } from "./key-to-drawing";
 
 // Spec 091 User Story 2: the diagram follows the model's text.
 const SHOP = 'system Shop {}\nactor Customer { auth: session }\ncustomer -> placeOrder(orderId)\n  --[default]--> [order-placed { orderId }]\nreadmodel OrderStatus(orderId) = [order-placed(orderId)] => { orderId }\n';
@@ -56,6 +57,21 @@ test("an edit is one step and one entry, keeps positions and choices, and the na
   await undo(page).click();
   await expect(text).toHaveValue(SHOP);
   await expect(node(page, /^Guest/)).toHaveCount(0);
+});
+
+test("the drawing follows a key in the model's text within 300 ms, the pause of 140 ms included", async ({ page }) => {
+  const text = await open(page);
+  await page.getByRole("button", { name: "Load", exact: true }).click();
+  await expect(page.getByTestId("source-name")).toHaveText("twitter-pure");
+  await text.press("ControlOrMeta+End");
+  await text.pressSequentially("\nactor Guest { auth: session ");
+  await expect(page.getByTestId("model-refused")).toBeVisible();
+  const drawn = keyToDrawing(page);
+  await text.press("}");
+  const ms = await drawn;
+  await expect(node(page, /^Guest/)).toBeVisible();
+  console.log(`model text to drawing: ${ms.toFixed(1)} ms`);
+  expect(ms).toBeLessThan(300);
 });
 
 test("FR-009: an emptied text is followed, and the architecture text stays", async ({ page }) => {

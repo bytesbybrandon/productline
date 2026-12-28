@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
+import { keyToDrawing } from "./key-to-drawing";
 
 test("the architecture text and the style toggles edit each other", async ({ page }) => {
   await page.goto("./app");
@@ -62,15 +63,7 @@ test("the drawing follows a key in the text within 300 ms, the pause of 140 ms i
   await text.press("ControlOrMeta+End");
   await text.pressSequentially("zones ");
   await expect(page.getByTestId("arch-refused")).toBeVisible();
-  // From the key event to the first frame after the drawing changed, on the page's own clock.
-  const drawn = page.evaluate(() => new Promise<number>((resolve) => {
-    let key = 0;
-    addEventListener("keydown", (e) => (key = e.timeStamp), { capture: true, once: true });
-    new MutationObserver((_, seen) => {
-      seen.disconnect();
-      requestAnimationFrame(() => setTimeout(() => resolve(performance.now() - key)));
-    }).observe(document.querySelector('[data-testid="diagram"]')!, { subtree: true, childList: true, characterData: true });
-  }));
+  const drawn = keyToDrawing(page);
   await text.press("3");
   const ms = await drawn;
   await expect(page.getByTestId("node-list").getByRole("button", { name: /^API Server ×3/ })).toBeVisible();
