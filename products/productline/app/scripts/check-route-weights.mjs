@@ -15,6 +15,9 @@ const COMPLETION_CEILING = 14_000;
 // The Screens side of a project, on top of eventline's engine, which the drawing loads too (spec 086 FR-016).
 const SCREENS = "src/components/productline/ScreensSide.tsx";
 const SCREENS_CEILING = 55_000;
+// The code for files and zips, asked for when a file is opened, dropped or downloaded (spec 084 FR-043).
+const FILES = "src/lib/project-files.ts";
+const FILES_CEILING = 5_000;
 const BUILDS = [
   {
     name: "archline",
@@ -76,14 +79,16 @@ for (const { name, dist: folder, routes, later } of BUILDS) {
   if (later) {
     // Every chunk the page can still ask for, so a new one counts too.
     const first = chunksOf(manifest, [entry]);
-    const asked = [...first].flatMap((key) => manifest[key].dynamicImports ?? []).filter((key) => key !== SCREENS);
+    const asked = [...first].flatMap((key) => manifest[key].dynamicImports ?? []).filter((key) => key !== SCREENS && key !== FILES);
     if (!asked.length) throw new Error(`${name} loads nothing later; ${later.name} is in the page's own script`);
     const completion = [...chunksOf(manifest, [COMPLETION])].filter((key) => !first.has(key));
     const drawing = [...chunksOf(manifest, asked)].filter((key) => !first.has(key) && !completion.includes(key));
     const screens = [...chunksOf(manifest, [SCREENS])].filter((key) => ![...first, ...completion, ...drawing].includes(key));
+    const files = [...chunksOf(manifest, [FILES])].filter((key) => ![...first, ...completion, ...drawing].includes(key));
     report(`${name}, completion`, weigh(completion), COMPLETION_CEILING);
     report(`${name}, ${later.name}`, weigh(drawing), later.ceiling);
     report(`${name}, Screens`, weigh(screens), SCREENS_CEILING);
+    report(`${name}, project files`, weigh(files), FILES_CEILING);
   }
 }
 if (over) {
