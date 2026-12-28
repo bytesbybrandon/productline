@@ -72,17 +72,16 @@ function changes({ archReferences, parseArch }, open, text) {
   const renamed = line.replace(HAS, "LateInvoices");
   const [choice, byId] = [HAS, "#overdue-invoices"].map((name) => `cache ${name} redis ttl 5m`);
   const half = line.slice(0, line.indexOf("*"));
-  /** What archline finds wrong with `arch` once the model has `now` in place of the line, or null when the model cannot be read. */
+  /** The rules that archline finds broken by `arch` once the model has `now` in place of the line, or null when the model cannot be read. */
   const found = (now, arch) => {
     const doc = open(text.replace(line, () => now));
-    return doc && parseArch(arch, archReferences(doc.draft)).diagnostics.map((d) => d.message);
+    return doc && parseArch(arch, archReferences(doc.draft)).diagnostics.map((d) => d.rule);
   };
   const id = "@id(overdue-invoices)";
-  const says = found(renamed, choice);
-  if (found(line, choice)?.length !== 0 || found(half, choice) !== null || says?.length !== 1 || found(`${renamed}\n    ${id}`, byId)?.length !== 0) throw new Error("the docs page's three states: an engine reads them in another way");
+  if (found(line, choice)?.length !== 0 || found(half, choice) !== null || found(renamed, choice)?.join() !== "unknown-reference" || found(`${renamed}\n    ${id}`, byId)?.length !== 0) throw new Error("the docs page's three states: an engine reads them in another way");
   const strong = (text, name) => code(text).replace(name, `<mark>${name}</mark>`);
   return {
-    choice, line: code(line), "line-half": code(half), "line-renamed": strong(renamed, "LateInvoices"), "renamed-says": code(says[0].split(". ")[0] + "."),
+    choice, line: code(line), "line-half": code(half), "line-renamed": strong(renamed, "LateInvoices"),
     "line-id": `${strong(renamed, "LateInvoices")}\n  <mark>${id}</mark>`, "choice-id": strong(byId, "#overdue-invoices"),
   };
 }

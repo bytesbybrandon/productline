@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
-import { test, expect, type Page } from "@playwright/test";
-import { addArchitecture, billing, hideArchitecture, modelText, nodeNamed, openProjects, projectId, record, seed, stored } from "./helpers";
+import { test, expect, type Locator, type Page } from "@playwright/test";
+import { addArchitecture, billing, box, hideSide, modelText, openProjects, part, projectId, record, seed, stored, unfold } from "./helpers";
 
 // productline's docs, one page beside the landing page (spec 094). room.spec.ts checks that nothing on it moves while it loads.
 const pages = JSON.parse(fs.readFileSync(new URL("../../../../pages.json", import.meta.url), "utf8"));
@@ -23,51 +23,84 @@ test("the docs name the app's buttons as the app does (FR-011)", async ({ page }
   expect(names).toContain("Bring in … from archline"); // bring-in.spec.ts has it in the app
   await seed(page, [record("a", billing)], "#project=a");
   await openProjects(page);
-  // The panel of spec 091 brings these two. When it is there, this fails: take them out here, and they are checked like the others.
-  const coming = ["Add", "Hide from project"];
-  for (const name of coming) await expect(page.getByRole("button", { name, exact: true, includeHidden: true })).toHaveCount(0);
-  for (const name of new Set(names.filter((n) => !n.includes("…") && n !== "Arch" && n !== "Download" && !coming.includes(n)))) {
+  for (const name of new Set(names.filter((n) => !n.includes("…") && n !== "Arch" && n !== "Download" && n !== "Hide from project"))) {
     const words = new RegExp(`^${name}`);
-    await expect(page.getByRole(name.startsWith("Add ") ? "button" : "menuitem", { name: words, includeHidden: true }).first(), name).toBeVisible();
+    await expect(page.getByRole(/^(Add |Details)/.test(name) ? "button" : "menuitem", { name: words, includeHidden: true }).first(), name).toBeVisible();
   }
   await page.keyboard.press("Escape");
   await addArchitecture(page).click();
+  await unfold(page);
+  await expect(part(page, "architecture").getByRole("button", { name: "Hide from project" })).toHaveText("Hide from project"); // only on a side that is there
   await page.getByRole("tab", { name: "Arch", exact: true }).click();
   await page.getByTestId("arch-text").fill("cache Nothing\nhalf a li"); // saved as typed, as the docs say
   await expect.poll(async () => (await stored(page, "a")).project.architecture.text).toContain("half a li");
 });
 
-test("a hidden side loses nothing and is left out of links and text files, but not of the project file", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  const text = "cache OverdueInvoices redis ttl 5m\n";
-  await seed(page, [record("a", billing, { name: "billing", project: { v: 1, architecture: { on: true, rev: 1, text } } })], "#project=a");
-  await hideArchitecture(page).click();
-  await expect.poll(async () => (await stored(page, "a")).project.architecture).toMatchObject({ on: false, text });
-  const press = async (name: string) => { await openProjects(page); await page.getByRole("menuitem", { name }).click(); };
-  const download = async (name: string) => { const saved = page.waitForEvent("download"); await press(name); return saved; };
-  expect((await download("Download text files")).suggestedFilename()).toBe("billing.dsl"); // with an .arch beside it, it would be a zip
-  expect(fs.readFileSync(await (await download("Download project file")).path(), "utf8")).toContain("cache OverdueInvoices");
-  await press("Copy link");
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(/#(play|share)=/);
-  const link = await page.evaluate(() => navigator.clipboard.readText());
-  expect(Buffer.from(/#\w+=([\w-]+)/.exec(link)![1], "base64url").toString()).not.toContain("cache OverdueInvoices");
-  await addArchitecture(page).click();
-  await expect(nodeNamed(page, "Redis")).toBeVisible();
-});
+const look = JSON.stringify({ color: { accent: { $value: "#123456" } } });
 
-test("a model from frontline's app is taken over by file, as the docs say", async ({ page }) => {
-  await page.goto(`${pages.frontline}app/?model=billing`);
-  const saved = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download", exact: true }).click();
-  const file = await (await saved).path();
+for (const side of ["Architecture", "Screens"] as const) {
+  test(`hidden, ${side} loses nothing, gives no warning, and is left out of links and text files, but not of the project file`, async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    const key = side === "Architecture" ? "architecture" : "screens";
+    // One thing to check in each: a cache for nothing, and a read model that is on no screen.
+    const kept = side === "Architecture" ? { on: true, rev: 1, text: "cache Nothing redis ttl 5m\n" } : { on: true, tokens: look };
+    const mark = side === "Architecture" ? "cache Nothing" : "#123456";
+    await seed(page, [record("a", billing, { name: "billing", project: { v: 1, [key]: kept } })], "#project=a");
+    await box(page, "view:OverdueInvoices").click();
+    await unfold(page);
+    const heading = part(page, key).getByRole("heading");
+    const press = async (name: string) => { await openProjects(page); await page.getByRole("menuitem", { name }).click(); };
+    const download = async (name: string) => { const saved = page.waitForEvent("download"); await press(name); return saved; };
+    const link = async () => {
+      await page.evaluate(() => navigator.clipboard.writeText(""));
+      await press("Copy link");
+      await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(/#(play|share)=/);
+      return Buffer.from(/#\w+=([\w-]+)/.exec(await page.evaluate(() => navigator.clipboard.readText()))![1], "base64url").toString();
+    };
+    await expect(heading).toHaveText(`${side}1 to check`);
+    expect(await link()).toContain(mark);
+    await hideSide(page, side);
+    await expect(heading).toHaveText(`Add ${side}`);
+    await expect(page.getByText("1 to check")).toHaveCount(0);
+    await expect.poll(async () => (await stored(page, "a")).project[key]).toMatchObject({ ...kept, on: false });
+    expect((await download("Download text files")).suggestedFilename()).toBe("billing.dsl"); // with a second file it would be a zip
+    expect(fs.readFileSync(await (await download("Download project file")).path(), "utf8")).toContain(mark);
+    expect(await link()).not.toContain(mark);
+    await page.getByRole("button", { name: `Add ${side}` }).press("Enter"); // "Link copied." lies over the open panel for 10 seconds
+    await expect.poll(async () => (await stored(page, "a")).project[key]).toMatchObject(kept);
+  });
+}
+
+test("a model from frontline's app and its look are taken over by file, as the docs say", async ({ page }) => {
+  await page.goto(`${pages.frontline}app/?model=billing&screen=InvoicesPage&level=design`);
+  const save = async (from: Locator) => { const saved = page.waitForEvent("download"); await from.getByRole("button", { name: "Download", exact: true }).click(); return fs.readFileSync(await (await saved).path(), "utf8"); };
+  const choose = async (press: Locator, name: string, text: string) => {
+    const asked = page.waitForEvent("filechooser");
+    await press.click();
+    await (await asked).setFiles({ name, mimeType: "text/plain", buffer: Buffer.from(text) });
+  };
+  const tokens = page.locator("#tokens-menu");
+  await page.getByRole("button", { name: "Tokens file" }).click();
+  await choose(tokens.getByRole("button", { name: "Open another" }), "brand.json", look);
+  await expect(page.locator(".say")).toContainText("sets 1 of 29 names");
+  await page.getByRole("button", { name: "Tokens file" }).click();
+  const brand = await save(tokens);
+  expect(brand).toBe(look);
+  await page.keyboard.press("Escape");
+  const model = await save(page.locator("body"));
+
   await page.goto("./");
   await openProjects(page);
   await expect(page.getByRole("menuitem", { name: /frontline/ })).toHaveCount(0); // else the docs should name that way
-  const asked = page.waitForEvent("filechooser");
-  await page.getByRole("menuitem", { name: "Open files" }).click();
-  await (await asked).setFiles({ name: "from-frontline.dsl", mimeType: "text/plain", buffer: fs.readFileSync(file) });
-  await expect(modelText(page)).toHaveValue(fs.readFileSync(file, "utf8"));
+  await choose(page.getByRole("menuitem", { name: "Open files" }), "from-frontline.dsl", model);
+  await expect(modelText(page)).toHaveValue(model);
   await expect(page.getByTestId("project-name")).toHaveText("from-frontline");
+  await page.getByRole("button", { name: "Add Screens" }).click();
+  await expect(page.locator(".gen").first()).toBeVisible();
+  await openProjects(page);
+  await choose(page.getByRole("menuitem", { name: "Open files" }), "from-frontline.tokens.json", brand);
+  await expect.poll(() => page.locator(".gen").first().evaluate((el) => getComputedStyle(el).getPropertyValue("--t-accent"))).toBe("#123456");
+  expect((await stored(page, await projectId(page))).project.screens.tokens).toBe(look);
 });
 
 test("Docs in the projects menu leads here, and what was typed just before is saved (FR-013)", async ({ page }) => {
@@ -93,7 +126,20 @@ test("the three states show one at a time, by keyboard too", async ({ page }) =>
   await expect(shown).toContainText("Kept");
   await page.getByRole("radio", { name: "Half typed" }).press("ArrowRight");
   await expect(shown).toHaveCount(1);
-  await expect(shown).toContainText("OverdueInvoices is not a read model");
+  await expect(shown).toContainText("says “1 to check”");
+});
+
+test("the app says “1 to check” for the renamed example, as the docs say", async ({ page }) => {
+  await page.goto(docs);
+  const [line, , renamed] = await page.locator(".state pre").allTextContents();
+  const choice = (await page.locator(".state .choice code").first().textContent())!;
+  expect(billing).toContain(line);
+  await seed(page, [record("a", billing, { project: { v: 1, architecture: { on: true, rev: 1, text: `${choice}\n` } } })], "#project=a");
+  const heading = part(page, "architecture").getByRole("heading");
+  await expect(heading).toHaveText("Architecture");
+  await modelText(page).fill(billing.replace(line, renamed));
+  await expect(heading).toHaveText("Architecture1 to check");
+  expect((await stored(page, "a")).project.architecture.text).toBe(`${choice}\n`); // kept
 });
 
 test("each link leads to a page or a section, and the example opens in the app", async ({ page, request }) => {
