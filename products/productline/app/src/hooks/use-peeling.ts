@@ -7,7 +7,7 @@ import { clamp, easeInOut, fold, foldAt, heroGoal, passed, sheetPull, towards, t
 
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const tall = matchMedia("(min-width: 60rem) and (min-height: 42rem) and (prefers-reduced-motion: no-preference)"); // the same query as in the CSS
-const roomNow = (): Room => (still.matches ? "still" : tall.matches ? "tall" : "small");
+export const roomNow = (): Room => (still.matches ? "still" : tall.matches ? "tall" : "small");
 const smooth = (): ScrollBehavior => (still.matches ? "auto" : "smooth");
 
 /** One sheet on its host, which comes away at `lean` radians. */
@@ -185,6 +185,7 @@ function start(root: HTMLElement, on: () => Events, off: AbortSignal) {
   fit();
   return {
     reveal,
+    fit,
     scrap,
     /** Tells the film which gaps the engine still reports. */
     settle(keys: Set<string>) { open = keys; settleStrips(); kick(); },
