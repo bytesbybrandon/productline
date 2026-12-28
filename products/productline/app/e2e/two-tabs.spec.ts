@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type BrowserContext, type Page } from "@playwright/test";
+import { settled } from "./settled";
 import { DOC_VERSION } from "archline-axi";
 
 // archline spec 014 (#361). Two pages in one context share storage and its events.
@@ -73,6 +74,7 @@ test("two saves in the same moment: the question holds the page, and Keep mine k
   await clash(`${STYLE} serverless\n`);
   await expect(question(page)).toBeVisible();
   await expect(question(page).getByRole("button", { name: "Load the other" })).toBeFocused();
+  await settled(page);
   expect((await new AxeBuilder({ page }).include("[role=alertdialog]").analyze()).violations).toEqual([]);
   await page.keyboard.press("Escape");
   await expect(question(page)).toBeVisible();
@@ -88,6 +90,7 @@ test("two saves in the same moment: the question holds the page, and Keep mine k
 
   await page.reload();
   await expect(topology(page, "Microservices")).toBeChecked();
+  await settled(page);
   expect((await new AxeBuilder({ page }).include("[data-testid=other-copy]").analyze()).violations).toEqual([]);
   const saved = page.waitForEvent("download");
   await page.getByTestId("other-copy").getByRole("button", { name: "Download the copy" }).click();

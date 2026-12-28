@@ -88,7 +88,7 @@ Everything in spec 085 (frontline's Play and checks bar, on its own branch until
 - **A reload while it does not parse**: there are no last screens, so the side gives the reason and a button to the line. The text can be edited.
 - **An empty model, or one with nothing for people to see**: a sentence says what to write, with no empty tabs.
 - **Hide Screens**: the tokens file is kept for the next "Add Screens" and is never shared while hidden, as for Architecture.
-- **Another tab changes the tokens file**: this tab shows the new look. If both changed it, the notice for two versions covers it as it covers Architecture.
+- **Another tab changes the tokens file**: this tab shows the new look. If both changed it, the notice for two versions covers it as it covers Architecture. If both save in the very same instant, the later file wins without a notice, because a tokens file has no revision number.
 - **A mistake in Architecture's text**: Screens is not affected.
 - **A correction while the text is hidden**: it is made all the same, and the text stays hidden.
 - **A read-only project**: screens, tabs and Play work; corrections and the tokens controls are off.

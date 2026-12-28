@@ -23,6 +23,7 @@ In a clone of the productline repository, run `npm install` at the repository ro
 ## The landing page, the app and the docs
 
 The landing page covers five gaps in an example model written for it, [tool-library.dsl](../productline/app/src/examples/frontline/tool-library.dsl), and a gap clears when an answer in the model's text makes the engine stop reporting it.
+Below them a slider moves an edge across one screen of that model, with the wireframe on its left and the full design in the model's [tokens.json](../productline/app/src/examples/frontline/tool-library.tokens.json) on its right.
 The app opens that model with the answers given on the landing page in the same browser tab, as a copy.
 
 In the app, start a new model, open or drop a `.dsl` file, or pick an example, and it shows every screen at desktop, tablet and phone size, each screen's states, and what no line of the model covers in red.

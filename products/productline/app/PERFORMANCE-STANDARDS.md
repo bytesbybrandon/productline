@@ -16,14 +16,14 @@ The compressed JavaScript each route loads, counted by `scripts/check-route-weig
 | archline | `/` | public page | 200 kB | 160.32 kB |
 | archline | `/docs/<slug>` | public page | 200 kB | 173.63 kB |
 | archline | `/app` | tool page | 285 kB | 263.41 kB |
-| productline | `/` | tool page | 285 kB | 279.53 kB |
-| productline | completion, loaded after `/` with the drawing | chunk | 14 kB | 11.00 kB |
+| productline | `/` | tool page | 285 kB | 279.52 kB |
+| productline | completion, loaded after `/` with the drawing | chunk | 14 kB | 11.06 kB |
 | productline | the drawing, loaded after `/` | chunk | 80 kB | 69.13 kB |
-| productline | Screens, loaded when that side opens | chunk | 55 kB | 45.32 kB |
+| productline | Screens, loaded when that side opens | chunk | 55 kB | 45.55 kB |
 | productline | the code for files, loaded when one is opened, dropped or downloaded | chunk | 5 kB | 3.56 kB |
-| frontline | `/` | public page | 200 kB | 188.37 kB |
-| frontline | `/docs` | public page | 200 kB | 191.63 kB |
-| frontline | `/app` | tool page | 285 kB | 230.98 kB |
+| frontline | `/` | public page | 200 kB | 189.40 kB |
+| frontline | `/docs` | public page | 200 kB | 192.66 kB |
+| frontline | `/app` | tool page | 285 kB | 232.38 kB |
 
 A public page is one a visitor lands on; a tool page is one they work in.
 frontline's `/` and `/docs` are public pages that also carry the engine, because they show what the engine finds.
