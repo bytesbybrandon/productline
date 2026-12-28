@@ -46,6 +46,7 @@ A change is saved at once, so a tab is almost always up to date and the question
 - **FR-006**: Opening the app without a change MUST NOT write anything.
 - **FR-007**: The app MUST ask before a reload or a close while a clash is open or a change is not saved.
 - **FR-008**: A document without a revision MUST open unchanged. The revision MUST stay out of exported files and share links, whose format does not change.
+  The document store port MUST keep the revision beside the document: `save` takes it as an optional third argument, `peek` reads the stored text and its revision without decoding, and a `save` without one writes exactly what it wrote before.
 - **FR-009**: productline's Architecture has its own store and MUST NOT change: its build stays byte for byte the same as `main`'s.
 
 ## Success Criteria

@@ -22,7 +22,7 @@ So `document-tab.ts` makes the same decisions for one document: the same revisio
 
 - **Revision:** `save(key, doc, rev)` of the store port writes `"rev"` in front of the document's own fields, and every read takes it off before the codec, which refuses a field it does not know.
   `peek(key)` gives the stored text and its revision without decoding, so a save compares texts only.
-  Both are in the port's contract, and the app still reaches `localStorage` only through `webDocumentStore` (ADR-0013, spec 010 FR-007).
+  Both are in the port's contract, and the app still reaches `localStorage` only through `webDocumentStore` (ADR-0013, amended; spec 010 FR-007).
   Exports, share links and format 7 do not change.
 - **Undo:** the tab remembers which documents it took from another tab.
   Undo past one of them asks.

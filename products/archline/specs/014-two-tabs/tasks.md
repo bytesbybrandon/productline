@@ -6,5 +6,5 @@
 - [x] T004 Draw the question and the copy's download in `src/components/archline/TwoTabs.tsx` from `src/pages/Index.tsx` (FR-003, FR-004).
 - [x] T005 Keep the new files out of productline's build in `vite.config.ts`, and compare its build with `main`'s (FR-009).
 - [x] T006 Write `e2e/two-tabs.spec.ts`, and see its first test fail on `main`'s build (SC-001, SC-002).
-- [ ] T007 Record `/app`'s weight and the README's sentence through docs-steward (SC-003).
-- [ ] T008 Run every suite on the final head and open the pull request, which closes issue 361.
+- [x] T007 Record `/app`'s weight, the README's sentence and the amendment of ADR-0013 through docs-steward (SC-003).
+- [x] T008 Run every suite on the final head and open the pull request, which closes issue 361.
