@@ -111,6 +111,6 @@ export function useFixes({ text, shown, editor, setText, onShow, steps }: Option
     clear();
     setText(next, true);
   };
-  return { note, wrote, canUndo: before.length > 0, focusNext, act, undo, type, clear };
+  return { note, wrote, canUndo: before.length > 0, focusNext, act, undo, type, write, clear };
 }
 export type Fixes = ReturnType<typeof useFixes>;
