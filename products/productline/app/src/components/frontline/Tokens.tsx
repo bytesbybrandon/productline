@@ -57,9 +57,9 @@ function Sets({ read }: { read: Read }) {
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(1) per render, plus what the file sets while open
- * - Cyclomatic Complexity (CC): 6 measured by ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 7 measured by ESLint's complexity rule; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 6.0 at full coverage; threshold <= 25
+ * - CRAP Score: 7.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 function TokensMenu({ tokens, saveAs, look, off = false, onFiles, onRemove }: TokensProps) {
