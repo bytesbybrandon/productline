@@ -92,9 +92,9 @@ const Project = () => {
   const p = useProject();
   const v = useModelView(p);
   const files = useProjectFiles(p);
-  // FR-017: the tab's title names the open project.
   // The first press on Architecture should not wait for its code. Safari has no idle callback.
   useEffect(() => void (window.requestIdleCallback ?? setTimeout)(useArchitecture.ahead), []);
+  // FR-017: the tab's title names the open project.
   const name = p.record.name;
   useEffect(() => {
     document.title = `${name} - productline`;
