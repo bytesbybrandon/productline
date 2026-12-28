@@ -79,27 +79,36 @@ Each picture shows today's board, then A, B and C.
 
 ### Drawing time
 
-Medians of 60 alternating runs, in two rounds, for parse and draw:
+Each part has a name to place, and `placeLabels` in `geometry.js` looks for a free place for it.
+For each name it collects and sorts everything in that row of the whole board, twice, and in `model-30k` the board is 35,000 pixels wide.
+The split alone therefore made A and B slower: `model-30k` went from 18 to 33 ms, and the 130 kB model from 120 to 210 ms.
+
+A name only needs what is near it.
+With the obstacles also indexed by their horizontal place, `blockers` looks only at the stretch that the name can reach, and further only when there is no room.
+No drawing changes: 472 drawings of A, B and C each (58 files and the large fixture, every rule set, loose ends shown and hidden) are the same to the byte with and without it.
+
+Medians for parse and draw, in two rounds of alternating runs, with that lookup in A, B and C:
 
 | Model | Today | A | B | C |
 |---|---|---|---|---|
-| `twitter-pure`, 2 kB | 1.10 and 0.98 ms | 1.18 and 1.10 ms | 1.15 and 1.12 ms | 1.15 and 1.09 ms |
-| `model-30k`, 30 kB | 19.42 and 18.91 ms | 33.32 and 33.36 ms | 32.56 and 32.89 ms | 18.72 and 18.93 ms |
-| the large fixture, 72 kB | 62.55 and 62.09 ms | 66.25 and 64.82 ms | 65.92 and 64.78 ms | 54.83 and 54.09 ms |
+| `twitter-pure`, 2 kB | 1.02 and 1.12 ms | 1.00 and 1.16 ms | 1.08 and 1.22 ms | 1.08 and 1.14 ms |
+| `model-30k`, 30 kB | 16.96 and 17.70 ms | 12.19 and 12.87 ms | 12.35 and 13.01 ms | 9.67 and 10.20 ms |
+| the large fixture, 72 kB | 64.51 and 71.29 ms | 26.34 and 27.44 ms | 27.27 and 27.69 ms | 26.69 and 27.11 ms |
+| the benchmark's 50x model, 121 kB | 128.08 and 121.54 ms | 72.98 and 70.70 ms | 70.50 and 71.11 ms | 58.89 and 57.12 ms |
 
-More boxes give the arrows more to go around, which is where A and B spend the time.
-The budget is 50 ms at 30 kB and 250 ms at 130 kB; 130 kB was not measured.
+The budget is 50 ms at 30 kB and 250 ms at 130 kB.
 
 ## Requirements
 
 - **FR-001**: No boundary box MUST hold a box that is neither its own nor a repeat of its own. A test MUST check this over every model in the repository, on the drawn rectangles.
 - **FR-002**: Each part MUST carry the boundary's name, and its number when there is more than one.
 - **FR-003**: The parts MUST share the boundary's `data-id`. The element's `id` and its link badges MUST be on the first part only, so that an `id` stays unique and a link is shown once.
-- **FR-004**: A link or a name that leads to a boundary MUST scroll to its first part and flash every part, on eventline's site and in productline's app. Both flash only the first today.
+- **FR-004**: A link or a name that leads to a boundary MUST scroll to its first part and flash every part, on eventline's site and in productline's app. Both flash only the first today. Approved on 2026-12-27.
 - **FR-005**: A boundary whose box holds nothing foreign today MUST keep one box.
 - **FR-006**: The order MUST keep every requirement of spec 087.
 - **FR-007**: Changed functions MUST stay within the P0 limits, with the benchmark before and after in the pull request.
-- **FR-008**: The test of issue 133 expects one arrow that cannot avoid crossing a box. With the split that arrow finds a free way, so the test MUST expect none.
+- **FR-008**: The test of issue 133 expects one arrow that cannot avoid crossing a box. With the split that arrow finds a free way, so the test MUST expect none. Approved on 2026-12-27.
+- **FR-009**: A label MUST look only at the obstacles near it, as described under Drawing time, and no drawing may change by it.
 
 ## Questions
 
@@ -112,7 +121,7 @@ The budget is 50 ms at 30 kB and 250 ms at 130 kB; 130 kB was not measured.
   **Recommendation**: the same name and `2 of 7` on each.
   It also works in a printed or exported picture.
 - **Q3. Should pointing at one part light the others?**
-  **Recommendation**: no.
+  **Recommendation**: no. Approved on 2026-12-27.
   Pointing at a boundary does nothing today, and the number already tells it.
 - **Q4. Is a boundary with many parts acceptable?**
   **Recommendation**: yes.
@@ -127,4 +136,4 @@ The budget is 50 ms at 30 kB and 250 ms at 130 kB; 130 kB was not measured.
 
 A throwaway prototype, outside the repository, drew every number and picture here.
 The table's rules were checked on each model as a whole, under the `core` rule set.
-Not checked: other rule sets, boards of a single context, models made of a folder, and the browser suites.
+The order and the contents of the boxes were not checked under other rule sets, on boards of a single context, or on models made of a folder, and the browser suites did not run.
