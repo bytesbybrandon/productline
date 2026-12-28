@@ -131,7 +131,7 @@ ${design.CSS}`;
 
     return {
       css,
-      "model-near": place(model, "near", [170, 58, 300, 338], "Part of the billing example's event model: a customer opens an invoice, and that is recorded")
+      "model-near": place(model, "near", [170, 58, 300, 320], "Part of the billing example's event model: a customer opens an invoice, and that is recorded")
         .replace(/<text x="38"[\s\S]*?<\/text>/g, ""), // the names of the rows, which this window cuts
       "model-whole": place(model, "whole", [28, 56, wide - 65, high - 105], "The billing example as an event model"),
       "arch-near": place(arch, "near", [30, 40, 520, 440], "Part of the billing example's architecture: the API Server takes that command from the customer"),

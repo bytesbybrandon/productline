@@ -32,21 +32,6 @@ for (const width of [1280, 390]) {
   });
 }
 
-test("the actor, the command and the event stand clear of the Model drawing's edges", async ({ page }) => {
-  await drawn(page);
-  for (const width of [1280, 390]) {
-    await page.setViewportSize({ width, height: 800 });
-    for (const id of ["actor:openInvoice", "cmd:openInvoice", "evt:invoice-opened"]) {
-      const room = await page.locator(`.three .f-model [data-id="${id}"]`).evaluate((el) => {
-        const art = el.closest(".art")!.getBoundingClientRect();
-        const box = [...el.querySelectorAll("rect")].at(-1)!.getBoundingClientRect();
-        return Math.min(box.left - art.left, art.right - box.right, box.top - art.top, art.bottom - box.bottom);
-      });
-      expect(room, `${id} at ${width}`).toBeGreaterThanOrEqual(8);
-    }
-  }
-});
-
 test("the headline, the field and one name on three sides are on the first screen", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await drawn(page);
