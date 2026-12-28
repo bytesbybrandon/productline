@@ -73,6 +73,12 @@ const POINTERS: Mask = {
   css: "display: none",
 };
 
+// The scenes that differ from Dyad by decision (spec 091), and why, as listed in spec 010. archline's own reference still pins all of each.
+export const WITHOUT_DYAD: Record<string, string> = {
+  "docs-arch-language": "the page says that the diagram follows the text, where Dyad's says to press Apply",
+  "workspace-tab-arch": "the Arch tab has no Apply, Discard and Applied, which Dyad's has",
+};
+
 const DOCS = ["getting-started", "reading-the-diagram", "loads", "arch-language", "rules"];
 const LEFT_TABS = ["Import model", "Arch", "Load", "Services", "Data"];
 const RIGHT_TABS = ["Trace", "Timeline", "Metrics"];

@@ -48,10 +48,34 @@ test("a text with an error is saved as typed; the last good drawing stays, throu
   await expect.poll(async () => (await archOf(page)).positions?.[key]).toBeTruthy();
   expect((await archOf(page)).text).toBe(broken);
 
+  // The error is said with the drawing, before the Arch tab is opened.
   await page.reload();
+  await expect(page.getByTestId("arch-refused")).toContainText(/line \d+/);
+  await expect(nodeNamed(page, "Redis")).toBeVisible();
   await page.getByRole("tab", { name: "Arch" }).click();
   await expect(text).toHaveValue(broken);
+});
+
+test("a half-edited line comes back whole after a reload; the drawing leaves it out and says why, until it is corrected", async ({ page }) => {
+  await seed(page, [record("a", billing, project(DEFAULT_ARCH + LINE))], "#project=a&side=architecture");
+  await page.getByRole("tab", { name: "Arch" }).click();
+  const text = page.getByTestId("arch-text");
+  const half = `${DEFAULT_ARCH}${LINE.replace(" 5m", "")}zones 3\n`;
+  await text.fill(half);
   await expect(page.getByTestId("arch-refused")).toBeVisible();
+  await expect(nodeNamed(page, "Redis")).toBeVisible();
+  await expect.poll(async () => (await archOf(page)).text).toBe(half);
+
+  await page.reload();
+  await expect(page.getByTestId("arch-refused")).toContainText(/line \d+/);
+  await expect(nodeNamed(page, "InvoiceStatus")).toBeVisible();
+  await expect(nodeNamed(page, "Redis")).toHaveCount(0);
+  await page.getByRole("tab", { name: "Arch" }).click();
+  await expect(text).toHaveValue(half);
+  await expect(page.getByTestId("arch-diagnostic").first()).toContainText(/line \d+/);
+
+  await text.fill(half.replace("ttl", "ttl 5m"));
+  await expect(page.getByTestId("arch-refused")).toHaveCount(0);
   await expect(nodeNamed(page, "Redis")).toBeVisible();
 });
 
