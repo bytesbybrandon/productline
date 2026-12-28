@@ -1,0 +1,65 @@
+/* The docs page (spec 094), on top of page.css. */
+.doc { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 0 clamp(2rem, 5vw, 5rem); padding: 0 var(--pad); }
+.text { grid-area: 1 / 2; min-width: 0; padding-bottom: 4rem; }
+.text h1 { padding-top: clamp(0.6rem, 3vh, 2rem); font-size: clamp(3.2rem, 7.4vw, 7.4rem); }
+.text section { padding-top: clamp(2.6rem, 7vh, 4.6rem); }
+.text h2 { margin-bottom: 1rem; font-size: clamp(2rem, 3.4vw, 3.4rem); font-stretch: 76%; }
+.text > p, .text section > p, .list { max-width: 64ch; margin-bottom: 0.9rem; }
+.text > .lede { margin-top: 1.4rem; font-size: 1.3125rem; line-height: 1.45; }
+.text section > p code, .list code, .sum code { padding: 0.1em 0.3em; background: var(--tint); }
+.list { padding-left: 1.4rem; list-style: disc; }
+ol.list { list-style: decimal; }
+.list li { margin-bottom: 0.4rem; }
+
+/* On a phone it stands after the text. */
+.toc { position: sticky; top: 0; grid-area: 1 / 1; align-self: start; padding: 1.6rem 0; font-size: 0.9375rem; }
+.toc h2 { font-size: 0.9375rem; font-weight: 720; }
+.toc nav + nav { margin-top: 1.4rem; }
+.toc a { display: block; margin-left: -0.6rem; padding: 0.32rem 0.6rem; text-decoration: none; }
+.toc a:hover { background: var(--tint); text-decoration: underline; }
+
+.text .picture { margin-bottom: 1.2rem; border: 1px solid var(--rule); }
+.face h3 { font-size: 1.5rem; font-weight: 740; font-stretch: 76%; line-height: 1; letter-spacing: -0.03em; }
+.text .face > :is(h3, p), .text .f-screens .art { padding-inline: 1.2rem; }
+.text .f-screens .gen { zoom: 0.62; }
+
+.code { max-width: 52rem; margin-bottom: 0.6rem; padding: 1rem 1.2rem; overflow-wrap: anywhere; white-space: pre-wrap; border: 1px solid var(--rule); background: var(--night); font-size: 0.875rem; line-height: 1.7; }
+.code code { font-size: inherit; }
+.code mark { background: none; color: inherit; font-weight: 600; text-decoration: underline 2px; text-underline-offset: 0.3em; }
+.code--arch, .choice { background: var(--al-paper); color: var(--al-ink); }
+
+/* One of three states, chosen by the radio buttons without a script. A browser without :has() shows all three. */
+.try { max-width: 52rem; border: 1px solid var(--rule); }
+.pick { position: relative; display: flex; min-width: 0; margin: 0; padding: 0; border: 0; background: var(--tint); }
+.pick legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.pick label { position: relative; flex: 1; cursor: pointer; }
+.pick input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.pick span { display: grid; place-items: center; min-height: 2.9rem; padding: 0 0.5rem; font-size: 0.9375rem; font-weight: 650; text-align: center; }
+.pick input:checked + span { background: var(--ink); color: var(--page); }
+.pick input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+@supports selector(:has(a)) {
+  .try:not(:has([value="written"]:checked)) .s-written, .try:not(:has([value="half"]:checked)) .s-half, .try:not(:has([value="renamed"]:checked)) .s-renamed { display: none; }
+}
+.state .code { margin: 0; border: 0; }
+.state > p { padding: 0.8rem 1.2rem; }
+.state .choice { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 1rem; }
+.choice b { padding: 0 0.5rem; }
+.choice.is-lost b { background: #a30f25; color: #fff; }
+
+.sum { width: 100%; max-width: 52rem; margin: 1rem 0; border-collapse: collapse; }
+.sum :is(th, td) { padding: 0.7rem 1.4rem 0.7rem 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; font-weight: 400; }
+.sum thead th { border-bottom: 2px solid var(--ink); font-weight: 720; }
+.sum tbody th { width: 13rem; }
+
+@media (min-width: 900px) {
+  .text .picture > * { height: 36rem; }
+}
+@media (max-width: 899px) {
+  .doc { grid-template-columns: minmax(0, 1fr); }
+  .text { grid-area: auto; }
+  .toc { position: static; grid-area: auto; border-top: 1px solid var(--rule); }
+  .toc a { padding-block: 0.6rem; }
+  .sum thead { display: none; }
+  .sum :is(tbody, tr, th, td) { display: block; width: auto; padding: 0; border: 0; }
+  .sum tr { padding: 0.8rem 0; border-bottom: 1px solid var(--rule); }
+}

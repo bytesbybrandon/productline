@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light" />
+    {{boot}}
+    <title>How the sides fit: productline docs</title>
+    <meta name="description" content="How a productline project works: one model, the sides built from it, what a rename does to your choices, and where your work is kept." />
+    <link rel="icon" type="image/svg+xml" href="../../src/icons/productline.svg" />
+    <link rel="preload" href="../../public/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <style>{{css}}</style>
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to the content</a>
+    <header class="head">
+      <a class="mark" href="{{site}}">{{mark}}</a>
+      <nav aria-label="Site"><a href="{{site}}docs/" aria-current="page">Docs</a></nav>
+      {{mode}}
+      <a class="go" href="{{app}}">Open the app</a>
+    </header>
+
+    <div class="doc">
+      <main class="text" id="content" tabindex="-1">
+        <h1 class="big">How the sides fit</h1>
+        <p class="lede">A project has one model. Architecture and Screens are both built from it, and neither one needs the other.</p>
+
+        <section id="first" tabindex="-1">
+          <h2 class="big">Your first project</h2>
+          <ol class="list">
+            <li><a href="{{billing}}">Open the billing example</a>, or start with an empty project.</li>
+            <li>Change a name in the text. The drawing follows when you pause.</li>
+            <li>Press <strong>Add Architecture</strong> or <strong>Add Screens</strong>, in any order.</li>
+          </ol>
+          <p>The project is saved in this browser as you type.</p>
+        </section>
+
+        <section id="sides" tabindex="-1">
+          <h2 class="big">Three sides, one model</h2>
+          <div class="picture">
+            <div class="three">
+              <div class="face f-model"><h3>Model</h3><p>What does it do? You write it, in <code>billing.dsl</code>.</p><div class="art">{{model-near}}</div></div>
+              <div class="face f-arch"><h3>Architecture</h3><p>How does it run? Built from the model and <code>billing.arch</code>.</p><div class="art">{{arch-near}}</div></div>
+              <div class="face f-screens"><h3>Screens</h3><p>What do people see? Built from the model.</p><div class="art">{{screen}}</div></div>
+            </div>
+            {{room}}
+          </div>
+          <p>Architecture and Screens never read each other:</p>
+          <ul class="list">
+            <li>You can use either one alone.</li>
+            <li>A mistake in <code>billing.arch</code> never stops your screens from opening.</li>
+            <li>Neither changes the model unless you ask, such as when you accept a suggested screen.</li>
+          </ul>
+        </section>
+
+        <section id="follow" tabindex="-1">
+          <h2 class="big">When the model changes</h2>
+          <p>Each side follows the text when you pause. Here <code>OverdueInvoices</code> has a cache, chosen in Architecture. See what happens to that choice:</p>
+          <div class="try">
+            <fieldset class="pick">
+              <legend>Change the model</legend>
+              <label><input type="radio" name="state" value="written" checked /><span>As written</span></label>
+              <label><input type="radio" name="state" value="half" /><span>Half typed</span></label>
+              <label><input type="radio" name="state" value="renamed" /><span>Renamed</span></label>
+            </fieldset>
+            <div aria-live="polite">
+              <div class="state s-written">
+                <pre class="code"><code>{{line}}</code></pre>
+                <p class="choice"><code>{{choice}}</code><b>In use</b></p>
+                <p>The read model has its cache in the drawing.</p>
+              </div>
+              <div class="state s-half">
+                <pre class="code"><code>{{line-half}}</code></pre>
+                <p class="choice"><code>{{choice}}</code><b>Kept</b></p>
+                <p>The text says what is wrong with it. Until the line is whole, each side keeps its last drawing and says that it is behind.</p>
+              </div>
+              <div class="state s-renamed">
+                <pre class="code"><code>{{line-renamed}}</code></pre>
+                <p class="choice is-lost"><code>{{choice}}</code><b>Names nothing</b></p>
+                <p>archline says: “{{renamed-says}}” The choice is kept, but the read model has no cache until you change the name there too.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="names" tabindex="-1">
+          <h2 class="big">Rename without losing a choice</h2>
+          <p>A choice finds its element by name, so a retyped name looks like a new element. Give the element an id first, and the choice still finds it:</p>
+          <pre class="code"><code>{{line-id}}</code></pre>
+          <pre class="code code--arch"><code>{{choice-id}}</code></pre>
+        </section>
+
+        <section id="files" tabindex="-1">
+          <h2 class="big">Files and links</h2>
+          <p>Your projects are in this browser only. The projects menu, under the project's name, has every way to take one with you:</p>
+          <table class="sum">
+            <thead><tr><th scope="col">In the menu</th><th scope="col">What you get</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><strong>Download text files</strong></th><td><code>billing.dsl</code>, with <code>billing.arch</code> while Architecture is on, and <code>billing.tokens.json</code> while Screens is on and has your own look. The command-line tools read the same files.</td></tr>
+              <tr><th scope="row"><strong>Download project file</strong></th><td>Everything, with hidden sides, positions and the timeline. In another browser, <strong>Open files</strong> opens it, and you carry on.</td></tr>
+              <tr><th scope="row"><strong>Copy link</strong></th><td>The sides that are on, without the timeline. Nothing is uploaded: the project is in the link itself, so everybody who has the link can read it.</td></tr>
+              <tr><th scope="row"><strong>Export all</strong></th><td>One zip file with every project, as project files and as text files.</td></tr>
+            </tbody>
+          </table>
+          <p>Clearing this site's data in the browser deletes your projects, so download the ones you want to keep.</p>
+        </section>
+
+        <section id="saved" tabindex="-1">
+          <h2 class="big">Bring in saved work</h2>
+          <p>Models saved in eventline's app are already in the projects menu. A design saved in archline's app is offered there too, as <strong>Bring in … from archline</strong>, and archline's own copy stays as it is.</p>
+        </section>
+      </main>
+
+      <div class="toc">
+        <nav aria-labelledby="here"><h2 id="here">On this page</h2><ul><li><a href="#first">Your first project</a></li><li><a href="#sides">Three sides, one model</a></li><li><a href="#follow">When the model changes</a></li><li><a href="#names">Rename without losing a choice</a></li><li><a href="#files">Files and links</a></li><li><a href="#saved">Bring in saved work</a></li></ul></nav>
+        <nav aria-labelledby="languages"><h2 id="languages">Each language</h2><ul><li><a href="{{eventline}}docs/">eventline docs</a></li><li><a href="{{archline}}docs/">archline docs</a></li><li><a href="{{frontline}}docs/">frontline docs</a></li></ul></nav>
+      </div>
+    </div>
+
+    <footer class="foot"><p>The billing system is an example.</p><p><a href="{{site}}">productline</a><a href="{{app}}">App</a><a href="https://github.com/bytesbybrandon/productline">Source on GitHub</a></p></footer>
+    <script type="module" src="./docs.ts"></script>
+  </body>
+</html>

@@ -260,7 +260,7 @@ export default defineConfig(({ mode }) => {
       port: 8080,
     },
     // ArchReference links to archline's .arch docs from both builds (spec 071 FR-050).
-    define: { __ARCHLINE_BASE__: JSON.stringify(pages.archline), __EVENTLINE_BASE__: JSON.stringify(pages.root), ...(build === "frontline" && { __FRONTLINE_HELP__: cli("help"), __FRONTLINE_VERSION__: cli("--version") }) },
+    define: { __SITE_BASE__: JSON.stringify(pages.site), __ARCHLINE_BASE__: JSON.stringify(pages.archline), __EVENTLINE_BASE__: JSON.stringify(pages.root), ...(build === "frontline" && { __FRONTLINE_HELP__: cli("help"), __FRONTLINE_VERSION__: cli("--version") }) },
     // The manifest lets scripts/check-route-weights.mjs follow each route's chunks (spec 010 SC-007).
     build: { manifest: true, outDir },
     plugins: [pageSwaps(build), react(), routeCopies(routes), moduleGraphCheck(build)],

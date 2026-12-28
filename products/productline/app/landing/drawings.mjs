@@ -53,8 +53,42 @@ const place = (svg, id, box, label) => {
 };
 const mark = (svg, tag, as) => put(svg, tag, tag.replace(/^<(\w+)/, `<$1 data-line="${as}"`), `no box for the ${as}`);
 
+const HAS = "OverdueInvoices";
+const code = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
 /**
- * What fills the page's places, by name. `text` is an eventline model that has the names the page writes about.
+ * What the docs say about a cache in the .arch text while the model changes. It throws when an engine sees that another way than the page tells it.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (site build, run once per build or dev start)
+ * - Complexity: O(T) where T = length of the model's text
+ * - Cyclomatic Complexity (CC): 4 measured with ESLint's complexity rule; target <= 15
+ * - Branch Coverage: not measured; test/landing.test.ts reaches the good example
+ * - CRAP Score: 4.0 at full coverage; threshold <= 25
+ * - Caching: none
+ */
+function changes({ archReferences, parseArch }, open, text) {
+  const line = once(text, new RegExp(`readmodel ${HAS}.*`), `the example has no ${HAS}`)[0];
+  const renamed = line.replace(HAS, "LateInvoices");
+  const [choice, byId] = [HAS, "#overdue-invoices"].map((name) => `cache ${name} redis ttl 5m`);
+  const half = line.slice(0, line.indexOf("*"));
+  /** What archline finds wrong with `arch` once the model has `now` in place of the line, or null when the model cannot be read. */
+  const found = (now, arch) => {
+    const doc = open(text.replace(line, () => now));
+    return doc && parseArch(arch, archReferences(doc.draft)).diagnostics.map((d) => d.message);
+  };
+  const id = "@id(overdue-invoices)";
+  const says = found(renamed, choice);
+  if (found(line, choice)?.length !== 0 || found(half, choice) !== null || says?.length !== 1 || found(`${renamed}\n    ${id}`, byId)?.length !== 0) throw new Error("the docs page's three states: an engine reads them in another way");
+  const strong = (text, name) => code(text).replace(name, `<mark>${name}</mark>`);
+  return {
+    choice, line: code(line), "line-half": code(half), "line-renamed": strong(renamed, "LateInvoices"), "renamed-says": code(says[0].split(". ")[0] + "."),
+    "line-id": `${strong(renamed, "LateInvoices")}\n  <mark>${id}</mark>`, "choice-id": strong(byId, "#overdue-invoices"),
+  };
+}
+
+/**
+ * What fills the places of both pages, by name. `text` is an eventline model that has the names the page writes about.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (site build, run once per build or dev start)
@@ -86,7 +120,11 @@ export async function drawings(text = read("src/examples/frontline/billing.dsl")
 
     /* ---------- Architecture ---------- */
     const engine = createEngine();
-    const draft = engine.importDraft(engine.initialState(), archline.importEventline(text, "billing").value).value;
+    const draftOf = (model) => {
+      const read = archline.importEventline(model, "billing");
+      return read.ok ? engine.importDraft(engine.initialState(), read.value).value : null;
+    };
+    const draft = draftOf(text);
     const view = archline.project(draft);
     const service = view.nodes.find((node) => node.kind === "service" && node.sourceRefs.includes(NAME));
     if (!service) throw new Error(`the landing page's drawings: archline has no service for ${NAME}`);
@@ -131,6 +169,7 @@ ${design.CSS}`;
 
     return {
       css,
+      ...changes(archline, draftOf, text),
       "model-near": place(model, "near", [140, 56, 330, 340], "Part of the billing example's event model: a customer opens an invoice, and that is recorded")
         .replace(/<text x="38"[\s\S]*?<\/text>/g, "") // the names of the rows, which this window cuts
         .replace("</svg>", `<rect y="${high - 52}" width="${wide}" height="${high}" style="fill:var(--night)"/></svg>`), // over the legend, which it cuts too
