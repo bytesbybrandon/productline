@@ -1,4 +1,4 @@
-// The whole site on one port, at the addresses in pages.json: the products page, eventline, archline's app, productline's and frontline's, with live reload.
+// The whole site on one port, at the addresses in pages.json: productline's landing page, eventline, archline's app, productline's and frontline's, with live reload.
 // Usage: npm run dev [-- --port 8080]. Each part keeps its own Vite config; this file only sends a request to the part that owns it.
 // The docs site is not here: it needs its own install and build in docs-site/.
 import fs from 'node:fs';
@@ -28,8 +28,8 @@ const parts = [
   { base: productline, config: { configFile: path.join(app, 'vite.config.ts'), root: app, mode: 'productline', cacheDir: path.join(app, 'node_modules/.vite-productline') } },
   // The app's frontline mode, with its own cache too (spec 075 FR-022).
   { base: frontline, config: { configFile: path.join(app, 'vite.config.ts'), root: app, mode: 'frontline', cacheDir: path.join(app, 'node_modules/.vite-frontline') } },
-  // publicDir gives the products page productline.svg, which build-pages.js copies beside it.
-  { base: site, config: { configFile: false, root: path.join(repo, 'pages'), publicDir: path.join(app, 'src/icons'), base: site, appType: 'mpa' } },
+  // The landing page draws its pictures once; restart after a change to the billing example or an engine (spec 094).
+  { base: site, config: { configFile: path.join(app, 'vite.landing.config.ts'), appType: 'mpa', cacheDir: path.join(app, 'node_modules/.vite-landing') } },
 ];
 
 const server = http.createServer((req, res) => {
