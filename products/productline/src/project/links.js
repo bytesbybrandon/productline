@@ -20,24 +20,29 @@ function decode(value) {
 
 export const projectLink = (id) => `#project=${id}`;
 
-// #play= for a project with only the Model on, #share= for any other; an empty Model-only project gets none.
-export function shareLink(record, { parse }) {
+const share = ({ name, text }, architecture) => `#share=${encode(JSON.stringify({ v: 1, name, text, architecture }))}`;
+
+// #play= while only the Model is on and its text gives the project's name, #share= for any other; an empty Model-only project
+// gets none, and neither does one that readLink would refuse. `view` is what follows the project, such as "&d=flow".
+export function shareLink(record, { parse, view = '' }) {
   let hash;
   if (architectureOn(record)) {
     const { text, positions = {} } = record.project.architecture;
-    hash = `#share=${encode(JSON.stringify({ v: 1, name: record.name, text: record.text, architecture: { text, positions } }))}`;
+    hash = share(record, { text, positions });
   } else if (isEmptyModel(record.text, parse)) return { ok: false, reason: 'empty' };
-  else hash = `#play=${encode(record.text)}`;
-  return { ok: true, hash, long: hash.length > LONG_LINK };
+  else hash = record.name === modelName(record.text) ? `#play=${encode(record.text)}` : share(record);
+  hash += view;
+  return hash.length > MAX_INPUT ? { ok: false, reason: 'too-large' } : { ok: true, hash, long: hash.length > LONG_LINK };
 }
 
 function readShare(value) {
   const p = JSON.parse(decode(value));
   if (!p || p.v !== 1 || typeof p.name !== 'string' || typeof p.text !== 'string') return INVALID;
   const a = p.architecture;
-  if (a === undefined) return { kind: 'share', record: { name: p.name, text: normalize(p.text) } };
+  const name = p.name.trim() ? p.name : modelName(p.text);
+  if (a === undefined) return { kind: 'share', record: { name, text: normalize(p.text) } };
   if (!a || typeof a.text !== 'string' || !validPositions(a.positions ?? {})) return INVALID;
-  return { kind: 'share', record: { name: p.name, text: normalize(p.text), project: { v: 1, architecture: { on: true, rev: 1, text: a.text, positions: a.positions ?? {} } } } };
+  return { kind: 'share', record: { name, text: normalize(p.text), project: { v: 1, architecture: { on: true, rev: 1, text: a.text, positions: a.positions ?? {} } } } };
 }
 
 // #m= is an eventline model id or a whole archline document.

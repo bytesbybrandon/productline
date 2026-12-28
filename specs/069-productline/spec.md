@@ -394,6 +394,7 @@ Edge cases: all but "Storage full" on screen, which is tested as the `storage` r
 ### Links
 
 - **FR-027**: A project with only the Model on MUST be shared as `#play=<text>`, the form eventline uses.
+  Spec 084 narrows this: only while the project has the name its text gives; a renamed project is shared as `#share=`, so that its name is not lost.
 - **FR-028**: Any other project MUST be shared as `#share=<payload>`, holding its name, model, the aspects that are on, their texts and the positions; it MUST NOT hold the timeline or a hidden aspect; the store contract gives its shape.
 - **FR-029**: A project saved in this browser MUST be addressed as `#project=<id>`, so neither meaning of `#m=` is used for new links.
 - **FR-030**: Opening a link MUST show an unsaved project, or the saved one when every shared part is the same, line endings normalised.
