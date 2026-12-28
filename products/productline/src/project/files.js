@@ -1,6 +1,6 @@
 // Files and archline's saved document (spec 069 FR-033 to FR-040). Reading never saves; bringIn does, through the store.
 import { decodeDocument, encodeDocument } from 'archline-axi';
-import { MAX_INPUT, architectureOn, checkProject, fnv1a, fromArchline, modelName, normalize } from './record.js';
+import { MAX_INPUT, architectureOn, checkProject, fnv1a, fromArchline, normalize } from './record.js';
 import { openArchitecture } from './architecture.js';
 import { fileBase } from './file-name.js';
 import { screensOn } from './screens.js';
@@ -99,32 +99,22 @@ export function exportFiles(records) {
   return { files, unreadable };
 }
 
-// The facts in archline.document, or null when it is missing or not JSON.
-function facts(raw) {
-  try { return JSON.parse(raw); } catch { return null; }
-}
-
-// FR-038: archline's document is offered unless it is missing, untouched (no model and no timeline) or the one last brought in.
-export function archlineOffer(store) {
-  const raw = store.archlineDocument();
-  if (raw == null) return null;
-  const doc = facts(raw);
-  const untouched = doc && doc.source == null && !(Array.isArray(doc.history) && doc.history.length);
-  const fingerprint = fnv1a(raw);
-  if (untouched || store.meta().archline === fingerprint) return null;
-  return { name: typeof doc?.source?.text === 'string' ? modelName(doc.source.text) : 'Untitled', fingerprint };
-}
-
 // FR-039, FR-040: archline.document becomes Architecture on the matching project, or a new project; the original is untouched.
 export function bringIn(store, { parse }) {
   const raw = store.archlineDocument();
   const opened = raw == null ? fail('archline-refused', { message: 'there is no archline document' }) : openArchline(raw, parse);
   if (!opened.ok) return { ...opened, text: raw };
+  // The mark first: a design saved without it would be offered again, and pressing it again would make a second copy.
+  const { archline } = store.meta();
+  const marked = store.setMeta({ archline: fnv1a(raw) });
+  if (!marked.ok) return marked;
   const match = store.matchForArchline(opened.record.text);
   const result = match
     ? store.write(match, { ...match, project: { ...match.project, v: 1, architecture: opened.record.project.architecture } })
     : store.create(opened.record);
-  if (!result.ok) return result;
-  store.setMeta({ archline: fnv1a(raw) });
+  if (!result.ok) {
+    store.setMeta({ archline });
+    return result;
+  }
   return { ok: true, record: result.record, added: Boolean(match), architecture: openArchitecture(result.record, { parse }) };
 }

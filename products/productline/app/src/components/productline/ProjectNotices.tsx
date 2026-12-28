@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -102,6 +102,7 @@ export function LinkNotice({ p }: { p: ProjectTab }) {
 export function ProjectNotices({ p }: { p: ProjectTab }) {
   const n = p.notice;
   const [discarding, setDiscarding] = useState(false);
+  const keep = useRef<HTMLButtonElement>(null);
   return (
     <div className="space-y-2" data-testid="project-notices">
       {n?.kind === "storage" && (
@@ -162,7 +163,15 @@ export function ProjectNotices({ p }: { p: ProjectTab }) {
       </AlertDialog>
 
       <AlertDialog open={n?.kind === "conflict"}>
-        <AlertDialogContent className="rounded-2xl" data-testid="conflict-dialog">
+        <AlertDialogContent
+          className="rounded-2xl"
+          data-testid="conflict-dialog"
+          // The dialog can open while someone types, so Enter must be on the answer that loses nothing.
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            keep.current?.focus();
+          }}
+        >
           <AlertDialogHeader>
             <AlertDialogTitle>Another tab changed this project</AlertDialogTitle>
             <AlertDialogDescription>
@@ -175,7 +184,7 @@ export function ProjectNotices({ p }: { p: ProjectTab }) {
             <AlertDialogCancel className="rounded-xl" onClick={p.loadTheirs}>
               Load the other one
             </AlertDialogCancel>
-            <AlertDialogAction className="rounded-xl" onClick={p.keepMine}>
+            <AlertDialogAction ref={keep} className="rounded-xl" onClick={p.keepMine}>
               Keep this tab's version
             </AlertDialogAction>
           </AlertDialogFooter>
