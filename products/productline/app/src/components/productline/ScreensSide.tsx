@@ -10,7 +10,7 @@ import { ScreensHead, ScreensPanes, type SideProps } from "@/components/productl
 import { SidesPanel } from "@/components/productline/SidesPanel";
 import { NameButtons } from "@/hooks/use-name-buttons";
 import { TextFiles } from "@/components/productline/TextFiles";
-import { useChosen } from "@/hooks/use-chosen";
+import { useChosen, useShowsName } from "@/hooks/use-chosen";
 import { useFixes } from "@/hooks/use-fixes";
 import { useFull } from "@/hooks/use-full";
 import { useLight, type Target } from "@/hooks/use-light";
@@ -111,8 +111,9 @@ function useTokens(p: SideProps["p"], tokens: string | null, go: (to: Partial<Ad
  * - CRAP Score: 8.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-function useName({ p, v }: SideProps, { shown, pending, ui, playing, show }: { shown: Result | null; pending: boolean; ui: Address; playing: boolean; show: (screen: string, state: string, at: Target) => void }) {
+function useName({ p, v, textless }: SideProps, { editor, shown, pending, ui, playing, show }: { editor: React.RefObject<EditorHandle | null>; shown: Result | null; pending: boolean; ui: Address; playing: boolean; show: (screen: string, state: string, at: Target) => void }) {
   const chosen = useChosen(p, v);
+  useShowsName(chosen, editor, textless);
   const line = /^(cmd|view):/.test(chosen.id ?? "") ? chosen.boxes.find((b) => b.id === chosen.id)?.lines[0]?.[0] : undefined;
   const part = shown && line ? elementAt(shown.drawn, line) : undefined;
   const brought = useRef(v.switched && chosen.id !== null);
@@ -181,7 +182,7 @@ function useScreens(side: SideProps) {
     shown, text, model: p.serial, drawnBy: [ui.level, look.theme, size],
     onOpen: (screen, first) => { show(screen); if (first) go({ level: "design" }); },
   });
-  const name = useName(side, { shown, pending, ui, playing: play.stop !== null, show });
+  const name = useName(side, { editor, shown, pending, ui, playing: play.stop !== null, show });
   const mine = useRef(text);
   const fixes = useFixes({
     text,

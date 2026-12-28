@@ -197,3 +197,30 @@ test("while a flow plays, a press on a part chooses nothing", async ({ page }) =
   await page.locator(".board .one .g-part[data-line]").first().click({ position: { x: 4, y: 4 } });
   await expect(chosenPart(page)).toHaveCount(1);
 });
+
+test("the text on Screens goes to the chosen name's lines, also when it is shown again, and not while someone types", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 500 }); // too low for the whole text
+  await all(page);
+  const top = () => modelText(page).evaluate((el) => el.scrollTop);
+  const lit = page.getByTestId("lit-line").or(page.getByTestId("soft-line")).first();
+  // One that is on no screen comes from another side.
+  await page.getByRole("combobox", { name: "Find a name" }).fill("mailer");
+  await page.keyboard.press("Enter");
+  await side(page, "Screens");
+  await expect(lit).toBeInViewport();
+  // One pressed on a screen.
+  await page.locator(".tabs button", { hasText: "OverdueInvoices" }).click();
+  await modelText(page).evaluate((el) => { el.scrollTop = 0; });
+  await page.locator(".board .one h3 button").focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(top).toBeGreaterThan(0);
+  await expect(lit).toBeInViewport();
+  await page.getByRole("button", { name: "Hide text" }).click();
+  await page.getByRole("button", { name: "Show text" }).click();
+  await expect(lit).toBeInViewport();
+  // Typing moves the name's lines and leaves the text where it is.
+  await modelText(page).press("ControlOrMeta+Home");
+  await page.keyboard.type("\n");
+  await page.waitForTimeout(500);
+  expect(await top()).toBe(0);
+});

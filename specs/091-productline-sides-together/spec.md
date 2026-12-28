@@ -177,7 +177,7 @@ It has not changed since `243b26f`, the version [spec 078's parity list](../078-
 - **FR-035**: The panel needs frontline's engine to know which screen has a name. It MUST load only while Screens is on, after the page, as a chunk of its own with a line in the weight check: 20.6 kB, of at most 25 kB.
   It is asked for at the first chosen name that can be on a screen. The check that keeps it out of what `/` loads first stays.
 - **FR-036**: archline's `/app` MUST stay under its 285 kB, and the build check of spec 071 FR-004 MUST stay as it is.
-- **FR-037**: Every control MUST work by keyboard, axe MUST report no serious or critical finding in light, dark and at 390 pixels, and the page MUST NOT scroll sideways at 390 pixels.
+- **FR-037**: Every control MUST work by keyboard, axe MUST report no serious or critical finding in light, dark and at 390 pixels, and the page MUST NOT scroll sideways on any side at 390 or 320 pixels, with all three sides on.
 
 ## Measured first
 

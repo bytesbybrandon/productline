@@ -207,3 +207,21 @@ for (const mode of ["light", "dark"]) {
     });
   }
 }
+
+for (const width of [390, 320]) {
+  test(`with all three sides on, no side scrolls sideways at ${width} px, the panel folded or open`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page, "model", on("cache Nothing redis\n"));
+    for (const side of ["model", "architecture", "screens"] as const) {
+      if (side !== "model") await toSide(page, side);
+      await expect(drawn(page, side)).toBeAttached();
+      if (side === "architecture") await page.getByRole("button", { name: "Close Model and design" }).click();
+      for (const _ of ["folded", "open"]) {
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), side).toBe(0);
+        const right = await page.locator('[data-testid="side-switch"] button:visible, .mp-does button:visible, .sp :is(button, h2, p):visible').evaluateAll((els) => Math.max(...els.map((el) => el.getBoundingClientRect().right)));
+        expect(right, side).toBeLessThanOrEqual(width);
+        await details(page).click();
+      }
+    }
+  });
+}
