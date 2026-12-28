@@ -202,7 +202,6 @@
   :where(.gen--wire) .g-table td { padding: 0.7rem 0.75rem 0.7rem 0; border-top: 1px solid var(--t-border); vertical-align: middle; }
 
   :where(.gen--wire) .g-error { padding: 0.7rem 0.9rem !important; background: var(--t-danger-soft); color: var(--t-danger); border-radius: var(--t-radius); font-weight: 600; }
-  :where(.gen--wire) .g-note { margin: 0.5rem 0 !important; font-size: 0.875rem; color: var(--t-muted); }
   :where(.gen--wire) .g-lag { margin-bottom: var(--t-space) !important; padding: 0.6rem 0.9rem !important; border: 1px dashed var(--t-muted); border-radius: var(--t-radius); color: var(--t-muted); }
   :where(.gen--wire) .g-empty { padding: calc(var(--t-space) * 2) 0 !important; color: var(--t-muted); font-size: 1.05rem; max-width: 34rem; }
 

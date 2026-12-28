@@ -88,8 +88,7 @@ function View({ p, state }: { p: ViewPart; state: string }) {
   const empty = state === `empty:${p.name}`;
   return (
     <>
-      <div className="g-head"><h3>{p.name}</h3></div>
-      {old}
+      <div className="g-head"><div><h3>{p.name}</h3>{old}</div></div>
       {state === `lag:${p.name}` && <p className="g-lag" data-said>@update(async): not caught up yet</p>}
       {empty && (p.empty === null ? <Film text={`${p.name} has no empty state`} said /> : <p className="g-empty" data-said>{p.empty}</p>)}
       {!empty && <Table p={p} />}
