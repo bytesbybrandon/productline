@@ -4,6 +4,7 @@ import { DEFAULT_ARCH, DOC_VERSION, decodeDocument, encodeDocument, importEventl
 import { createProjectStore, projectFile, cliFiles, readFiles, exportFiles, archlineOffer, bringIn, turnOn, hide, fnv1a } from '../src/index.js';
 import { MAX_PROJECT_FILE } from '../src/project/files.js';
 import { MAX_TOKENS } from '../src/project/screens.js';
+import { burstEntry } from '../src/project/architecture.js';
 import { billing, eventlineSession, fakeDeps, fakeStorage, parse } from './helpers.js';
 
 const OVERDUE = 'el:read-model:billing.overdueinvoices';
@@ -13,10 +14,10 @@ function setup() {
   const deps = fakeDeps();
   return { storage, deps, store: createProjectStore(storage, deps) };
 }
-// A document as archline's app saves it, with a moved box and one timeline entry from a real edit.
-function archlineDoc(text = billing, arch = CACHE) {
+// A document as archline's app saves it, with a moved box.
+function archlineDoc(text = billing, arch = CACHE, history = []) {
   const source = text == null ? null : importEventlineDsl(text, { parse, name: 'billing.dsl' }).value.source;
-  const doc = decodeDocument(JSON.stringify({ version: DOC_VERSION, arch, source, positions: text == null ? {} : { [OVERDUE]: { x: 640, y: 220 } }, history: [] }), { parse }).value;
+  const doc = decodeDocument(JSON.stringify({ version: DOC_VERSION, arch, source, positions: text == null ? {} : { [OVERDUE]: { x: 640, y: 220 } }, history }), { parse }).value;
   return encodeDocument(doc);
 }
 const project = (r) => ({ ...turnOn(r), project: { v: 1, architecture: { on: false, rev: 2, text: CACHE, positions: { a: { x: 1, y: 2 } }, timeline: [] } } });
@@ -175,6 +176,57 @@ test('US3.1, US3.2: the offer, then a project with every part, and archline.docu
   assert.equal(r.record.text, billing);
   assert.equal(storage.getItem('archline.document'), raw);
 });
+
+test('FR-039: the timeline comes with the design, entry for entry, to a new project and to a matching one', () => {
+  const { deps, storage, store } = setup();
+  const before = turnOn({ text: billing.replace('InvoiceStatus', 'InvoiceState') });
+  const history = [burstEntry(before, turnOn({ text: billing }), deps)];
+  assert.ok(history[0].id);
+  const raw = archlineDoc(billing, CACHE, history);
+  storage.setItem('archline.document', raw);
+  const made = bringIn(store, { parse });
+  assert.deepStrictEqual(made.record.project.architecture.timeline, history);
+  store.remove(made.record.id);
+  store.create({ text: billing });
+  const added = bringIn(store, { parse });
+  assert.equal(added.added, true);
+  assert.deepStrictEqual(added.record.project.architecture.timeline, history);
+  assert.equal(storage.getItem('archline.document'), raw);
+});
+
+for (const [what, refuses] of [
+  ['nothing', () => true],
+  ['the project but not the mark', (k) => k === 'productline.v1.meta'],
+  ['the mark but not the project', (k) => k.startsWith('eventline.app.v1.model.')],
+]) {
+  for (const match of [false, true]) {
+    test(`with a storage that takes ${what}, pressing twice ${match ? 'leaves the matching project as it was' : 'makes no copy'}, and once there is room makes one`, () => {
+      const { storage, store } = setup();
+      const raw = archlineDoc();
+      storage.setItem('archline.document', raw);
+      store.setMeta({ last: 'a', archline: '00000000' });
+      if (match) store.create({ text: billing });
+      const records = store.records();
+      const set = storage.setItem;
+      storage.setItem = function (k, v) {
+        if (refuses(k)) throw new Error('QuotaExceededError');
+        set.call(this, k, v);
+      };
+      for (let press = 0; press < 2; press++) {
+        assert.deepStrictEqual(bringIn(store, { parse }), { ok: false, reason: 'storage' });
+        assert.deepStrictEqual(store.records(), records);
+        assert.deepStrictEqual(store.meta(), { last: 'a', archline: '00000000' });
+        assert.notEqual(archlineOffer(store), null);
+        assert.equal(storage.getItem('archline.document'), raw);
+      }
+      storage.setItem = set;
+      assert.equal(bringIn(store, { parse }).added, match);
+      assert.equal(store.records().length, 1);
+      assert.equal(archlineOffer(store), null);
+      assert.equal(storage.getItem('archline.document'), raw);
+    });
+  }
+}
 
 test('US3.3 and FR-040: the same text without Architecture gets it added; practice never; most recent wins; hidden counts', () => {
   const { storage, store } = setup();

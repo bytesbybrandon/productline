@@ -78,6 +78,7 @@ declare module "productline-project" {
     loadTheirs(id: string): OpenResult;
     findSame(shared: Shared): ProjectRecord | null;
     records(): ProjectRecord[];
+    archlineDocument(): string | null;
     discardProject(id: string): WriteResult;
     meta(): Record<string, unknown>;
     setMeta(fields: Record<string, unknown>): { ok: true; meta: Record<string, unknown> } | Failure;
@@ -113,6 +114,8 @@ declare module "productline-project" {
   export function setTokens(record: ProjectRecord, tokens: string | null): ProjectRecord;
   export function screensOn(record: { project?: ProjectPart }): boolean;
   export function modelName(text: string): string;
+  /** The design saved in archline's app, while there is one to bring in (spec 069 FR-038). */
+  export function archlineOffer(store: ProjectStore): { name: string; fingerprint: string } | null;
 
   export interface Diagnostic {
     severity: string;
@@ -155,5 +158,11 @@ declare module "productline-project/files" {
     files: TextFile[],
     deps: { parse: (text: string) => unknown },
   ): { opened: { file: string; record: Shared }[]; refused: { file: string; reason: string; message?: string }[]; tokens: string[] };
+  /** `added`: the design went to a saved project with the same model; `text`: what archline cannot open (spec 069 FR-039, FR-040). */
+  export type BroughtIn =
+    | { ok: true; record: import("productline-project").ProjectRecord; added: boolean }
+    | (import("productline-project").Failure & { text?: undefined })
+    | { ok: false; reason: "archline-refused"; message: string; text: string | null };
+  export function bringIn(store: import("productline-project").ProjectStore, deps: { parse: (text: string) => unknown }): BroughtIn;
   export function exportFiles(records: Shared[]): { files: TextFile[]; unreadable: string[] };
 }

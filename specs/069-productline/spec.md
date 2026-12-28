@@ -420,7 +420,7 @@ Edge cases: all but "Storage full" on screen, which is tested as the `storage` r
 
 | In archline's document | In the project |
 |---|---|
-| `source.name` | `name`, or "Untitled" with no model |
+| `source.name` | Dropped: `name` comes from the `system` line of `source.text`, or is "Untitled" without one |
 | `source.text` | `text`, or empty with no model |
 | `arch` | `project.architecture.text` |
 | `positions` | `project.architecture.positions` |

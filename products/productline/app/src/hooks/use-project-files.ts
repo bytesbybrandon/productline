@@ -1,6 +1,7 @@
 import { useRef, useState, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { toast } from "sonner";
+import { switchFocus } from "@/hooks/use-model-view";
 import type { ProjectTab } from "@/hooks/use-project";
 import { storeDeps } from "@/lib/project-store";
 import { reportError } from "@/lib/report-error";
@@ -30,7 +31,7 @@ const load = () => import("@/lib/project-files");
 /** What a message is too short for: the files or projects something is wrong with. */
 /** What the open Screens side does with a tokens file, and null while there is none that can take it. */
 export type TokensTaker = RefObject<((files: File[]) => void) | null>;
-export type FileReport = { title: string; about: string; lines: string[] } | null;
+export type FileReport = { title: string; about: string; lines: string[]; download?: () => void } | null;
 export type ProjectFiles = ReturnType<typeof useProjectFiles>;
 
 /** Gives a tokens file that came alone to the open Screens side, as it is on the disk; otherwise each comes back with why it was not opened. */
@@ -121,5 +122,18 @@ export function useProjectFiles(p: ProjectTab) {
         });
     })();
 
-  return { input, takeTokens, projectFile, textFiles, exportAll, open, choose: () => input.current?.click(), report, close: () => setReport(null) };
+  const bringIn = attempt("The design was not brought in.", async () => {
+    const { bringDesignIn } = await load();
+    const shown = p.side === "architecture" && p.on;
+    // The Architecture side has its own messages: it is there before the message is, and its switch takes the focus.
+    const { done, report: problem } = flushSync(() => {
+      const result = bringDesignIn(p.bringIn, storeDeps, (reason) => WHY[reason] ?? reason);
+      switchFocus.asked = !!result.done && !shown;
+      return result;
+    });
+    if (done) toast.success(done);
+    else setReport(problem!);
+  });
+
+  return { input, takeTokens, projectFile, textFiles, exportAll, bringIn, open, choose: () => input.current?.click(), report, close: () => setReport(null) };
 }
