@@ -1,5 +1,5 @@
 // Serves each production build that exists at its address from pages.json, archline's dist/, productline's
-// dist-productline/ and frontline's dist-frontline/ (spec 075), on one origin as GitHub Pages does (spec 071 research R9):
+// dist-productline/, frontline's dist-frontline/ (spec 075) and the landing page's dist-landing/ (spec 094), on one origin as GitHub Pages does (spec 071 research R9):
 // a folder answers with its index.html, and anything else that is not a file is a 404 (no fallback, spec 010 FR-010).
 import fs from "node:fs";
 import http from "node:http";
@@ -11,6 +11,7 @@ const BUILDS = [
   [pages.archline, fileURLToPath(new URL("../dist", import.meta.url))],
   [pages.productline, fileURLToPath(new URL("../dist-productline", import.meta.url))],
   [pages.frontline, fileURLToPath(new URL("../dist-frontline", import.meta.url))],
+  [pages.site, fileURLToPath(new URL("../dist-landing", import.meta.url))], // last, because the others are below it
 ].filter(([, dist]) => fs.existsSync(dist));
 const port = Number(process.argv[2] ?? 4173);
 const TYPES = {

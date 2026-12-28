@@ -9,6 +9,8 @@ declare module "frontline-axi" {
   export interface ViewPart {
     kind: "view"; name: string; label: string | null; key: string[]; fields: Field[];
     returns: "one" | "list" | "page" | null; async: boolean; empty: string | null; gaps: Gap[]; line: number; endLine: number;
+    /** How old the data can be, from @front.old: the time as written, such as 5m, and the sentence its screens show. */
+    old: { age: string | null; text: string } | null;
     /** Drawn in the side column of the full design. */
     aside: boolean;
   }
@@ -71,5 +73,10 @@ declare module "frontline-axi/design" {
 
 declare module "eventline-axi" {
   const eventline: { parse(text: string): unknown; check(model: unknown, o?: unknown): import("../lib/model/findings.ts").Finding[]; RULES: { id: string; title: string; fix: string }[]; render(model: unknown, diagram: string, format: "svg", theme: "dark" | "light", options: { showUnused: boolean; profile: string; context?: string; links?: boolean; href?: (target: { diagram: "eventmodel" | "context" | "contextmap" | "flow" | null; node: string | null; url: string | null }) => string }): string; contexts(model: unknown): { name: string; role: string; description: string; commands: number; readmodels: number; events: number; uses: string[]; usedBy: string[] }[]; contextOf(model: unknown, name: string): string };
+  export default eventline;
+}
+
+declare module "eventline-axi/check" {
+  const eventline: { parse(text: string): unknown; check(model: unknown, o?: unknown): import("../lib/model/findings.ts").Finding[] };
   export default eventline;
 }

@@ -9,28 +9,30 @@ This document covers what the app adds: what each route loads, how fast a key sh
 
 ## Route weights
 
-The compressed JavaScript each route loads, counted by `scripts/check-route-weights.mjs` after the three builds in `npm run build`, which CI runs on every pull request.
+The compressed JavaScript each route loads, counted by `scripts/check-route-weights.mjs` after the four builds in `npm run build`, which CI runs on every pull request.
 
 | Build | Route | Kind | Ceiling | Measured 2026-12-25 |
 |---|---|---|---|---|
-| archline | `/` | public page | 200 kB | 160.32 kB |
-| archline | `/docs/<slug>` | public page | 200 kB | 173.63 kB |
-| archline | `/app` | tool page | 285 kB | 263.82 kB |
-| productline | `/` | tool page | 285 kB | 279.95 kB |
-| productline | completion, loaded after `/` with the drawing | chunk | 14 kB | 11.00 kB |
-| productline | the drawing, loaded after `/` | chunk | 80 kB | 69.13 kB |
-| productline | Screens, loaded when that side opens | chunk | 55 kB | 45.32 kB |
-| productline | the code for files, loaded when one is opened, dropped or downloaded | chunk | 5 kB | 3.62 kB |
-| frontline | `/` | public page | 200 kB | 189.15 kB |
-| frontline | `/docs` | public page | 200 kB | 192.41 kB |
-| frontline | `/app` | tool page | 285 kB | 232.10 kB |
+| archline | `/` | public page | 200 kB | 161.61 kB |
+| archline | `/docs/<slug>` | public page | 200 kB | 174.91 kB |
+| archline | `/app` | tool page | 285 kB | 265.13 kB |
+| productline | `/` | tool page | 285 kB | 281.32 kB |
+| productline | completion, loaded after `/` with the drawing | chunk | 14 kB | 11.06 kB |
+| productline | the drawing, loaded after `/` | chunk | 80 kB | 71.91 kB |
+| productline | Screens, loaded when that side opens | chunk | 55 kB | 45.57 kB |
+| productline | the code for files, loaded when one is opened, dropped or downloaded | chunk | 5 kB | 3.61 kB |
+| frontline | `/` | public page | 200 kB | 179.69 kB |
+| frontline | `/docs` | public page | 200 kB | 182.96 kB |
+| frontline | `/app` | tool page | 285 kB | 222.72 kB |
+| the landing page | `/` | public page without an engine | 10 kB | 2.03 kB |
 
 A public page is one a visitor lands on; a tool page is one they work in.
 frontline's `/` and `/docs` are public pages that also carry the engine, because they show what the engine finds.
+productline's landing page loads no engine and no framework, so its ceiling is its own (spec 094 FR-004).
 The drawing is the pane beside the Model's text, the list of what the checks find, and eventline's engine; `/` works without it, and its limit is its own (spec 078 FR-004).
 Completion is the editor's suggestions, their sentences and frontline's annotations.
-productline fetches it soon after the page, together with the drawing, so the split saves nothing in total: the two add 80.1 kB to the 279.95 kB of `/`.
-frontline's `/app` fetches completion when its editor first gets the focus, so its row leaves out those 11.00 kB.
+productline fetches it soon after the page, together with the drawing, so the split saves nothing in total: the two add 83.0 kB to the 281.32 kB of `/`.
+frontline's `/app` fetches completion when its editor first gets the focus, so its row leaves out those 11.06 kB.
 Screens is frontline's engine and the parts of its page, and the build fails when `/` would load any of them at first.
 A new build or route is added to `BUILDS` in that script with one of these two ceilings.
 A pull request that changes a route's weight reports each route before and after.

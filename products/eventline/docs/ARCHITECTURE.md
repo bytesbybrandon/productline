@@ -22,6 +22,7 @@ A short map of the code, for people changing it.
 | Folder models | `lib/folder.js` | Reads a file or a folder of `.dsl` files as one model, with the sidecars of loaded extensions and a source map back to each file. Node only. |
 | Node entry | `lib/node.js` | `eventline-axi/node`: exports `load`, so file reading stays out of the pure entry. |
 | Parser entry | `lib/parse.js` | `eventline-axi/parser`: exports `parse` only, so a parse-only bundle leaves out the rules and the diagram (#282). |
+| Check entry | `lib/check.js` | `eventline-axi/check`: exports `parse` and `check` without the SVG drawing and the Mermaid and DOT exports, so a bundle that shows no diagram stays smaller (#420). |
 | Flows | `lib/flows.js` | What each step of a `flow` names, model-wide, and what connects one step to the next; the model, the check, the flow diagram, its links and the playground highlight all read it. |
 | Flow checks | `lib/rules/flows.js` | `flow-step` and `flow-gap`. |
 | Flow diagram | `lib/diagram/flow.js` | Draws each flow as a row of its steps, with an arrow only where two steps connect. |
@@ -161,7 +162,7 @@ it takes the title from the first heading, turns links between docs into site ro
 A block that parses as a model with a command, read model or policy also gets an Open in the app link.
 Nothing it writes is committed.
 The build fails on a broken link between pages.
-`.github/workflows/pages.yml` runs `scripts/build-pages.js`, which puts the products page at `/productline/`, the landing page and app under `eventline/`, the docs under `eventline/docs/`, archline's app under `archline/` and productline's app under `app/`, and deploys them as one Pages artifact.
+`.github/workflows/pages.yml` runs `scripts/build-pages.js`, which puts productline's landing page at `/productline/`, eventline's landing page and app under `eventline/`, the docs under `eventline/docs/`, archline's app under `archline/` and productline's app under `app/`, and deploys them as one Pages artifact.
 
 To preview locally, run `npm ci && npm run build` in `docs-site/` and `npm run build` in `products/productline/app/`, then `node scripts/build-pages.js <dir>/productline` at the repository root, and serve `<dir>` so the artifact appears at `/productline/`.
 A new file in `docs/` needs an entry in `PAGES` in the sync script and in the sidebar in `docs-site/astro.config.mjs`.

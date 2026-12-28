@@ -1,0 +1,144 @@
+/* productline's landing page (spec 094). The colors and rules of the drawings themselves come from the engines and the app: see drawings.mjs. */
+@font-face { font-family: "Archivo"; font-weight: 400 800; font-stretch: 62% 125%; font-display: swap; src: url("../public/fonts/archivo-latin.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 100 700; font-display: swap; src: url("../public/fonts/ibm-plex-sans-latin.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-display: swap; src: url("../public/fonts/ibm-plex-mono-400-latin.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 600; font-display: swap; src: url("../public/fonts/ibm-plex-mono-600-latin.woff2") format("woff2"); }
+
+:root {
+  color-scheme: light;
+  --page: #fff; --ink: #15171c; --soft: #545a66; --rule: #d5d9e0; --tint: #eceef2; --focus: #1b6fe0;
+  --night: #fff; --board: #e3e9eb; --event: #ffd400; --chosen: #1746a8;
+  --font-display: "Archivo", "Arial Narrow", system-ui, sans-serif; --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --pad: clamp(1.25rem, 4vw, 4rem);
+}
+:root[data-mode="dark"] {
+  color-scheme: dark;
+  --page: #0d1430; --ink: #fff; --soft: #aebce4; --rule: #435188; --tint: #18234f; --focus: #86b3ff;
+  --night: #0a0e1a; --board: #232d4d; --chosen: #86b3ff;
+}
+:root:not(.js) .needs-js, .js .no-js { display: none; }
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 400 1.0625rem/1.55 var(--font-display); overflow-x: clip; }
+h1, h2, p, ul, dl, dd, pre { margin: 0; padding: 0; }
+ul { list-style: none; }
+button, input { font: inherit; color: inherit; }
+a { color: inherit; text-underline-offset: 0.25em; }
+code, pre { font-family: var(--font-mono); font-size: 0.92em; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+[tabindex="-1"]:focus { outline: none; }
+.skip { position: absolute; left: 1rem; top: -4rem; z-index: 9; padding: 0.6rem 1rem; background: var(--ink); color: var(--page); }
+.skip:focus { top: 1rem; }
+.big { font-weight: 740; font-stretch: 72%; line-height: 0.9; letter-spacing: -0.035em; text-wrap: balance; }
+
+.go { display: inline-flex; align-items: center; min-height: 3.2rem; padding: 0 1.4rem; border: 2px solid var(--ink); font-weight: 680; text-decoration: none; white-space: nowrap; }
+.go:hover { background: var(--tint); }
+.go--ink { background: var(--ink); color: var(--page); }
+.go--ink:hover { background: var(--soft); }
+
+.head { display: flex; align-items: center; gap: 0.4rem 1.6rem; padding: 0.9rem var(--pad); }
+.mark { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; margin-right: auto; font-size: 1.25rem; font-weight: 750; font-stretch: 110%; letter-spacing: -0.025em; text-decoration: none; }
+.head nav { display: flex; gap: 0.4rem 1.6rem; }
+.head nav a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.head .go { min-height: 2.75rem; padding: 0 1.1rem; }
+.mode { width: 2.75rem; height: 2.75rem; border: 0; background: none; cursor: pointer; }
+.mode svg { display: block; margin: auto; }
+.mode .sun, [data-mode="dark"] .mode .moon { display: none; }
+[data-mode="dark"] .mode .sun { display: inline; }
+
+.hero { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); align-items: end; gap: 1.2rem 4rem; padding: clamp(0.8rem, 3vh, 2.4rem) var(--pad) clamp(1.4rem, 3.5vh, 2.4rem); }
+.hero h1 { font-size: clamp(3.4rem, 9vw, 9.5rem); }
+.hero p { max-width: 36ch; font-size: 1.1875rem; line-height: 1.45; }
+.hero .do { margin-top: 1.1rem; }
+
+/* The same name on the three sides, with one line through it, as in the mark. */
+.stage { border-block: 1px solid var(--rule); }
+.name { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0.8rem var(--pad); }
+.name label { font-weight: 680; }
+.name input { width: 15rem; max-width: 100%; padding: 0.55rem 0.8rem; border: 0; border-radius: 0; background: #86b3ff; color: #0b0f1c; font: 600 1.125rem/1.2 var(--font-mono); }
+.name p { color: var(--soft); }
+.three { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.face { display: flex; flex-direction: column; min-width: 0; padding-top: 1.1rem; }
+.face + .face { border-left: 1px solid var(--rule); }
+.face > :is(h2, p) { padding-inline: 1.6rem; }
+.face:first-child > :is(h2, p) { padding-left: var(--pad); }
+.face h2 { font-size: 1.75rem; font-weight: 740; font-stretch: 76%; line-height: 1; letter-spacing: -0.03em; }
+.face > p { margin-top: 0.3rem; font-size: 0.9375rem; line-height: 1.4; }
+.face code { font-weight: 600; }
+.art { height: max(21rem, 26.2vw); margin-top: 0.8rem; overflow: hidden; } /* it grows with the page, so a wide one shows no more of a drawing than a narrow one */
+.art > svg { display: block; width: 100%; height: 100%; }
+.f-model { background: var(--night); }
+.f-arch { background: var(--al-paper); color: var(--al-ink); }
+.f-screens { background: var(--board); }
+.f-screens .art { padding: 0 1.6rem; }
+.f-screens .art .gen { zoom: 0.82; }
+.line { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.line path { fill: none; stroke: var(--event); stroke-width: 5; stroke-linecap: round; }
+.line .under { stroke: #15171c; stroke-width: 8; }
+.line circle { fill: var(--event); stroke: #15171c; stroke-width: 2.5; }
+
+/* What the drawings get on this page only. */
+[data-line="command"] { stroke: var(--chosen) !important; stroke-width: 3 !important; }
+.al-node { cursor: default; }
+.al-node-box { rx: 4px; }
+.al-node-refs { display: none; }
+.gen { border: 1px solid #16191b; }
+.gen .g-form { outline: 3px solid #1746a8; outline-offset: 8px; }
+.gen .f-film { padding: 0.6rem 0.8rem; background: #c8152f; color: #fff; font-weight: 600; }
+
+.side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr); align-items: center; gap: 1.6rem 3.5rem; padding: clamp(3rem, 7vw, 6rem) 0 clamp(3rem, 7vw, 6rem) var(--pad); border-bottom: 1px solid var(--rule); }
+.side h2 { font-size: clamp(2.5rem, 5vw, 5rem); }
+.say p { max-width: 38ch; margin-top: 1.1rem; font-size: 1.1875rem; line-height: 1.45; }
+.scroll { min-width: 0; overflow-x: auto; }
+.scroll svg { display: block; }
+.s-screens { padding-right: var(--pad); }
+
+.keep { padding: clamp(3.5rem, 8vw, 7rem) var(--pad); }
+.keep h2 { font-size: clamp(2.6rem, 6.4vw, 6.6rem); }
+.keep__say { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: end; gap: 1.2rem 4rem; }
+.keep :is(p, dd) { max-width: 40ch; font-size: 1.125rem; line-height: 1.45; }
+.keep dl { margin-top: clamp(2rem, 4vw, 4rem); }
+.keep dl > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: center; gap: 0.5rem 4rem; padding: clamp(0.8rem, 1.6vw, 1.4rem) 0; border-top: 2px solid var(--ink); }
+.keep dt { font: 400 clamp(1.7rem, 4.6vw, 4.6rem)/1 var(--font-mono); letter-spacing: -0.06em; color: var(--soft); }
+.keep dt b { font-weight: 600; color: var(--ink); }
+
+/* Yellow in both modes. */
+.start { padding: clamp(3rem, 6vw, 6rem) var(--pad); background: var(--event); color: #15171c; }
+.start h2 { font-size: clamp(1.6rem, 2.4vw, 2.5rem); font-stretch: 90%; line-height: 1.05; }
+.mad { margin-top: clamp(1.4rem, 3vw, 2.6rem); font-size: clamp(2.2rem, 6.4vw, 6.6rem); font-weight: 740; font-stretch: 72%; line-height: 1.18; letter-spacing: -0.035em; }
+.mad input { max-width: 100%; padding: 0 0.08em; border: 0; border-bottom: 0.07em solid #15171c; border-radius: 0; background: #fff; color: #15171c; font: inherit; line-height: 1; letter-spacing: inherit; }
+.mad input[aria-invalid="true"] { border-color: #a30f25; }
+@supports (field-sizing: content) { .mad input { width: auto; min-width: 2ch; field-sizing: content; } }
+.start__out { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: end; gap: 1.6rem 4rem; margin-top: clamp(1.6rem, 4vw, 3.4rem); }
+.start__out p { margin-top: 0.8rem; }
+.start pre { overflow-x: auto; line-height: 1.65; }
+.start .go { background: #15171c; border-color: #15171c; color: #fff; }
+.start .go:hover { background: #3a3f4a; }
+.start :focus-visible { outline-color: #15171c; }
+
+.tools { padding: clamp(3rem, 7vw, 6rem) var(--pad); }
+.tools h2 { font-size: clamp(2.2rem, 4vw, 4rem); }
+.tools ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.6rem 3rem; margin-top: 2rem; }
+.tools li { padding-top: 1rem; border-top: 2px solid var(--ink); }
+.tools li > a { font-size: 1.5rem; font-weight: 720; }
+.tools li p { margin-top: 0.4rem; }
+
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.6rem 2rem; padding: 1.6rem var(--pad); border-top: 1px solid var(--rule); font-size: 0.9375rem; color: var(--soft); }
+
+@media (max-width: 899px) {
+  .head { gap: 0.2rem 0.8rem; }
+  .head nav, .line { display: none; } /* the tools are at the end of the page; the line would cross the texts of drawings that stand under each other */
+  .hero, .three, .side, .keep__say, .keep dl > div, .start__out, .tools ul { grid-template-columns: minmax(0, 1fr); }
+  .face + .face { border-left: 0; border-top: 1px solid var(--rule); }
+  .face > :is(h2, p), .f-screens .art { padding-inline: var(--pad); }
+  .art { height: 17rem; }
+  .f-screens .art { height: auto; padding-bottom: 1.4rem; }
+  .side { padding-inline: var(--pad); }
+  .scroll { margin-inline: calc(var(--pad) * -1); padding-inline: var(--pad); }
+  .s-screens { padding-right: 0; }
+  .s-screens .gen { zoom: 0.85; }
+}
+@media (max-width: 480px) {
+  .mark svg { display: none; }
+  .head .go { padding: 0 0.8rem; }
+}

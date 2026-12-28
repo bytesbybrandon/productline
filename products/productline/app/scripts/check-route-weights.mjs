@@ -1,5 +1,5 @@
 // Spec 010 SC-007, spec 071 FR-005 and spec 075 FR-017: the compressed JavaScript each route loads, read from the production builds (#276).
-// It runs after the three builds and fails when a route is over its ceiling: the shared frontend guide's for a public page,
+// It runs after the four builds and fails when a route is over its ceiling: the shared frontend guide's for a public page,
 // its own for archline's /app, and the same for productline's / and frontline's /app, which are workspaces too.
 import fs from "node:fs";
 import { gzipSync } from "node:zlib";
@@ -18,6 +18,8 @@ const SCREENS_CEILING = 55_000;
 // The code for files and zips, asked for when a file is opened, dropped or downloaded (spec 084 FR-043).
 const FILES = "src/lib/project-files.ts";
 const FILES_CEILING = 5_000;
+// productline's landing page: no engine and no framework (spec 094 FR-004).
+const LANDING_CEILING = 10_000;
 const BUILDS = [
   {
     name: "archline",
@@ -29,6 +31,7 @@ const BUILDS = [
     ],
   },
   { name: "productline", dist: "../dist-productline/", routes: [{ route: "/", pages: [], ceiling: APP_CEILING }], later: { name: "the drawing", ceiling: DRAWING_CEILING } },
+  { name: "the landing page", dist: "../dist-landing/", routes: [{ route: "/", pages: [], ceiling: LANDING_CEILING }] },
   // frontline's / and /docs are public pages that carry the engine; /app is a workspace (spec 075 FR-017, spec 076 FR-019, spec 077 FR-010).
   {
     name: "frontline",

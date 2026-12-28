@@ -149,7 +149,9 @@ function rows(p, o) {
 
 function view(p, o) {
   const lag = p.async && o.state === `lag:${p.name}` ? '<p class="g-lag">Your last change is on its way. This will update shortly.</p>' : '';
-  return `<div class="g-head"><h3>${esc(human(p.name))}</h3>${p.filters.map((f) => input(f)).join('')}</div>${lag}${rows(p, o)}`;
+  const title = `<h3>${esc(human(p.name))}</h3>`;
+  // With its heading, before the filters: after them it reads as help for the last one.
+  return `<div class="g-head">${p.old ? `<div>${title}${note(p.old.text)}</div>` : title}${p.filters.map((f) => input(f)).join('')}</div>${lag}${rows(p, o)}`;
 }
 
 const indexes = new WeakMap();
