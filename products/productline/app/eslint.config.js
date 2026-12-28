@@ -60,7 +60,7 @@ const inText = (pattern, message) =>
   [`Literal[value=/${pattern}/]`, `TemplateElement[value.raw=/${pattern}/]`].map((selector) => ({ selector, message }));
 
 export default tseslint.config(
-  { ignores: ["dist", "dist-productline", "playwright-report", "test-results", "playwright-report-productline", "test-results-productline", "dist-frontline", "playwright-report-frontline", "test-results-frontline"] },
+  { ignores: ["dist", "dist-productline", "playwright-report", "test-results", "playwright-report-productline", "test-results-productline", "dist-frontline", "dist-landing", "playwright-report-frontline", "test-results-frontline"] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],

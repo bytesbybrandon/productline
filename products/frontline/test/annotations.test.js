@@ -12,7 +12,7 @@ const model = { command: (a) => `u -> take(id) ${a}\n  --[id]--> reject TAKEN\n 
 test('each form, with its place filled, is one frontline reads without a finding', () => {
   for (const a of ANNOTATIONS) {
     for (const on of a.on) {
-      const written = `@${a.namespace}.${a.name}${a.form.replace('|', WRITTEN[a.values])}`;
+      const written = `@${a.namespace}.${a.name}${a.form.replace('|', WRITTEN[a.values] ?? a.values[0])}`;
       const { overlay, findings } = frontline(model[on](written), eventline);
       assert.deepEqual(findings.filter((f) => f.message.includes('@front')), [], written);
       assert.ok(JSON.stringify(overlay).includes(`"${a.name}"`), written);
