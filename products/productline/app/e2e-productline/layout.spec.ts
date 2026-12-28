@@ -59,6 +59,19 @@ test("on a phone the drawing is above the text and stays while the text scrolls"
   expect((await pane.boundingBox())!.y).toBeLessThanOrEqual(56);
 });
 
+test("on a phone a long parse error scrolls, by keyboard too, and leaves the drawing its room", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await modelText(page).fill(`${billing}${"nonsense ".repeat(120)}\n`);
+  const error = page.getByTestId("board-status").locator("p").first();
+  await expect(error).toContainText("Behind");
+  expect((await board(page).boundingBox())!.height).toBeGreaterThan(80);
+  expect(await error.evaluate((e) => e.scrollHeight > e.clientHeight)).toBe(true);
+  await error.focus();
+  await page.keyboard.press("End");
+  await expect.poll(() => error.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
+});
+
 test("the text can be hidden and shown, keeps its width and caret, and a reload keeps the choice", async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 500 });
   await seed(page, [record("a", `${"// a note\n".repeat(80)}${billing}`)], "#project=a");
