@@ -9,6 +9,7 @@ export function inMemoryDocumentStore({ readError, writeError } = {}) {
     service: 'memory',
     read(key) { if (readError) throw readError; return texts.has(key) ? texts.get(key) : null; },
     write(key, text) { if (writeError) throw writeError; texts.set(key, text); },
+    remove(key) { if (writeError) throw writeError; texts.delete(key); },
     parse,
   });
   return { store, writeRaw: (key, text) => texts.set(key, text) };

@@ -375,7 +375,11 @@ declare module "archline-axi" {
   export interface DocumentStore {
     /** null when nothing is saved under the key. */
     load(key: string): Result<ArchDocument | null>;
-    save(key: string, doc: ArchDocument): Result<null>;
+    /** `rev` is saved beside the document, never in it. */
+    save(key: string, doc: ArchDocument, rev?: number): Result<null>;
+    /** The saved text and its revision, 0 without one, not decoded. */
+    peek(key: string): Result<{ rev: number; text: string } | null>;
+    remove(key: string): Result<null>;
   }
   export function webDocumentStore(getStorage: () => Storage, options?: ParseOptions): DocumentStore;
   export interface ArchReferences {

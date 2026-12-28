@@ -1,17 +1,60 @@
-import { Workspace } from "@/components/archline/Workspace";
+import { useRef, useState } from "react";
+import { ConfirmDialog } from "@/components/archline/ConfirmDialog";
+import { ClashDialog, OtherCopy } from "@/components/archline/TwoTabs";
+import { Workspace, type WorkspaceProps } from "@/components/archline/Workspace";
 import { useArchlineDocument } from "@/hooks/use-archline-document";
 
+type OnNotice = Parameters<WorkspaceProps["useDocument"]>[0];
+
 /**
- * archline's workspace page: the workspace on the document archline saves in browser storage.
+ * archline's workspace page: the workspace on the document archline saves in browser storage, and what it asks when two tabs clash.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(1) per render
- * - Cyclomatic Complexity (CC): 1 counted by hand; target <= 15
- * - Branch Coverage: 100% (no branches); not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 1.0; threshold <= 25
+ * - Cyclomatic Complexity (CC): 5 counted by hand; target <= 15
+ * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e two-tabs.spec.ts reaches each branch; target >= 70%
+ * - CRAP Score: 5.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-const Index = () => <Workspace useDocument={useArchlineDocument} documentActions />;
+const Index = () => {
+  // The workspace shows the notices, so it hands its function over while it renders.
+  const notify = useRef<OnNotice>(() => {});
+  const d = useArchlineDocument((n) => notify.current(n));
+  const [hidden, setHidden] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const { other } = d;
+  return (
+    <>
+      <Workspace
+        useDocument={(onNotice) => {
+          notify.current = onNotice;
+          return d;
+        }}
+        documentActions
+        canvasNotice={
+          other !== null && other !== hidden && (
+            <OtherCopy onDownload={d.downloadOther} onHide={() => setHidden(other)} onDelete={() => setDeleting(other)} />
+          )
+        }
+      />
+      {/* It closes by itself when another clash replaces the copy it asks about. */}
+      <ConfirmDialog
+        request={
+          deleting !== null && deleting === other
+            ? {
+                title: "Delete the copy?",
+                description: "This removes the document that was not chosen from this browser. You can't undo this.",
+                confirmLabel: "Delete",
+                onConfirm: () => d.deleteOther(deleting),
+              }
+            : null
+        }
+        onClose={() => setDeleting(null)}
+      />
+      <ClashDialog d={d} />
+    </>
+  );
+};
 
 export default Index;

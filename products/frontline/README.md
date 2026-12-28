@@ -27,6 +27,8 @@ The app opens that model with the answers given on the landing page in the same 
 
 In the app, start a new model, open or drop a `.dsl` file, or pick an example, and it shows every screen at desktop, tablet and phone size, each screen's states, and what no line of the model covers in red.
 Beside the text, a blue mark means that a screen shows the line, and a red mark means that nothing covers it yet.
+Above the gaps, a bar has one cell for each check, and the text says how many pass; a cell of a check that fails is red and taller.
+Play walks a flow of the model screen by screen, with the button to press marked; a stop with no screen says why, and a model with no `flow` line has nothing to play.
 Full design draws the same screens as people would see them, in frontline's plain theme or in the look of a tokens file, and its last tab is the page that `design` writes.
 Each model has a tokens file of its own: open or drop a `.json` file, or start from the one the app writes.
 The tokens file changes only the drawn screens, never the app around them, and a file with a problem is refused with every problem named.
@@ -107,6 +109,7 @@ A flow line, such as `flow PostATweet "A user posts a tweet and opens it" { post
 - A step with no screen says why: a policy, a service or a worker runs it, its triggers are of another type than ui, it is marked `@projection`, or its name does not lead to one element.
 
 The library exports the same stops as `flowsOf(result)`, which takes what `frontline()` returns.
+`walk(result)` gives them with each screen and each pressed part as the result's own objects, which `drawScreen` takes.
 
 ## The full design
 

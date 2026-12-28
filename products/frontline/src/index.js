@@ -23,4 +23,4 @@ export function frontline(text, { parse, check, file = 'model.dsl', out = null }
   return { model, overlay, screens, noScreen, coverage: items, otherGaps: gaps, findings, report, html: wireframeHtml({ file, text, model, screens, noScreen, gaps, items, findings }) };
 }
 export { countsOf, screenRows, findingRows, flowRows, checkRows, tally, isError, shown } from './rows.js';
-export { flowsOf } from './flows.js';
+export { flowsOf, walk } from './flows.js';
