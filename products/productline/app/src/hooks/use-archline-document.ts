@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { metrics, project, decodeShare, importEventline, withModel, type ArchDocument, type Archline, type ImportedDraft, type Result, type SourceInfo } from "@/lib/archline";
 import { useEngine } from "@/hooks/use-engine";
 import { createDocumentTab, type DocumentTab, type Texts } from "@/lib/document-tab";
+import { readOtherTexts, textsIn } from "@/lib/other-texts";
 import { SHARE_LIMIT } from "@/lib/share-link";
 import {
   clearShareHash,
@@ -9,12 +10,10 @@ import {
   downloadDocument,
   loadInitial,
   readOther,
-  readOtherTexts,
   removeOther,
   shareHashFromLocation,
   shareUrl,
   tabStore,
-  textsIn,
   type InitialLoad,
   type Notice,
 } from "@/lib/persistence";
