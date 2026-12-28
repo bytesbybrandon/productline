@@ -1,5 +1,9 @@
 import {
   importEventlineDsl,
+  type ArchDocument,
+  type Archline,
+  type ImportedDraft,
+  type Result,
   decodeDocument as decodeEngineDocument,
   decodeShare as decodeEngineShare,
   type NodeKind,
@@ -112,6 +116,13 @@ export const decodeShare = (hash: string) => decodeEngineShare(hash, { parse });
 
 /** Parse eventline text with the eventline-axi parser and turn it into an archline draft. */
 export const importEventline = (text: string, name?: string) => importEventlineDsl(text, { parse, name });
+
+/** The document with this model in it. The first model keeps the architecture text, which the engine's import resets (FR-007). */
+export function withModel(engine: Archline, start: ArchDocument, imported: ImportedDraft): Result<ArchDocument> {
+  if (start.draft) return engine.updateModel(start, imported);
+  const r = engine.importDraft(start, imported);
+  return r.ok && r.value.arch !== start.arch ? engine.editArch(r.value, start.arch) : r;
+}
 
 export const EXAMPLES = [
   { id: "twitter-pure", label: "twitter-pure", text: twitterPure },

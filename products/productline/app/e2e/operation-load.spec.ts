@@ -37,9 +37,8 @@ readmodel Matches(userId) = [match-detected*(userId)]
 async function importTinder(page: Page) {
   await page.goto("./app");
   await page.getByRole("radio", { name: "Microservices" }).click();
-  await page.getByRole("tab", { name: "Import model" }).click();
+  await page.getByRole("tab", { name: "Model" }).click();
   await page.getByTestId("eventline-text").fill(TINDER);
-  await page.getByRole("button", { name: "Import model" }).click();
   await expect(page.getByTestId("source-name")).toHaveText("Tinder");
 }
 

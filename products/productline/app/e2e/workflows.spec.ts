@@ -28,9 +28,8 @@ test("a chain of commands across services is a workflow that can be highlighted,
   await page.goto("./app");
   const nodes = page.getByTestId("node-list");
   await page.getByRole("radio", { name: "Microservices" }).click();
-  await page.getByRole("tab", { name: "Import model" }).click();
+  await page.getByRole("tab", { name: "Model" }).click();
   await page.getByTestId("eventline-text").fill(SHOP);
-  await page.getByRole("button", { name: "Import model" }).click();
 
   await page.getByRole("tab", { name: "Services" }).click();
   const flow = page.getByTestId("workflow-placeOrder");

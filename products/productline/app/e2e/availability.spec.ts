@@ -3,9 +3,8 @@ import { test, expect, type Page } from "@playwright/test";
 async function importTwitter(page: Page) {
   await page.goto("./app");
   await page.getByRole("radio", { name: "Microservices" }).click();
-  await page.getByRole("tab", { name: "Import model" }).click();
+  await page.getByRole("tab", { name: "Model" }).click();
   await page.getByRole("button", { name: "Load" }).click();
-  await page.getByRole("button", { name: "Import model" }).click();
   await expect(page.getByTestId("source-name")).toHaveText("twitter-pure");
 }
 

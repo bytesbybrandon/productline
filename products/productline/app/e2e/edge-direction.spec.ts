@@ -16,9 +16,8 @@ test("arrows follow the data, and pulled ones say so", async ({ page }) => {
   await expect(page.locator('[data-pull="true"]').first()).toBeAttached();
 
   // The API starts a query, so a cached read model is queried from the API to the cache.
-  await page.getByRole("tab", { name: "Import model" }).click();
+  await page.getByRole("tab", { name: "Model" }).click();
   await page.getByRole("button", { name: "Load" }).click();
-  await page.getByRole("button", { name: "Import model" }).click();
   await expect(page.getByTestId("source-name")).toHaveText("twitter-pure");
   await nodes.getByRole("button", { name: /^Bergcache/ }).click();
   await expect(details).toContainText(/pushed by API[^]*query/);

@@ -75,7 +75,6 @@ test("the diagram's traffic can be switched off, and the choice is remembered", 
 
   // An imported model without loads is as quiet, and busier once it has them.
   await page.getByRole("button", { name: "Load" }).click();
-  await page.getByRole("button", { name: "Import model" }).click();
   await expect(page.getByTestId("source-name")).toHaveText("twitter-pure");
   const quiet = await dots.count();
   await page.getByRole("tab", { name: "Load", exact: true }).click();

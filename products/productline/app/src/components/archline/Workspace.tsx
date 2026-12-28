@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Boxes, Database, FileCode2, FileInput, FileText, Gauge, LayoutGrid, Minimize2 } from "lucide-react";
+import { Boxes, Database, FileCode2, FileText, Gauge, LayoutGrid, Minimize2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -33,7 +33,9 @@ import {
   archReferences,
   clearPositions,
   decodeDocument,
+  importEventline,
   movePosition,
+  withModel,
   type ArchDocument,
   type Archline,
   type ImportedDraft,
@@ -54,10 +56,8 @@ import { trafficOf } from "@/lib/traffic";
 const FILL_TAB = "mt-0 min-h-full flex-col p-4 data-[state=active]:flex";
 
 // Two rows: the two texts a design is made of, then the tabs that write the second one.
-// productline's build puts its Model tab, the text box, where archline's Import model tab is (spec 071 FR-022, FR-050).
-const IMPORT_TAB = { value: "import", label: "Import model", icon: FileInput, span: "col-span-3" };
-const MODEL_TAB = { value: "model", label: "Model", icon: FileText, span: "col-span-3" };
-const DESIGN_TABS = [
+const LEFT_TABS = [
+  { value: "model", label: "Model", icon: FileText, span: "col-span-3" },
   { value: "arch", label: "Arch", icon: FileCode2, span: "col-span-3" },
   { value: "load", label: "Load", icon: Gauge, span: "col-span-2" },
   { value: "services", label: "Services", icon: Boxes, span: "col-span-2" },
@@ -80,12 +80,14 @@ const REDRAWS = ["style", "persistence", "topology"].map((axis) => `architecture
 // Every control that writes in the `.arch` text goes through the engine. While the text has an error the engine works on an
 // older one, so each of them gives the reason instead (spec 091 FR-003). These three write nothing in it, or replace all of it.
 const WRITES_NO_TEXT: PropertyKey[] = ["initialState", "importDraft", "updateModel"];
+/** The line and what is wrong. The advice after the first sentence, such as every statement there is, stands under the text box only. */
+const inShort = (problem: string) => problem.replace(/^((?:"[^"]*"|[^"])*?)\. .*?( \(line \d+\))?$/s, "$1$2");
 const refusing = (engine: Archline, problem: string) =>
   new Proxy(engine, {
     get: (target, key) =>
       WRITES_NO_TEXT.includes(key)
         ? Reflect.get(target, key)
-        : () => ({ ok: false, error: { message: `Nothing changed. Correct the architecture text first: ${problem}` } }),
+        : () => ({ ok: false, error: { message: `Nothing changed. Correct the architecture text first: ${inShort(problem)}` } }),
   });
 
 const latestChange = (d: ArchDocument) => d.history[d.history.length - 1];
@@ -109,6 +111,8 @@ export interface DocumentController {
   typeArch: (text: string) => void;
   /** The box was left: the document takes the last key at once. */
   leaveArch: () => void;
+  /** archline's model text, which is followed as the `.arch` text is (spec 091 FR-006); productline's page has its own editor. */
+  model?: { text: string; problem: string | null; type: (text: string) => void; leave: () => void };
   undo: () => void;
   redo: () => void;
   canUndo: boolean;
@@ -119,13 +123,13 @@ export interface DocumentController {
   shareLinkFor?: (doc: ArchDocument) => { url: string; limit: number };
 }
 
-/** Says that the drawing shows an older `.arch` text, and why (spec 091 FR-002). */
-const Behind = ({ problem }: { problem: string | null }) =>
+/** Says that the drawing shows an older text, and why (spec 091 FR-002). */
+const Behind = ({ text, problem }: { text: "architecture" | "model"; problem?: string | null }) =>
   problem && (
     <div className="px-4 pt-3">
-      <p role="status" className="rounded-xl border border-primary/30 bg-accent/50 px-3 py-2 text-sm text-accent-foreground" data-testid="arch-refused">
-        Behind the architecture text: the diagram shows the last text without an error.
-        <span className="mt-1 block font-mono text-xs">{problem}</span>
+      <p role="status" className="rounded-xl border border-primary/30 bg-accent/50 px-3 py-2 text-sm text-accent-foreground" data-testid={text === "model" ? "model-refused" : "arch-refused"}>
+        Behind the {text} text: the diagram shows the last text without an error.
+        <span className="mt-1 block font-mono text-xs">{inShort(problem)}</span>
       </p>
     </div>
   );
@@ -133,7 +137,7 @@ const Behind = ({ problem }: { problem: string | null }) =>
 export interface WorkspaceProps {
   /** The hook that holds the document; the page passes the same one on every render. */
   useDocument: (onNotice: (n: Notice) => void) => DocumentController;
-  /** The Model tab's content; without it the first tab is archline's Import model. */
+  /** The Model tab's content; without it the tab is archline's own box for the model's text. */
   modelPanel?: ReactNode;
   /** archline's header items: Reset, Open JSON, Export JSON, Share and the docs. */
   documentActions?: boolean;
@@ -167,7 +171,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
     else toast(n.message);
   }, []);
 
-  const { doc, view, stats, commit: save, archText, archProblem, archUnsaved, typeArch, leaveArch, undo, redo, canUndo, canRedo, storageOk, exportDocument, shareLinkFor } = useDocument(onNotice);
+  const { doc, view, stats, commit: save, archText, archProblem, archUnsaved, typeArch, leaveArch, model, undo, redo, canUndo, canRedo, storageOk, exportDocument, shareLinkFor } = useDocument(onNotice);
   const archline = useMemo(() => (archProblem ? refusing(engine, archProblem) : engine), [engine, archProblem]);
 
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
@@ -177,8 +181,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
   // The Model tab holds the text box, so it is open at every width (spec 071 FR-022).
   const [leftOpen, setLeftOpen] = useState(() => Boolean(modelPanel) || window.innerWidth >= 1024);
   const [rightOpen, setRightOpen] = useState(() => window.innerWidth >= 1280);
-  const [leftTab, setLeftTab] = useState(modelPanel ? "model" : "import");
-  const leftTabs = [modelPanel ? MODEL_TAB : IMPORT_TAB, ...DESIGN_TABS];
+  const [leftTab, setLeftTab] = useState("model");
   const [rightTab, setRightTab] = useState("trace");
   const [focus, setFocus] = useState(false);
   const [fitSignal, setFitSignal] = useState(0);
@@ -236,7 +239,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
     announce(message);
   };
 
-  const confirmIfContent = (request: ConfirmRequest) => (hasContent(doc) || archProblem ? setConfirm(request) : request.onConfirm());
+  const confirmIfContent = (request: ConfirmRequest) => (hasContent(doc) || archProblem || model?.problem ? setConfirm(request) : request.onConfirm());
 
   // ---- Actions ----
 
@@ -313,28 +316,28 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
       onConfirm: () => replaceDocument(archline.initialState(), "Reset to the baseline."),
     });
 
-  const importModel = (imported: ImportedDraft) =>
-    confirmIfContent({
-      title: "Replace the current model?",
+  // An example or a file takes the place of the model's text (spec 091 FR-008).
+  const loadModel = (text: string, name: string) => {
+    const r = importEventline(text, name);
+    const load = (make: (imported: ImportedDraft) => Result<ArchDocument>) => () => {
+      // A text with an error goes in the box, where its line is named.
+      if (!r.ok) return model!.type(text);
+      const next = make(r.value);
+      if (!next.ok) return toast.error(next.error.message);
+      replaceDocument(next.value, `Loaded the eventline model ${name}.`);
+      toast.success(`Loaded ${name}`);
+      if (window.innerWidth < 1024) setLeftOpen(false);
+    };
+    const keep = load((imported) => withModel(archline, doc, imported));
+    if (!doc.draft && !model!.problem) return keep();
+    setConfirm({
+      title: "Replace the model's text?",
       description:
-        "Importing replaces the current model and clears its manual positions, timeline and the choices made in the Load, Services and Data tabs. You can undo this.",
-      confirmLabel: "Import",
-      onConfirm: () => {
-        const r = archline.importDraft(doc, imported);
-        if (!r.ok) return toast.error(r.error.message);
-        replaceDocument(r.value, `Imported the eventline model ${imported.source.name}.`);
-        toast.success(`Imported ${imported.source.name}`);
-        if (window.innerWidth < 1024) setLeftOpen(false);
-      },
+        "Keep the architecture: positions, the timeline and the choices made in the Load, Services and Data tabs stay. Start again: they are cleared. You can undo either.",
+      confirmLabel: "Keep the architecture",
+      onConfirm: keep,
+      other: { label: "Start again", onConfirm: load((imported) => archline.importDraft(doc, imported)) },
     });
-
-  // No confirmation: an update keeps positions and the architecture text, and it can be undone.
-  const updateModel = (imported: ImportedDraft) => {
-    const r = archline.updateModel(doc, imported);
-    if (!r.ok) return toast.error(r.error.message);
-    commit(r.value);
-    announce(`Updated the eventline model ${imported.source.name}. Positions and the architecture text were kept.`);
-    toast.success(`Updated ${imported.source.name}`);
   };
 
   const openJsonFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -515,7 +518,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
         <SideDrawer side="left" label="Model and design" open={leftOpen && !focus} onClose={() => setLeftOpen(false)}>
           <Tabs value={leftTab} onValueChange={setLeftTab} className="flex min-h-0 flex-1 flex-col">
             <TabsList className="ml-4 mr-12 mt-3 grid h-auto shrink-0 grid-cols-6 gap-1 rounded-xl lg:mr-4">
-              {leftTabs.map(({ value, label, icon: Icon, span }) => (
+              {LEFT_TABS.map(({ value, label, icon: Icon, span }) => (
                 <TabsTrigger key={value} value={value} className={`${span} h-12 flex-col gap-1 rounded-lg px-1 py-1 text-xs`}>
                   <Icon className="h-4 w-4" aria-hidden="true" />
                   {label}
@@ -523,15 +526,9 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
               ))}
             </TabsList>
             <div className="min-h-0 flex-1 overflow-y-auto">
-              {modelPanel ? (
-                <TabsContent value="model" className={FILL_TAB}>
-                  {modelPanel}
-                </TabsContent>
-              ) : (
-                <TabsContent value="import" className={FILL_TAB}>
-                  <ImportPanel current={doc.draft?.source ?? null} onImport={importModel} onUpdate={updateModel} />
-                </TabsContent>
-              )}
+              <TabsContent value="model" className={FILL_TAB}>
+                {modelPanel ?? (model && <ImportPanel {...model} current={doc.draft?.source ?? null} onLoad={loadModel} />)}
+              </TabsContent>
               <TabsContent value="load" className="mt-0 p-4">
                 <LoadPanel
                   doc={doc}
@@ -629,7 +626,8 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
 
         <section id="diagram-region" aria-label="Architecture" className="flex min-w-0 flex-1 flex-col outline-none" tabIndex={-1}>
           {!focus && canvasNotice}
-          <Behind problem={archProblem} />
+          <Behind text="model" problem={model?.problem} />
+        <Behind text="architecture" problem={archProblem} />
           {!focus && (
             <CanvasHeader
               view={view}

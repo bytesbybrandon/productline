@@ -12,9 +12,8 @@ test("microservices split an imported model into a gateway and services that own
   await expect(nodes.getByRole("button", { name: /^Core Event Store/ })).toBeVisible();
 
   // twitter-pure has no contexts, so it splits by boundary. Each service has its own event store.
-  await page.getByRole("tab", { name: "Import model" }).click();
+  await page.getByRole("tab", { name: "Model" }).click();
   await page.getByRole("button", { name: "Load" }).click();
-  await page.getByRole("button", { name: "Import model" }).click();
   await expect(page.getByTestId("source-name")).toHaveText("twitter-pure");
   for (const name of ["TweetFeed", "UserTimeline", "UserFollows"]) {
     await expect(nodes.getByRole("button", { name: new RegExp(`^${name} Service`) })).toBeVisible();
@@ -44,9 +43,8 @@ test("event-driven state-stored microservices get one outbox relay per store", a
   await page.getByRole("radio", { name: "Microservices" }).click();
   await page.getByRole("radio", { name: "State-stored" }).click();
 
-  await page.getByRole("tab", { name: "Import model" }).click();
+  await page.getByRole("tab", { name: "Model" }).click();
   await page.getByRole("button", { name: "Load" }).click();
-  await page.getByRole("button", { name: "Import model" }).click();
   await expect(page.getByTestId("source-name")).toHaveText("twitter-pure");
 
   for (const name of ["TweetFeed", "UserTimeline", "UserFollows"]) {
@@ -63,7 +61,7 @@ test("microservices follow eventline contexts before boundaries", async ({ page 
   const nodes = page.getByTestId("node-list");
   await page.getByRole("radio", { name: "Microservices" }).click();
 
-  await page.getByRole("tab", { name: "Import model" }).click();
+  await page.getByRole("tab", { name: "Model" }).click();
   await page.getByTestId("eventline-text").fill(
     [
       "actor Customer",
@@ -80,7 +78,6 @@ test("microservices follow eventline contexts before boundaries", async ({ page 
       "}",
     ].join("\n"),
   );
-  await page.getByRole("button", { name: "Import model" }).click();
 
   // One service per context (the Order boundary stays inside Ordering), each with its own store.
   await expect(nodes.getByRole("button", { name: /^Ordering Service/ })).toBeVisible();
