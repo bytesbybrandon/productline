@@ -149,7 +149,7 @@ function rows(p, o) {
 
 function view(p, o) {
   const lag = p.async && o.state === `lag:${p.name}` ? '<p class="g-lag">Your last change is on its way. This will update shortly.</p>' : '';
-  return `<div class="g-head"><h3>${esc(human(p.name))}</h3>${p.filters.map((f) => input(f)).join('')}</div>${lag}${rows(p, o)}`;
+  return `<div class="g-head"><h3>${esc(human(p.name))}</h3>${p.filters.map((f) => input(f)).join('')}</div>${p.old ? note(p.old.text) : ''}${lag}${rows(p, o)}`;
 }
 
 const indexes = new WeakMap();

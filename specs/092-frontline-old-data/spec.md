@@ -1,6 +1,6 @@
 # Feature Specification: a screen can say its data may be old
 
-**Branch**: `docs/frontline-old-data-spec` | **Created**: 2026-12-27 | **Status**: Waiting for an answer to the questions at the end
+**Branch**: `docs/frontline-old-data-spec` | **Created**: 2026-12-27 | **Status**: Approved on 2026-12-27 and built, except productline's warning
 
 **Input**: M44 in [spec 078's parity list](../078-productline-model-diagrams/parity.md), and question 5 of spec 091.
 The mock's productline warns "It can be 5 minutes old, and no screen says so" when Architecture caches a read model.
@@ -73,7 +73,7 @@ A cache is whatever archline draws as one, so `@arch.cache` in the model and a l
 
 ## What a trial found
 
-Tried in a scratch copy of the engine with `tool-library.dsl`; nothing in the repository is changed.
+Tried before the build, in a scratch copy of the engine with `tool-library.dsl`.
 
 - `@front.old(5m)`, `@front.old(1h)` and `@front.old` give the three sentences.
 - `@front.old(5 min)`, `("5m")`, `(0m)`, `(500ms)` and `()` each give one finding and draw nothing.
@@ -81,7 +81,7 @@ Tried in a scratch copy of the engine with `tool-library.dsl`; nothing in the re
 - The five checks find the same with the fact as without it.
 - The sentence is in the wireframe, and in the full design in both the normal and the empty state of the list.
   On a phone it stood right under the filter's box and read like its help text, hence the space in FR-005.
-- Today's frontline reports the fact as an error, "@front.old is not an annotation of front", and `check` then ends with 1.
+- frontline 0.4.2 reports the fact as an error, "@front.old is not an annotation of front", and `check` then ends with 1.
   So productline must not offer the correction before it has the frontline that knows the fact.
 
 ## What changes
@@ -89,7 +89,7 @@ Tried in a scratch copy of the engine with `tool-library.dsl`; nothing in the re
 - `products/frontline/src/`: one entry in `annotations.js`, which also makes the editor offer it, a parser in `front.js`, `old` on the read model's part, and one line each in the two drawings; with tests.
 - The app's own wireframe draws the same sentence, in `Screen.tsx`.
 - The table of front annotations in frontline's README.
-- A new minor version of `frontline-axi`, since it adds a fact.
+- `frontline-axi` 0.5.0, since it adds a fact.
 
 productline's warning and its correction are a pull request of their own, after this one and after spec 091's panel.
 
@@ -100,9 +100,11 @@ productline's warning and its correction are a pull request of their own, after 
 - `cdn`: it keeps copies too, and the same fact would answer it, but the mock warns only about a cache.
 - The mock docs' second check, a command that can time out.
 
-## Questions
+## Decided
 
-1. **A time that frontline puts in words, and not a free text?** Recommended: yes, because only a time can be compared with the cache.
-2. **The name `@front.old`?** Recommended: yes. It is short and says what a person would say; `@front.delay` and `@front.stale` were the others, and "stale" already means something else in frontline's checks.
-3. **Does productline also warn when the screen's time is shorter than the cache's?** Recommended: yes; it is the reason for a time, and a wrong promise is worse than none.
-4. **Silent while the read model is on no stated screen?** Recommended: yes. The mock says both, but the second complaint cannot be answered before the first.
+All four as recommended.
+
+1. **A time that frontline puts in words, and not a free text?** Yes, because only a time can be compared with the cache.
+2. **The name `@front.old`?** Yes. It is short and says what a person would say; `@front.delay` and `@front.stale` were the others, and "stale" already means something else in frontline's checks.
+3. **Does productline also warn when the screen's time is shorter than the cache's?** Yes; it is the reason for a time, and a wrong promise is worse than none.
+4. **Silent while the read model is on no stated screen?** Yes. The mock says both, but the second complaint cannot be answered before the first.

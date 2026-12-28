@@ -68,10 +68,12 @@ function Form({ p, state, playing, onPress }: { p: CommandPart; state: string; p
  * - Caching: none
  */
 function View({ p, state }: { p: ViewPart; state: string }) {
+  const old = p.old && <p className="g-note">{p.old.text}</p>;
   if (p.returns !== "list" && p.returns !== "page") {
     return (
       <>
         <h3>{p.name}</h3>
+        {old}
         <dl className="g-detail">
           {p.fields.map((f) => (
             <div key={f.name}>
@@ -87,6 +89,7 @@ function View({ p, state }: { p: ViewPart; state: string }) {
   return (
     <>
       <div className="g-head"><h3>{p.name}</h3></div>
+      {old}
       {state === `lag:${p.name}` && <p className="g-lag" data-said>@update(async): not caught up yet</p>}
       {empty && (p.empty === null ? <Film text={`${p.name} has no empty state`} said /> : <p className="g-empty" data-said>{p.empty}</p>)}
       {!empty && <Table p={p} />}
