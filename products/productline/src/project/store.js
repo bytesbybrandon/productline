@@ -59,6 +59,9 @@ function conflicts(b, n, s) {
   if (clash(b, n, s)) parts.push('model');
   const [na, sa] = [n.project?.architecture, s.project?.architecture];
   if (na && sa && clash(b.project?.architecture ?? {}, na, sa)) parts.push('architecture');
+  // A tokens file is replaced as a whole and has no rev of its own.
+  const [bt, nt, st] = [b, n, s].map((r) => r.project?.screens?.tokens);
+  if (nt !== bt && st !== bt && nt !== st) parts.push('screens');
   return parts;
 }
 

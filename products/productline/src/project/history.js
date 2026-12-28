@@ -5,7 +5,7 @@ import { burstEntry } from './architecture.js';
 
 export const BURST_MS = 2000;
 export const UNDO_LIMIT = 100;
-const TEXT_PARTS = ['model', 'architecture'];
+const TEXT_PARTS = ['model', 'architecture', 'screens'];
 const archText = (record) => record.project?.architecture?.text;
 
 /**
