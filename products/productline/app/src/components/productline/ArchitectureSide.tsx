@@ -4,6 +4,7 @@ import { CanvasTop, ModelTab, type ArchitectureProps, type Held } from "@/compon
 import { ArchMarks } from "@/components/productline/ArchMarks";
 import { ModelPanel } from "@/components/productline/ModelPanel";
 import { ProjectBar } from "@/components/productline/ProjectBar";
+import { SidesPanel } from "@/components/productline/SidesPanel";
 import type { EditorHandle } from "@/components/model/ModelEditor";
 import { useChosen } from "@/hooks/use-chosen";
 import { HOME, WORDMARK } from "@/lib/wordmark";
@@ -58,11 +59,14 @@ export function ArchitectureSide({ p, v, files, held, framed }: ArchitectureProp
           </ArchMarks>
         )}
         opensOn={v.archText ? "arch" : undefined}
+        selectsLine={v.archLine}
+        onSelected={() => v.change({ archLine: null })}
         useDocument={() => controller}
         ownMessages={false}
         homeLabel={HOME}
         wordmark={WORDMARK}
         canvasNotice={<CanvasTop p={p} v={v} />}
+        underCanvas={<SidesPanel p={p} v={v} />}
         projectBar={<ProjectBar p={p} v={v} files={files} tight="sm" />}
         modelPanel={
           <ModelTab

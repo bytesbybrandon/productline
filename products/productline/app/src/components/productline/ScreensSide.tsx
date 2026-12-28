@@ -7,6 +7,7 @@ import { Shown, StageTop, StateBar } from "@/components/frontline/Stage";
 import { LevelPick, Refused } from "@/components/frontline/Tokens";
 import { ModelPanel } from "@/components/productline/ModelPanel";
 import { ScreensHead, ScreensPanes, type SideProps } from "@/components/productline/ScreensPage";
+import { SidesPanel } from "@/components/productline/SidesPanel";
 import { NameButtons } from "@/hooks/use-name-buttons";
 import { TextFiles } from "@/components/productline/TextFiles";
 import { useChosen } from "@/hooks/use-chosen";
@@ -248,9 +249,9 @@ function Stage({ s, full, onFull }: { s: Screens; full: boolean; onFull: SidePro
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(1) per render apart from its parts
- * - Cyclomatic Complexity (CC): 6 measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 8 measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e screens.spec.ts reaches each branch; target >= 70%
- * - CRAP Score: 6.0 at full coverage; threshold <= 25
+ * - CRAP Score: 8.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 export function ScreensSide({ held, ...props }: SideProps & { held: React.RefObject<[number, number] | null> }) {
@@ -284,6 +285,7 @@ export function ScreensSide({ held, ...props }: SideProps & { held: React.RefObj
         {!playing && <PlayButton play={play} off={off} onSay={s.setSaid} />}
       </ScreensHead>
       <Stage s={s} full={full} onFull={onFull} />
+      {!playing && !full && <SidesPanel p={p} v={v} stage={{ shown, show: s.show }} />}
       {shown && <div inert={full} className="cover-wrap"><Coverage shown={shown} fixes={fixes} off={off || p.readOnly} error={s.error !== ""} errorLine={s.line} onFind={s.show} /></div>}
     </ScreensPanes>
   );

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import fs from "node:fs";
 import { createRequire } from "node:module";
-import { billing, board, box, example, modelText, record, seed, selected, storage } from "./helpers";
+import { details, billing, board, box, example, modelText, record, seed, selected, storage } from "./helpers";
 
 // Spec 078 User Story 3: which diagram, how large, what is drawn.
 const engine = createRequire(import.meta.url)("../../node_modules/eventline-axi");
@@ -172,7 +172,7 @@ test("a drawing at Fit height keeps its place when its pane or its text changes 
   // What stands at the pane's left edge, in the drawing's own pixels.
   const edge = async () => (await place(page)).left / (await size(page)).scale;
   const [from, was] = [await edge(), (await size(page)).scale];
-  await button(page, "What the model says about a name").click(); // less room for the drawing
+  await details(page).click(); // less room for the drawing
   await expect.poll(async () => (await size(page)).scale).toBeLessThan(was);
   expect(Math.abs((await edge()) - from)).toBeLessThan(3);
   await modelText(page).fill(wide.replace("[went3 { id }]", "[went3 { id }]\n    --[a]--> [more { id }]"));

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import fs from "node:fs";
-import { billing, board, box, litLines, marks, modelText, record, seed, selected } from "./helpers";
+import { details, part, billing, board, box, litLines, marks, modelText, record, seed, selected } from "./helpers";
 
 // Spec 078 User Story 5: a large model one context at a time, a name wherever it is, and what the model says about it.
 const large = fs.readFileSync(new URL("./fixtures/model-large.dsl", import.meta.url), "utf8");
@@ -225,17 +225,18 @@ test("scenario 8: a renamed context stays drawn, and a removed one gives way", a
 
 test("scenario 9: the panel under the drawing starts folded and says what the model says", async ({ page }) => {
   await open(page, billing);
-  const fold = page.getByRole("button", { name: /^What the model says/ });
+  const fold = details(page);
   await expect(fold).toHaveAttribute("aria-expanded", "false");
   await box(page, "cmd:refundInvoice").click();
-  await expect(fold).toHaveText("What the model says about refundInvoice");
   await expect(page.getByTestId("facts")).toBeHidden();
   await fold.click();
+  await expect(part(page, "model")).toContainText("refundInvoice");
   await expect(page.getByTestId("facts")).toHaveText("Line 24. Built from invoice-opened. Records invoice-refunded. Refuses with ALREADY_REFUNDED. Followed by InvoiceStatus. ");
   await box(page, "view:OverdueInvoices").click();
   await expect(page.getByTestId("facts")).toHaveText(/^Line 31\. Built from invoice-opened.*Followed by reminder-sender\. $/);
   await box(page, "view:OverdueInvoices").click();
-  await expect(page.getByTestId("facts")).toHaveText("Press a box or find a name.");
+  await expect(page.getByTestId("facts")).toHaveCount(0);
+  await expect(part(page, "model")).toContainText("What does it do? Choose a name to see what each side says about it.");
 });
 
 // SC-003, with the page's own marks and a listener for the press.

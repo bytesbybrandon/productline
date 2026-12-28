@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { billing, burstWritten, modelText, nodeNamed, nodes, stored, withArchitecture } from "./helpers";
+import { architecturePart, billing, burstWritten, modelText, nodeNamed, nodes, stored, withArchitecture } from "./helpers";
 
 // Spec 071 US3 scenarios 1 and 2.
 test("a reload within 2 s of the last key keeps the text, the box's place, the style and Architecture on", async ({ page }) => {
@@ -20,7 +20,7 @@ test("a reload within 2 s of the last key keeps the text, the box's place, the s
   await expect(page.getByTestId("style-label")).toContainText("microservices");
   await expect(nodes(page).first()).toBeVisible();
   expect((await stored(page, id)).project.architecture.positions[key!]).toEqual(at);
-  await expect(page.getByRole("button", { name: "Hide Architecture" })).toBeVisible();
+  await expect(architecturePart(page)).toHaveText("Architecture");
 });
 
 test("a reload while the text does not parse shows the last good diagram, behind", async ({ page }) => {
