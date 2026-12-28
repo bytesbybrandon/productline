@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "7114060d3a4619a59f6c317f474aeae5c07ec771aa891ed4c4abb1efb25b409d",
-  "source_fingerprint": "8ec5e9543135f81045880267147b07999e4990d4f0581bbbfa964bce5c1cc90a",
-  "checkpoint_hash": "c5856785005e2cdb0ce882aa7a003113508fad432193dd0afc40f0002bf020e5",
+  "plan_hash": "76114d3af63d9d6a520623c93dfa28370f4cbfbee0252f209f45b9db55cc9815",
+  "source_fingerprint": "69bd504c17d9118267f71cfa72e04332d8a9a93f202bb92bc54a9faae8825d19",
+  "checkpoint_hash": "28f384f229e1ea7c5170c26dbf9327d767d2b390e0571e8c36b29107c7420986",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
+      "path": "specs/069-productline/spec.md",
       "status": "completed",
-      "output_hash": "ec5afdab4c550ba211f15d82e6e71aabce4b9aa0222216defdc0885db4b84d29"
+      "output_hash": "3376f67616051716891dfd637416c2f73d6af45d961ac04bebfecc12818f9ef5"
     }
   ]
 }
