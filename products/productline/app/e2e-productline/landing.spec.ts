@@ -8,8 +8,11 @@ const pages = JSON.parse(fs.readFileSync(new URL("../../../../pages.json", impor
 const rename = (page: Page) => page.getByLabel("Rename this command");
 const side = (page: Page, name: string) => page.locator(".face").filter({ has: page.getByRole("heading", { name, exact: true }) });
 const open = (page: Page) => page.getByRole("link", { name: "Open this in the app" });
+// The page as it is where the Room does not load, with its three drawings (FR-015); room.spec.ts has the Room.
 const drawn = async (page: Page) => {
+  await page.route(/\/room-[^/]*\.js$/, (route) => route.abort());
   await page.goto(pages.site);
+  await expect(page.locator("html")).toHaveClass(/no-room/);
   await page.evaluate(() => document.fonts.ready);
 };
 
@@ -146,7 +149,7 @@ test.describe("without JavaScript", () => {
     await expect(page.getByRole("heading", { name: "This is a model." })).toBeVisible();
     await expect(page.locator(":is(input, button):visible:not(.gen *)")).toHaveCount(0); // .gen is the drawn screen
     await expect(page.getByText("openInvoice(invoiceId: id)")).toBeVisible();
-    await expect(page.locator("main [role=img]")).toHaveCount(6);
+    await expect(page.locator("main [role=img]:visible")).toHaveCount(6);
     expect(await open(page).getAttribute("href")).toMatch(/#play=[\w-]+$/);
   });
 });

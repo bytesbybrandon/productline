@@ -1,8 +1,11 @@
 // The landing page's sentence and drawings (spec 094 FR-002, FR-010).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import eventline from "eventline-axi";
 import { drawings } from "../landing/drawings.mjs";
+import { runFrontline } from "../src/lib/frontline.ts";
+import { BLOCKS, PAGES, SERVICES } from "../landing/room.ts";
 import { modelOf, playLink } from "../landing/sentence.ts";
 
 const GOOD = { who: "customer", does: "open an invoice", fact: "invoice opened" };
@@ -53,6 +56,20 @@ test("the link holds the model as the app reads it", () => {
 test("the drawings mark the name on each side, and the build fails without it", async () => {
   const drawn = await drawings();
   for (const [place, mark] of [["model-near", "command"], ["arch-near", "service"], ["screen", "form"]]) assert.match(drawn[place], new RegExp(`data-line="${mark}"`));
+  for (const [service] of SERVICES) assert.ok(drawn["arch-whole"].includes(`>${service}<`), service); // the Room names them too
   await assert.rejects(drawings("actor A { auth: session"), /./);
   await assert.rejects(drawings(text({ does: "close an invoice" })), /openInvoice/);
+});
+
+test("the Room has each name of the billing example once, and its screens", () => {
+  const billing = fs.readFileSync(new URL("../src/examples/frontline/billing.dsl", import.meta.url), "utf8");
+  const model = eventline.parse(billing);
+  const ids = (kind: string) => BLOCKS.filter((b) => b.kind === kind).map((b) => b.id).sort();
+  assert.deepEqual(ids("command"), model.commands.map((c: { name: string }) => c.name).sort());
+  assert.deepEqual(ids("event"), [...model.events.keys()].sort());
+  assert.deepEqual(ids("view"), model.views.map((v: { name: string }) => v.name).sort());
+  assert.deepEqual(ids("worker"), model.policies.flatMap((p: { rules: { worker: string }[] }) => p.rules.map((r) => r.worker)).sort());
+  const run = runFrontline(billing);
+  assert.ok(run.ok);
+  assert.deepEqual(PAGES.map(([name]) => name).sort(), run.result.screens.map((s) => s.name).sort());
 });

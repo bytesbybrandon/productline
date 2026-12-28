@@ -153,6 +153,7 @@ What the build has to change:
 - **FR-017**: In the Room, the names of the billing example MUST be readable at 1280 px, a rename MUST show there too, and in dark mode the wall of Architecture MUST have the app's navy.
   On a phone the Room MUST open close to the renamed command, because the names of the whole room are too small there (owner, 2026-12-28).
 - **FR-018**: Nothing on the page may move when the Room takes the place of the drawings.
+  On a phone only the first drawing shows until then, in the Room's height, because three would be more than twice as high; where the Room cannot load, all three show.
 - **FR-019**: The canvas MUST have a name for screen readers that says what it shows, with the name typed last, and the pressed button MUST say which view is on.
   Dragging, and pressing a block, do nothing (owner, 2026-12-28).
 

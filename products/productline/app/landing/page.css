@@ -7,14 +7,14 @@
 :root {
   color-scheme: light;
   --page: #fff; --ink: #15171c; --soft: #545a66; --rule: #d5d9e0; --tint: #eceef2; --focus: #1b6fe0;
-  --night: #fff; --board: #e3e9eb; --event: #ffd400; --chosen: #1746a8;
+  --night: #fff; --board: #e3e9eb; --event: #ffd400; --chosen: #1746a8; --ring: #1746a8; --print: rgb(0 0 0 / 0.1);
   --font-display: "Archivo", "Arial Narrow", system-ui, sans-serif; --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --pad: clamp(1.25rem, 4vw, 4rem);
 }
 :root[data-mode="dark"] {
   color-scheme: dark;
   --page: #0d1430; --ink: #fff; --soft: #aebce4; --rule: #435188; --tint: #18234f; --focus: #86b3ff;
-  --night: #0a0e1a; --board: #232d4d; --chosen: #86b3ff;
+  --night: #0a0e1a; --board: #232d4d; --chosen: #86b3ff; --ring: #ffd400; --print: rgb(134 179 255 / 0.16);
 }
 :root:not(.js) .needs-js, .js .no-js { display: none; }
 
@@ -57,6 +57,9 @@ code, pre { font-family: var(--font-mono); font-size: 0.92em; }
 .name label { font-weight: 680; }
 .name input { width: 15rem; max-width: 100%; padding: 0.55rem 0.8rem; border: 0; border-radius: 0; background: #86b3ff; color: #0b0f1c; font: 600 1.125rem/1.2 var(--font-mono); }
 .name p { color: var(--soft); }
+/* The Room takes the place of the drawings when it has loaded, so both have one height and nothing moves (FR-018). It grows with the page, so a wide one shows no more of a drawing than a narrow one. */
+.picture > * { height: max(43rem, 33vw); }
+.picture > [hidden] { display: none; }
 .three { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .face { display: flex; flex-direction: column; min-width: 0; padding-top: 1.1rem; }
 .face + .face { border-left: 1px solid var(--rule); }
@@ -65,7 +68,7 @@ code, pre { font-family: var(--font-mono); font-size: 0.92em; }
 .face h2 { font-size: 1.75rem; font-weight: 740; font-stretch: 76%; line-height: 1; letter-spacing: -0.03em; }
 .face > p { margin-top: 0.3rem; font-size: 0.9375rem; line-height: 1.4; }
 .face code { font-weight: 600; }
-.art { height: max(21rem, 26.2vw); margin-top: 0.8rem; overflow: hidden; } /* it grows with the page, so a wide one shows no more of a drawing than a narrow one */
+.art { flex: 1; min-height: 0; margin-top: 0.8rem; overflow: hidden; }
 .art > svg { display: block; width: 100%; height: 100%; }
 .f-model { background: var(--night); }
 .f-arch { background: var(--al-paper); color: var(--al-ink); }
@@ -76,6 +79,13 @@ code, pre { font-family: var(--font-mono); font-size: 0.92em; }
 .line path { fill: none; stroke: var(--event); stroke-width: 5; stroke-linecap: round; }
 .line .under { stroke: #15171c; stroke-width: 8; }
 .line circle { fill: var(--event); stroke: #15171c; stroke-width: 2.5; }
+
+.room { position: relative; }
+.room canvas { display: block; width: 100%; height: 100%; }
+.turn { position: absolute; left: var(--pad); bottom: 1rem; display: flex; border: 2px solid var(--ink); background: var(--page); }
+.turn button { min-height: 2.75rem; padding: 0 1rem; border: 0; background: none; font-weight: 650; cursor: pointer; }
+.turn button:hover { background: var(--tint); }
+.turn button[aria-pressed="true"] { background: var(--ink); color: var(--page); }
 
 /* What the drawings get on this page only. */
 [data-line="command"] { stroke: var(--chosen) !important; stroke-width: 3 !important; }
@@ -131,7 +141,15 @@ code, pre { font-family: var(--font-mono); font-size: 0.92em; }
   .hero, .three, .side, .keep__say, .keep dl > div, .start__out, .tools ul { grid-template-columns: minmax(0, 1fr); }
   .face + .face { border-left: 0; border-top: 1px solid var(--rule); }
   .face > :is(h2, p), .f-screens .art { padding-inline: var(--pad); }
-  .art { height: 17rem; }
+  .picture > .three { height: auto; }
+  .art { flex: none; height: 17rem; }
+  /* Until the Room is there, only the first drawing, in the Room's height; all three when it cannot load. */
+  .js:not(.no-room) .picture > * { height: 28rem; }
+  .js:not(.no-room) .face:first-child { height: 100%; }
+  .js:not(.no-room) .face:first-child .art { flex: 1; height: auto; }
+  .js:not(.no-room) .face + .face { display: none; }
+  .turn { left: 0; right: 0; bottom: 0; border-width: 2px 0 0; }
+  .turn button { flex: 1 1 auto; padding: 0 0.3rem; font-size: 0.9375rem; }
   .f-screens .art { height: auto; padding-bottom: 1.4rem; }
   .side { padding-inline: var(--pad); }
   .scroll { margin-inline: calc(var(--pad) * -1); padding-inline: var(--pad); }

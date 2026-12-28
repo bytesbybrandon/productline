@@ -48,11 +48,17 @@
           <input id="rename" value="openInvoice" maxlength="12" spellcheck="false" autocomplete="off" autocapitalize="off" />
           <p>and it changes on every side.</p>
         </div>
+        <div class="picture">
         <div class="three">
           <div class="face f-model"><h2>Model</h2><p>What does it do? <code data-name>openInvoice</code> records a fact.</p><div class="art">{{model-near}}</div></div>
           <div class="face f-arch"><h2>Architecture</h2><p>How does it run? <code data-name>openInvoice</code> is part of the API Server.</p><div class="art">{{arch-near}}</div></div>
           <div class="face f-screens"><h2>Screens</h2><p>What do people see? <code data-name>openInvoice</code> is a form.</p><div class="art">{{screen}}</div></div>
           <svg class="line needs-js" aria-hidden="true"><path class="under" /><path /><circle r="6" /><circle r="6" /><circle r="6" /><circle r="6" /></svg>
+        </div>
+        <div class="room" hidden>
+          <canvas role="img"></canvas>
+          <div class="turn" role="group" aria-label="Turn the room"><button type="button" aria-pressed="true">Corner</button><button type="button" aria-pressed="false">Model</button><button type="button" aria-pressed="false">Architecture</button><button type="button" aria-pressed="false">Screens</button></div>
+        </div>
         </div>
       </section>
 

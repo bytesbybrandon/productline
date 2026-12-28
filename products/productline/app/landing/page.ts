@@ -37,11 +37,14 @@ const texts = all("[data-name], svg :is(text, title), .gen h3, .gen button").fla
   if (text.includes(OLD)) return [[el, (name) => text.replace(OLD, () => name)]];
   return text === LABEL ? [[el, human]] : [];
 });
+let inRoom = (_name: string) => {};
 const rename = get<HTMLInputElement>("#rename");
 function write() {
   const name = rename.value.replace(/\W/g, "").replace(/^[\d_]+/, "");
   if (name !== rename.value) rename.value = name;
-  if (name) for (const [el, as] of texts) el.textContent = as(name); // an empty field keeps the last name
+  if (!name) return; // an empty field keeps the last name
+  for (const [el, as] of texts) el.textContent = as(name);
+  inRoom(name);
 }
 rename.addEventListener("input", write);
 write(); // a browser can fill the field again after a reload
@@ -83,6 +86,22 @@ function draw() {
 }
 new ResizeObserver(draw).observe(three);
 document.fonts.ready.then(draw);
+
+/* ---------- the Room, which takes the place of the drawings (FR-015, FR-018) ---------- */
+
+async function openRoom() {
+  try {
+    const { show } = await import("./room");
+    const room = get<HTMLElement>(".room");
+    inRoom = await show(room, get("[data-name]").textContent!, human);
+    write(); // a name typed while the Room loaded
+    room.hidden = false;
+    three.hidden = true;
+  } catch {
+    root.classList.add("no-room"); // the drawings stay
+  }
+}
+if (document.readyState === "complete") openRoom(); else addEventListener("load", openRoom);
 
 /* ---------- the first sentence ---------- */
 
