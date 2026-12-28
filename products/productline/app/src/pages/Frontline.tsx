@@ -17,7 +17,7 @@ import { MOST, NEW, fileName, isTokens, type Models } from "@/lib/frontline-mode
 import { MarkIcon } from "@/components/frontline/MarkIcon";
 import { Board } from "@/components/frontline/Board";
 import { Coverage } from "@/components/frontline/Coverage";
-import { DropFile } from "@/components/frontline/DropFile";
+import { DropFile } from "@/components/DropFile";
 import { ModelNotice } from "@/components/frontline/ModelNotice";
 import { ModelsMenu } from "@/components/frontline/ModelsMenu";
 import { ModelPane } from "@/components/frontline/ModelPane";
@@ -320,7 +320,7 @@ const Frontline = () => {
   return (
     <>
       <Top models={models} full={full} pane={pane} level={ui.level} look={look} onLevel={setLevel} onLeave={(e) => { if (!sure()) e.preventDefault(); }} onPick={pick} onFiles={onFiles} onDelete={remove} />
-      {!full && <DropFile onFiles={onFiles} />}
+      {!full && <DropFile onFiles={onFiles}>Drop a .dsl file to open it as a new model, or a tokens .json file to draw this one in its look</DropFile>}
       <main
         className={`work${full ? " is-full" : ""}${pane.hidden ? " no-model" : ""}`}
         id="content"
