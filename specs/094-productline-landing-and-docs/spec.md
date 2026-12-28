@@ -19,6 +19,8 @@ Each language keeps its own docs, and the page links to them.
 ## Every part of the mock
 
 "Built" means it exists today, "to build" is this spec's work, and "left out" has its reason.
+No part of either page is built.
+What they need from elsewhere is: productline's mark, the light and dark switch with its saved choice, the app's `#play=` links, the billing example, and the drawings of all three sides.
 
 ### Home page
 
@@ -33,6 +35,7 @@ Each language keeps its own docs, and the page links to them.
 | Buttons Corner, Model, Architecture, Screens, and dragging | Waits for spec 093 | They belong to the room |
 | "You leave with plain text." with three files | To build | The same, with `billing.tokens.json` in place of `billing.front`, which does not exist: Screens keeps no text of its own (spec 086) |
 | "Fill in the blanks. That's a model." and "Open this in the app" | To build | The same. The app already opens the `#play=` link it makes |
+| The line of text under the room, about the chosen name | To build | One sentence over each drawing: what the name is on that side |
 | "This is a design mock" and "Today: eventline and archline" | Left out | It will be real |
 | | To build | "Each side also works alone.": the three tools with their descriptions, which is the job of today's page |
 
@@ -51,6 +54,9 @@ Each language keeps its own docs, and the page links to them.
 | "Your first project", "Bring in saved work", "Share a project", "Project files" (named, not drawn) | To build | Sections of the one page |
 | "Write the model", "Choose an architecture", "Check your screens", "Command line" (named, not drawn) | Left out | eventline's, archline's and frontline's docs already say this. A second copy would grow apart from the first |
 | "eventline", "archline" and "frontline" under Languages | To build | Links to their docs |
+| "All docs" | Left out | There is one page. On a phone its list of sections stands after the text, as in the mock |
+| "Rename something and watch it follow." with "Open the billing example" at the end | To build in another place | The link is the first step of "Your first project". A second one at the end says the same |
+| Footer: mock notice, productline, App | To build | Without the notice, with the source on GitHub |
 | "Docs" in the app (M10) | To build | One entry in the app's projects menu. Spec 078 left it out only because there was no page |
 
 ## With and without the Room
@@ -69,7 +75,7 @@ In the docs, the room could stand in "Three sides, one model" in the same way.
 
 Both pages are plain HTML, written during the site's build.
 
-- A script in productline's app runs the three engines on `billing.dsl` and writes their own drawings into the page: eventline's board, archline's drawing and frontline's screen.
+- A script in productline's app draws `billing.dsl` during its build: eventline's engine gives the board, frontline's gives the screen, and archline's app gives the architecture, by drawing its own `DiagramCanvas` component without a browser.
 - So the visitor's browser loads no engine and no React, and a drawing can never differ from what the tools draw.
 - One small script does the rename, the line, the sentence, the switch for light and dark, and the three states in the docs.
 
@@ -77,9 +83,17 @@ A React page like frontline's was the other way.
 frontline's landing page has 188 kB of its 200 with its own engine and eventline's parser, and this page would need archline's too.
 
 The prototype was made this way.
-The landing page is 17.8 kB compressed with its styles and drawings, and the docs page 13.5 kB.
+Compressed, with their styles and drawings, the landing page is 18 kB and the docs page 14 kB.
 Its script is 1.2 kB so far, with the rename and the line; the sentence, the switch and the three states are not in it yet.
-Fonts come on top: about 90 kB for Archivo and 15 kB for each weight of IBM Plex Mono, which the app uses too.
+The fonts are 166 kB, the same files the app uses: Archivo 90, IBM Plex Sans 46 for the drawn screen, and two weights of IBM Plex Mono at 15 each.
+
+What the build has to change:
+
+- `products/productline/app` writes both pages into a folder of their own when it builds.
+- `scripts/build-pages.js` copies that folder in place of `pages/index.html`, which goes away, and its test follows.
+- `test/pages-root.test.js` allows no written site address, so the links come from `pages.json`.
+- The weight check reads Vite's list of files, which these pages do not have, so it gets a way to weigh the script inside a page.
+- `pages.yml` and `ci.yml` already build the app before they put the site together, so their steps stay.
 
 ## User Scenarios & Testing
 
@@ -108,7 +122,7 @@ Fonts come on top: about 90 kB for Archivo and 15 kB for each weight of IBM Plex
 
 ### Edge Cases
 
-- **A long name**: the field takes 18 characters, which fit in every drawing.
+- **A long name**: the field takes 12 characters. That is the most that fits on archline's label for the call; 18 were tried and ran over it and over eventline's box.
 - **A word that eventline keeps for itself**, or letters outside a to z, in the sentence: the page says what to change, and never opens a model with an error.
 - **Storage is blocked**: the pages open light, and the switch works until the page is closed.
 - **An old link to `/productline/`**: the address stays.
@@ -119,16 +133,17 @@ Fonts come on top: about 90 kB for Archivo and 15 kB for each weight of IBM Plex
 - **FR-002**: Every drawing on both pages MUST be written by the engines during the build, from the billing example.
   The build MUST fail when an engine refuses the example or does not draw a name that the page marks.
 - **FR-003**: Each side MUST look as it does in the app, so Architecture is on paper in dark mode too.
-- **FR-004**: The pages MUST load no engine and no framework. Each MUST stay under 200 kB, the ceiling for a public page, and have a line in the weight check of at most 10 kB of script.
+- **FR-004**: The pages MUST load no engine and no framework. The ceiling for a public page is 200 kB of compressed JavaScript; each of these MUST stay under 10 kB of it, and have a line in the weight check.
 - **FR-005**: They MUST open light, and share the app's switch and its saved choice.
-- **FR-006**: They MUST work at 1280 and 390 px. Only a drawing scrolls sideways, inside its own frame, which the keyboard can reach.
+- **FR-006**: They MUST work at 1280 and 390 px. Only a drawing or a line of code scrolls sideways, inside its own frame, which the keyboard can reach.
+  In the three sections a drawing keeps its full size, so its names are as large as in the tools.
 - **FR-007**: Nothing on them MUST move by itself. The line has no animation, so reduced motion needs no second version.
 - **FR-008**: On a phone the drawings MUST stand under each other without the line, because it would cross their text.
 - **FR-009**: The line MUST be hidden from screen readers, and each drawing MUST have a name that says what it shows.
 - **FR-010**: The sentence MUST be tried with eventline's parser in the tests, over a list of words that includes eventline's own.
 - **FR-011**: The docs MUST name the app's buttons as the app does, and a browser test MUST check each name against the app.
 - **FR-012**: Every model and name on the pages MUST come from the public examples.
-- **FR-013**: The app's projects menu MUST have "Docs", and the landing pages and docs of the three tools MUST keep the links to productline that they have today.
+- **FR-013**: The app's projects menu MUST have "Docs", which may add at most 0.2 kB to the app's `/`, and the landing pages and docs of the three tools MUST keep the links to productline that they have today.
 - **FR-014**: The site's accessibility and disclosure checks MUST cover both pages.
 - **FR-015**: If the Room comes to these pages, its code MUST load by itself, after the page, and the three drawings MUST stay for everybody whose browser does not load it.
 
@@ -136,7 +151,7 @@ Fonts come on top: about 90 kB for Archivo and 15 kB for each weight of IBM Plex
 
 - **SC-001**: The independent tests pass at both sizes, light and dark.
 - **SC-002**: The accessibility check finds nothing serious on either page.
-- **SC-003**: Both pages stay under 200 kB in all, fonts included.
+- **SC-003**: Without the fonts, everything a page loads is at most 40 kB compressed.
 - **SC-004**: archline's and frontline's builds are unchanged.
 
 ## Order of work
