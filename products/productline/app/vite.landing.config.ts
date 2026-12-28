@@ -35,7 +35,6 @@ function fill(): Plugin {
 export default defineConfig({
   root: path.resolve(import.meta.dirname, "landing"),
   base: pages.site,
-  publicDir: false,
   css: { postcss: {} }, // no Tailwind here
   // The manifest is for scripts/check-route-weights.mjs, as in the app's own builds.
   build: { manifest: true, outDir: path.resolve(import.meta.dirname, "dist-landing"), emptyOutDir: true },
