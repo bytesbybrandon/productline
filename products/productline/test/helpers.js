@@ -2,6 +2,7 @@
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
+import { decodeDocument, webDocumentStore } from 'archline-axi';
 
 // From the repository root, so eventline-axi is the workspace package with its site/app/ files, not the npm tarball
 // the app in app/ pins, which npm installs in this folder's node_modules.
@@ -25,6 +26,13 @@ export function fakeStorage() {
     setItem(k, v) { if (this.full) throw new Error('QuotaExceededError'); m.set(k, String(v)); },
     removeItem: (k) => { m.delete(k); },
   };
+}
+
+// Saves a document the way archline's app does, through archline's own store, and gives what is stored then.
+export function saveInArchline(storage, text, rev = 1) {
+  const saved = webDocumentStore(() => storage).save('archline.document', decodeDocument(text, { parse }).value, rev);
+  if (!saved.ok) throw saved.error;
+  return storage.getItem('archline.document');
 }
 
 // A clock that moves 1 s per call, ids shaped like eventline's UUIDv7, and a scheduler fired by hand.

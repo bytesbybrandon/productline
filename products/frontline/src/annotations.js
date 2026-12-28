@@ -4,6 +4,7 @@
 export const ANNOTATIONS = [
   { namespace: 'front', name: 'message', on: ['command'], form: '(|)', about: 'The words a person sees when the command refuses with this code.', values: 'refusals' },
   { namespace: 'front', name: 'empty', on: ['view'], form: '("|")', about: 'The words a list shows when it has no rows.', values: 'text' },
+  { namespace: 'front', name: 'old', on: ['view'], form: '(|)', about: 'The data can be this old, as in 5m, and every screen that shows it says so.', values: ['1m', '5m', '1h'] },
   { namespace: 'front', name: 'cards', on: ['view'], form: '', about: 'The list is drawn as cards and not as a table.', values: [] },
   { namespace: 'front', name: 'aside', on: ['command', 'view'], form: '', about: 'The part goes in a side column on its screens.', values: [] },
   { namespace: 'front', name: 'opens', on: ['view'], form: '("|")', about: 'Each row of the list opens this screen, which links back.', values: 'screens' },

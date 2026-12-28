@@ -62,7 +62,7 @@ const fromPerson = (p) => note('from the signed-in person:', p.session);
 function viewPart(p) {
   const name = `${esc(p.name)}(${p.key.map(esc).join(', ')})`;
   const head = p.label ? `${esc(p.label)} · ${name}` : name;
-  return `<div class="part"><div class="pname">${head}</div>${fromPerson(p)}${fields(p)}${viewStates(p)}${p.gaps.map((g) => gap(g.text, g.line)).join('')} ${cite(p.line, p.endLine)}</div>`;
+  return `<div class="part"><div class="pname">${head}</div>${p.old ? `<div class="cite">${esc(p.old.text)}</div>` : ''}${fromPerson(p)}${fields(p)}${viewStates(p)}${p.gaps.map((g) => gap(g.text, g.line)).join('')} ${cite(p.line, p.endLine)}</div>`;
 }
 
 function refusal(r, stated) {

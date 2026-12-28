@@ -4,7 +4,7 @@
 import { MODEL, INDEX, META, ARCHLINE_DOCUMENT, TIMELINE_LIMIT, modelName, sameText, checkProject, architectureOn } from './record.js';
 import { equal } from './equal.js';
 import { mergeScreens, sameScreens } from './screens.js';
-import { DEFAULT_ARCH } from 'archline-axi';
+import { DEFAULT_ARCH, webDocumentStore } from 'archline-axi';
 import { drawable } from './architecture.js';
 
 const FAIL = { ok: false, reason: 'storage' };
@@ -239,8 +239,10 @@ export function createProjectStore(storage, deps) {
       const open = records().filter((m) => !m.practice && sameText(m.text, text) && (!m.project?.architecture || untouched(m.project.architecture)));
       return open.find((m) => m.project?.architecture) ?? open[0] ?? null;
     },
+    // Through archline's own store, which takes off the revision it saves in front: the codec refuses it, and a save that changes nothing raises it.
     archlineDocument() {
-      try { return storage.getItem(ARCHLINE_DOCUMENT); } catch { return null; }
+      const saved = webDocumentStore(() => storage).peek(ARCHLINE_DOCUMENT);
+      return saved.ok && saved.value ? saved.value.text : null;
     },
     meta() {
       const m = readJson(META);

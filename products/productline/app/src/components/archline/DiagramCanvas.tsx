@@ -75,6 +75,7 @@ export function DiagramCanvas({
   useLayoutEffect(() => {
     const el = containerRef.current;
     if (!el) return;
+    setContainer({ w: el.clientWidth, h: el.clientHeight }); // before the first paint, so nothing settles after it
     const ro = new ResizeObserver(([entry]) =>
       setContainer({ w: entry.contentRect.width, h: entry.contentRect.height }),
     );

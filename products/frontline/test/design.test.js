@@ -107,6 +107,19 @@ test('a ui trigger with no name still has a screen to walk through, called unnam
   assert.doesNotMatch(page, /null/i);
 });
 
+test('spec 092: every state of a screen says how old its read model can be, on a list, a record and a suggested screen', () => {
+  const view = (returns, ann, ui = UI('P')) => run(`readmodel L() = [x] => { a: text } @query(returns=${returns}) @update(async)\n${ui}  ${ann}\n`);
+  const note = (r, state) => all(draw(r, r.screens[0].name, { state }), /<p class="g-note">(This can be[^<]*)/g);
+  const said = ['This can be up to 5 minutes old.'];
+  for (const state of ['normal', 'empty:L', 'lag:L']) assert.deepEqual(note(view('list', '@front.old(5m)'), state), said, state);
+  assert.deepEqual(note(view('one', '@front.old(5m)'), 'normal'), said);
+  assert.deepEqual(note(view('list', '@front.old(5m)', ''), 'normal'), said);
+  assert.deepEqual(note(view('list', '@front.old'), 'normal'), ['This can be out of date.']);
+  assert.deepEqual(note(view('list', ''), 'normal'), []);
+  const filtered = run(`readmodel L(kind: text) = [x] => { a: text } @query(returns=list) @front.old(5m)\n${UI('P')}`);
+  assert.match(draw(filtered, 'P'), /<h3>L<\/h3><p class="g-note">This can be up to 5 minutes old\.<\/p><\/div><label/);
+});
+
 test('a state of one read model is not drawn on another of its name', () => {
   const r = run(`context A {\nreadmodel L() = [x] => { a: text } @query(returns=list) @update(async)\n${UI('P')}}\ncontext B {\nreadmodel L() = [x] => { b: text } @query(returns=one)\n${UI('P')}}\n`);
   assert.equal(all(draw(r, 'P', { state: 'lag:L' }), /(g-lag)/g).length, 1);

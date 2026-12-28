@@ -735,15 +735,15 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(1) per render
- * - Cyclomatic Complexity (CC): 1 counted by hand; target <= 15
- * - Branch Coverage: 100% (no branches); not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 1.0; threshold <= 25
+ * - Cyclomatic Complexity (CC): 3 measured with ESLint's complexity rule; target <= 15
+ * - Branch Coverage: not measured by node --test, which does not run the app's TSX; each build takes one branch; target >= 70%
+ * - CRAP Score: 3.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-export const Workspace = (props: WorkspaceProps) => (
+export const Workspace = ({ ownMessages = true, ...props }: WorkspaceProps & { /** Off for a page that shows the messages itself. */ ownMessages?: boolean }) => (
   <TooltipProvider>
     <Toaster />
-    <AppToaster />
+    {ownMessages && <AppToaster />}
     <WorkspaceBody {...props} />
   </TooltipProvider>
 );
