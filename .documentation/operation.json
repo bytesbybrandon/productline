@@ -1,58 +1,16 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "98318fb31c513c1f57ae0b10abfcc07feeb346f019afc97f26550fdc04347c22",
-  "source_fingerprint": "c407fa90d160f12db4119339d7a194b436aaf20c7b813e579db446beeb9b256f",
-  "checkpoint_hash": "3f1bcc761d3c718c5594388dbc7acfbfb950691a1938bdaa84969affdab8bedd",
+  "plan_hash": "5676ee871291f3900ebde45fb245da249163f979784ac9d43321f12fe21ec6ee",
+  "source_fingerprint": "c9d8c210aae9cb406c4c9331901f0785b217c1b2d08147f2ce2e419a74df35d1",
+  "checkpoint_hash": "9a89749032686e94331072bef3a8cee791df1201e721bdc49409d5c251cdabeb",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
-      "status": "completed",
-      "output_hash": "d862ad7e396744a5ba050cc7b5cd9d7912a04b6f88e3db17dab647222cea6b2b"
-    },
-    {
-      "id": "OP-002",
-      "type": "edit",
-      "path": "specs/071-productline-app-shell/spec.md",
-      "status": "completed",
-      "output_hash": "03a8a99b5999431db543d1119f3635ad4d18a0677308747da4efb04f708a17c7"
-    },
-    {
-      "id": "OP-003",
-      "type": "edit",
-      "path": "specs/074-productline-model-aspect/spec.md",
-      "status": "completed",
-      "output_hash": "0585b9742c8256a63af4f27e145e52b61c33895d002463fb4fc13509feba8120"
-    },
-    {
-      "id": "OP-004",
-      "type": "edit",
       "path": "specs/078-productline-model-diagrams/spec.md",
       "status": "completed",
-      "output_hash": "6a91338b62fe2ece0b9fe408f14759d593572eaecc433e69e2fd70263791da96"
-    },
-    {
-      "id": "OP-005",
-      "type": "edit",
-      "path": "specs/078-productline-model-diagrams/parity.md",
-      "status": "completed",
-      "output_hash": "6ad6c7b88defa7d5d8b847d5dccc18f39b0512f87f77845e7db01742e0cbd3ae"
-    },
-    {
-      "id": "OP-006",
-      "type": "edit",
-      "path": "specs/084-productline-sharing/spec.md",
-      "status": "completed",
-      "output_hash": "5a0f20173ba95bd912477ece516dc09fd2508b03ab5862ab40de2b82a8068e32"
-    },
-    {
-      "id": "OP-007",
-      "type": "edit",
-      "path": "specs/086-productline-screens/spec.md",
-      "status": "completed",
-      "output_hash": "b76879aa77443ad102e2ab10cefcf0447bd03baba1595734d58333145f4c6539"
+      "output_hash": "31f2118f7e52f9f39c5cf7cd1afd1c0048f7834f490ec1083fcd70b56b213e3e"
     }
   ]
 }

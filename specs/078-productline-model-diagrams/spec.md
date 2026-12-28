@@ -241,7 +241,7 @@ The engineer reads what eventline's checks say about the model, beside the lines
 
 - **FR-020**: The lines of a box MUST be the engine's `data-lines`, and those of an event every line of code that writes its name; the box at the caret MUST be chosen as `playground.js` `nodeAtCaret` does.
 - **FR-021**: Tracing MUST light what `playground.js` `traceBoard` lights and say what it says; repeats MUST act as their original.
-- **FR-022**: The selection MUST survive a redraw while its box exists, and move to the box that took its place when only its name was retyped, and the caret MUST win while focus is in the text.
+- **FR-022**: The selection MUST survive a redraw while its box exists, and move to the box that took its place when only its name was retyped, and a name at the caret MUST win while focus is in the text.
 - **FR-023**: The marked lines MUST be shown in the editor by more than colour, and MUST NOT change the editor's own selection, caret or undo.
 - **FR-024**: The selected name and the shown side MUST be kept in one hook with no dependency on the drawing, so another aspect can share them later.
 
