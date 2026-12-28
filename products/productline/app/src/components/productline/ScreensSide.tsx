@@ -180,7 +180,7 @@ export function ScreensSide({ held, ...props }: SideProps & { held: React.RefObj
       textless={textless}
       out={playing}
       inert={full}
-      className={`fl${full ? " is-full" : ""}${playing ? " is-playing" : ""}`}
+      className={`${full ? " is-full" : ""}${playing ? " is-playing" : ""}`}
       text={<ModelPanel p={p} editor={s.editor} lit={light.lit} onType={fixes.type} drawn frame={frame} />}
     >
       <ScreensHead v={v} textless={textless} onHide={onHide} inert={full}>

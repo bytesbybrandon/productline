@@ -121,12 +121,12 @@ Everything in spec 085 (frontline's Play and checks bar, on its own branch until
 - **FR-021**: Pressing a part of a screen MUST light its lines in the text, and the caret on a line of a screen MUST offer that screen. No selection is shared with another side.
 - **FR-010**: The page around the drawn screens MUST use productline's theme, light and dark. A drawn screen MUST take its look only from the tokens file or the plain theme.
 - **FR-011**: A visit to Screens MUST NOT change how any other side looks.
-- **FR-012**: Under 900 pixels the panes MUST stack: the screens, the text, then the coverage panel, with no sideways scrolling of the page at 390 pixels. It opens at the Phone size. The 900 pixels are the Model side's; frontline moves its panel under the screens at 1150, and pull request 2 tries both before it settles where the panel goes.
+- **FR-012**: Under 900 pixels the panes MUST stack: the screens, the text, then the coverage panel, with no sideways scrolling of the page at 390 pixels. It opens at the Phone size. From 900 pixels, the Model side's own limit, the panel stands beside the screens: under them, an open screen would show about half as much of itself.
 
 ### Corrections and parsing
 
 - **FR-013**: A correction MUST go into the project's one model text through the editor, as a step of its own: typing before it and after it are other steps.
-- **FR-014**: The panel's Undo MUST be the project's Undo, shown while the last step is that correction. There is no second list.
+- **FR-014**: The panel's Undo MUST be the project's Undo, shown after a correction until something else changes the project. There is no second list.
 - **FR-015**: A text MUST be parsed once for all sides, by the page's own cached parser, after productline's pause of 140 ms.
 
 ### Limits

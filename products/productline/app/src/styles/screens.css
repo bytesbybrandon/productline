@@ -2,7 +2,7 @@
    Loaded with the side, and every rule stays inside it, so no other side changes (FR-011).
    A drawn screen (.gen) reads none of these: its look is the tokens file's, the plain theme's or the wireframe's. */
 
-.sc.fl {
+.fl .sc {
   --board: hsl(var(--background));
   --sheet: hsl(var(--card));
   --ink: hsl(var(--foreground));
@@ -20,7 +20,7 @@
   --sans: var(--font-sans);
   --mono: var(--font-mono);
 }
-html[data-mode="dark"] .sc.fl {
+html[data-mode="dark"] .fl .sc {
   --guide: #3d8db3;
   --guide-ink: #9fd8f0;
   --film: #ffa8a1;
@@ -41,6 +41,7 @@ html[data-mode="dark"] .sc.fl {
   background: #fff;
   color: var(--ink);
 }
+.sc .pick { border-color: var(--on-edge); }
 .sc .btn:hover:not(:disabled, [aria-disabled]) { background: var(--hover); }
 .sc :is(.btn--ink, .bar .state[aria-pressed="true"]) { background: var(--ink); color: #fff; box-shadow: 0 0 0 1px var(--on-edge); }
 .sc .btn--ink:hover:not([aria-disabled]) { background: hsl(223 14% 22%); }
@@ -51,7 +52,7 @@ html[data-mode="dark"] .sc.fl {
 .sc :is(.tabs button, .find, .open, summary):focus-visible, .sc :is(.btn, input, select, .state, .cue, h2):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 /* The text: productline's editor in frontline's frame, with its numbers and marks. */
-.sc .mp-fill .key { margin-bottom: 0.4rem; }
+.sc .mp-fill .key { margin-bottom: 0.4rem; font-size: 0.8125rem; white-space: nowrap; }
 .sc .show { width: 100%; min-height: 2.25rem; margin-bottom: 0.5rem; font-size: 0.875rem; text-align: left; }
 .sc .numbered { font-size: 0.75rem; }
 .sc .numbered .model-editor { --me-pad: inherit; --me-line: inherit; --me-gutter: inherit; flex: 1; min-width: 0; border: 0; background: none; font: inherit; }
@@ -64,6 +65,7 @@ html[data-mode="dark"] .sc.fl {
 .sc .cover-wrap { display: block; order: 3; border-top: 1px solid hsl(var(--border)); }
 .sc .cover { overflow: visible; border: 0; }
 .sc .play { margin-left: 0; }
+.sc .sc-head :is(.btn, .pick label) { min-height: 2rem; padding: 0 0.75rem; font-size: 0.8125rem; }
 .sc .blank { max-width: 34rem; padding-top: 1rem; }
 .sc .blank .btn { margin-top: 0.75rem; }
 
@@ -82,3 +84,7 @@ html[data-mode="dark"] .sc.fl {
   .sc .cover-wrap { grid-area: cover; min-height: 0; border: 0; border-left: 1px solid hsl(var(--border)); }
   .sc .cover { height: 100%; overflow: auto; }
 }
+
+/* The border color of theme.css, which frontline's own app has: what a drawn screen leaves unsaid must not follow productline's mode. */
+.sc .gen { --border: 214 22% 86%; }
+.sc .gen--wire { color-scheme: light; }

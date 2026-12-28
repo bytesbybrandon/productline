@@ -45,14 +45,16 @@ export function ScreensPanes({ textless, out = false, inert, className = "", tex
   const percent = splitOf(split === null ? NaN : Number(split), SCREENS_SPLIT);
   const hidden = textless || out;
   return (
-    <div className={`model-page sc ${className}`} data-text={hidden ? "hidden" : "shown"} style={{ "--mp-text": `${percent}%` } as React.CSSProperties}>
-      <section id="model" tabIndex={-1} aria-label="The model's text" className="mp-text" hidden={hidden} inert={inert}>
-        <div id="model-pane" className="mp-fill">
-          {text}
-        </div>
-      </section>
-      {!hidden && !inert && <Edge value={percent} onChange={(n) => saveSplit(String(n))} controls="model" range={SCREENS_SPLIT} />}
-      {children}
+    <div className="fl contents">
+      <div className={`model-page sc ${className}`} data-text={hidden ? "hidden" : "shown"} style={{ "--mp-text": `${percent}%` } as React.CSSProperties}>
+        <section id="model" tabIndex={-1} aria-label="The model's text" className="mp-text" hidden={hidden} inert={inert}>
+          <div id="model-pane" className="mp-fill">
+            {text}
+          </div>
+        </section>
+        {!hidden && !inert && <Edge value={percent} onChange={(n) => saveSplit(String(n))} controls="model" range={SCREENS_SPLIT} />}
+        {children}
+      </div>
     </div>
   );
 }
