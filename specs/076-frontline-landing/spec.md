@@ -189,7 +189,7 @@ The visitor drags an edge across one screen: on its left is the wireframe, on it
 | Mock section | Verdict | What the page does, and why |
 |---|---|---|
 | Header: mark, Docs, eventline, archline, Open the app | Changed | The same bar. "Docs" opens the docs page (spec 077). |
-| Hero: headline on film over a screen, loose corner, "Peel it back" | Changed | The same film and motion. The screen is `ToolPage` in the engine's full design (FR-030). Its layout is what the model states, so it has no way back to the catalogue and one column. |
+| Hero: headline on film over a screen, loose corner, "Peel it back" | Changed | The same film and motion. The screen is `ToolPage` in the engine's full design (FR-030). Its layout is what the model states, so it has one column. |
 | The stage that stays put while the film peels, from 36rem of window height | Changed | From 42rem, because a shorter window cuts off the button under the message box. Below that the page scrolls as it does on a small screen. |
 | The question: line, heading, message box, "Write one for me", "Open this screen in the app" | Built | The line and code come from the engine. |
 | (none) | Added | What the page wrote in the model, and on which line, is shown under the box, so the visitor sees that the answer is in the model. |
