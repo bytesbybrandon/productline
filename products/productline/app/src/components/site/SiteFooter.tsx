@@ -2,6 +2,9 @@ import { Link } from "react-router-dom";
 import { Logo } from "@/components/archline/Logo";
 import { EVENTLINE_DOCS, EVENTLINE_REPO } from "./SiteHeader";
 
+const FRONTLINE = "https://bytesbybrandon.github.io/productline/frontline/";
+const PRODUCTLINE = "https://bytesbybrandon.github.io/productline/app/";
+
 export function SiteFooter() {
   return (
     <footer className="border-t">
@@ -15,6 +18,8 @@ export function SiteFooter() {
           <Link to="/docs" className="hover:text-primary">Docs</Link>
           <a href={EVENTLINE_DOCS} target="_blank" rel="noreferrer" className="hover:text-primary">eventline docs</a>
           <a href={EVENTLINE_REPO} target="_blank" rel="noreferrer" className="hover:text-primary">eventline on GitHub</a>
+          <a href={FRONTLINE} target="_blank" rel="noreferrer" className="hover:text-primary">frontline</a>
+          <a href={PRODUCTLINE} target="_blank" rel="noreferrer" className="hover:text-primary">productline (early version)</a>
         </nav>
       </div>
     </footer>

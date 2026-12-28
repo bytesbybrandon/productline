@@ -1,6 +1,8 @@
 /* The Model page (spec 078 FR-030 to FR-034): the text, the edge and the drawing. Only the productline build imports it. */
 .model-page { display: flex; flex-direction: column; }
 .model-page > [hidden] { display: none; }
+/* The scope of frontline's parts around the Screens side (spec 086) takes no place in the layout. */
+.model-alone .fl { display: contents; }
 /* The notices take room only when there is one. */
 .model-alone .notices > :not(:empty) { padding: 0.75rem 1rem 0; }
 .mp-text { order: 2; scroll-margin-top: 46svh; min-width: 0; padding: 0.75rem 1rem 1.5rem; outline: none; }
@@ -33,6 +35,9 @@
 .mb-tabs [role="tab"]:disabled { pointer-events: auto; cursor: not-allowed; }
 .mb-zoom { flex-shrink: 0; min-width: 6.5rem; text-align: center; font-variant-numeric: tabular-nums; }
 .mb-behind { border: 1px solid hsl(var(--border)); border-left: 4px solid var(--al-trace); border-radius: 0.375rem; padding: 0.375rem 0.625rem; background: var(--al-trace-bg); color: var(--al-ink); overflow-wrap: anywhere; }
+/* A long error scrolls, so the drawing keeps its room. */
+.mb-behind { max-height: 4.5rem; overflow: auto; }
+.mb-behind:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
 .mb-panel { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .mb-where { display: flex; flex-shrink: 0; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.75rem; }
 .mb-context { display: flex; align-items: center; gap: 0.375rem; font-weight: 600; }

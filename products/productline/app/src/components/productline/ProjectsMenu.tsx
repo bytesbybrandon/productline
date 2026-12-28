@@ -1,5 +1,5 @@
-import { useRef } from "react";
-import { ChevronDown, Copy, ExternalLink, FilePlus2, Pencil, Trash2 } from "lucide-react";
+import { useRef, type ReactNode } from "react";
+import { Archive, ChevronDown, Copy, ExternalLink, FileDown, FilePlus2, FileText, FolderOpen, Link2, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -20,8 +20,14 @@ export interface MenuActions {
   rename: (row: Row) => void;
   duplicate: (row: Row) => void;
   remove: (row: Row) => void;
+  copyLink: () => void;
+  projectFile: () => void;
+  textFiles: () => void;
+  openFiles: () => void;
+  exportAll: () => void;
 }
 
+const day = (t: number) => new Date(t).toLocaleDateString(undefined, { dateStyle: "medium" });
 const when = (t: number) => new Date(t).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 const icon = "h-8 w-8 shrink-0 justify-center rounded-lg p-0";
 
@@ -85,6 +91,20 @@ function ProjectRow({ row, a }: { row: Row; a: MenuActions }) {
   );
 }
 
+/** An item that says why it is off. It stays reachable, so that its reason can be read. */
+function ItemOr({ off, onSelect, children }: { off: string | false; onSelect: () => void; children: ReactNode }) {
+  return (
+    <DropdownMenuItem
+      aria-disabled={!!off || undefined}
+      onSelect={(e) => (off ? e.preventDefault() : onSelect())}
+      className={cn("rounded-lg", off && "text-muted-foreground")}
+    >
+      {children}
+      {off && `: ${off}`}
+    </DropdownMenuItem>
+  );
+}
+
 /**
  * The projects menu (spec 074 FR-010, FR-011): its trigger is the open project's name; the list is in the page only
  * while the menu is open, most recently changed first, the open one marked.
@@ -97,7 +117,7 @@ function ProjectRow({ row, a }: { row: Row; a: MenuActions }) {
  * - CRAP Score: 2.0 at full coverage; threshold <= 15
  * - Caching: none
  */
-export function ProjectsMenu({ name, rows, actions: given }: { name: string; rows: Row[]; actions: MenuActions }) {
+export function ProjectsMenu({ name, rows, actions: given, empty, exportedAt }: { name: string; rows: Row[]; actions: MenuActions; empty: boolean; exportedAt: unknown }) {
   // Opening or creating moves focus to the editor, so the menu must not take it back to its trigger (FR-013).
   const toEditor = useRef(false);
   const actions = {
@@ -132,6 +152,7 @@ export function ProjectsMenu({ name, rows, actions: given }: { name: string; row
         align="start"
         className="w-80 max-w-[calc(100vw-1rem)] rounded-xl"
         data-testid="projects-list"
+        style={{ maxHeight: "var(--radix-dropdown-menu-content-available-height)", overflowY: "auto" }}
         onCloseAutoFocus={(e) => {
           if (toEditor.current) e.preventDefault();
           toEditor.current = false;
@@ -140,6 +161,29 @@ export function ProjectsMenu({ name, rows, actions: given }: { name: string; row
         <DropdownMenuItem onSelect={actions.create} className="rounded-lg">
           <FilePlus2 className="mr-2 h-4 w-4" aria-hidden="true" /> New project
         </DropdownMenuItem>
+        <DropdownMenuItem onSelect={actions.openFiles} className="rounded-lg">
+          <FolderOpen className="mr-2 h-4 w-4" aria-hidden="true" /> Open files
+        </DropdownMenuItem>
+        <ItemOr off={empty && "write a model first"} onSelect={actions.copyLink}>
+          <Link2 className="mr-2 h-4 w-4" aria-hidden="true" /> Copy link
+        </ItemOr>
+        <DropdownMenuItem onSelect={actions.projectFile} className="rounded-lg">
+          <FileDown className="mr-2 h-4 w-4" aria-hidden="true" /> Download project file
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={actions.textFiles} className="rounded-lg">
+          <FileText className="mr-2 h-4 w-4" aria-hidden="true" /> Download text files
+        </DropdownMenuItem>
+        <ItemOr off={!rows.length && "no saved projects"} onSelect={actions.exportAll}>
+          <Archive className="mr-2 h-4 w-4 shrink-0" aria-hidden="true" />
+          {rows.length ? (
+            <span>
+              Export all
+              <span className="block text-2xs text-muted-foreground">{typeof exportedAt === "number" ? `Last export: ${day(exportedAt)}` : "Not exported yet"}</span>
+            </span>
+          ) : (
+            "Export all"
+          )}
+        </ItemOr>
         <ModeItem />
         {rows.length > 0 && (
           <>

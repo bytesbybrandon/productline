@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { FILE, type EngineScreen, type Part, type Shown } from "@/lib/frontline";
 import { drawPage, drawScreen, placed, type Theme } from "@/lib/frontline-design";
+import type { Playing } from "@/lib/frontline-view";
 
 // The full design (spec 083): the engine's own HTML and CSS, placed on the page. The engine escapes every text of the model and writes each
 // token out again itself, so nothing of a file is markup here (spec 080 FR-022).
@@ -12,7 +13,7 @@ function saidBy(drawn: ReturnType<typeof placed>, state: string): [number, strin
   return [drawn.findIndex(({ part }) => part.kind === "view" && part.name === name), kind === "lag" ? ".g-lag" : ".g-empty, .f-film"];
 }
 
-interface Props { shown: Shown; at: number; state: string; theme: Theme | null; hrefs: Map<EngineScreen, string>; onGo: (screen: string) => void; onPress: (p: Part) => void }
+interface Props { shown: Shown; at: number; state: string; theme: Theme | null; hrefs: Map<EngineScreen, string>; playing: Playing; onGo: (screen: string) => void; onPress: (p: Part) => void }
 
 /**
  * One screen as people would see it. Its links are the app's own addresses and open in the app, its command buttons say what they would
@@ -21,17 +22,17 @@ interface Props { shown: Shown; at: number; state: string; theme: Theme | null; 
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(p + n) per drawing where p, n = the screen's parts and links
- * - Cyclomatic Complexity (CC): 1 measured by ESLint's complexity rule, its click handler 6 and its effect 5; target <= 15
+ * - Cyclomatic Complexity (CC): 1 measured by ESLint's complexity rule, its click handler 7 and its effect 5; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 6.0 at full coverage; threshold <= 25
+ * - CRAP Score: 7.0 at full coverage; threshold <= 25
  * - Caching: the HTML, per engine result, state, theme and address
  */
-export function Design({ shown, at, state, theme, hrefs, onGo, onPress }: Props) {
+export function Design({ shown, at, state, theme, hrefs, playing, onGo, onPress }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const went = useRef(false);
   const is = useRef(new Map<Element, Part>());
   const { parts } = shown.drawn[at];
-  const html = useMemo(() => ({ __html: drawScreen(shown.result, { screen: shown.result.screens[at], state, theme, to: (s) => hrefs.get(s)! }) }), [shown, at, state, theme, hrefs]);
+  const html = useMemo(() => ({ __html: drawScreen(shown.result, { screen: shown.result.screens[at], state, press: playing?.press, next: "#stage", theme, to: (s) => hrefs.get(s)! }) }), [shown, at, state, theme, hrefs, playing?.press]);
   useLayoutEffect(() => {
     const drawn = placed(parts);
     is.current = new Map();
@@ -53,12 +54,16 @@ export function Design({ shown, at, state, theme, hrefs, onGo, onPress }: Props)
   }, [html, parts, state]);
   const click = (e: React.MouseEvent) => {
     const el = (e.target as Element).closest<HTMLElement>("a, :is(.g-form, .g-act) .g-btn");
-    if (el instanceof HTMLAnchorElement) {
+    // The button to press in a flow is drawn as a link (spec 085).
+    if (el instanceof HTMLAnchorElement && !el.classList.contains("is-next")) {
       if (e.ctrlKey || e.metaKey || e.shiftKey) return; // a new tab or window, as for any link
       e.preventDefault();
-      went.current = true;
-      onGo(new URLSearchParams(el.search).get("screen")!);
-    } else if (el) onPress(is.current.get(el.closest(".g-act, .g-part")!)!);
+      went.current = !playing;
+      onGo(new URLSearchParams(el.search || el.hash).get("screen")!);
+    } else if (el) {
+      e.preventDefault();
+      onPress(is.current.get(el.closest(".g-act, .g-part")!)!);
+    }
   };
   return <div ref={root} className="drawn" onClick={click} dangerouslySetInnerHTML={html} />;
 }

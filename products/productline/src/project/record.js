@@ -1,5 +1,6 @@
 // The project record (spec 069, "Lane C1: the store contract"): eventline's model record plus an optional `project` field.
 import { decodeDocument, DEFAULT_ARCH, DOC_VERSION } from 'archline-axi';
+import { validScreens } from './screens.js';
 
 export const MODEL = 'eventline.app.v1.model.';
 export const INDEX = 'eventline.app.v1.index';
@@ -9,14 +10,6 @@ export const TIMELINE_LIMIT = 100;
 export const MAX_INPUT = 1024 * 1024;
 
 const isObject = (x) => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
-
-// Structural equality for JSON values, whatever the key order.
-export function equal(a, b) {
-  if (a === b) return true;
-  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
-  const ka = Object.keys(a);
-  return ka.length === Object.keys(b).length && ka.every((k) => Object.hasOwn(b, k) && equal(a[k], b[k]));
-}
 
 // eventline's rule (site/app/store.js): the name of the text's system line, else "Untitled".
 export function modelName(text) {
@@ -64,6 +57,7 @@ export function checkProject(project) {
   if (project.v !== 1) return { ok: false, reason: 'damaged' };
   if (project.drawn !== undefined && typeof project.drawn !== 'string') return { ok: false, reason: 'damaged' };
   if (project.architecture !== undefined && !validArchitecture(project.architecture)) return { ok: false, reason: 'damaged' };
+  if (project.screens !== undefined && !validScreens(project.screens)) return { ok: false, reason: 'damaged' };
   return { ok: true };
 }
 

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_ARCH, DOC_VERSION, decodeDocument, encodeDocument, importEventlineDsl } from 'archline-axi';
-import { createProjectStore, projectFile, cliFiles, readFiles, archlineOffer, bringIn, turnOn, hide, fnv1a } from '../src/index.js';
+import { createProjectStore, projectFile, cliFiles, readFiles, exportFiles, archlineOffer, bringIn, turnOn, hide, fnv1a } from '../src/index.js';
 import { billing, fakeDeps, fakeStorage, parse } from './helpers.js';
 
 const OVERDUE = 'el:read-model:billing.overdueinvoices';
@@ -27,8 +27,8 @@ test('US5.4 and FR-033: the project file brings back every part, hidden aspects 
   assert.equal(file.name, 'BillingPlatform.productline.json');
   assert.deepStrictEqual(JSON.parse(file.text), { productline: 1, name: saved.name, text: billing, project: saved.project });
   const read = readFiles([file], { parse });
-  assert.deepStrictEqual(read, { ok: true, records: [{ name: saved.name, text: billing, project: saved.project }] });
-  const opened = store.create(read.records[0]).record;
+  assert.deepStrictEqual(read, { opened: [{ file: file.name, record: { name: saved.name, text: billing, project: saved.project } }], refused: [], tokens: [] });
+  const opened = store.create(read.opened[0].record).record;
   assert.notEqual(opened.id, saved.id);
   assert.deepStrictEqual(opened.project, saved.project);
 });
@@ -39,26 +39,89 @@ test('FR-034: files for the command line are shop.dsl, and shop.arch while Archi
   const on = turnOn(r);
   assert.deepStrictEqual(cliFiles(on), [{ name: 'Shop.dsl', text: 'system Shop {}' }, { name: 'Shop.arch', text: DEFAULT_ARCH }]);
   assert.deepStrictEqual(cliFiles(hide(on)), [{ name: 'Shop.dsl', text: 'system Shop {}' }]);
-  assert.equal(cliFiles({ ...r, name: 'My shop / v2' })[0].name, 'My-shop-v2.dsl');
+  assert.equal(cliFiles({ ...r, name: 'My shop / v2' })[0].name, 'My shop - v2.dsl');
+  for (const [name, file] of [['Über Straße', 'Über Straße'], ['注文', '注文'], ['..', 'project'], ['con', 'con_']]) assert.equal(projectFile({ ...r, name }).name, `${file}.productline.json`);
 });
 
 test('US5.5 and FR-035: shop.dsl and shop.arch together are one project; a .arch alone is refused', () => {
   const read = readFiles([{ name: 'shop.arch', text: CACHE }, { name: 'shop.dsl', text: billing.replace(/\n/g, '\r\n') }], { parse });
-  assert.deepStrictEqual(read, { ok: true, records: [{ name: 'shop', text: billing, project: { v: 1, architecture: { on: true, rev: 1, text: CACHE } } }] });
-  assert.deepStrictEqual(readFiles([{ name: 'shop.arch', text: CACHE }], { parse }), { ok: false, reason: 'arch-alone' });
-  assert.deepStrictEqual(readFiles([{ name: 'a.dsl', text: billing }, { name: 'b.arch', text: CACHE }], { parse }), { ok: false, reason: 'unpaired' });
-  assert.deepStrictEqual(readFiles([{ name: 'a.dsl', text: 'x'.repeat(1024 * 1024 + 1) }], { parse }), { ok: false, reason: 'too-large' });
-  assert.deepStrictEqual(readFiles([{ name: 'a.txt', text: '' }], { parse }), { ok: false, reason: 'unreadable' });
-  assert.deepStrictEqual(readFiles([{ name: 'a.json', text: '{' }], { parse }), { ok: false, reason: 'unreadable' });
+  assert.deepStrictEqual(read, { opened: [{ file: 'shop.dsl', record: { name: 'shop', text: billing, project: { v: 1, architecture: { on: true, rev: 1, text: CACHE } } } }], refused: [], tokens: [] });
+  const refused = (name, text) => readFiles([{ name, text }], { parse });
+  for (const [name, text, reason] of [
+    ['shop.arch', CACHE, 'arch-alone'],
+    ['a.dsl', 'x'.repeat(1024 * 1024 + 1), 'too-large'],
+    ['a.txt', '', 'unreadable'],
+    ['dsl', '', 'unreadable'],
+    ['a.json', '{', 'unreadable'],
+    ['a.json', JSON.stringify({ productline: 2, name: 'a', text: '' }), 'unreadable'],
+    ['a.json', JSON.stringify({ productline: 1, name: 'a', text: '', project: { v: 2 } }), 'newer'],
+    ['a.json', JSON.stringify({ productline: 1, name: 'a', text: '', project: { v: 1, architecture: 1 } }), 'damaged'],
+  ]) assert.deepStrictEqual(refused(name, text), { opened: [], refused: [{ file: name, reason }], tokens: [] });
 });
 
 test('FR-036: archline\'s exported JSON opens as a project through decodeDocument', () => {
   const read = readFiles([{ name: 'billing.json', text: archlineDoc() }], { parse });
-  assert.equal(read.ok, true);
-  assert.deepStrictEqual(read.records[0].project.architecture.positions, { [OVERDUE]: { x: 640, y: 220 } });
+  assert.equal(read.refused.length, 0);
+  assert.deepStrictEqual(read.opened[0].record.project.architecture.positions, { [OVERDUE]: { x: 640, y: 220 } });
   const refused = readFiles([{ name: 'x.json', text: JSON.stringify({ version: 3 }) }], { parse });
-  assert.equal(refused.ok, false);
-  assert.equal(refused.reason, 'archline-refused');
+  assert.equal(refused.opened.length, 0);
+  assert.equal(refused.refused[0].reason, 'archline-refused');
+  assert.ok(refused.refused[0].message);
+});
+
+test('spec 084 FR-023: any mix of files gives a result for each, in their order, and one bad file stops no other', () => {
+  const files = [
+    projectFile({ name: 'One', text: billing }), { name: 'notes.txt', text: 'x' }, { name: 'shop.arch', text: CACHE }, { name: 'archline.json', text: archlineDoc() },
+    { name: 'lone.arch', text: CACHE }, { name: 'Shop.v2.DSL', text: billing }, { name: 'shop.dsl', text: billing }, projectFile({ name: 'Two', text: '' }),
+  ];
+  const read = readFiles(files, { parse });
+  assert.deepStrictEqual(read.opened.map((o) => [o.file, o.record.name, Boolean(o.record.project)]), [
+    ['One.productline.json', 'One', false], ['archline.json', 'BillingPlatform', true], ['Shop.v2.DSL', 'Shop.v2', false], ['shop.dsl', 'shop', true], ['Two.productline.json', 'Two', false],
+  ]);
+  assert.deepStrictEqual(read.refused, [{ file: 'notes.txt', reason: 'unreadable' }, { file: 'lone.arch', reason: 'arch-alone' }]);
+});
+
+test('spec 084 US4: export all holds every project under a name of its own, and its project files bring each one back', () => {
+  const on = turnOn({ name: 'Shop', text: billing });
+  const records = [
+    on, { name: 'shop', text: 'system A {}\n' }, { name: 'shop-2', text: '' }, { name: 'Caf\u00e9', text: '' }, { name: 'Cafe\u0301', text: '' }, project({ name: 'Hidden', text: billing }),
+    { name: 'Try', text: billing, practice: { status: 'finished', history: [1] }, project: { v: 1 } },
+    { name: 'Newer', text: billing, project: { v: 2, architecture: { on: true, text: 'later' } } }, { name: 'Bad', text: billing, project: 'x' },
+  ];
+  const { files, unreadable } = exportFiles(records);
+  assert.deepStrictEqual(files.map((f) => f.name), [
+    'projects/Shop.productline.json', 'text/Shop.dsl', 'text/Shop.arch', 'projects/shop-2.productline.json', 'text/shop-2.dsl', 'projects/shop-2-2.productline.json', 'text/shop-2-2.dsl',
+    'projects/Caf\u00e9.productline.json', 'text/Caf\u00e9.dsl', 'projects/Cafe\u0301-2.productline.json', 'text/Cafe\u0301-2.dsl', 'projects/Hidden.productline.json', 'text/Hidden.dsl',
+    'projects/Try.productline.json', 'text/Try.dsl', 'projects/Newer.productline.json', 'text/Newer.dsl', 'projects/Bad.productline.json', 'text/Bad.dsl',
+  ]);
+  assert.deepStrictEqual(unreadable, ['Newer', 'Bad']);
+  assert.deepStrictEqual(JSON.parse(files.find((f) => f.name.startsWith('projects/Newer')).text).project, records[7].project);
+  const back = readFiles(files.filter((f) => f.name.startsWith('projects/')).map((f) => ({ ...f, name: f.name.slice(9) })), { parse });
+  assert.deepStrictEqual(back.opened.map((o) => o.record), JSON.parse(JSON.stringify([...records.slice(0, 6).map(({ name, text, project: p }) => ({ name, text, project: p })), { name: 'Try', text: billing }])));
+  assert.deepStrictEqual(back.refused.map((r) => r.reason), ['newer', 'damaged']);
+});
+
+test('spec 086 FR-005, FR-020: a tokens file is told from every other .json, and is one of the text files while Screens is on', () => {
+  const tokens = '{ "color": { "accent": { "$value" : "#123456" } } }';
+  const read = readFiles([
+    { name: 'brand.json', text: tokens },
+    { name: 'shop.productline.json', text: projectFile({ name: 'Shop', text: 'system Shop {}', project: { v: 1, screens: { on: true, tokens } } }).text },
+    { name: 'text.json', text: JSON.stringify({ note: '"$value": 1' }) },
+    { name: 'broken.json', text: '{ "$value": ' },
+  ], { parse });
+  assert.deepStrictEqual(read.tokens, ['brand.json']);
+  assert.deepStrictEqual(read.opened.map((o) => [o.file, o.record.project.screens.tokens]), [['shop.productline.json', tokens]]);
+  assert.deepStrictEqual(read.refused.map((r) => [r.file, r.reason]), [['text.json', 'archline-refused'], ['broken.json', 'unreadable']]);
+
+  const r = { name: 'Shop', text: 'system Shop {}', project: { v: 1, screens: { on: true, tokens } } };
+  const hidden = { ...r, project: { v: 1, screens: { on: false, tokens } } };
+  assert.deepStrictEqual(cliFiles(r).map((f) => f.name), ['Shop.dsl', 'Shop.tokens.json']);
+  assert.equal(cliFiles(r)[1].text, tokens);
+  assert.deepStrictEqual(cliFiles(hidden).map((f) => f.name), ['Shop.dsl']);
+  assert.deepStrictEqual(exportFiles([r, r]).files.map((f) => f.name), [
+    'projects/Shop.productline.json', 'text/Shop.dsl', 'text/Shop.tokens.json',
+    'projects/Shop-2.productline.json', 'text/Shop-2.dsl', 'text/Shop-2.tokens.json',
+  ]);
 });
 
 test('US3.1, US3.2: the offer, then a project with every part, and archline.document unchanged', () => {

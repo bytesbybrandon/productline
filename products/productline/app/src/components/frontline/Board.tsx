@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { gapsByScreen } from "@/lib/frontline-fix";
-import { BESIDE, SIZES, idOf, type Size } from "@/lib/frontline-view";
+import { BESIDE, SIZES, idOf, type Playing, type Size } from "@/lib/frontline-view";
 import type { Part, Shown } from "@/lib/frontline";
 import type { Theme } from "@/lib/frontline-design";
 import { Design } from "@/components/frontline/Design";
@@ -8,7 +8,8 @@ import { Screen } from "@/components/frontline/Screen";
 
 // The board (spec 075 FR-009): every screen laid out at its device's size and scaled down to fit, never up, as the mock's fit() does.
 
-const stacked = () => matchMedia("(max-width: 1150px)").matches; // frontline.css stacks the panels here, and the page scrolls
+// Where the page's styles stack the panels, and the page scrolls: frontline.css at 1150 px, productline says its own.
+const stacked = (stage: HTMLElement) => matchMedia(`(max-width: ${stage.dataset.stacks ?? 1150}px)`).matches;
 
 /**
  * Sets --w, --h and --s (and --thumb on the thumbnails) on the board, and says the scale of one open screen.
@@ -36,7 +37,7 @@ function fit(board: HTMLElement, size: Size, full: boolean): string {
   if (full) return "";
   const stage = board.closest(".stage") as HTMLElement;
   const above = one.getBoundingClientRect().top - stage.getBoundingClientRect().top + stage.scrollTop;
-  const tall = stacked() ? innerHeight - 100 : stage.clientHeight - above - 40;
+  const tall = stacked(stage) ? innerHeight - 100 : stage.clientHeight - above - 40;
   const s = Math.min(1, (board.clientWidth - BESIDE) / w, Math.max(0.5, tall / h));
   set("--s", String(s));
   const view = one.querySelector(".view")!;
@@ -51,6 +52,7 @@ interface Props {
   full: boolean;
   /** The full design's look, or null for the wireframe. */
   design: { theme: Theme | null; base: string } | null;
+  playing: Playing;
   onOpen: (name: string) => void;
   onPress: (p: Part) => void;
   onLeave: () => void;
@@ -67,7 +69,7 @@ interface Props {
  * - CRAP Score: 7.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-export function Board({ shown, screen, state, size, full, design, onOpen, onPress, onLeave }: Props) {
+export function Board({ shown, screen, state, size, full, design, playing, onOpen, onPress, onLeave }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState("");
   useLayoutEffect(() => {
@@ -93,7 +95,7 @@ export function Board({ shown, screen, state, size, full, design, onOpen, onPres
   // Each screen's own address, so that a link of the design also opens in a new tab.
   const base = design?.base;
   const hrefs = useMemo(() => new Map(shown.result.screens.map((s, i) => [s, `${base}&screen=${encodeURIComponent(idOf(shown.drawn, shown.drawn[i]))}`])), [shown, base]);
-  const draw = (s: (typeof shown.drawn)[number], st: string) => design ? <Design shown={shown} at={shown.drawn.indexOf(s)} state={st} theme={design.theme} hrefs={hrefs} onGo={onOpen} onPress={onPress} /> : <Screen screen={s} all={shown.drawn} system={shown.system} state={st} coverage={shown.coverage} onGo={onOpen} onPress={onPress} />;
+  const draw = (s: (typeof shown.drawn)[number], st: string) => design ? <Design shown={shown} at={shown.drawn.indexOf(s)} state={st} theme={design.theme} hrefs={hrefs} playing={playing} onGo={onOpen} onPress={onPress} /> : <Screen screen={s} all={shown.drawn} system={shown.system} state={st} coverage={shown.coverage} playing={playing} onGo={onOpen} onPress={onPress} />;
   if (!open) {
     const counts = gapsByScreen(shown);
     return (

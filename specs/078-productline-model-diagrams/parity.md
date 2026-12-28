@@ -97,7 +97,7 @@ Its colours, type and controls come in pull request **D** (spec D7); its header 
 
 | # | In the mock | When | On the page, and why where it differs |
 |---|---|---|---|
-| M53 | "Full drawing" and "Room", minus and plus, wheel, dragging to turn, pressing a block | Wanted, own spec, after Screens | Buildable, but its placing rules have not been tried on a large model, as the mock's README says, and two of its three walls need the sides and Screens |
+| M53 | "Full drawing" and "Room", minus and plus, wheel, dragging to turn, pressing a block | After the first release, and only as an introduction with one small model (owner, 2026-12-27) | Tried in [spec 093](../093-productline-room/spec.md): above about 8 blocks its names cannot be read |
 
 **What this says about fixes:** the mock's Model side has none; all of its fixes are Architecture's (M40 to M42, M49).
 eventline's engine has one in words for each of its 92 rules, which neither eventline's app nor the mock shows, so pull request C puts it beside each finding (spec FR-053).

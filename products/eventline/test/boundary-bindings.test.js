@@ -67,9 +67,9 @@ test('#67: an undeclared boundary and a planned card', () => {
 });
 
 test('#67: a repeat never shows a binding', () => {
-  const b = board('user -> a(x) in Order(x) @planned\n  --[default]--> [ done { x } ]\nuser -> b(x) in Order(y)\n  --[default]--> [ more { x } ]\nmore { x }\n--[go]--> w -> a(x)');
-  assert.equal(node(b, 'cmd:a').sub, 'planned · in Order(x)');
-  const reps = b.nodes.filter((n) => n.repeatOf === 'cmd:a');
+  const b = board('user -> a(x) in Order(y)\n  --[default]--> [ done { x } ]\nuser -> b(x) in Order(x) @planned\non [ done(x) ]\n  --[default]--> [ more { x } ]\nmore { x }\n--[go]--> w -> a(x)');
+  assert.equal(node(b, 'cmd:b').sub, 'planned · in Order(x)');
+  const reps = b.nodes.filter((n) => n.repeatOf === 'cmd:b');
   assert.ok(reps.length > 0);
   for (const r of reps) assert.equal(r.sub, 'repeat · planned');
 });

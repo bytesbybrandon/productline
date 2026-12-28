@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -10,9 +11,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import type { ProjectTab } from "@/hooks/use-project";
+import type { ProjectTab, Refusal } from "@/hooks/use-project";
 
-const PART_NAMES = { model: "the model", architecture: "the architecture text", positions: "the positions" };
+const PART_NAMES = { model: "the model", architecture: "the architecture text", screens: "the tokens file", positions: "the positions" };
 const box = "rounded-xl border px-3 py-2 text-sm";
 const errorBox = `${box} border-destructive/30 bg-[var(--al-error-bg)] text-destructive`;
 const infoBox = `${box} border-primary/30 bg-accent/50 text-accent-foreground`;
@@ -52,6 +53,42 @@ export function CanvasNotices({ p }: { p: ProjectTab }) {
         <p role="status" className={infoBox} data-testid="unplaced">
           Kept, though they name nothing in the diagram: {[...unplaced, ...unnamed.map((d) => d.message)].join("; ")}
         </p>
+      )}
+    </div>
+  );
+}
+
+const REFUSED: Record<Refusal, string> = {
+  damaged: "That link is damaged, so it could not be opened. It may have been cut off on the way.",
+  "too-large": "That link is over 1 MB, so it was not opened.",
+  unsaved: "The link was not opened, because what is on screen is not saved.",
+};
+
+/** A draft that came from a link, and why a link was not opened (spec 084 User Story 2). */
+export function LinkNotice({ p }: { p: ProjectTab }) {
+  if (!p.fromLink && !p.refused) return null;
+  const { name } = p.record;
+  const namesake = p.projects.some((x) => x.name === name && !x.practice);
+  return (
+    <div className="space-y-2 break-words">
+      {p.refused && (
+        <div role="alert" className={errorBox} data-testid="link-refused">
+          <p>{REFUSED[p.refused]}</p>
+          <Button size="sm" variant="outline" className="mt-2 rounded-xl" onClick={p.dismissRefused}>
+            OK
+          </Button>
+        </div>
+      )}
+      {p.fromLink && (
+        <div role="status" className={infoBox} data-testid="from-link">
+          <p>
+            This project came from a link and is not saved.
+            {namesake && ` A project named ${name} is already here; saving keeps both.`}
+          </p>
+          <Button size="sm" className="mt-2 rounded-xl" onClick={() => p.save() && toast.success(`${name} saved.`)}>
+            Save
+          </Button>
+        </div>
       )}
     </div>
   );

@@ -1,0 +1,240 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { EditorHandle } from "@/components/model/ModelEditor";
+import { Coverage } from "@/components/frontline/Coverage";
+import { LineKey, Numbered } from "@/components/frontline/Numbered";
+import { PlayButton } from "@/components/frontline/Play";
+import { Shown, StageTop, StateBar } from "@/components/frontline/Stage";
+import { LevelPick, Refused } from "@/components/frontline/Tokens";
+import { ModelPanel } from "@/components/productline/ModelPanel";
+import { ScreensHead, ScreensPanes, type SideProps } from "@/components/productline/ScreensPage";
+import { useFixes } from "@/hooks/use-fixes";
+import { useFull } from "@/hooks/use-full";
+import { useLight, type Target } from "@/hooks/use-light";
+import { useLook } from "@/hooks/use-look";
+import { usePlay } from "@/hooks/use-play";
+import { REDRAW_MS } from "@/hooks/use-project";
+import { say, useRun } from "@/hooks/use-run";
+import { useSize } from "@/hooks/use-size";
+import { readTokens, setBy } from "@/lib/frontline-design";
+import { MOST, idOf, openTokens, readAddress, wouldRecord, writeAddress, type Address } from "@/lib/frontline-view";
+import { writeAddress as projectAddress } from "@/lib/model/side";
+import { fileBase } from "@/lib/project";
+import "@/styles/frontline-parts.css";
+import "@/styles/screens.css";
+
+const EMPTY = "This model is empty. Type or paste an eventline model in the text, and its screens are drawn here.";
+const NO_ONE = "The model names nothing for people to see yet. A command with a person before it, or a read model that people read, gets a screen.";
+
+/** Where the side is, in the address of the project; the full design comes first once the project has a tokens file. */
+function usePlace({ place, setPlace }: SideProps["p"], tokens: string | null) {
+  const ui = useMemo<Address>(() => {
+    const said = readAddress(place);
+    return { ...said, model: null, level: tokens !== null && !place.includes("level=") ? "design" : said.level };
+  }, [place, tokens]);
+  const now = useRef(ui);
+  now.current = ui;
+  const write = (to: Address) => writeAddress(to).slice(1) + (tokens !== null && to.level === "wire" ? "&level=wire" : "");
+  // Two changes of one press each start from the other's.
+  const go = (to: Partial<Address>) => {
+    now.current = { ...now.current, ...to };
+    setPlace(write(now.current));
+  };
+  return { ui, go, write };
+}
+
+/** What stands in place of the screens when there are none, and nothing while they are read. */
+function NoScreens({ text, error, line, drawn, onLine }: { text: string; error: string; line?: number; drawn: number | null; onLine: (line: number) => void }) {
+  if (text.trim() === "") return <p className="blank">{EMPTY}</p>;
+  if (drawn === 0) return <p className="blank">{NO_ONE}</p>;
+  if (drawn !== null || !error) return null;
+  return (
+    <div className="blank">
+      <p>There are no screens to show. {error}</p>
+      {line && <button type="button" className="btn" onClick={() => onLine(line)}>Go to line {line}</button>}
+    </div>
+  );
+}
+
+/** The project's tokens file (spec 086 User Story 3): the look it gives, and choosing and removing it, each one step of the project's undo. */
+function useTokens(p: SideProps["p"], tokens: string | null, go: (to: Partial<Address>) => void, setSaid: (said: string) => void) {
+  const look = useLook(tokens);
+  const [wrong, setWrong] = useState<{ file: string; problems: string[] } | null>(null);
+  // The open project, and none once the side is gone: a file that is read slowly must not land in another one.
+  const at = useRef<number | null>(null);
+  useEffect(() => {
+    at.current = p.serial;
+    return () => { at.current = null; };
+  }, [p.serial]);
+  // A file that came from elsewhere, such as the header's Undo: what was said of the last one is over.
+  const mine = useRef(tokens);
+  useEffect(() => {
+    if (mine.current === tokens) return;
+    mine.current = tokens;
+    setSaid("");
+  }, [tokens, setSaid]);
+  const set = (to: string | null, said: string) => {
+    if (to !== mine.current && !p.setTokens(to)) return;
+    mine.current = to;
+    setWrong(null);
+    look.setPlain(false);
+    go({ level: "design" });
+    setSaid(said);
+  };
+  const onFiles = async ([file]: File[]) => {
+    const { serial } = p;
+    const bytes = new Uint8Array(await file.slice(0, MOST + 1).arrayBuffer().catch(() => new ArrayBuffer(0)));
+    if (at.current !== serial) return;
+    const r = openTokens(bytes, readTokens);
+    if ("text" in r) set(r.text, setBy(readTokens(r.text)));
+    else setWrong({ file: file.name, problems: r.problems });
+  };
+  const onRemove = () => set(null, "Removed the tokens file. Undo at the top brings it back.");
+  return { look, wrong, close: () => setWrong(null), menu: { tokens, look, onFiles, onRemove } };
+}
+
+/**
+ * What the side knows and does: the run of the engine on the project's text, the open place, the corrections, Play and the light.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (app view hook)
+ * - Complexity: O(s) per render where s = screens
+ * - Cyclomatic Complexity (CC): 12 measured with ESLint's complexity rule; target <= 15
+ * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e screens.spec.ts reaches each branch; target >= 70%
+ * - CRAP Score: 12.0 at full coverage; threshold <= 25
+ * - Caching: none
+ */
+function useScreens({ p, onHide, takeTokens, full, onFull }: SideProps) {
+  const text = p.record.text;
+  const tokens = p.record.project?.screens?.tokens ?? null;
+  const { ui, go, write } = usePlace(p, tokens);
+  const [page, setPage] = useState(false);
+  const [said, setSaid] = useState("");
+  const file = useTokens(p, tokens, go, setSaid);
+  const { onFiles } = file.menu;
+  useEffect(() => {
+    takeTokens.current = p.readOnly ? null : onFiles;
+    return () => { takeTokens.current = null; };
+  });
+  const { look } = file;
+  const [target, setTarget] = useState<Target>({});
+  const typed = useRef(false);
+  const editor = useRef<EditorHandle>(null);
+  const size = useSize(ui.size);
+  const { shown, from, error, line, pending } = useRun(text, typed, { pause: REDRAW_MS, parse: p.parse });
+  const leave = useRef(() => onFull(false)).current;
+  useFull(full, leave);
+  // Another side, by Back or by the switch, has the header back.
+  useEffect(() => leave, [leave]);
+
+  const open = shown?.drawn.find((s) => idOf(shown.drawn, s) === ui.screen) ?? null;
+  const show = (screen: string | null, state = "normal", at: Target = {}) => { setPage(false); setSaid(""); setTarget(at); go({ screen, state }); };
+  const off = pending || error !== "";
+  const play = usePlay({
+    shown, text, model: p.serial, drawnBy: [ui.level, look.theme, size],
+    onOpen: (screen, first) => { show(screen); if (first) go({ level: "design" }); },
+  });
+  const mine = useRef(text);
+  const fixes = useFixes({
+    text,
+    shown: off || p.readOnly ? null : shown,
+    editor,
+    setText: (next, byHand) => {
+      typed.current = byHand;
+      mine.current = next;
+      setSaid("");
+      if (byHand) p.type(next);
+      else p.correct(next);
+    },
+    onShow: show,
+    steps: { before: p.fixed, undo: () => { mine.current = p.fixed.at(-1)!; p.undo(); } },
+  });
+  // A text that came from elsewhere, such as the header's Undo: what the panel said of the last correction is over.
+  const { clear } = fixes;
+  useEffect(() => {
+    if (mine.current === text) return;
+    mine.current = text;
+    clear();
+  }, [text, clear]);
+  const light = useLight({ text, shown, from, pending, target, editor });
+  const toLine = (at: number) => {
+    onHide(false);
+    requestAnimationFrame(() => {
+      document.querySelector<HTMLTextAreaElement>("#model-pane textarea")!.focus();
+      editor.current!.reveal(at);
+    });
+  };
+  // In the words of the line under the text; the engine's own name a file that a project does not have.
+  const why = error && p.status.kind === "error" ? p.status.message.replace(/\.$/, "") : error;
+  const base = projectAddress(p.record.id ?? "", "screens", write({ ...ui, screen: null, state: "normal" }));
+  return { text, ui, go, look, file, page, setPage, said, setSaid, editor, size, shown, error, why, line, leave, open, show, off, play, playing: play.stop !== null, fixes, light, toLine, base };
+}
+type Screens = ReturnType<typeof useScreens>;
+
+/** The stage: the tabs, the state bar or the flow's steps, the screens, and the line that says what a press would do. */
+function Stage({ s, full, onFull }: { s: Screens; full: boolean; onFull: SideProps["onFull"] }) {
+  const { shown, ui, go, show, play, playing, error, size } = s;
+  const some = shown !== null && shown.drawn.length > 0;
+  return (
+    <section className="stage" id="stage" tabIndex={-1} aria-label="Screens" data-stacks="899">
+      {some && (
+        <>
+          <StageTop shown={shown} open={s.open} page={s.page} ui={ui} size={size} full={full} playing={playing} onShow={show} onPage={() => s.setPage(true)} onSize={(size) => go({ size })} onFull={() => onFull(true)} />
+          <StateBar shown={shown} open={s.page ? null : s.open} play={play} ui={ui} look={s.look} full={full} error={error} onShow={show} />
+          <Shown shown={shown} open={s.open} page={s.page} ui={ui} size={size} look={s.look} base={s.base} full={full} error={error} play={play} onShow={(to) => (playing ? s.setSaid("Exit opens the other screens.") : show(to))} onPress={(part) => { if (!play.pressed(part)) s.setSaid(wouldRecord(shown.model, part)); }} onLeave={s.leave} />
+        </>
+      )}
+      <NoScreens text={s.text} error={s.why} line={s.line} drawn={shown && shown.drawn.length} onLine={s.toLine} />
+      <div className="says">
+        <div className="kept" role="status">{s.file.wrong && <Refused wrong={s.file.wrong} onClose={s.file.close} />}</div>
+        <p className="say" role="status">{(some || !error) && say(s.why, some, s.said)}</p>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Screens in a project (spec 086): frontline's stage, coverage panel and Play around productline's editor, on the project's one text and undo list.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (app view, as site/)
+ * - Complexity: O(1) per render apart from its parts
+ * - Cyclomatic Complexity (CC): 6 measured with ESLint's complexity rule; target <= 15
+ * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e screens.spec.ts reaches each branch; target >= 70%
+ * - CRAP Score: 6.0 at full coverage; threshold <= 25
+ * - Caching: none
+ */
+export function ScreensSide({ held, ...props }: SideProps & { held: React.RefObject<[number, number] | null> }) {
+  const { p, v, textless, onHide, full, onFull } = props;
+  const s = useScreens(props);
+  const { shown, play, playing, off, light, fixes } = s;
+  // Who typed while this code was on its way types on.
+  useLayoutEffect(() => {
+    const box = held.current && document.querySelector<HTMLTextAreaElement>("#model-pane textarea");
+    if (!box) return;
+    box.focus();
+    box.setSelectionRange(...held.current!);
+    held.current = null;
+  }, [held]);
+  const frame = (box: React.ReactNode) => (
+    <>
+      <LineKey place={light.place} onShow={s.show} />
+      <Numbered light={light} text={s.text} wrote={fixes.wrote}>{box}</Numbered>
+    </>
+  );
+  return (
+    <ScreensPanes
+      textless={textless}
+      out={playing}
+      inert={full}
+      className={`${full ? " is-full" : ""}${playing ? " is-playing" : ""}`}
+      text={<ModelPanel p={p} editor={s.editor} lit={light.lit} onType={fixes.type} drawn frame={frame} />}
+    >
+      <ScreensHead v={v} textless={textless} onHide={onHide} out={playing} inert={full}>
+        <LevelPick level={s.ui.level} onLevel={(level) => s.go({ level })} off={p.readOnly} saveAs={`${fileBase(p.record.name)}.tokens.json`} {...s.file.menu} />
+        {!playing && <PlayButton play={play} off={off} onSay={s.setSaid} />}
+      </ScreensHead>
+      <Stage s={s} full={full} onFull={onFull} />
+      {shown && <div inert={full} className="cover-wrap"><Coverage shown={shown} fixes={fixes} off={off || p.readOnly} error={s.error !== ""} errorLine={s.line} onFind={s.show} /></div>}
+    </ScreensPanes>
+  );
+}

@@ -1,5 +1,7 @@
+import { DEFAULT_ARCH } from "archline-axi";
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
+import { settled } from "../e2e/settled";
 import fs from "node:fs";
 import { billing, board, box, modelText, record, seed, withArchitecture } from "./helpers";
 
@@ -9,6 +11,7 @@ const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const NAME_RULE = "label-content-name-mismatch";
 
 async function violations(page: Page, where: string) {
+  await settled(page);
   const all = await new AxeBuilder({ page }).withTags(TAGS).disableRules([NAME_RULE]).analyze();
   const names = await new AxeBuilder({ page }).withRules([NAME_RULE]).exclude(".al-node").analyze();
   return [...all.violations, ...names.violations].flatMap((v) => v.nodes.map((n) => `${where}: ${v.id} at ${n.target.join(" ")}: ${n.any[0]?.message ?? v.help}`));
@@ -89,9 +92,7 @@ for (const mode of ["dark", "light"]) {
           const show = page.getByRole("button", { name, exact: true }); // absent while the panel is open
           if (await show.isVisible()) await show.click();
         };
-        const settled = () => page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
         const look = async (where: string) => {
-          await settled();
           found.push(...(await violations(page, where)).filter((v) => !v.includes(": aria-hidden-focus at "))); // as archline's suite: an open menu holds the focus
         };
         const close = () => page.keyboard.press("Escape");
@@ -132,6 +133,33 @@ for (const mode of ["dark", "light"]) {
         expect(found).toEqual([]);
       });
     }
+
+    test("a project from a link, its line, its menu and its dialog have no axe violation", async ({ page }) => {
+      const link = `#share=${Buffer.from(JSON.stringify({ v: 1, name: "a", text: billing, architecture: { text: DEFAULT_ARCH, positions: {} } })).toString("base64url")}`;
+      await page.addInitScript(() => (navigator.clipboard.writeText = () => Promise.reject(new DOMException("no", "NotAllowedError"))));
+      await seed(page, [record("a", billing)]);
+      for (const side of ["model", "architecture"]) {
+        await page.goto("about:blank");
+        await page.goto(`./${link}&side=${side}`);
+        await expect(page.getByTestId("from-link").filter({ visible: true }).first()).toContainText("already here");
+        await page.evaluate(() => (location.hash = "#play=!!"));
+        await expect(page.getByTestId("link-refused").filter({ visible: true }).first()).toBeVisible();
+        expect(await violations(page, `${side}: the lines`)).toEqual([]);
+        await page.getByTestId("projects-menu").click();
+        await page.getByRole("menuitem", { name: "Copy link" }).click();
+        await expect(page.getByTestId("link-dialog")).toBeVisible();
+        expect(await violations(page, `${side}: the dialog`)).toEqual([]);
+      }
+      await seed(page, [record("a", "")], "#project=a");
+      await page.getByTestId("projects-menu").click();
+      await expect(page.getByRole("menuitem", { name: /^Copy link: / })).toBeVisible();
+      expect((await violations(page, "the menu of an empty model")).filter((v) => !v.includes(": aria-hidden-focus at "))).toEqual([]);
+      await page.keyboard.press("Escape");
+      await page.getByTestId("open-files").setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("x") });
+      await expect(page.getByTestId("file-report")).toBeVisible();
+      await page.getByTestId("file-report").evaluate((e) => Promise.all(e.getAnimations().map((x) => x.finished)));
+      expect(await violations(page, "the files that were not opened")).toEqual([]);
+    });
 
     test("a button that is on can be read under the pointer", async ({ page }) => {
       await withArchitecture(page);

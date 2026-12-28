@@ -247,12 +247,13 @@ export function BoardCanvas(props: Props) {
     byPress.current = false;
     const el = pane.current!;
     // A link or a name can lead to a group, which is no box to select, so it flashes.
-    const group = [...drawn.svg.querySelectorAll<SVGGElement>(".gp")].find((n) => n.dataset.id === selected);
-    if (group) {
-      group.classList.add("is-flash");
-      setTimeout(() => group.classList.remove("is-flash"), FLASH_MS);
+    // A boundary can be drawn in parts: all flash, and the first comes into view.
+    const parts = [...drawn.svg.querySelectorAll<SVGGElement>(".gp")].filter((n) => n.dataset.id === selected);
+    for (const part of parts) {
+      part.classList.add("is-flash");
+      setTimeout(() => part.classList.remove("is-flash"), FLASH_MS);
     }
-    const box = drawn.els.find((n) => n.dataset.id === selected) ?? group;
+    const box = drawn.els.find((n) => n.dataset.id === selected) ?? parts[0];
     if (!box || pressed) return;
     const [r, b] = [box.getBoundingClientRect(), el.getBoundingClientRect()];
     if (r.left < b.left || r.right > b.right) el.scrollLeft += r.left - b.left - (b.width - r.width) / 2;

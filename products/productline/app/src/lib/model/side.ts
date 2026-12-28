@@ -1,5 +1,5 @@
-// The open project and its shown side in the address (spec 078 FR-035): #project=<id>&side=<side>.
-export type Side = "model" | "architecture";
+// The open project, its shown side and the place on it in the address (spec 078 FR-035, spec 086 FR-004): #project=<id>&side=<side>.
+export type Side = "model" | "architecture" | "screens";
 
 export interface Address {
   id: string | null;
@@ -7,7 +7,19 @@ export interface Address {
   side: string | null;
 }
 
-export const writeAddress = (id: string, side: string | null) => `#project=${encodeURIComponent(id)}${side ? `&side=${side}` : ""}`;
+// Where the Screens side is, as frontline's own address names it.
+const PLACE = ["screen", "state", "level", "size"];
+
+/** The part of an address that says where the Screens side is, as a query. */
+export function placeIn(hash: string): string {
+  const said = new URLSearchParams(hash.split("&").slice(1).join("&"));
+  return new URLSearchParams([...said].filter(([name]) => PLACE.includes(name))).toString();
+}
+
+/** What follows a side in an address; only Screens has a place. */
+export const placeAfter = (side: string | null, place: string) => (side === "screens" && place ? `&${place}` : "");
+
+export const writeAddress = (id: string, side: string | null, place = "") => `#project=${encodeURIComponent(id)}${side ? `&side=${side}` : ""}${placeAfter(side, place)}`;
 
 /** The address without a project, or with a damaged one, names nothing. */
 export function readAddress(hash: string): Address {
@@ -20,5 +32,5 @@ export function readAddress(hash: string): Address {
   return { id: null, side: null };
 }
 
-/** The side to show: Model unless Architecture is asked for and on. */
-export const sideOf = (asked: string | null, architectureOn: boolean): Side => (asked === "architecture" && architectureOn ? "architecture" : "model");
+/** The side to show: Model unless another one is asked for and on. */
+export const sideOf = (asked: string | null, on: readonly Side[]): Side => on.find((side) => side === asked) ?? "model";

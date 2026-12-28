@@ -1,6 +1,8 @@
 # archline
 
 Turns an eventline event model and an `.arch` text of architecture choices into an architecture diagram you can trace, the same every time.
+[eventline](https://bytesbybrandon.github.io/productline/eventline/) is the notation for the model, and [frontline](https://bytesbybrandon.github.io/productline/frontline/) draws the screens of the same model.
+[productline](https://bytesbybrandon.github.io/productline/app/) is an early version of one app for the model and its architecture.
 
 ## Fastest way to use it
 
@@ -53,6 +55,7 @@ The language is described in [docs/design/archline-extension.md](docs/design/arc
 - No hosted storage, no auth, and no AI provider or key.
 - The browser app is in `app/` (ADR-0021).
 - Documents are saved as facts only, in format 7: `version`, `arch`, the model's `source` text, `positions` and `history`; the draft is translated again on opening, and every other version is refused.
+- The browser app's own copy also holds a revision, so two open tabs follow each other and ask before one replaces the other's work; files and share links do not hold it.
 - archline-axi exits 1 for a business rejection, 2 for a bad command line, 74 for a file it cannot read or write and 70 for an unexpected error.
 
 ## Reference

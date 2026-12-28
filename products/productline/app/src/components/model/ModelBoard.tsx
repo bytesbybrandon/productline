@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { saveFile } from "@/lib/save-file";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BoardCanvas } from "@/components/model/BoardCanvas";
@@ -25,14 +26,6 @@ function Tool({ on, off, label, children, onClick }: { on?: boolean; off?: strin
       {children}
     </Button>
   );
-}
-
-function save(name: string, svg: string) {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 interface ToolsProps {
@@ -76,7 +69,7 @@ function Tools({ v, kind, narrowed, scale, svg, loose, onLoose, light, onLight, 
       <Tool on={light} onClick={() => onLight(!light)}>
         Light drawing
       </Tool>
-      <Button variant="outline" size="sm" className={tool} disabled={!svg} onClick={() => save(fileName(kind), svg)}>
+      <Button variant="outline" size="sm" className={tool} disabled={!svg} onClick={() => saveFile(fileName(kind), svg, "image/svg+xml")}>
         Download SVG
       </Button>
     </div>
@@ -88,7 +81,7 @@ function Notices({ behind, drawn, told }: { behind?: string | null; drawn: boole
   return (
     <div role="status" data-testid="board-status">
       {behind && (
-        <p className="mb-behind text-sm">
+        <p className="mb-behind text-sm" tabIndex={0}>
           {drawn ? "Behind: the drawing shows the last text that could be read. " : "Nothing is drawn yet. "}
           <span className="font-mono text-xs">{behind}</span>
         </p>

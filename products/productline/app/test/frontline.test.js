@@ -8,11 +8,12 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { frontline, countsOf, screenRows, findingRows } from 'frontline-axi';
-import { runFrontline, FILE } from '../src/lib/frontline.ts';
+import { frontline, countsOf, screenRows, findingRows, flowsOf as stopsOf } from 'frontline-axi';
+import { checksOf, runFrontline, FILE } from '../src/lib/frontline.ts';
 import { STARTER, drawScreen, placed, readTokens, setBy } from '../src/lib/frontline-design.ts';
+import { cueOf, doneWith, flowsOf, screenAt } from '../src/lib/frontline-play.ts';
 import { openGaps } from '../src/lib/frontline-gaps.ts';
-import { idOf, statesOf, inputFor, leftoversOf, readAddress, startSize, wouldRecord, writeAddress } from '../src/lib/frontline-view.ts';
+import { idOf, isPart, statesOf, inputFor, leftoversOf, readAddress, startSize, wouldRecord, writeAddress } from '../src/lib/frontline-view.ts';
 
 const require = createRequire(import.meta.url);
 const entry = require.resolve('frontline-axi');
@@ -146,3 +147,47 @@ for (const file of fs.readdirSync(fixtures).filter((f) => f.endsWith('.dsl'))) {
     });
   });
 }
+
+for (const file of fs.readdirSync(fixtures).filter((f) => f.endsWith('.dsl'))) {
+  test(`${file}: the bar has the engine's checks, and the page plays the engine's stops (spec 085 FR-002, FR-010)`, () => {
+    const got = runFrontline(read(file));
+    assert.deepEqual([checksOf(got).length, checksOf(got).filter(Boolean).length], [got.counts.checks, got.counts.checks_passed]);
+    const flows = flowsOf(got);
+    const engine = stopsOf(got.result);
+    assert.deepEqual(flows.map((f) => [f.name, f.steps, f.people, f.stops.map((s) => [s.screen, s.who, s.sees, s.press?.name ?? null, s.gaps])]), engine.map((f) => [f.name, f.steps, f.people.length, f.stops.map((s) => [s.screen, s.who, s.sees, s.press, s.gaps.map((g) => g.text)])]));
+    for (const f of flows) {
+      assert.equal(f.stops.at(-1).at, f.steps.length - 1, 'the last stop ends on the last step');
+      for (const s of f.stops.filter((x) => x.press)) assert.equal(got.drawn.find((d) => idOf(got.drawn, d) === s.id).parts.some((p) => isPart(s.press, p)), true, 'the pressed part is on the open screen');
+    }
+  });
+}
+
+test('the bar is in the order of the lines (spec 085 FR-010)', () => {
+  // Line 21 is a refusal with no message, line 24 a command no screen offers.
+  assert.deepEqual(checksOf(runFrontline(read('billing.dsl'))), [true, false, false, false, false]);
+});
+
+test('the line at a stop, the screen that stays open, and the end of a flow (spec 085)', () => {
+  const flows = new Map(flowsOf(runFrontline(read('flows.dsl'))).map((f) => [f.name, f]));
+  const cue = (flow, stop, level) => cueOf(flows.get(flow).stops[stop], level);
+  assert.deepEqual(cue('Handle', 0, 'design'), { says: 'You are the Agent on InboxPage.', press: 'Open ticket' });
+  assert.deepEqual(cue('Handle', 0, 'wire'), { says: 'You are the Agent on InboxPage.', press: 'openTicket' });
+  assert.deepEqual(cue('Keys', 1, 'wire'), { says: 'The model does not say who is on AuditPage. The screen shows Audit.', press: null });
+  assert.deepEqual(cue('Passed', 1, 'wire'), { says: 'This stop has no screen.', press: null });
+  assert.equal(cueOf({ ...flows.get('Handle').stops[0], who: ['Agent', 'Lead'] }, 'wire').says, 'You are the Agent or the Lead on InboxPage.');
+  assert.equal(cueOf({ ...flows.get('Handle').stops[0], screen: '' }, 'wire').says, 'You are the Agent on a screen with no name.');
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map((n) => screenAt(flows.get('Passed'), n)), ['InboxPage', 'InboxPage', 'ReplyPage', 'ReplyPage', 'MailPage', 'MailPage']);
+  assert.equal(screenAt(flows.get('Unattended'), 5), null);
+  assert.equal(doneWith(flows.get('Handle')), 'Handle is complete: 4 steps, 2 screens, 1 person.');
+  assert.equal(doneWith(flows.get('Unattended')), 'Unattended is complete: 5 steps.');
+});
+
+test("spec 086 FR-015: a run takes the page's own parser and only reads the model that all sides share", () => {
+  const text = read('tool-library.dsl');
+  const model = cliEventline.parse(text);
+  const before = structuredClone(model);
+  const run = runFrontline(text, undefined, () => model);
+  assert.equal(run.ok, true);
+  assert.equal(run.model, model);
+  assert.deepStrictEqual(structuredClone(model), before);
+});

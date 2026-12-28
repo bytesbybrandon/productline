@@ -25,10 +25,11 @@ const adapters = {
 const keptOnly = {
   // A path into eventline's folder, written with [/] so the old-address check of the root tests does not read it as one.
   regex: "^eventline-app/|(^|[/])eventline[/](site[/]app|lib)[/]",
-  message: "Only src/lib/eventline-app.ts, completion.ts and frontline-store.ts import eventline's kept app logic. Import from @/lib/eventline-app.",
+  message: "Only src/lib/eventline-app.ts, completion.ts, frontline-store.ts and project-files.ts import eventline's kept app logic. Import from @/lib/eventline-app.",
 };
 // frontline's saved models have an adapter of their own, so productline's build does not get them (spec 082).
-const keptAdapters = ["src/lib/eventline-app.ts", "src/lib/completion.ts", "src/lib/frontline-store.ts", "src/types/eventline-app.d.ts"];
+// productline's files have one too, so the code loads when a file is asked for (spec 084 FR-043).
+const keptAdapters = ["src/lib/eventline-app.ts", "src/lib/completion.ts", "src/lib/frontline-store.ts", "src/lib/project-files.ts", "src/types/eventline-app.d.ts"];
 // eventline's whole engine: frontline's page holds it, productline loads it after the page (spec 078 FR-002).
 const drawingOnly = {
   name: "eventline-axi",

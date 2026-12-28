@@ -40,6 +40,15 @@ test("the docs are a numbered set of sheets whose drawings open in the app", asy
   await expect(page.getByTestId("timeline-entry-0")).toContainText("C: reserveSeat (500 rps)");
 });
 
+test("the footer of the landing page and the docs points to frontline and productline", async ({ page }) => {
+  for (const path of ["./", "./docs/getting-started"]) {
+    await page.goto(path);
+    const footer = page.getByRole("navigation", { name: "Footer" });
+    await expect(footer.getByRole("link", { name: "frontline", exact: true })).toHaveAttribute("href", "https://bytesbybrandon.github.io/productline/frontline/");
+    await expect(footer.getByRole("link", { name: "productline (early version)", exact: true })).toHaveAttribute("href", "https://bytesbybrandon.github.io/productline/app/");
+  }
+});
+
 test("no docs sheet is wider than a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const slug of ["getting-started", "reading-the-diagram", "loads", "arch-language", "rules"]) {

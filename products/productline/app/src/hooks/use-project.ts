@@ -6,22 +6,30 @@ import {
   writeBurst,
   turnOn,
   hide,
+  addScreens as addScreensTo,
+  hideScreens as hideScreensOf,
+  setTokens as setTokensOf,
+  screensOn,
   modelName,
   openArchitecture,
   translate,
+  shareLink,
+  readLink,
   type Failure,
   type History,
   type Opened,
   type Part,
   type ProjectPart,
   type ProjectRecord,
+  type Shared,
   type Summary,
   type WriteResult,
 } from "@/lib/project";
 import { projectStore as store, storeDeps, schedule, MODEL_KEY, INDEX_KEY } from "@/lib/project-store";
 import { createParseCache } from "@/lib/model/parse-cache";
 import { statusOf, type Status } from "@/lib/model/status";
-import { readAddress, writeAddress, type Side } from "@/lib/model/side";
+import { placeAfter, placeIn, readAddress, writeAddress, type Side } from "@/lib/model/side";
+import { headOf, readLinkView, withSide, type LinkView } from "@/lib/model/link-view";
 import { STARTER } from "@/lib/model/starter";
 
 // One parse per text for the status line, the diagram and its error (spec 074 FR-053, research R2); callers only read the model.
@@ -46,6 +54,9 @@ export type ProjectNotice =
   | { kind: "practice" }
   | null;
 
+/** Why a link was not opened (spec 084 FR-011, User Story 2.6). */
+export type Refusal = "damaged" | "too-large" | "unsaved";
+
 interface Tab {
   record: ProjectRecord | Draft;
   base: ProjectRecord | null;
@@ -68,8 +79,17 @@ interface Tab {
   namesText: string;
   /** The side the address asks for (spec 078 FR-035). */
   side: string | null;
+  /** Where the Screens side is, as the address has it (spec 086 FR-004). */
+  place: string;
+  /** The text before each correction made since anything else changed the project (spec 086 FR-014). */
+  fixed: string[];
   /** Counts the projects opened in this tab, so the editor starts afresh for each (spec 074 FR-030, FR-031). */
   serial: number;
+  /** The link this draft came from, which stays the address until it is saved (spec 084 FR-008). */
+  link: string | null;
+  /** How the link asks to look at the project (spec 084 FR-005). */
+  opensAt: Partial<LinkView>;
+  refused: Refusal | null;
 }
 
 /** The open project's saved state in words, the first that applies (spec 074 FR-017). */
@@ -129,6 +149,24 @@ function takenFrom(mine: ProjectRecord): ProjectNotice {
   if (!store.get(mine.id)) return { kind: "deleted", held: mine };
   const parts = store.lost(mine);
   return parts.length ? { kind: "conflict", parts, mine } : null;
+}
+/** What the link, or else the address, says about how to look at this project. */
+function askedFor(record: ProjectRecord | Draft, link?: string): ReturnType<typeof readLinkView> & { place: string } {
+  if (link) return { ...readLinkView(link), place: placeIn(link) };
+  const { id, side } = address();
+  return id === record.id ? { view: {}, side, place: placeIn(window.location.hash) } : { view: {}, side: null, place: "" };
+}
+// What is on screen is not in storage, and only the person can settle it.
+const unkept = (t: Tab | null) => ["conflict", "deleted", "storage"].includes(t?.notice?.kind ?? "");
+/** The address of what is on screen. */
+const addressOf = (t: Tab) => (saved(t.record) ? writeAddress(t.record.id, t.side, t.place) : (t.link ?? window.location.pathname + window.location.search));
+const showAddress = (t: Tab) => window.history.replaceState(null, "", addressOf(t));
+/** The part another tab changed; a text or a tokens file clears the undo list here, and moved boxes do not. */
+function changedIn(before: ProjectRecord, stored: ProjectRecord): Part {
+  const [a, b] = [before.project, stored.project];
+  if (stored.text !== before.text) return "model";
+  if (a?.architecture?.text !== b?.architecture?.text) return "architecture";
+  return a?.screens?.tokens !== b?.screens?.tokens ? "screens" : "positions";
 }
 const architectureOn = (r: ProjectRecord | Draft) => r.project?.architecture?.on === true;
 const emptyDraft = (): Draft => ({ name: modelName(""), text: "" });
@@ -231,11 +269,10 @@ export function useProject() {
   }, [adopt, fail, sync]);
 
   const show = useCallback(
-    (record: ProjectRecord | Draft, opts: { readOnly?: boolean; unreadable?: "newer" | "damaged" | null } = {}) => {
+    (record: ProjectRecord | Draft, opts: { readOnly?: boolean; unreadable?: "newer" | "damaged" | null; link?: string } = {}) => {
       const t = tab.current;
       if (t?.history) t.history.flush();
-      const here = address();
-      const side = here.id === record.id ? here.side : null;
+      const asked = askedFor(record, opts.link);
       tab.current = {
         record,
         base: saved(record) ? record : null,
@@ -252,13 +289,16 @@ export function useProject() {
         status: { kind: "empty", message: "" },
         names: null,
         namesText: "",
-        side,
+        side: asked.side,
+        place: asked.place,
+        fixed: [],
         serial: ++serial.current,
+        link: saved(record) ? null : (opts.link ?? null),
+        opensAt: asked.view,
+        refused: null,
       };
-      if (saved(record)) {
-        store.setMeta({ last: record.id });
-        window.history.replaceState(null, "", writeAddress(record.id, side));
-      } else if (window.location.hash) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      if (saved(record)) store.setMeta({ last: record.id });
+      showAddress(tab.current);
       redraw();
     },
     [newHistory, redraw],
@@ -282,9 +322,26 @@ export function useProject() {
     [show],
   );
 
+  // A share link opens as a draft, or as the saved project that is the same (spec 084 FR-006 to FR-011); `false` when it is none.
+  const openLink = useCallback(
+    (hash: string): boolean | Refusal => {
+      const link = readLink(hash, { parse: cachedParse });
+      if (link.kind === "none") return false;
+      if (link.kind === "invalid") return link.reason === "too-large" ? "too-large" : "damaged";
+      if (link.kind === "project") return open(link.id, true);
+      show(store.findSame(link.record) ?? link.record, { link: hash });
+      return true;
+    },
+    [open, show],
+  );
+
   if (!tab.current) {
     const last = store.meta().last;
-    if (!open(hashId(), true) && !open(typeof last === "string" ? last : null, false)) show(firstDraft());
+    const opened = open(hashId(), true) || openLink(window.location.hash);
+    if (opened !== true) {
+      if (!open(typeof last === "string" ? last : null, false)) show(firstDraft());
+      tab.current!.refused = opened || null;
+    }
   }
 
   // Every action that ends a burst flushes it first and stops on a failed write (research R7).
@@ -312,8 +369,9 @@ export function useProject() {
     t.record = r.record;
     t.base = r.record;
     t.storageOk = true;
+    t.link = null;
     store.setMeta({ last: r.record.id });
-    window.history.replaceState(null, "", writeAddress(r.record.id, t.side));
+    showAddress(t);
     return r.record;
   }, [fail]);
 
@@ -333,6 +391,7 @@ export function useProject() {
         t.history.edit(record, after);
         t.record = after;
         t.redoable = 0;
+        t.fixed = [];
       }
       if (redrawTimer.current) clearTimeout(redrawTimer.current);
       redrawTimer.current = setTimeout(() => {
@@ -356,6 +415,7 @@ export function useProject() {
       if (r.ok) {
         t.history.change(tab.current!.record as ProjectRecord, after);
         t.redoable = 0;
+        t.fixed = [];
         adopt(r.record);
       } else fail(r, after);
       sync();
@@ -364,24 +424,53 @@ export function useProject() {
     [flushFirst, ensureSaved, adopt, fail, sync],
   );
 
+  // A correction from the Screens side: a step of its own, whatever was typed just before it (spec 086 FR-013).
+  const correct = useCallback(
+    (text: string) => {
+      const { fixed, record } = tab.current!;
+      const r = change((c) => ({ ...c, text, name: c.name === modelName(c.text) ? modelName(text) : c.name }));
+      if (r?.ok) tab.current!.fixed = [...fixed, record.text];
+    },
+    [change],
+  );
+
   // Shows a side of the open project, one press of Back from the side before it (spec 078 FR-035, FR-036).
   const showSide = useCallback(
     (side: Side) => {
       flushFirst();
       const t = tab.current!;
-      if (saved(t.record) && t.side !== side) {
+      if ((saved(t.record) || t.link) && t.side !== side) {
         t.side = side;
-        window.history.pushState(null, "", writeAddress(t.record.id, side));
+        t.link &&= withSide(t.link, side) + placeAfter(side, t.place);
+        window.history.pushState(null, "", addressOf(t));
       }
       sync();
     },
     [flushFirst, sync],
   );
 
+  // Another screen, state, level or size is the same stop for Back, as in frontline's app.
+  const setPlace = useCallback(
+    (place: string) => {
+      const t = tab.current!;
+      t.place = place;
+      t.link &&= withSide(t.link, "screens") + placeAfter("screens", place);
+      showAddress(t);
+      sync();
+    },
+    [sync],
+  );
+
   const addArchitecture = useCallback(() => {
     if (change((r) => turnOn(r))?.ok) showSide("architecture");
   }, [change, showSide]);
   const hideArchitecture = useCallback(() => change((r) => hide(r)), [change]);
+  const addScreens = useCallback(() => {
+    if (change(addScreensTo)?.ok) showSide("screens");
+  }, [change, showSide]);
+  const hideScreens = useCallback(() => change(hideScreensOf), [change]);
+  /** The Screens side's tokens file, or null for none; false when it could not be saved, which the page says. */
+  const setTokens = useCallback((tokens: string | null) => change((r) => setTokensOf(r, tokens))?.ok === true, [change]);
 
   // An Architecture change from the workspace, mapped onto the project (research R6, data-model.md).
   const commit = useCallback(
@@ -405,6 +494,7 @@ export function useProject() {
       const pair = which === "undo" ? t.history.undo() : t.history.redo();
       if (!pair) return sync();
       t.redoable += which === "undo" ? 1 : -1;
+      t.fixed = which === "undo" ? t.fixed.slice(0, -1) : [];
       const r = store.apply(pair[0], pair[1]);
       if (r.ok) adopt(r.record);
       else fail(r, pair[1]);
@@ -525,6 +615,7 @@ export function useProject() {
     if (r.ok) {
       t.history.external(r.record, ["model"]);
       t.redoable = 0;
+      t.fixed = [];
       t.lastGood = r.record.project?.drawn ?? r.record.text;
       adopt(r.record);
     } else fail(r, t.record);
@@ -550,6 +641,55 @@ export function useProject() {
     tab.current!.notice = null;
     sync();
   }, [sync]);
+  const dismissRefused = useCallback(() => {
+    tab.current!.refused = null;
+    sync();
+  }, [sync]);
+
+  /** Saves a draft as it is (spec 084 User Story 2.2); whether that worked. */
+  const save = useCallback(() => {
+    const record = ensureSaved();
+    sync();
+    return !!record;
+  }, [ensureSaved, sync]);
+  /** What is on screen now, the last key included, saved or not; `readable` leaves out an Architecture that cannot be read (spec 084 FR-001, FR-021). */
+  const onScreen = useCallback(() => {
+    flushFirst();
+    sync();
+    const { record, unreadable } = tab.current!;
+    return { record, readable: unreadable ? { ...record, project: undefined } : record };
+  }, [flushFirst, sync]);
+  const share = useCallback((view: string) => shareLink(onScreen().readable, { parse: cachedParse, view }), [onScreen]);
+
+  /** Saves each as a new project and shows the last; whether each was kept, or null when what is on screen must stay (spec 084 FR-024, FR-025). */
+  const addProjects = useCallback(
+    (all: Shared[]) => {
+      const ready = flushFirst() && !unkept(tab.current);
+      const made = ready ? all.map((r) => store.create(r)) : null;
+      const last = made?.filter((r) => r.ok).at(-1);
+      if (last) {
+        focus.current = true;
+        show(last.record);
+      }
+      sync();
+      return made && made.map((r) => r.ok);
+    },
+    [flushFirst, show, sync],
+  );
+  /** Every saved project, and what is on screen where it is not saved (spec 084 User Story 4.4). */
+  const everyProject = useCallback((): Shared[] => {
+    const { record } = onScreen();
+    const all = store.records();
+    const t = tab.current!;
+    if (t.storageOk && !unkept(t)) return all;
+    // Another tab's version stays beside this one.
+    const both = t.notice?.kind === "conflict";
+    return [...all.filter((r) => both || r.id !== record.id), record];
+  }, [onScreen]);
+  const exported = useCallback(() => {
+    store.setMeta({ exportedAt: Date.now() });
+    sync();
+  }, [sync]);
 
   // Another tab saved: end this tab's burst, then take the stored record and redraw at once (research R7, FR-043).
   useEffect(() => {
@@ -569,10 +709,9 @@ export function useProject() {
         return sync();
       }
       const stored = store.get(before.id)!;
-      const [a, b] = [before.project?.architecture, stored.project?.architecture];
-      const parts: Part[] = stored.text !== before.text ? ["model"] : a?.text !== b?.text ? ["architecture"] : ["positions"];
+      const parts = [changedIn(before, stored)];
       t.history.external(stored, parts);
-      if (parts[0] !== "positions") t.redoable = 0;
+      if (parts[0] !== "positions") [t.redoable, t.fixed] = [0, []];
       t.lastGood = stored.project?.drawn ?? stored.text;
       adopt(stored);
       sync();
@@ -581,15 +720,33 @@ export function useProject() {
     // Closing or reloading on a text that is not saved asks first, as long as the person has not chosen.
     const onLeave = (e: BeforeUnloadEvent) => {
       onHide();
-      if (["conflict", "deleted", "storage"].includes(tab.current?.notice?.kind ?? "")) e.preventDefault();
+      if (unkept(tab.current)) e.preventDefault();
     };
-    // A #project= typed or followed in this tab opens that project (FR-020); the app's own address writes fire no event.
+    const onLink = (hash: string) => {
+      const t = tab.current!;
+      if (t.link && headOf(hash) === headOf(t.link)) {
+        // Back or Forward between the sides of a draft from a link.
+        t.link = hash;
+        t.side = readLinkView(hash).side;
+        t.place = placeIn(hash);
+        return;
+      }
+      const isLink = readLink(hash, { parse: cachedParse }).kind !== "none";
+      // A link to a part of the page, such as "Skip to the diagram", must not take the draft's own link away.
+      if (!isLink) return void (t.link && showAddress(t));
+      const refused = !flushFirst() || unkept(t) ? "unsaved" : openLink(hash);
+      if (typeof refused !== "string") return;
+      t.refused = refused;
+      showAddress(t);
+    };
+    // A #project= or a share link typed or followed in this tab opens (FR-020, spec 084 FR-006); the app's own address writes fire no event.
     const onHash = () => {
       const { id, side } = address();
       const t = tab.current!;
-      if (!id) return;
-      if (t.record.id === id) {
+      if (!id) onLink(window.location.hash);
+      else if (t.record.id === id) {
         t.side = side;
+        t.place = placeIn(window.location.hash);
         flushFirst();
       } else if (flushFirst() && !open(id, true)) show(emptyDraft());
       sync();
@@ -604,7 +761,7 @@ export function useProject() {
       window.removeEventListener("beforeunload", onLeave);
       window.removeEventListener("hashchange", onHash);
     };
-  }, [adopt, fail, sync, flushFirst, open, show]);
+  }, [adopt, fail, sync, flushFirst, open, openLink, show]);
 
   useEffect(() => () => {
     if (redrawTimer.current) clearTimeout(redrawTimer.current);
@@ -629,6 +786,7 @@ export function useProject() {
     record: t.record,
     saved: saved(t.record),
     on: architectureOn(t.record) && !t.unreadable,
+    screens: screensOn(t.record) && !t.unreadable,
     opened: t.opened,
     behind: t.behind,
     shown: t.shown,
@@ -643,7 +801,24 @@ export function useProject() {
     namesText: t.namesText,
     side: t.side,
     showSide,
+    place: t.place,
+    setPlace,
+    /** The page's one parse per text (spec 086 FR-015). */
+    parse: cachedParse,
+    fixed: t.fixed,
+    correct,
     serial: t.serial,
+    fromLink: !!t.link,
+    opensAt: t.opensAt,
+    refused: t.refused,
+    dismissRefused,
+    save,
+    share,
+    onScreen,
+    addProjects,
+    everyProject,
+    exported,
+    exportedAt: store.meta().exportedAt,
     focus: focus.current,
     tookFocus,
     rename,
@@ -662,6 +837,9 @@ export function useProject() {
     redo,
     addArchitecture,
     hideArchitecture,
+    addScreens,
+    hideScreens,
+    setTokens,
     pick,
     newProject,
     keepMine,

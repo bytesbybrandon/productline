@@ -14,6 +14,14 @@ const store = fs.realpathSync(path.resolve(import.meta.dirname, "../src"));
 // archline's engine and frontline's, the same way (spec 075 FR-007).
 const archlineEngine = fs.realpathSync(path.resolve(import.meta.dirname, "../../archline"));
 const frontlineEngine = fs.realpathSync(path.resolve(import.meta.dirname, "../../frontline"));
+// frontline's parts that the Screens side of productline shows too, and its engine (spec 086 FR-006).
+const FRONTLINE_SHARED = [
+  ...["Board", "Coverage", "Design", "Fix", "ModelLines", "Numbered", "Pick", "Play", "Screen", "Stage", "Tokens"].map((name) => src(`components/frontline/${name}.tsx`)),
+  ...["fixes", "full", "light", "look", "menu", "play", "run", "size"].map((name) => src(`hooks/use-${name}.ts`)),
+  ...["", "-design", "-fix", "-gaps", "-lines", "-play", "-view"].map((name) => src(`lib/frontline${name}.ts`)),
+  src("styles/frontline-parts.css"),
+  frontlineEngine,
+];
 // What only frontline's build may hold (spec 075 FR-007).
 const FRONTLINE_ONLY = [
   src("route-tables/frontline.tsx"),
@@ -21,38 +29,28 @@ const FRONTLINE_ONLY = [
   src("pages/Frontline.tsx"),
   src("pages/FrontlineNotFound.tsx"),
   src("components/frontline"),
-  src("lib/frontline.ts"),
-  src("lib/frontline-view.ts"),
   src("styles/frontline.css"),
   src("pages/FrontlineLanding.tsx"),
   src("hooks/use-answers.ts"),
+  src("hooks/use-dressed.ts"),
   src("icons/frontline.svg"),
   src("hooks/use-kept-model.ts"),
   src("hooks/use-message.ts"),
   src("hooks/use-peeling.ts"),
   src("lib/frontline-film.ts"),
-  src("lib/frontline-gaps.ts"),
-  src("lib/frontline-fix.ts"),
-  src("lib/frontline-lines.ts"),
-  src("hooks/use-light.ts"),
-  src("hooks/use-fixes.ts"),
+  src("lib/frontline-font.ts"),
   src("hooks/use-model-pane.ts"),
   src("hooks/use-back.ts"),
   src("lib/frontline-models.ts"),
   src("lib/frontline-store.ts"),
   src("hooks/use-models.ts"),
-  src("hooks/use-look.ts"),
-  src("hooks/use-size.ts"),
-  src("hooks/use-menu.ts"),
-  src("lib/frontline-design.ts"),
   src("styles/frontline-landing.css"),
   src("pages/FrontlineDocs.tsx"),
   src("lib/frontline-docs.ts"),
   src("styles/frontline-docs.css"),
-  frontlineEngine,
 ];
 
-// The one file of frontline that productline's build may hold: data that imports nothing (spec 079 FR-025).
+// The one file of frontline that productline's page may load first: data that imports nothing (spec 079 FR-025).
 const FRONT_ANNOTATIONS = path.join(frontlineEngine, "src/annotations.js");
 
 // eventline's kept app logic and the block comment scanner it uses, unchanged, through one adapter (spec 074 FR-001, research R1).
@@ -64,6 +62,7 @@ const KEPT = {
   "eventline-app/comments": eventline("lib/comments.js"),
   "eventline-app/store": eventline("site/app/store.js"),
   "eventline-app/session": eventline("site/app/session.js"),
+  "eventline-app/zip": eventline("site/app/zip.js"),
 };
 
 // What each build must not contain (spec 071 FR-004, research R3): a module id equal to, or below, one of these paths.
@@ -76,6 +75,8 @@ export const FORBIDDEN: Record<string, string[]> = {
     src("components/site"),
     src("components/docs"),
     src("lib/persistence.ts"),
+    src("lib/document-tab.ts"),
+    src("components/archline/TwoTabs.tsx"),
     src("lib/rejected-document.ts"),
     src("lib/share-link.ts"),
     src("hooks/use-archline-document.ts"),
@@ -96,6 +97,7 @@ export const FORBIDDEN: Record<string, string[]> = {
     src("components/productline"),
     eventline("site/app"),
     store,
+    ...FRONTLINE_SHARED,
     ...FRONTLINE_ONLY,
   ],
   frontline: [
@@ -124,9 +126,23 @@ export const FORBIDDEN: Record<string, string[]> = {
 };
 
 const inside = (id: string, p: string) => id === p || id.startsWith(p + path.sep);
+const isShared = (id: string) => FRONTLINE_SHARED.some((p) => inside(id, p));
+
+interface Chunk { type: string; isEntry?: boolean; imports?: string[]; moduleIds?: string[] }
+/** The modules that a page loads before anything asks for more: those of its entry and of what that imports. */
+function loadedFirst(bundle: Record<string, Chunk>): string[] {
+  const seen = new Set<string>();
+  const add = (name: string) => {
+    if (seen.has(name) || !bundle[name]) return;
+    seen.add(name);
+    bundle[name].imports!.forEach(add);
+  };
+  Object.keys(bundle).filter((name) => bundle[name].isEntry).forEach(add);
+  return [...seen].flatMap((name) => bundle[name].moduleIds!).map((id) => id.split("?")[0]);
+}
 
 /**
- * Fails the build when its module graph holds a module the other build owns (spec 071 FR-004).
+ * Fails the build when its module graph holds a module the other build owns (spec 071 FR-004), or productline's page loads the Screens side first (spec 086).
  * With PRINT_MODULE_GRAPH=1 it also prints every module id in the graph, for the pull request.
  *
  * # Performance & Risk Budget
@@ -141,12 +157,14 @@ function moduleGraphCheck(mode: string): Plugin {
   return {
     name: "productline-module-graph-check",
     apply: "build",
-    generateBundle() {
+    generateBundle(_options, bundle) {
       const ids = [...this.getModuleIds()].map((id) => id.split("?")[0]);
       if (process.env.PRINT_MODULE_GRAPH) process.stderr.write(`module graph of the ${mode} build:\n${ids.sort().join("\n")}\n`);
-      const leaks = ids.filter((id) => FORBIDDEN[mode].some((p) => inside(id, p)) && !(mode === "productline" && id === FRONT_ANNOTATIONS));
+      const leaks = ids.filter((id) => FORBIDDEN[mode].some((p) => inside(id, p)) && !(mode === "productline" && isShared(id)));
       const data = this.getModuleInfo(FRONT_ANNOTATIONS);
       if (data && data.importedIds.length + data.dynamicallyImportedIds.length) this.error(`${FRONT_ANNOTATIONS} must import nothing (spec 079 FR-025)`);
+      const early = mode === "productline" ? loadedFirst(bundle as Record<string, Chunk>).filter((id) => isShared(id) && id !== FRONT_ANNOTATIONS) : [];
+      if (early.length) this.error(`productline's page loads the Screens side before it opens (spec 086 FR-016):\n${early.join("\n")}`);
       if (leaks.length) this.error(`the ${mode} build holds modules it must not (spec 071 FR-004):\n${leaks.join("\n")}`);
     },
   };
@@ -172,6 +190,7 @@ const SWAPS: Record<string, [string | RegExp, string][]> = {
     ['<meta name="color-scheme" content="light" />', MODE_FIRST],
   ],
   frontline: [
+    ['<html lang="en">', '<html lang="en" class="fl">'], // the scope of frontline-parts.css
     ["<title>archline</title>", "<title>frontline</title>"],
     ["/favicon.svg", "/src/icons/frontline.svg"],
     ["/src/main.tsx", "/src/frontline-main.tsx"],
@@ -254,6 +273,8 @@ export default defineConfig(({ mode }) => {
         ...(build === "productline" ? [{ find: /^\.\/Logo$/, replacement: src("components/productline/Logo.tsx") }] : []),
         { find: "@/route-table", replacement: src(`route-tables/${build}.tsx`) },
         { find: "@", replacement: path.resolve(import.meta.dirname, "./src") },
+        // One file of each font: the tool library's, on frontline's landing page, is the one eventline's site serves (spec 076 FR-029).
+        { find: "eventline-fonts", replacement: eventline("site/assets/fonts") },
         ...Object.entries(KEPT).map(([find, replacement]) => ({ find, replacement })),
       ],
     },

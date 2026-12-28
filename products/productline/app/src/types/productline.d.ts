@@ -14,9 +14,15 @@ declare module "productline-project" {
     positions?: Record<string, { x: number; y: number }>;
     timeline?: TimelineEntry[];
   }
+  /** Spec 086: whether the side is shown, and the design tokens file as it was given. */
+  export interface ScreensPart {
+    on: boolean;
+    tokens?: string;
+  }
   export interface ProjectPart {
     v: number;
     architecture?: ArchitecturePart;
+    screens?: ScreensPart;
     drawn?: string;
     [key: string]: unknown;
   }
@@ -31,7 +37,7 @@ declare module "productline-project" {
     practice?: { status: string; [key: string]: unknown };
     [key: string]: unknown;
   }
-  export type Part = "model" | "architecture" | "positions";
+  export type Part = "model" | "architecture" | "screens" | "positions";
   export type Failure =
     | { ok: false; reason: "storage" | "deleted" | "practice" | "newer" | "damaged" }
     | { ok: false; reason: "conflict"; parts: Part[]; current: ProjectRecord };
@@ -70,6 +76,8 @@ declare module "productline-project" {
     apply(from: ProjectRecord, to: ProjectRecord): WriteResult;
     keepMine(next: ProjectRecord): WriteResult;
     loadTheirs(id: string): OpenResult;
+    findSame(shared: Shared): ProjectRecord | null;
+    records(): ProjectRecord[];
     discardProject(id: string): WriteResult;
     meta(): Record<string, unknown>;
     setMeta(fields: Record<string, unknown>): { ok: true; meta: Record<string, unknown> } | Failure;
@@ -99,6 +107,11 @@ declare module "productline-project" {
 
   export function turnOn(record: ProjectRecord): ProjectRecord;
   export function hide(record: ProjectRecord): ProjectRecord;
+  export function addScreens(record: ProjectRecord): ProjectRecord;
+  export function hideScreens(record: ProjectRecord): ProjectRecord;
+  export function fileBase(name: string): string;
+  export function setTokens(record: ProjectRecord, tokens: string | null): ProjectRecord;
+  export function screensOn(record: { project?: ProjectPart }): boolean;
   export function modelName(text: string): string;
 
   export interface Diagnostic {
@@ -111,5 +124,32 @@ declare module "productline-project" {
     | { ok: true; from: "text" | "drawn"; diagnostics: Diagnostic[]; unplaced: string[]; doc: ArchDocument }
     | { ok: false; from: "text" | "drawn" | null; diagnostics: Diagnostic[] };
   export function openArchitecture(record: ProjectRecord, deps: { parse: (text: string) => unknown }): Opened | null;
+  /** A project that is not saved: what a link holds. */
+  export type Shared = Pick<ProjectRecord, "name" | "text" | "project">;
+  export type ReadLink =
+    | { kind: "play" | "share" | "archline"; record: Shared }
+    | { kind: "project"; id: string }
+    | { kind: "none" }
+    | { kind: "invalid"; reason?: string };
+  export function readLink(hash: string, deps: { parse: (text: string) => unknown }): ReadLink;
+  export function shareLink(
+    record: Shared,
+    deps: { parse: (text: string) => unknown; view?: string },
+  ): { ok: true; hash: string; long: boolean } | { ok: false; reason: "empty" | "too-large" };
   export function translate(text: string, parse: (text: string) => unknown): { ok: true; [key: string]: unknown } | { ok: false; message: string };
+}
+
+declare module "productline-project/files" {
+  type Shared = import("productline-project").Shared;
+  export interface TextFile {
+    name: string;
+    text: string;
+  }
+  export function projectFile(record: Shared): TextFile;
+  export function cliFiles(record: Shared): TextFile[];
+  export function readFiles(
+    files: TextFile[],
+    deps: { parse: (text: string) => unknown },
+  ): { opened: { file: string; record: Shared }[]; refused: { file: string; reason: string; message?: string }[]; tokens: string[] };
+  export function exportFiles(records: Shared[]): { files: TextFile[]; unreadable: string[] };
 }

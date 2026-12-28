@@ -10,6 +10,18 @@ export const SIZES = {
 } as const;
 export type Size = keyof typeof SIZES;
 
+// Measured in Chromium: at 385 kB a key takes 0.3 s and at 988 kB 2 to 4 s, so the limit is under eventline's own 1 MB (spec 082 FR-004).
+export const MOST = 400_000;
+
+/** A tokens file's text as it is on the disk, or what is wrong with it (spec 083 FR-008). `read` is the engine's readTokens. */
+export function openTokens(bytes: Uint8Array, read: (text: string) => { ok: boolean; problems: { message: string }[] }): { text: string } | { problems: string[] } {
+  if (bytes.length > MOST) return { problems: ["The file is larger than 400 kB."] };
+  let text: string;
+  try { text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes); } catch { return { problems: ["The file is not text."] }; }
+  const r = read(text);
+  return r.ok ? { text } : { problems: r.problems.map((p) => p.message) };
+}
+
 /** What stands beside one open screen: the guides and the border. */
 export const BESIDE = 42;
 
@@ -94,3 +106,8 @@ export function writeAddress(a: Address): string {
   if (a.state !== "normal") q.set("state", a.state);
   return `?${q}`;
 }
+
+/** The part to mark while a flow is played (spec 085), if its stop has one; null when none is played. */
+export type Playing = { press: Part | null } | null;
+/** The same command on the same line: the page draws from copies of the engine's parts. */
+export const isPart = (a: Part | null, b: Part): boolean => a?.line === b.line && a.name === b.name;

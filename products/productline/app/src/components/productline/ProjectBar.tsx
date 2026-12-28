@@ -6,8 +6,12 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ConfirmDialog, type ConfirmRequest } from "@/components/archline/ConfirmDialog";
+import { LinkDialog } from "./LinkDialog";
 import { ModeButton } from "./ModeButton";
 import { ProjectsMenu } from "./ProjectsMenu";
+import { useCopyLink } from "@/hooks/use-copy-link";
+import type { ModelView } from "@/hooks/use-model-view";
+import type { ProjectFiles } from "@/hooks/use-project-files";
 import type { ProjectRow, ProjectTab, SavedState } from "@/hooks/use-project";
 import { cn } from "@/lib/utils";
 import "./project-bar.css";
@@ -36,7 +40,8 @@ const SHORT: Record<SavedState, string> = {
  * - CRAP Score: 3.0 at full coverage; threshold <= 15
  * - Caching: none
  */
-export function ProjectBar({ p, tight }: { p: ProjectTab; tight?: "sm" }) {
+export function ProjectBar({ p, v, files, tight }: { p: ProjectTab; v: ModelView; files: ProjectFiles; tight?: "sm" }) {
+  const link = useCopyLink(p, v, files.projectFile);
   const [renaming, setRenaming] = useState<ProjectRow | null>(null);
   const [name, setName] = useState("");
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
@@ -64,9 +69,16 @@ export function ProjectBar({ p, tight }: { p: ProjectTab; tight?: "sm" }) {
       <ProjectsMenu
         name={p.record.name}
         rows={p.projects}
+        exportedAt={p.exportedAt}
+        empty={p.status.kind === "empty"}
         actions={{
           open: p.pick,
           create: p.newProject,
+          copyLink: link.copy,
+          projectFile: files.projectFile,
+          textFiles: files.textFiles,
+          openFiles: files.choose,
+          exportAll: files.exportAll,
           rename: (row) => {
             setName(row.name);
             setRenaming(row);
@@ -122,6 +134,7 @@ export function ProjectBar({ p, tight }: { p: ProjectTab; tight?: "sm" }) {
         </DialogContent>
       </Dialog>
       <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />
+      <LinkDialog state={link.dialog} onClose={link.close} onFile={files.projectFile} />
     </div>
   );
 }

@@ -5,10 +5,17 @@ export {
   writeBurst,
   turnOn,
   hide,
+  addScreens,
+  hideScreens,
+  screensOn,
+  setTokens,
+  fileBase,
   modelName,
   openArchitecture,
   translate,
   BURST_MS,
+  shareLink,
+  readLink,
 } from "productline-project";
 export type {
   ProjectRecord,
@@ -24,4 +31,5 @@ export type {
   Opened,
   Diagnostic,
   StoreDeps,
+  Shared,
 } from "productline-project";
