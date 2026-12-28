@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
-import { addArchitecture, billing, modelText, openProjects, projectId, record, seed, stored } from "./helpers";
+import { addArchitecture, billing, hideArchitecture, modelText, nodeNamed, openProjects, projectId, record, seed, stored } from "./helpers";
 
 // productline's docs, one page beside the landing page (spec 094). room.spec.ts checks that nothing on it moves while it loads.
 const pages = JSON.parse(fs.readFileSync(new URL("../../../../pages.json", import.meta.url), "utf8"));
@@ -23,7 +23,10 @@ test("the docs name the app's buttons as the app does (FR-011)", async ({ page }
   expect(names).toContain("Bring in … from archline"); // bring-in.spec.ts has it in the app
   await seed(page, [record("a", billing)], "#project=a");
   await openProjects(page);
-  for (const name of new Set(names.filter((n) => !n.includes("…") && n !== "Arch" && n !== "Download"))) {
+  // The panel of spec 091 brings these two. When it is there, this fails: take them out here, and they are checked like the others.
+  const coming = ["Add", "Hide from project"];
+  for (const name of coming) await expect(page.getByRole("button", { name, exact: true, includeHidden: true })).toHaveCount(0);
+  for (const name of new Set(names.filter((n) => !n.includes("…") && n !== "Arch" && n !== "Download" && !coming.includes(n)))) {
     const words = new RegExp(`^${name}`);
     await expect(page.getByRole(name.startsWith("Add ") ? "button" : "menuitem", { name: words, includeHidden: true }).first(), name).toBeVisible();
   }
@@ -32,6 +35,24 @@ test("the docs name the app's buttons as the app does (FR-011)", async ({ page }
   await page.getByRole("tab", { name: "Arch", exact: true }).click();
   await page.getByTestId("arch-text").fill("cache Nothing\nhalf a li"); // saved as typed, as the docs say
   await expect.poll(async () => (await stored(page, "a")).project.architecture.text).toContain("half a li");
+});
+
+test("a hidden side loses nothing and is left out of links and text files, but not of the project file", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const text = "cache OverdueInvoices redis ttl 5m\n";
+  await seed(page, [record("a", billing, { name: "billing", project: { v: 1, architecture: { on: true, rev: 1, text } } })], "#project=a");
+  await hideArchitecture(page).click();
+  await expect.poll(async () => (await stored(page, "a")).project.architecture).toMatchObject({ on: false, text });
+  const press = async (name: string) => { await openProjects(page); await page.getByRole("menuitem", { name }).click(); };
+  const download = async (name: string) => { const saved = page.waitForEvent("download"); await press(name); return saved; };
+  expect((await download("Download text files")).suggestedFilename()).toBe("billing.dsl"); // with an .arch beside it, it would be a zip
+  expect(fs.readFileSync(await (await download("Download project file")).path(), "utf8")).toContain("cache OverdueInvoices");
+  await press("Copy link");
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(/#(play|share)=/);
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  expect(Buffer.from(/#\w+=([\w-]+)/.exec(link)![1], "base64url").toString()).not.toContain("cache OverdueInvoices");
+  await addArchitecture(page).click();
+  await expect(nodeNamed(page, "Redis")).toBeVisible();
 });
 
 test("a model from frontline's app is taken over by file, as the docs say", async ({ page }) => {
