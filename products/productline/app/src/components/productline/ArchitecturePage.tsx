@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Redo2, Undo2 } from "lucide-react";
-import { AppToaster } from "@/components/AppToaster";
 import { SkipLink } from "@/components/SkipLink";
 import { Logo } from "@/components/productline/Logo";
 import { ModelPanel } from "@/components/productline/ModelPanel";
@@ -125,7 +124,6 @@ function Waiting({ p, v, files, held, failed, onRetry }: ArchitectureProps & { h
 
 /**
  * The Architecture side: archline's workspace once its code is here, else the page's frame with the text (spec 091 FR-033).
- * The messages stand outside both, so that one with an Undo outlives the change.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (app view)
@@ -139,10 +137,6 @@ export function ArchitecturePage(props: ArchitectureProps) {
   const [side, retry] = useArchitecture();
   const held: Held = useRef(null);
   const framed = useRef(typeof side !== "object").current;
-  return (
-    <>
-      <AppToaster />
-      {typeof side === "object" ? <side.ArchitectureSide {...props} held={held} framed={framed} /> : <Waiting {...props} held={held} failed={side === "failed"} onRetry={retry} />}
-    </>
-  );
+  if (typeof side === "object") return <side.ArchitectureSide {...props} held={held} framed={framed} />;
+  return <Waiting {...props} held={held} failed={side === "failed"} onRetry={retry} />;
 }

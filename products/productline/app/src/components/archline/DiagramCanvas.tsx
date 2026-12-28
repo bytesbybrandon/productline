@@ -350,7 +350,7 @@ export function DiagramCanvas({
             onNavigate={stopGlide}
           />
         </div>
-        <div className="pointer-events-auto flex flex-wrap items-center gap-1 rounded-2xl border bg-card/95 p-1.5 shadow-lg shadow-primary/5 backdrop-blur">
+        <div className="canvas-tools pointer-events-auto flex flex-wrap items-center gap-1 rounded-2xl border bg-card/95 p-1.5 shadow-lg shadow-primary/5 backdrop-blur">
           <ZoomButton label="Zoom out" onClick={() => zoomTo(scale - 0.15)}>
             <Minus className="h-4 w-4" />
           </ZoomButton>
