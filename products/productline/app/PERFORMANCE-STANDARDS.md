@@ -13,9 +13,9 @@ The compressed JavaScript each route loads, counted by `scripts/check-route-weig
 
 | Build | Route | Kind | Ceiling | Measured 2026-12-25 |
 |---|---|---|---|---|
-| archline | `/` | public page | 200 kB | 160.26 kB |
-| archline | `/docs/<slug>` | public page | 200 kB | 173.57 kB |
-| archline | `/app` | tool page | 285 kB | 263.35 kB |
+| archline | `/` | public page | 200 kB | 160.32 kB |
+| archline | `/docs/<slug>` | public page | 200 kB | 173.63 kB |
+| archline | `/app` | tool page | 285 kB | 263.41 kB |
 | productline | `/` | tool page | 285 kB | 275.51 kB |
 | productline | completion, loaded after `/` with the drawing | chunk | 14 kB | 10.87 kB |
 | productline | the drawing, loaded after `/` | chunk | 80 kB | 69.40 kB |

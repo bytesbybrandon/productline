@@ -66,6 +66,12 @@ const NEW_RULES: Mask = {
   reason: "the rules only archline's engine has",
   css: "display: none",
 };
+// Without the two links the footer lays out as Dyad's; site.spec.ts checks that they are there.
+const POINTERS: Mask = {
+  selector: 'footer a[href="https://bytesbybrandon.github.io/productline/frontline/"], footer a[href="https://bytesbybrandon.github.io/productline/app/"]',
+  reason: "the footer's links to frontline and productline, which only archline has",
+  css: "display: none",
+};
 
 const DOCS = ["getting-started", "reading-the-diagram", "loads", "arch-language", "rules"];
 const LEFT_TABS = ["Import model", "Arch", "Load", "Services", "Data"];
@@ -122,7 +128,7 @@ async function twitterPure(page: Page, viewport: Viewport) {
 }
 
 export const SCENES: Scene[] = [
-  { name: "landing", open: landing, masks: [LIVE_DRAWING] },
+  { name: "landing", open: landing, masks: [LIVE_DRAWING, POINTERS] },
   {
     name: "landing-zone",
     open: async (page) => {
@@ -130,7 +136,7 @@ export const SCENES: Scene[] = [
       await page.getByRole("button", { name: "survive losing a zone" }).click();
       await expect(page.getByRole("button", { name: "survive losing a zone" })).toHaveAttribute("aria-pressed", "true");
     },
-    masks: [LIVE_DRAWING],
+    masks: [LIVE_DRAWING, POINTERS],
   },
   ...DOCS.map((slug) => ({
     name: `docs-${slug}`,
@@ -138,7 +144,7 @@ export const SCENES: Scene[] = [
       await page.goto(`./docs/${slug}`);
       await expect(page.getByTestId("doc-title-block")).toBeVisible();
     },
-    masks: ["reading-the-diagram", "loads"].includes(slug) ? [DRAWING] : slug === "rules" ? [NEW_RULES] : [],
+    masks: [POINTERS, ...(["reading-the-diagram", "loads"].includes(slug) ? [DRAWING] : slug === "rules" ? [NEW_RULES] : [])],
   })),
   {
     name: "not-found",
