@@ -232,6 +232,79 @@ test('step scenarios are checked against the command: complete, known events, an
   assert.deepEqual(r('    when pay(id: 1)\n    then [ghost]'), ['scenario-unknown-event']);
 });
 
+// ---- #394: the names in step scenarios (spec 089) ----
+
+const wrongNames = (text) => check(parse(text)).filter((f) => f.rule === 'scenario-unknown-field').map((f) => [f.line, f.message.replace('Scenario "s" names ', '')]);
+const GO = ({ before = '', params = 'id', emits = 'went { id }', given = '', when = 'go(id: 1)', then = '[went { id: 1 }]', after = '' }) =>
+  `${before}user -> go(${params})\n  --[default]--> [${emits}]\n  scenario "s" {\n    given [${given}]\n    when ${when}\n    then ${then}\n  }\n${after}`;
+
+test('#394: a wrong name in given, when or then is reported on its own line, with a near name or the names there are', () => {
+  const text = GO({ params: 'id, name: text', emits: 'went { id, name }', given: 'went { id: 1, title: "a" }', when: 'go(id: 1, nmae: "b")', then: '[went { id: 1, label: "b" }]' });
+  assert.deepEqual(wrongNames(text), [
+    [4, '"title", which event "went" does not have; it has "id", "name"'],
+    [5, '"nmae", which command "go" does not have; did you mean "name"?'],
+    [6, '"label", which event "went" does not have; it has "id", "name"'],
+  ]);
+  assert.deepEqual(wrongNames(text.replace('title', 'name').replace('nmae', 'name').replace('label', 'name')), []);
+  assert.equal(check(parse(text)).find((f) => f.rule === 'scenario-unknown-field').severity, 'warn');
+});
+
+test('#394: the list is cut to five names, a short name gets no guess, and no names give no list', () => {
+  const listed = (emits, given) => wrongNames(GO({ emits, given, then: '[went]' })).map(([, m]) => m.split('have')[1]);
+  assert.deepEqual(listed('went { a, b, c, d, e }', 'went { zz: 1 }'), ['; it has "a", "b", "c", "d", "e"']);
+  assert.deepEqual(listed('went { a, b, c, d, e, f, g }', 'went { zz: 1 }'), ['; it has "a", "b", "c", "d", "e" and 2 more']);
+  assert.deepEqual(listed('went { id }', 'went { to: 1 }'), ['; it has "id"'], 'two edits turn to into id');
+  assert.deepEqual(listed('went {}', 'went { name: 1 }'), ['']);
+});
+
+test('#394: declarations, every recording and the policies an event starts state its fields', () => {
+  const ok = (o) => assert.deepEqual(wrongNames(GO(o)), []);
+  ok({ before: 'event went { id, price: money }\n', emits: 'went', given: 'went { price: 3 }' });
+  ok({ emits: 'went { id, at: now() }', given: 'went { at: 1 }' });
+  ok({ before: 'event went { id }\n', emits: 'went { id, more }', given: 'went { more: 1 }' }); // event-contract-mismatch reports the recording
+  ok({ given: 'went { extra: 1 }', after: 'went { id, extra } -> worker -> note(id)\n' });
+  ok({ before: 'event seen { id, at }\n', given: 'seen { at: 1 }' }); // declared, recorded nowhere
+  // An event only a policy records, and one a policy records on its own.
+  const policy = { given: 'noted { idd: 1, text: "a" }', after: 'went { id } -> worker -> [noted { id, text }]\n' };
+  assert.deepEqual(wrongNames(GO(policy)).map(([line]) => line), [4]);
+  ok({ ...policy, given: 'noted { id: 1, text: "a" }' });
+  // Two recordings share a field, and each has one of its own.
+  const two = { emits: 'went { id, one }', after: 'user -> other(id)\n  --[default]--> [went { id, two }]\n' };
+  ok({ ...two, given: 'went { id: 1, one: 1, two: 2 }' });
+  assert.deepEqual(wrongNames(GO({ ...two, given: 'went { three: 3 }' })), [[4, '"three", which event "went" does not have; it has "id", "one", "two"']]);
+});
+
+test('#394: an event of one name in two contexts is one event, with the fields both contexts record', () => {
+  const both = (given) => `context A {\n  user -> go(id)\n    --[default]--> [went { id, inA }]\n    scenario "s" {\n      given [${given}]\n      when go(id: 1)\n      then [went { id: 1 }]\n    }\n}\ncontext B {\n  user -> move(id)\n    --[default]--> [went { id, inB }]\n}\n`;
+  assert.deepEqual(wrongNames(both('went { inA: 1, inB: 1 }')), []);
+  assert.deepEqual(wrongNames(both('went { nowhere: 1 }')).map(([line]) => line), [5]);
+});
+
+test('#394: a command has its parameters, boundary arguments and delivery keys, over all blocks of one actor', () => {
+  assert.deepEqual(wrongNames('user -> go(id, note?: text) in Trip(id, day) @dedupe(key)\n  --[default]--> [went { id }]\n  scenario "s" {\n    when go(id: 1, note: "a", day: 2, key: 3)\n    then [went { id: 1 }]\n  }\n'), []);
+  const blocks = (actor) => GO({ when: 'go(id: 1, fast: true)', after: `${actor} -> go(id, fast)\n  --[default]--> [went { id }]\n` });
+  assert.deepEqual(wrongNames(blocks('user')), []);
+  assert.equal(wrongNames(blocks('admin')).length, 1);
+});
+
+test('#394: nothing is said where the fields are not all stated, or another rule already speaks', () => {
+  const rules = (o) => check(parse(GO(o))).filter((f) => f.rule.startsWith('scenario')).map((f) => f.rule);
+  assert.deepEqual(rules({ emits: 'went', given: 'went { zed: 1 }' }), []);
+  assert.deepEqual(rules({ given: 'went { zed: 1 }', after: 'user -> other(id)\n  --[default]--> [went]\n' }), [], 'one recording lists no fields');
+  assert.deepEqual(rules({ given: 'seen { zed: 1 }', after: 'readmodel Seen(id) = [seen*(id)] => { id }\n' }), [], 'only read');
+  assert.deepEqual(rules({ before: 'event went\n', given: 'went { zed: 1 }' }), ['scenario-unknown-field'], 'a declaration with no list leaves the recordings to say');
+  assert.deepEqual(rules({ given: 'gone { zed: 1 }' }), ['scenario-unknown-event']);
+  assert.deepEqual(rules({ when: 'stay(zed: 1)' }), ['scenario-steps']);
+  assert.deepEqual(rules({ when: 'go(1)' }), []);
+  assert.deepEqual(wrongNames('user -> go(id)\n  --[default]--> [went { id }]\n  scenario "s" {\n    Given a trip with zed: 1\n  }\n'), []);
+});
+
+test('#394: each given step and line break keeps its own line, and one step stays on one line', () => {
+  const lines = (given) => `user -> go(id)\n  --[default]--> [went { id }]\n  scenario "s" {\n${given}\n    when go(id: 1)\n    then [went { id: 1 }]\n  }\n`;
+  assert.deepEqual(wrongNames(lines('    given [went { zed: 1 }]\n\n    given [went { id: 1 }, went { zod: 1 }]')).map(([line]) => line), [4, 6]);
+  assert.throws(() => parse(lines('    given [went { id: 1 },\n      went { zed: 1 }]')), { message: 'Expected an event name, found end of input (line 4)', line: 4 });
+});
+
 test('a rejection is covered by a step scenario that expects it, no word match needed', () => {
   assert.ok(!ids(STEPPED('    when pay(id: 1)\n    then reject NO_FUNDS'), 'slicerm').includes('rejection-uncovered'));
   assert.ok(ids(STEPPED('    when pay(id: 1)\n    then [paid { id: 1 }]'), 'slicerm').includes('rejection-uncovered'));

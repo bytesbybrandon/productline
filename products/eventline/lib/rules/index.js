@@ -8,7 +8,7 @@ const { acceptRule, canAccept } = require('@productline/kernel/diagnostics');
 const { coreIssues } = require('./core');
 const { flowIssues } = require('./flows');
 const { annotationIssues } = require('./annotations');
-const { scheduleIssues, scenarioStepIssues, hotspotIssues, acceptIssues, sliceOf } = require('./profile');
+const { scheduleIssues, scenarioStepIssues, scenarioFieldIssues, hotspotIssues, acceptIssues, sliceOf } = require('./profile');
 
 const DOCS = 'https://bytesbybrandon.github.io/productline/eventline/docs/rules/#';
 
@@ -198,7 +198,7 @@ function check(model, opts = {}) {
   const loaded = ext ? new Set(['eventline', ...ext.loaded]) : ONLY_EVENTLINE;
   // eventline's rule sets (#161): the kernel ran them with the extensions' rules, or runSets runs them here without the registry
   const sets = ext ? ext.sets : runSets(model, profiles);
-  const found = [...coreIssues(model), ...flowIssues(model), ...scheduleIssues(model), ...scenarioStepIssues(model), ...hotspotIssues(model), ...acceptIssues(model, rule, loaded), ...annotationIssues(model, ext && ext.loaded), ...sets.found];
+  const found = [...coreIssues(model), ...flowIssues(model), ...scheduleIssues(model), ...scenarioStepIssues(model), ...scenarioFieldIssues(model), ...hotspotIssues(model), ...acceptIssues(model, rule, loaded), ...annotationIssues(model, ext && ext.loaded), ...sets.found];
   const list = statements(model);
   const issues = found.map((f) => enrich(f, list, profiles));
   if (ext) for (const f of ext.ruleFindings) issues.push(ruleFinding(f, list));
