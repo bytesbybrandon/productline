@@ -28,7 +28,7 @@ context Lending {
   readmodel ToolCatalogue(category: text) = [tool-added*(category)] => {
     toolId: id, name: text, category: text, deposit: number
   } @query(returns=list)
-    @trigger(type=ui, name="CataloguePage", part="Tool list")
+    @trigger(type=ui, name="CataloguePage", part="Tool list") @front.cards @front.opens("ToolPage")
     @front.empty("No tools in this category yet.")
 
   Member -> suggestTool(name: text, category: text) in Category(category)

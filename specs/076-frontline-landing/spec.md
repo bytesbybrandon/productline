@@ -165,7 +165,7 @@ The visitor presses "Open the app" and finds their own model there, with their w
 | Scrolling past without typing fills the example | Built | Not with reduced motion, as in the mock. |
 | The scrap of film that peels off when the message is written | Built | It peels when the engine clears the gap. |
 | The wall: "It caught four more", four sheets | Changed | The same wall. The count and the size of the model are counted. The words are rewritten to say what each check finds. |
-| Wall sheet: the stale fact | Changed | The mock shows a renamed button. The engine's check finds a message for a refusal code the model no longer has, so the sheet says that. |
+| Wall sheet: the stale fact | Changed | The mock shows a renamed button. The engine's check finds a message for a refusal code the model no longer has, so the sheet says that. Decided for good: a button is drawn from its command, so a rename leaves no old button ([spec 088](../088-frontline-renamed-elements/spec.md)). |
 | Under each sheet: the fix and the finished part | Changed | The fix is the line written into the model. The part is the engine's part, drawn at the wireframe level, with gray bars for data. |
 | Wireframe and full design slider with `tokens.json` | Left out | The engine reads no design tokens and draws no full design. |
 | "Nothing left out." with one strip per open gap | Built | |

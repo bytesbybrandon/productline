@@ -49,14 +49,14 @@ test("the switch draws the same screen, state, size and place as the full design
 
 test("a drawn screen's links open that screen in the app, its button says what it records, and Tab stays where it was", async ({ page }) => {
   await page.goto("./app/?model=tool-library&level=design&screen=CataloguePage");
-  const link = design(page).getByRole("link", { name: "Tool", exact: true });
-  await expect(link).toHaveAttribute("href", /^\?model=tool-library&level=design&screen=ToolPage$/);
+  const link = design(page).getByRole("link", { name: "My loans", exact: true });
+  await expect(link).toHaveAttribute("href", /^\?model=tool-library&level=design&screen=MyLoansPage$/);
   await link.focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/screen=ToolPage/);
+  await expect(page).toHaveURL(/screen=MyLoansPage/);
   await expect(link).toBeFocused();
-  await design(page).getByRole("button", { name: "Reserve tool" }).press("Enter");
-  await expect(page.locator(".say")).toContainText("reserveTool would record");
+  await design(page).getByRole("button", { name: "Renew membership" }).press("Enter");
+  await expect(page.locator(".say")).toContainText("renewMembership would record");
   // Previous and Next page, and the like, are only drawn.
   await expect(page.locator(".thumb")).toHaveCount(0);
 });
