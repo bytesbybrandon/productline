@@ -7,4 +7,4 @@
 - [x] T005 The line and the button in sight together (FR-019)
 - [x] T006 The bar and the score (FR-010 to FR-012, FR-018)
 - [x] T007 `play.spec.ts`, axe, weights, the 10x budget, builds compared with main (FR-013 to FR-016)
-- [ ] T008 Docs through docs-steward
+- [x] T008 Docs through docs-steward
