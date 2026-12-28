@@ -193,5 +193,16 @@ for (const mode of ["dark", "light"]) {
         expect(back, name).toMatch(/^rgb\(2\d, 2\d, 2\d\)$/);
       }
     });
+
+    test("a button that is on shows the focus of the keyboard", async ({ page }) => {
+      await page.goto("./");
+      const button = page.getByRole("button", { name: "Fit height", pressed: true });
+      const shadow = () => button.evaluate((el) => getComputedStyle(el).boxShadow);
+      const rest = await shadow();
+      await page.keyboard.press("Shift"); // from here on the focus is a keyboard's
+      await button.focus();
+      await expect.poll(shadow).toMatch(/0px 0px 0px 4px/);
+      expect(rest).not.toMatch(/0px 0px 0px 4px/);
+    });
   });
 }
