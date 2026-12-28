@@ -24,6 +24,8 @@ import { ModelPane } from "@/components/frontline/ModelPane";
 import { PlayButton } from "@/components/frontline/Play";
 import { Shown, StageTop, StateBar } from "@/components/frontline/Stage";
 import { LevelPick, TokensNotice } from "@/components/frontline/Tokens";
+import { TokensEditor } from "@/components/frontline/TokensEditor";
+import { useTokensEditor } from "@/hooks/use-tokens-editor";
 import billingTokens from "@/examples/frontline/billing.tokens.json?raw";
 import toolLibraryTokens from "@/examples/frontline/tool-library.tokens.json?raw";
 import toolLibrary from "@/examples/frontline/tool-library.dsl?raw";
@@ -37,7 +39,7 @@ const EXAMPLES: Record<string, string> = { billing, "twitter-pure": twitterPure,
 const MODELS = Object.keys(EXAMPLES);
 const TOKENS: Record<string, string> = { billing: billingTokens, "tool-library": toolLibraryTokens };
 /** The page's header: the way home and to the docs, the models, the model pane's switch, and the level of detail. */
-function Top({ models, full, pane, level, look, play, off, onSay, onLevel, onLeave, onPick, onFiles, onDelete }: { play: Play; off: boolean; onSay: (why: string) => void; models: Models; full: boolean; pane: ReturnType<typeof useModelPane>; level: Level; look: Look; onLevel: (l: Level) => void; onLeave: (e: React.MouseEvent) => void; onPick: (at: string) => void; onFiles: (files: File[]) => void; onDelete: (id: string) => void }) {
+function Top({ models, full, pane, level, look, play, off, onSay, onLevel, onLeave, onPick, onFiles, onDelete, onEdit }: { play: Play; off: boolean; onSay: (why: string) => void; models: Models; full: boolean; pane: ReturnType<typeof useModelPane>; level: Level; look: Look; onLevel: (l: Level) => void; onLeave: (e: React.MouseEvent) => void; onPick: (at: string) => void; onFiles: (files: File[]) => void; onDelete: (id: string) => void; onEdit?: () => void }) {
   return (
     <>
       <a className="skip" href="#stage">Skip to the screens</a>
@@ -50,7 +52,7 @@ function Top({ models, full, pane, level, look, play, off, onSay, onLevel, onLea
         <h1 className="sr">frontline: the screens an eventline model states</h1>
         <ModelsMenu models={models} examples={MODELS} onPick={onPick} onFiles={onFiles} onDelete={onDelete} />
         <button type="button" className="btn" hidden={play.stop !== null} aria-controls="model-pane" onClick={() => pane.hide(!pane.hidden)}>{pane.hidden ? "Show model" : "Hide model"}</button>
-        <LevelPick level={level} look={look} tokens={models.view.tokens} saveAs={fileName(models.view.name, "tokens.json")} onLevel={onLevel} onFiles={onFiles} onRemove={() => models.setTokens(null)} />
+        <LevelPick level={level} look={look} tokens={models.view.tokens} saveAs={fileName(models.view.name, "tokens.json")} onLevel={onLevel} onFiles={onFiles} onRemove={() => models.setTokens(null)} onEdit={onEdit} />
         {play.stop === null && <PlayButton play={play} off={off} onSay={onSay} />}
       </header>
     </>
@@ -94,6 +96,7 @@ const Frontline = () => {
     onOpen: (screen, first) => { show(screen); if (first) setLevel("design"); },
   });
   const playing = play.stop !== null;
+  const edit = useTokensEditor(key, pane, playing);
   const fixes = useFixes({
     text,
     shown: off ? null : shown,
@@ -113,7 +116,7 @@ const Frontline = () => {
   }, [key, text, clear]);
   // The text on the page would be lost: it is not kept, or another tab holds another one (spec 082 FR-012).
   // A change is saved half a second later, so it is saved now to learn whether it can be.
-  const sure = () => { models.flush(); return !models.atRisk() || confirm(`${name} is not kept with your last changes. Leave it anyway?`); };
+  const sure = () => { models.flush(); return edit.sure() && (!models.atRisk() || confirm(`${name} is not kept with your last changes. Leave it anyway?`)); };
   useBack(sure, () => history.replaceState(history.state, "", writeAddress({ ...ui, model: at }) + location.hash));
   const swap = (open: () => void) => { if (!sure()) return false; const was = models.view.key; open(); if (models.view.key !== was) show(null); return true; };
   // The focus moves before the press ends (flushSync): a frame later, it would take the words of a person who already types elsewhere.
@@ -145,12 +148,17 @@ const Frontline = () => {
   // Undo goes away with its message, so the focus goes to the menu.
   const restore = () => { if (swap(models.restore)) document.querySelector<HTMLElement>(".models__button")!.focus(); };
   const save = () => download(fileName(name), text);
+  const restyle = (tokens: string | null) => {
+    models.setTokens(tokens);
+    look.setPlain(false);
+    setLevel("design");
+  };
   // An answer to the notice takes its button away, so the focus goes to the text, or to what shows it while it is hidden (issue 427).
   const answer = (run: () => void) => {
     if (full) flushSync(leave); // the text takes no edit and no focus in full screen
     flushSync(run);
     // Playing goes on when the text stays the same, with the model and its button away.
-    const shows = document.querySelector(".is-playing") ? "#stage" : pane.hidden ? "[aria-controls=model-pane]" : "#model-pane textarea";
+    const shows = document.querySelector(".is-playing") ? "#stage" : edit.away ? "[aria-controls=model-pane]" : "#model-pane textarea";
     document.querySelector<HTMLElement>(shows)!.focus();
   };
   // The other tab's text goes in as one edit, so the browser's undo brings this tab's back.
@@ -162,7 +170,7 @@ const Frontline = () => {
   };
   return (
     <>
-      <Top play={play} off={off} onSay={setSaid} models={models} full={full} pane={pane} level={ui.level} look={look} onLevel={setLevel} onLeave={(e) => { if (!sure()) e.preventDefault(); }} onPick={pick} onFiles={onFiles} onDelete={remove} />
+      <Top play={play} off={off} onSay={setSaid} models={models} full={full} pane={pane} level={ui.level} look={look} onLevel={setLevel} onLeave={(e) => { if (!sure()) e.preventDefault(); }} onPick={pick} onFiles={onFiles} onDelete={remove} onEdit={edit.show} />
       {!full && <DropFile onFiles={onFiles}>Drop a .dsl file to open it as a new model, or a tokens .json file to draw this one in its look</DropFile>}
       <main
         className={`work${full ? " is-full" : ""}${pane.hidden ? " no-model" : ""}${playing ? " is-playing" : ""}`}
@@ -179,7 +187,8 @@ const Frontline = () => {
             <p className="say" role="status">{say(error, shown !== null, said)}</p>
           </div>
         </section>
-        <ModelPane name={name} example={example} id={key} onName={models.rename} onDownload={save} text={text} shown={shown} from={from} pending={pending} wrote={fixes.wrote} target={target} errorLine={line} pane={{ ...pane, hidden: pane.hidden || playing }} off={full} onType={fixes.type} onShow={show} handle={editor} />
+        <ModelPane name={name} example={example} id={key} onName={models.rename} onDownload={save} text={text} shown={shown} from={from} pending={pending} wrote={fixes.wrote} target={target} errorLine={line} pane={{ ...pane, hidden: edit.out }} off={full} onType={fixes.type} onShow={show} handle={editor} />
+        {edit.open && <TokensEditor tokens={models.view.tokens} off={full} unapplied={edit.unapplied} onChange={restyle} onClose={edit.close} />}
         {shown && <div inert={full} className="cover-wrap"><Coverage shown={shown} fixes={fixes} off={off} error={error !== ""} errorLine={line} onFind={show} /></div>}
       </main>
     </>

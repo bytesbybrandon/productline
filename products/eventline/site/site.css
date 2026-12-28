@@ -344,6 +344,9 @@ code, pre, kbd { font-family: var(--sc-font-mono); }
 .pf-cli__out [data-sc-count] { color: #ffd400; font-weight: 700; }
 .pf-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sc-3) var(--sc-6); padding: var(--sc-5) var(--page-pad); border-top: 1px solid var(--sc-hairline-strong); font-size: var(--sc-t-sm); }
 .pf-foot p { margin: 0; }
+.pf-family { flex: 1 1 100%; padding-top: var(--sc-4); border-top: 1px solid var(--sc-hairline); }
+.pf-family ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: var(--sc-3) var(--sc-6); margin: 0; padding: 0; list-style: none; }
+.pf-family a { font-weight: 700; }
 
 /* ----------------------------------------------------------------- log -- */
 .pf-log {

@@ -46,7 +46,7 @@ function Part({ side, name, asks, on, open, count = 0, onAdd, onHide, children }
   });
   const adds = !on && onAdd;
   return (
-    <div className="sp-part" data-testid={`part-${side}`}>
+    <div className="sp-part" data-side={side} data-testid={`part-${side}`}>
       <h2>
         {adds ? (
           <button type="button" ref={head as React.RefObject<HTMLButtonElement>} className="sp-link" onClick={onAdd}>

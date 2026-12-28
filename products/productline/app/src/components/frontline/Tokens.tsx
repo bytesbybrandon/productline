@@ -20,6 +20,8 @@ export interface TokensProps {
   off?: boolean;
   onFiles: (files: File[]) => void;
   onRemove: () => void;
+  /** Opens the file in the page's own editor, where there is one. */
+  onEdit?: () => void;
 }
 
 /**
@@ -57,12 +59,12 @@ function Sets({ read }: { read: Read }) {
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(1) per render, plus what the file sets while open
- * - Cyclomatic Complexity (CC): 7 measured by ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 10 counted by hand; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 7.0 at full coverage; threshold <= 25
+ * - CRAP Score: 10.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-function TokensMenu({ tokens, saveAs, look, off = false, onFiles, onRemove }: TokensProps) {
+function TokensMenu({ tokens, saveAs, look, off = false, onFiles, onRemove, onEdit }: TokensProps) {
   const { on, setOn, root, button, close } = useMenu();
   const file = useRef<HTMLInputElement>(null);
   const remove = () => {
@@ -86,7 +88,8 @@ function TokensMenu({ tokens, saveAs, look, off = false, onFiles, onRemove }: To
       {on && (
         <div className="menu" id="tokens-menu" role="group" aria-label="Tokens file">
           <div className="menu__acts">
-            <button type="button" className="btn btn--ink" disabled={off} onClick={() => { close(); file.current!.click(); }}>{tokens === null ? "Open a tokens file" : "Open another"}</button>
+            {onEdit && <button type="button" className="btn btn--ink" onClick={() => { close(); onEdit(); }}>{tokens === null ? "Write one here" : "Edit here"}</button>}
+            <button type="button" className={onEdit ? "btn" : "btn btn--ink"} disabled={off} onClick={() => { close(); file.current!.click(); }}>{tokens === null ? "Open a tokens file" : "Open another"}</button>
             {tokens === null
               ? <button type="button" className="btn" onClick={() => saveFile("tokens.json", STARTER, "application/json")}>Download a starter</button>
               : <button type="button" className="btn" onClick={() => saveFile(saveAs, tokens, "application/json")}>Download</button>}

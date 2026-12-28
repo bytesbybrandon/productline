@@ -263,6 +263,50 @@ test("the starter file opens as it is, and a wrong file names every problem and 
   await expect(page.locator(".say")).toHaveText("tokens.json sets 29 of 29 names.");
 });
 
+test("the tokens file is edited in the app: the screens follow, a mistake waits, and it can be undone", async ({ page }) => {
+  await page.goto("./app/?model=billing&level=design&screen=InvoicesPage");
+  const text = page.getByLabel("The whole file");
+  await menu(page, "Edit here");
+  await expect(text).toBeFocused();
+  await expect(model(page)).toHaveAttribute("tabindex", "-1");
+  await text.fill(accent("#123456"));
+  await expect.poll(() => styleOf(page, "--t-accent")).toBe("#123456");
+  await expect(menuButton(page)).toContainText("billing copy");
+  await page.getByLabel("accent", { exact: true }).fill("#654321");
+  await expect.poll(() => styleOf(page, "--t-accent")).toBe("#654321");
+  await expect(text).toHaveValue(/"#654321"/);
+  // A mistake is not applied, and the last look stays.
+  await text.fill('{ "color": ');
+  await expect(page.locator("#tokens-state")).toContainText("Not applied yet.");
+  expect(await styleOf(page, "--t-accent")).toBe("#654321");
+  const { violations } = await new AxeBuilder({ page }).include(".tokens-pane").analyze();
+  expect(violations).toEqual([]);
+  // Another model asks first, and No keeps the text.
+  page.once("dialog", (d) => void d.dismiss());
+  await pick(page, "twitter-ui");
+  await expect(text).toHaveValue('{ "color": ');
+  await page.getByRole("button", { name: "Undo changes" }).click();
+  await expect(menuButton(page)).not.toContainText("copy");
+  await expect.poll(() => styleOf(page, "--t-accent")).toBe("#0a6349");
+  await text.fill(accent("#123456"));
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(text).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Tokens file" })).toBeFocused();
+  await page.reload();
+  expect(await styleOf(page, "--t-accent")).toBe("#123456");
+});
+
+for (const width of [390, 1280]) {
+  test(`at ${width} px a tokens file can be written from the plain theme, and nothing runs off the side`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("./app/?model=twitter-ui&level=design");
+    await menu(page, "Write one here");
+    await expect(page.locator("#tokens-state")).toHaveText("tokens.json sets 29 of 29 names.");
+    await expect(menuButton(page)).not.toContainText("copy"); // looking changes nothing
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
 test("two tabs: the other one takes the new tokens at once", async ({ page, context }) => {
   await page.goto("./app/?model=billing");
   await drop(page, [["a.json", accent("#111111")], ["mine.dsl", read("billing.dsl")]]);

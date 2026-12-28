@@ -62,6 +62,10 @@ test("an empty model says how to start", async ({ page }) => {
   await blank(page);
   await expect(page.getByText("The drawing appears here.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Download SVG" })).toBeDisabled();
+  await page.getByRole("button", { name: "Start from an example" }).click();
+  await expect(modelText(page)).toHaveValue(/^system Shop/);
+  await expect(modelText(page)).toBeFocused();
+  await expect(box(page, "cmd:checkout")).toBeVisible();
 });
 
 test("without the drawing's chunk the text works, and Try again loads it", async ({ page }) => {
