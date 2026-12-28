@@ -356,6 +356,7 @@ test("the first screen and the wall change to the design under the film", async 
   go();
   await expect(page.locator(".easel .gen--design .g-title")).toHaveText("Tool");
   await expect(page.locator(".easel .g-btn")).toHaveText("Reserve tool");
+  expect(await mark(page).evaluate((el) => getComputedStyle(el).fontFamily)).toContain("Archivo"); // frontline's own voice, not the brand's
   await expect(page.locator(".tile .gen--design .g-part")).toHaveCount(GAPS - 1); // one part under each sheet
   await expect(page.locator(".tile h3")).toHaveText(["Report damage", "Extend loan", "Repair queue", "Member standing"]);
   await expect(page.locator(".tile .f-film")).toHaveCount(0);

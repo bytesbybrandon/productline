@@ -90,6 +90,9 @@
   .tag { position: absolute; bottom: 1.2rem; left: var(--cut); z-index: 1; padding: 0.35rem 0.8rem; background: var(--guide); color: var(--ink); font-weight: 650; white-space: nowrap; pointer-events: none; }
   .tag--wire { transform: translateX(-100%); }
 
+  /* The red marks are frontline speaking, so they have its own font, as in the mock; the engine names none, because its page loads none. */
+  .gen--design :is(.f-film, .f-tag) { font-family: "Archivo", sans-serif; }
+
   /* The first screen and the wall change from the wireframe to the design; both have the same white ground. */
   @media (prefers-reduced-motion: no-preference) { :is(.easel, .tile) .dressed { animation: dressed 300ms; } }
 
