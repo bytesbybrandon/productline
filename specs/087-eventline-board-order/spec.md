@@ -1,6 +1,6 @@
 # Feature Specification: the board's order in time, and repeats only after their original
 
-**Branch**: `docs/eventline-order-369` | **Created**: 2026-12-27 | **Status**: Draft, waits for answers to the open questions
+**Branch**: `feat/eventline-board-order` | **Created**: 2026-12-27 | **Status**: Approved on 2026-12-27, with every recommendation under Decisions
 
 **Input**: [Issue 369](https://github.com/bytesbybrandon/productline/issues/369): the event model board draws more repeats than it needs, and draws some of them left of the box they repeat.
 It follows [spec 017](../017-board-repeats/spec.md), which introduced repeats.
@@ -48,7 +48,7 @@ Two commands that record the same event showed why that is wrong: when the secon
 
 ## What it does to the models
 
-Measured with a prototype outside the repository, on the 57 `.dsl` files in the repository, copies included, under the `core` rule set.
+Measured on the 57 `.dsl` files in the repository, copies included, under the `core` rule set.
 
 | | Today | With the rule |
 |---|---|---|
@@ -81,17 +81,22 @@ It goes from 3 repeats, 2 of them on the left, to 2 on the right, in exactly the
 
 - **Longer arrows.** A box that used to be repeated beside its use is now drawn once, further away.
   In `model-30k` the arrows cross 3,631 columns in total instead of 1,258.
-- **Drawing time.** Medians of 60 alternating runs:
+- **Wider brackets.** A command that a policy needs early is drawn away from the other commands of its boundary, so the bracket spans what lies between.
+  In `model-large` no two of the 60 brackets shared a column before, and 111 pairs do now.
+  In `model-30k` 234 pairs did before, and 234 do now.
+  No other file has brackets that share a column.
+- **Drawing time.** Medians of 60 alternating runs, in two rounds:
 
 | Model | Layout | Parse and draw |
 |---|---|---|
-| `twitter-pure`, 2 kB | 0.13 → 0.16 ms | 0.68 → 0.63 ms |
-| `model-30k`, 30 kB | 1.53 → 1.70 ms | 19.49 → 21.20 ms |
-| the large fixture, 72 kB | 4.79 → 5.89 ms | 61.27 → 74.54 ms |
+| `twitter-pure`, 2 kB | 0.20 → 0.24 and 0.16 → 0.19 ms | 1.13 → 1.18 and 0.97 → 0.96 ms |
+| `model-30k`, 30 kB | 1.86 → 1.77 and 1.52 → 1.67 ms | 22.50 → 21.12 and 18.32 → 18.21 ms |
+| the large fixture, 72 kB | 5.00 → 5.26 and 4.11 → 4.99 ms | 66.92 → 72.72 and 58.86 → 63.06 ms |
 
-  Most of the added time is outside the layout, probably in routing the longer arrows.
+  With the new order alone, the large fixture took 84.01 and 73.53 ms.
+  Most of that was in placing the arrows' labels, where `blockers` collected and sorted every obstacle in a band, also those left of where the label may start.
+  It now skips those, which changes no drawing.
   All stay inside the budgets of [PERFORMANCE-STANDARDS.md](../../products/eventline/PERFORMANCE-STANDARDS.md): 50 ms at 30 kB and 250 ms at 130 kB.
-  In two runs of `scripts/bench.js` each, the board at 50x takes 139 and 139 ms before and 136 and 142 ms after, and the board of the `large` row 60 and 68 ms before and 81 and 82 ms after.
 - **Bundle.** `site/eventline.js` grows from 55,679 to 56,063 bytes gzip, under its limit of 62,500.
 
 ## Requirements
@@ -106,7 +111,9 @@ It goes from 3 repeats, 2 of them on the left, to 2 on the right, in exactly the
 - **FR-008**: The recorded diagrams MUST be recorded again only where the table above says so, and the pull request lists each difference.
 - **FR-009**: `docs/ARCHITECTURE.md` and `EVENTLINE-AXI.md` MUST state the new rule, and the tests of spec 017 that expect a repeat on the left MUST expect it on the right.
 
-## Open questions
+## Decisions
+
+Every recommendation below was approved on 2026-12-27.
 
 - **Q1. Which box is repeated when a command reads something that comes later?**
   The issue says that the first place a box is needed gets the original, and any later place gets the repeat.
