@@ -8,9 +8,14 @@ const { acceptRule, canAccept } = require('@productline/kernel/diagnostics');
 const { coreIssues } = require('./core');
 const { flowIssues } = require('./flows');
 const { annotationIssues } = require('./annotations');
-const { scheduleIssues, scenarioStepIssues, hotspotIssues, acceptIssues, sliceOf } = require('./profile');
+const { scheduleIssues, scenarioStepIssues, scenarioFieldIssues, hotspotIssues, acceptIssues, sliceOf } = require('./profile');
 
 const DOCS = 'https://bytesbybrandon.github.io/productline/eventline/docs/rules/#';
+
+/* The line of a scenario's last step; the first line of one in prose, where every finding on it is reported. */
+function lastStep({ line, steps }) {
+  return steps ? Math.max(line, ...[...steps.given, steps.when, steps.then].filter(Boolean).map((s) => s.line)) : line;
+}
 
 /* The statements of a model, with where each begins and ends, so a finding can say what it is about. */
 /**
@@ -18,15 +23,20 @@ const DOCS = 'https://bytesbybrandon.github.io/productline/eventline/docs/rules/
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(S) where S = statements, workers included (derived by reading the code)
- * - Cyclomatic Complexity (CC): 8 measured; target <= 8
+ * - Complexity: O(S + g) where S = statements, workers and scenarios included, g = the steps of all scenarios (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 9 measured; target <= 8, over budget
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 8.0 measured; threshold <= 10
+ * - CRAP Score: 9.0 measured; threshold <= 10
  * - Caching: none
  */
 function statements(model) {
   const list = [];
-  const add = (kind, name, s, slice) => list.push({ kind, name, line: s.line, endLine: s.endLine || s.line, slice: slice || null });
+  // from and to are the lines an entry holds: its own, or those of a scenario written after it (#403)
+  const add = (kind, name, s, slice) => {
+    const entry = { kind, name, line: s.line, endLine: s.endLine || s.line, slice: slice || null };
+    list.push({ ...entry, from: entry.line, to: entry.endLine });
+    for (const sc of s.scenarios || []) list.push({ ...entry, from: sc.line, to: lastStep(sc) });
+  };
   for (const c of model.commands) add('command', c.name, c, sliceOf(c.annotations));
   for (const v of model.views) add('view', v.name, v, sliceOf(v.annotations));
   for (const p of model.policies) add('policy', Model.policyName(p), p, sliceOf(p.annotations));
@@ -43,7 +53,7 @@ function statements(model) {
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(S log S) per finding where S = statements (filters and sorts all statements); O(f·S log S) per check, f = findings; budget O(log S) per finding (derived by reading the code)
+ * - Complexity: O(S log S) per finding where S = statements and scenarios (filters and sorts all of them); O(f·S log S) per check, f = findings; budget O(log S) per finding (derived by reading the code)
  * - Cyclomatic Complexity (CC): 7 derived by reading the code; target <= 8
  * - Branch Coverage: 92.9% measured on 1.22; target >= 90%
  * - CRAP Score: 7.0 derived; threshold <= 10
@@ -71,7 +81,7 @@ function enrich(found, list, profiles) {
 }
 
 /**
- * The innermost statement that holds a line, or null.
+ * The innermost statement that holds a line, or null. A command or read model holds its scenarios.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
@@ -82,7 +92,7 @@ function enrich(found, list, profiles) {
  * - Caching: none
  */
 function subjectAt(line, list) {
-  const inside = line === null ? [] : list.filter((s) => line >= s.line && line <= s.endLine).sort((a, b) => (a.endLine - a.line) - (b.endLine - b.line));
+  const inside = line === null ? [] : list.filter((s) => line >= s.from && line <= s.to).sort((a, b) => (a.to - a.from) - (b.to - b.from));
   return inside[0] || null;
 }
 
@@ -198,7 +208,7 @@ function check(model, opts = {}) {
   const loaded = ext ? new Set(['eventline', ...ext.loaded]) : ONLY_EVENTLINE;
   // eventline's rule sets (#161): the kernel ran them with the extensions' rules, or runSets runs them here without the registry
   const sets = ext ? ext.sets : runSets(model, profiles);
-  const found = [...coreIssues(model), ...flowIssues(model), ...scheduleIssues(model), ...scenarioStepIssues(model), ...hotspotIssues(model), ...acceptIssues(model, rule, loaded), ...annotationIssues(model, ext && ext.loaded), ...sets.found];
+  const found = [...coreIssues(model), ...flowIssues(model), ...scheduleIssues(model), ...scenarioStepIssues(model), ...scenarioFieldIssues(model), ...hotspotIssues(model), ...acceptIssues(model, rule, loaded), ...annotationIssues(model, ext && ext.loaded), ...sets.found];
   const list = statements(model);
   const issues = found.map((f) => enrich(f, list, profiles));
   if (ext) for (const f of ext.ruleFindings) issues.push(ruleFinding(f, list));
