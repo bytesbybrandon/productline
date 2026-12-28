@@ -170,6 +170,13 @@ test("FR-008: an example is loaded at once without a model; with one, archline a
   await expect(page.getByTestId("source-name")).toHaveText("twitter-pure");
 });
 
+test("over the drawing the model's error is only what is wrong and its line", async ({ page }) => {
+  const text = await open(page);
+  await text.fill(`${SHOP}\nactor`);
+  await expect(page.getByTestId("import-error")).toContainText("A statement starts with");
+  await expect(page.getByTestId("model-refused")).toContainText(/Unexpected "actor" \(line \d+\)$/);
+});
+
 test("a press on the error's line selects it in the text and brings it into view, in both tabs", async ({ page }) => {
   const text = await open(page);
   await page.getByRole("button", { name: "Load", exact: true }).click();

@@ -22,7 +22,9 @@ test("the architecture text and the style toggles edit each other", async ({ pag
   // A statement archline doesn't know is reported with its line, and the drawing keeps the last good text.
   await text.fill(`${await text.inputValue()}stile eda\n`);
   await expect(page.getByTestId("arch-diagnostic").first()).toContainText('"stile" is not an archline statement');
-  await expect(page.getByTestId("arch-refused")).toContainText('"stile" is not an archline statement');
+  // The list of all statements stands under the box only.
+  await expect(page.getByTestId("arch-diagnostic").first()).toContainText("Statements: arch, uses");
+  await expect(page.getByTestId("arch-refused")).toContainText(/line \d+: "stile" is not an archline statement$/);
   await expect(page.getByTestId("style-label")).toHaveText("Request-response, state-stored, monolith");
 });
 
@@ -79,7 +81,7 @@ test("while the text has an error, a control changes nothing and names the line,
   await expect(page.getByTestId("arch-refused")).toContainText(/line \d+/);
 
   await page.getByRole("radio", { name: "Microservices" }).click();
-  await expect(page.locator("[data-sonner-toast]").first()).toContainText(/Nothing changed\. Correct the architecture text first: line \d+/);
+  await expect(page.locator("[data-sonner-toast]").first()).toContainText(/Nothing changed\. Correct the architecture text first: line \d+: "zon" is not an archline statement$/);
   await expect(text).toHaveValue(broken);
   await expect(page.getByTestId("style-label")).toContainText("monolith");
 

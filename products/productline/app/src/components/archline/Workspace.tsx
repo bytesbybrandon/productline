@@ -80,12 +80,14 @@ const REDRAWS = ["style", "persistence", "topology"].map((axis) => `architecture
 // Every control that writes in the `.arch` text goes through the engine. While the text has an error the engine works on an
 // older one, so each of them gives the reason instead (spec 091 FR-003). These three write nothing in it, or replace all of it.
 const WRITES_NO_TEXT: PropertyKey[] = ["initialState", "importDraft", "updateModel"];
+/** The line and what is wrong. The advice after the first sentence, such as every statement there is, stands under the text box only. */
+const inShort = (problem: string) => problem.replace(/^((?:"[^"]*"|[^"])*?)\. .*?( \(line \d+\))?$/s, "$1$2");
 const refusing = (engine: Archline, problem: string) =>
   new Proxy(engine, {
     get: (target, key) =>
       WRITES_NO_TEXT.includes(key)
         ? Reflect.get(target, key)
-        : () => ({ ok: false, error: { message: `Nothing changed. Correct the architecture text first: ${problem}` } }),
+        : () => ({ ok: false, error: { message: `Nothing changed. Correct the architecture text first: ${inShort(problem)}` } }),
   });
 
 const latestChange = (d: ArchDocument) => d.history[d.history.length - 1];
@@ -127,7 +129,7 @@ const Behind = ({ text, problem }: { text: "architecture" | "model"; problem?: s
     <div className="px-4 pt-3">
       <p role="status" className="rounded-xl border border-primary/30 bg-accent/50 px-3 py-2 text-sm text-accent-foreground" data-testid={text === "model" ? "model-refused" : "arch-refused"}>
         Behind the {text} text: the diagram shows the last text without an error.
-        <span className="mt-1 block font-mono text-xs">{problem}</span>
+        <span className="mt-1 block font-mono text-xs">{inShort(problem)}</span>
       </p>
     </div>
   );
