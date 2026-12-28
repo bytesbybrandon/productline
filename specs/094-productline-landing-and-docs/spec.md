@@ -1,6 +1,6 @@
 # Feature Specification: productline's landing page and docs
 
-**Branch**: `docs/productline-landing-and-docs` | **Created**: 2026-12-27 | **Status**: Draft, waits for the answers under [Questions](#questions)
+**Branch**: `docs/productline-landing-and-docs` | **Created**: 2026-12-27 | **Status**: The landing page and the Room are being built; the docs page waits for questions 2 and 3 and for spec 091
 
 **Input**: productline's app has no page that says what it is, and no docs.
 `/productline/` is a plain list of three tools that leaves the app out.
@@ -28,11 +28,11 @@ What they need from elsewhere is: productline's mark, the light and dark switch 
 |---|---|---|
 | Mark, "Docs", "eventline", "archline", "Open the app" | To build | The same, with frontline and a light and dark switch. On a phone the three tools are only at the end of the page |
 | "Describe your system once." and the button "Write your first sentence" | To build | The same |
-| The room, turned by scrolling through six stops | After the first release (spec 093) | Three real drawings stand in its place; see [With and without the Room](#with-and-without-the-room) |
+| The room, turned by scrolling through six stops | The room to build, as the second pull request; the walk by scrolling is question 2 | It takes the place of the three drawings once it has loaded; see [With and without the Room](#with-and-without-the-room) |
 | The stops "event model", "architecture" and "screens", each with its text | To build | Three sections, one for each side, with that side's whole drawing |
 | "Rename it once." with a field | To build | The same field, directly over the three drawings, on the first screen |
-| "Leave a wall blank." with two switches | To build as text; switches left out | Without walls there is nothing to blank. The files section says that Architecture is added later and that hiding it loses nothing |
-| Buttons Corner, Model, Architecture, Screens, and dragging | After the first release (spec 093) | They belong to the room |
+| "Leave a wall blank." with two switches | To build as text; switches left out | The page also has to say it where the Room does not load. The files section says that Architecture is added later and that hiding it loses nothing |
+| Buttons Corner, Model, Architecture, Screens, and dragging | To build with the Room | The buttons, and the arrow keys. Dragging is left out: the buttons do all it did, and on a phone it would fight with scrolling |
 | "You leave with plain text." with three files | To build | The same, with `billing.tokens.json` in place of `billing.front`, which does not exist: Screens keeps no text of its own (spec 086) |
 | "Fill in the blanks. That's a model." and "Open this in the app" | To build | The same. The app already opens the `#play=` link it makes |
 | The line of text under the room, about the chosen name | To build | One sentence over each drawing: what the name is on that side |
@@ -43,14 +43,14 @@ What they need from elsewhere is: productline's mark, the light and dark switch 
 
 | In the mock | State | In the proposal |
 |---|---|---|
-| "How the parts fit", with the three parts as buttons that turn the room | To build | The same text beside the three drawings; the buttons belong to the room |
+| "How the parts fit", with the three parts as buttons that turn the room | To build | The same text beside the three drawings, and the Room with its buttons in their place once it has loaded |
 | "Add or hide a part", with two switches | To build as text; switches left out | They only blanked the room |
 | "When the model changes", with "As written", "Half typed" and "Renamed" | To build | The same, with all three results written into the page by the engines |
 | "Rename without losing a choice" | To build | The same; tried with `archline-axi check`: the id keeps the cache, and a retyped name gives the warning |
 | "Architecture and Screens are siblings" | To build | Three lines under the drawings |
 | "Checks that need both" | Later | productline has no such check yet. The first, M44, waits for a fact that a screen can state about old data; its section comes with it ([issue 415](https://github.com/bytesbybrandon/productline/issues/415)) |
 | "Your files" | To build | The same, with the project file and links, which came with spec 084 |
-| The room beside the text on every section | After the first release (spec 093) | The page works without it |
+| The room beside the text on every section | To build in one section | It stands in "Three sides, one model", the section that it explains |
 | "Your first project", "Bring in saved work", "Share a project", "Project files" (named, not drawn) | To build | Sections of the one page |
 | "Write the model", "Choose an architecture", "Check your screens", "Command line" (named, not drawn) | Left out | eventline's, archline's and frontline's docs already say this. A second copy would grow apart from the first |
 | "eventline", "archline" and "frontline" under Languages | To build | Links to their docs |
@@ -63,14 +63,14 @@ What they need from elsewhere is: productline's mark, the light and dark switch 
 
 The page has one place for the picture, under the rename field.
 
-- **Without the Room**, the three drawings stand there with the line through them.
-- **With the Room**, the room of the billing example stands there, and turns by its own buttons. The three sections below it already show each side whole, so nothing else on the page changes.
+- **Without the Room**, the three drawings stand there with the line through them. Everybody sees them first, and they stay where the Room cannot load.
+- **With the Room**, the room of the billing example takes that place when its code has loaded, and turns by its own buttons. The three sections below it already show each side whole, so nothing else on the page changes.
 
 The rename field works with either.
-The mock's walk by scrolling, 6.8 screens long, is not proposed in either case: the page would be unusable without the room, and long to get through with it.
-The owner decided on 2026-12-27 that the Room is not in the first release, and afterwards comes only as an introduction with one small model ([spec 093](../093-productline-room/spec.md), [issue 411](https://github.com/bytesbybrandon/productline/issues/411)).
-So the page is first made without it, and the Room can take this one place later.
-In the docs, the room could stand in "Three sides, one model" in the same way.
+The mock's walk by scrolling, 6.8 screens long, is not proposed: the page would be unusable without the room, and long to get through with it.
+The owner decided on 2026-12-28 that the Room is on both pages before the first release, as an introduction with the billing example ([spec 093](../093-productline-room/spec.md)).
+In the app it stays out ([issue 411](https://github.com/bytesbybrandon/productline/issues/411)).
+In the docs it stands in "Three sides, one model" in the same way.
 
 ## How it is made
 
@@ -135,11 +135,11 @@ What the build has to change:
   The build MUST fail when an engine refuses the example or does not draw a name that the page marks.
 - **FR-003**: Each side MUST look as it does in the app, in both modes.
   Architecture becomes fully dark in dark mode (question 6). These pages MUST take the values the app has for it (pull request 418).
-- **FR-004**: The pages MUST load no engine and no framework. The ceiling for a public page is 200 kB of compressed JavaScript; each of these MUST stay under 10 kB of it, and have a line in the weight check.
+- **FR-004**: The pages MUST load no engine and no framework. The ceiling for a public page is 200 kB of compressed JavaScript; each of these MUST stay under 10 kB of it without the Room and 25 kB with it, and have a line in the weight check.
 - **FR-005**: They MUST open light, and share the app's switch and its saved choice.
 - **FR-006**: They MUST work at 1280 and 390 px. Only a drawing or a line of code scrolls sideways, inside its own frame, which the keyboard can reach.
   In the three sections a drawing keeps its full size, so its names are as large as in the tools.
-- **FR-007**: Nothing on them MUST move by itself. The line has no animation, so reduced motion needs no second version.
+- **FR-007**: Nothing on them MUST move by itself, and the Room turns only when asked. The line has no animation, so reduced motion needs no second version.
 - **FR-008**: On a phone the drawings MUST stand under each other without the line, because it would cross their text.
 - **FR-009**: The line MUST cross no label and no other element's box, at any width that shows it. It may cross a drawing's own arrows and the frame of the command's boundary. It MUST be hidden from screen readers, and each drawing MUST have a name that says what it shows.
   A part inside a drawing MUST NOT have a label of its own, because it is no button here as it is in the app.
@@ -148,25 +148,27 @@ What the build has to change:
 - **FR-012**: Every model and name on the pages MUST come from the public examples.
 - **FR-013**: The app's projects menu MUST have "Docs", which may add at most 0.2 kB to the app's `/`, and the landing pages and docs of the three tools MUST keep the links to productline that they have today.
 - **FR-014**: The site's accessibility and disclosure checks MUST cover both pages.
-- **FR-015**: If the Room comes to these pages, its code MUST load by itself, after the page, and the three drawings MUST stay for everybody whose browser does not load it.
+- **FR-015**: The Room's code MUST load by itself, after the page, in a chunk of at most 15 kB compressed, and the three drawings MUST stay for everybody whose browser does not load it.
+- **FR-016**: The Room MUST be a 2D canvas that turns by buttons and by keyboard, and changes at once with reduced motion.
+- **FR-017**: In the Room, the names of the billing example MUST be readable at 1280 px, a rename MUST show there too, and in dark mode the wall of Architecture MUST have the app's navy.
 
 ## Success Criteria
 
 - **SC-001**: The independent tests pass at both sizes, light and dark.
 - **SC-002**: The accessibility check finds nothing serious on either page.
-- **SC-003**: Without the fonts, everything a page loads is at most 40 kB compressed.
+- **SC-003**: Without the fonts, everything a page loads is at most 40 kB compressed, the Room included.
 - **SC-004**: archline's and frontline's builds are unchanged.
 
 ## Order of work
 
-1. The landing page, with the script that writes the drawings and the link from the app.
-2. The docs page. "Hide from project" and what it says about following the architecture's text are true only after spec 091's work is merged, so it comes after that.
+1. The landing page with the three drawings, the script that writes them and the link from the app.
+2. The Room on the landing page, after a picture of it, also on a phone, has been approved.
+3. The docs page, with the Room. "Hide from project" and what it says about following the architecture's text are true only after spec 091's work is merged, so it comes after that.
 
 ## Questions
 
-1. **May the landing page be published before the Room is decided?** Recommended: yes. It is complete without it, and the Room would change one place.
-2. **Is the mock's walk by scrolling dropped, also if the Room is built?** Recommended: yes, for the reasons under "With and without the Room". It is in the owner's mock, so the owner decides.
-   [Issue 411](https://github.com/bytesbybrandon/productline/issues/411), the Room's ticket, holds this question too.
+1. **May the landing page be published before the Room is decided?** It no longer matters: the owner decided on 2026-12-28 that the Room comes to both pages before the first release.
+2. **Is the mock's walk by scrolling dropped, now that the Room is built?** Recommended: yes, for the reasons under "With and without the Room". It is in the owner's mock, so the owner decides.
 3. **One docs page, or the nine the mock names?** Recommended: one. Five of them belong to productline and are short; the other four are in the tools' own docs.
 4. **Billing or the tool library?** Recommended: billing. It fits on three small drawings, it is the mock's example, and it has a real gap to show in red. frontline's page already has the tool library.
 5. **Does the page open light for everybody?** Recommended: yes, as the app does, and not by the computer's own setting.

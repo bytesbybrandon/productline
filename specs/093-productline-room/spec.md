@@ -1,6 +1,6 @@
 # Feature Specification: The Room
 
-**Branch**: `docs/productline-room` | **Created**: 2026-12-27 | **Status**: Decided on 2026-12-27: not in the first release, and afterwards only as an introduction with one small model
+**Branch**: `docs/productline-room` | **Created**: 2026-12-27 | **Status**: Decided on 2026-12-28: before the first release as an introduction with one small model on productline's landing page and docs, and not in the app
 
 **Input**: Item 5 of the [brief's order of work](../069-productline/brief.md): the model as blocks with a wall for each side.
 It is M53 in [spec 078's parity list](../078-productline-model-diagrams/parity.md), which asked for a try on a large model before anything is promised.
@@ -8,11 +8,11 @@ The mock is `specs/069-productline/mocks/app` on `chore/dev-all-products`.
 
 ## What was decided
 
-On 2026-12-27 the owner decided:
+The owner decided on 2026-12-27, and made clear on 2026-12-28:
 
-1. The Room is not in productline's first release.
-2. After it, the Room is built only as an introduction to productline, with one small model.
-   It is not a view of a person's own project.
+1. The Room is an introduction to productline, with one small model, the billing example.
+   It stands on the landing page and in the docs before the first release.
+2. In the app, as a view of a person's own project, it is not in the first release ([issue 411](https://github.com/bytesbybrandon/productline/issues/411)).
 
 The rest of this spec was written before that, for a room in the app, and is kept as the record of the try.
 For the introduction, this is what counts:
@@ -28,8 +28,7 @@ For the introduction, this is what counts:
 | User Story 2 | Stays, without going to a side |
 | User Story 3, "Room" and "Full drawing" in the app, one context at a time, gliding | Fall away |
 
-It stands on productline's landing page, which spec 094 plans with one place for it.
-It gets a short plan of its own before it is built.
+[Spec 094](../094-productline-landing-and-docs/spec.md) says where it stands on both pages, and holds its requirements there (FR-015 to FR-017).
 
 ## The idea
 
@@ -252,12 +251,12 @@ The 60 blocks, the 15 kB and the 0.5 kB are my estimates, to be checked in the f
 
 ## Order of work
 
-Nothing before the first release.
-After it, the introduction on the landing page, by the table under [What was decided](#what-was-decided).
+The introduction on the landing page and in the docs, in spec 094's order and by the table under [What was decided](#what-was-decided).
+Nothing in the app before the first release.
 
 ## Questions
 
-1. **Is it built before the first release?** No, after it (owner, 2026-12-27).
+1. **Is it built before the first release?** On the landing page and in the docs yes, in the app no (owner, 2026-12-28).
 2. **Or only as an explanation?** Yes: only as an introduction, with one small model (owner, 2026-12-27).
 3. **Is one context at a time enough?** It no longer matters: the introduction has one small model and no contexts to choose from.
 4. **Can somebody try both prototypes on a computer with a graphics card, and on a phone?** Not done, and nothing waits for it.
