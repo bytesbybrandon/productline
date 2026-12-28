@@ -5,7 +5,7 @@ import { burstEntry } from './architecture.js';
 
 export const BURST_MS = 2000;
 export const UNDO_LIMIT = 100;
-const TEXT_PARTS = ['model', 'architecture'];
+const TEXT_PARTS = ['model', 'architecture', 'screens'];
 
 /**
  * `onEnd(step)` writes a finished burst and returns the store's result; a step is kept only when that write worked.

@@ -8,6 +8,7 @@ import {
   hide,
   addScreens as addScreensTo,
   hideScreens as hideScreensOf,
+  setTokens as setTokensOf,
   screensOn,
   modelName,
   openArchitecture,
@@ -160,6 +161,13 @@ const unkept = (t: Tab | null) => ["conflict", "deleted", "storage"].includes(t?
 /** The address of what is on screen. */
 const addressOf = (t: Tab) => (saved(t.record) ? writeAddress(t.record.id, t.side, t.place) : (t.link ?? window.location.pathname + window.location.search));
 const showAddress = (t: Tab) => window.history.replaceState(null, "", addressOf(t));
+/** The part another tab changed; a text or a tokens file clears the undo list here, and moved boxes do not. */
+function changedIn(before: ProjectRecord, stored: ProjectRecord): Part {
+  const [a, b] = [before.project, stored.project];
+  if (stored.text !== before.text) return "model";
+  if (a?.architecture?.text !== b?.architecture?.text) return "architecture";
+  return a?.screens?.tokens !== b?.screens?.tokens ? "screens" : "positions";
+}
 const architectureOn = (r: ProjectRecord | Draft) => r.project?.architecture?.on === true;
 const emptyDraft = (): Draft => ({ name: modelName(""), text: "" });
 // A browser with nothing saved starts from eventline's small model (spec 078 FR-018).
@@ -461,6 +469,8 @@ export function useProject() {
     if (change(addScreensTo)?.ok) showSide("screens");
   }, [change, showSide]);
   const hideScreens = useCallback(() => change(hideScreensOf), [change]);
+  /** The Screens side's tokens file, or null for none; false when it could not be saved, which the page says. */
+  const setTokens = useCallback((tokens: string | null) => change((r) => setTokensOf(r, tokens))?.ok === true, [change]);
 
   // An Architecture change from the workspace, mapped onto the project (research R6, data-model.md).
   const commit = useCallback(
@@ -699,8 +709,7 @@ export function useProject() {
         return sync();
       }
       const stored = store.get(before.id)!;
-      const [a, b] = [before.project?.architecture, stored.project?.architecture];
-      const parts: Part[] = stored.text !== before.text ? ["model"] : a?.text !== b?.text ? ["architecture"] : ["positions"];
+      const parts = [changedIn(before, stored)];
       t.history.external(stored, parts);
       if (parts[0] !== "positions") [t.redoable, t.fixed] = [0, []];
       t.lastGood = stored.project?.drawn ?? stored.text;
@@ -830,6 +839,7 @@ export function useProject() {
     hideArchitecture,
     addScreens,
     hideScreens,
+    setTokens,
     pick,
     newProject,
     keepMine,

@@ -1,7 +1,7 @@
 // Spec 076 FR-013 and FR-014: the film's fold and how far each way of scrolling pulls it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { REST, clamp, easeInOut, fold, heroGoal, passed, sheetPull, towards } from '../src/lib/frontline-film.ts';
+import { CUT, REST, clamp, easeInOut, fold, heroGoal, mayChange, passed, sheetPull, sweepAt, towards } from '../src/lib/frontline-film.ts';
 
 test('a stuck sheet keeps its four corners, a gone one keeps none, and one half off is cut in two', () => {
   const stuck = fold(0, 200, 100, 0.6);
@@ -41,4 +41,14 @@ test('a frame moves part of the way, lands when close, and lands at once with re
   assert.equal(towards(0.9995, 1, 11, 16, false), 1);
   assert.equal(towards(0, 1, 11, 16, true), 1);
   assert.deepEqual([clamp(-1), clamp(2), easeInOut(0), easeInOut(1)], [0, 1, 0, 1]);
+});
+
+test('the edge between the two looks starts at the right, only moves left, and rests at its place', () => {
+  assert.equal(sweepAt(0), 100);
+  assert.ok(sweepAt(400) < sweepAt(200) && sweepAt(1500) > CUT);
+  assert.deepEqual([sweepAt(1600), sweepAt(9000), sweepAt(-5)], [CUT, CUT, 100]);
+});
+
+test('a section changes to the design where its room is fixed, and elsewhere only before anyone sees it', () => {
+  assert.deepEqual([mayChange('tall', false), mayChange('small', true), mayChange('small', false), mayChange('still', true), mayChange('still', false)], [true, true, false, true, false]);
 });
