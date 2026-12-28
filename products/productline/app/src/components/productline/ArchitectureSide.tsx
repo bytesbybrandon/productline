@@ -1,11 +1,12 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { Workspace, type DocumentController } from "@/components/archline/Workspace";
 import { CanvasTop, ModelTab, type ArchitectureProps, type Held } from "@/components/productline/ArchitecturePage";
 import { ArchMarks } from "@/components/productline/ArchMarks";
 import { ModelPanel } from "@/components/productline/ModelPanel";
 import { ProjectBar } from "@/components/productline/ProjectBar";
+import { SidesPanel } from "@/components/productline/SidesPanel";
 import type { EditorHandle } from "@/components/model/ModelEditor";
-import { useChosen } from "@/hooks/use-chosen";
+import { useChosen, useShowsName, type Chosen } from "@/hooks/use-chosen";
 import { HOME, WORDMARK } from "@/lib/wordmark";
 
 /**
@@ -58,11 +59,14 @@ export function ArchitectureSide({ p, v, files, held, framed }: ArchitectureProp
           </ArchMarks>
         )}
         opensOn={v.archText ? "arch" : undefined}
+        selectsLine={v.archLine}
+        onSelected={() => v.change({ archLine: null })}
         useDocument={() => controller}
         ownMessages={false}
         homeLabel={HOME}
         wordmark={WORDMARK}
         canvasNotice={<CanvasTop p={p} v={v} />}
+        underCanvas={<SidesPanel p={p} v={v} />}
         projectBar={<ProjectBar p={p} v={v} files={files} tight="sm" />}
         modelPanel={
           <ModelTab
@@ -70,7 +74,7 @@ export function ArchitectureSide({ p, v, files, held, framed }: ArchitectureProp
             v={v}
             panel={
               <>
-                <Shows line={chosen.lit[0]} id={chosen.id} editor={editor} />
+                <Shows chosen={chosen} editor={editor} />
                 <ModelPanel
                   p={p}
                   className="model-panel-fill"
@@ -89,12 +93,8 @@ export function ArchitectureSide({ p, v, files, held, framed }: ArchitectureProp
   );
 }
 
-/** Brings the chosen name's first line into view when the tab opens and when the name is chosen elsewhere than in this text. */
-function Shows({ line, id, editor }: { line?: number; id: string | null; editor: React.RefObject<EditorHandle | null> }) {
-  useEffect(() => {
-    if (line && editor.current?.caret() === null) editor.current.reveal(line);
-    // Only for another name: typing moves the lines too, and must not scroll the text.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+/** The Model tab is not always open, so this comes and goes with its text. */
+function Shows(props: { chosen: Chosen; editor: React.RefObject<EditorHandle | null> }) {
+  useShowsName(props.chosen, props.editor);
   return null;
 }

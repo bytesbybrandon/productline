@@ -21,8 +21,8 @@ M numbers are rows of [spec 078's parity list](../078-productline-model-diagrams
 
 | In the mock | In the app |
 |---|---|
-| Screens is the third side, off until "Add Screens" | The same; the button stands beside "Add Architecture" under the model's text |
-| "Hide from project" on the side itself (M46) | "Hide Screens" under the text, as Architecture has it today |
+| Screens is the third side, off until "Add Screens" | The same; the button stands beside "Add Architecture" in the panel under the drawing (spec 091) |
+| "Hide from project" on the side itself (M46) | "Hide from project" in Screens' part of the panel under the drawing, as for Architecture (spec 091) |
 | Tabs: All screens, and one for each screen | The same, with frontline's count of gaps on each tab |
 | Wireframe or Full design; it opens on Full design | Both; which one it opens on is question 3 |
 | "Identity": `tokens.json` or Plain default | Both; the file is the project's own, where the mock uses one file for every model |
@@ -87,7 +87,7 @@ Everything in spec 085 (frontline's Play and checks bar, on its own branch until
 - **The text does not parse**: the last screens stay, faded, with the line and the reason, and the panel's controls and Play are off.
 - **A reload while it does not parse**: there are no last screens, so the side gives the reason and a button to the line. The text can be edited.
 - **An empty model, or one with nothing for people to see**: a sentence says what to write, with no empty tabs.
-- **Hide Screens**: the tokens file is kept for the next "Add Screens" and is never shared while hidden, as for Architecture.
+- **"Hide from project" on Screens**: the tokens file is kept for the next "Add Screens" and is never shared while hidden, as for Architecture.
 - **Another tab changes the tokens file**: this tab shows the new look. If both changed it, the notice for two versions covers it as it covers Architecture. If both save in the very same instant, the later file wins without a notice, because a tokens file has no revision number.
 - **A mistake in Architecture's text**: Screens is not affected.
 - **A correction while the text is hidden**: it is made all the same, and the text stays hidden.

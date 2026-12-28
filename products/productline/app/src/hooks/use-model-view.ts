@@ -26,10 +26,12 @@ export interface View {
   profile: Profile;
   /** Architecture opens on its Arch tab, as `billing.arch` asks. */
   archText: boolean;
+  /** A line of the `.arch` text to select there, once. */
+  archLine: number | null;
 }
 /** What a drawing opens at, as in eventline's app (spec 078 FR-013). */
 export const OPENS_AT: Zoom = "height";
-const START: View = { selected: null, diagram: "eventmodel", zoom: OPENS_AT, links: false, unfolded: false, profile: "core", archText: false };
+const START: View = { selected: null, diagram: "eventmodel", zoom: OPENS_AT, links: false, unfolded: false, profile: "core", archText: false, archLine: null };
 
 export type ModelView = ReturnType<typeof useModelView>;
 
@@ -42,8 +44,8 @@ export function useModelView(p: ProjectTab) {
   const sides: Side[] = ["model", ...(p.on ? (["architecture"] as const) : []), ...(p.screens ? (["screens"] as const) : [])];
   const side = sideOf(p.side, sides);
   useRetyped(p, side, view.selected, (selected) => change({ selected }));
-  const showSide = (to: Side, archText = false) => {
-    change({ archText });
+  const showSide = (to: Side, archText = false, archLine: number | null = null) => {
+    change({ archText, archLine });
     p.showSide(to);
   };
   return { ...view, change, sides, side, showSide, switched: p.switched };
@@ -66,6 +68,8 @@ function useRetyped(p: ProjectTab, side: Side, selected: string | null, choose: 
 
 // Each side has its own switch, so the one that appears next takes the focus from the control that opened its side.
 export const switchFocus = { asked: false };
+// The part of the panel under the drawing whose heading takes the focus from a control that went away.
+export const panelFocus: { asked: Side | null } = { asked: null };
 
 // The choices as this page last read or made them, also for a browser that stores nothing.
 const held = new Map<Preference, string | null>();

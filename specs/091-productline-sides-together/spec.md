@@ -160,6 +160,7 @@ It has not changed since `243b26f`, the version [spec 078's parity list](../078-
 - **FR-025**: `billing.arch` MUST show the number of errors and warnings in that text.
 - **FR-026**: The coverage panel's gaps MUST NOT be added to a heading's count: a model can have hundreds, and Screens already shows them for each screen.
 - **FR-027**: What the page says today above Architecture about names that are gone MUST move into the panel, so it is said once. Positions that name nothing stay where they are.
+  Other warnings about the `.arch` text name parts that exist, so they stand only in the Arch tab, and in the count on `billing.arch`.
 
 ### One context
 
@@ -172,10 +173,11 @@ It has not changed since `243b26f`, the version [spec 078's parity list](../078-
 ### Limits
 
 - **FR-033**: `/` MUST stay under 285 kB. Archline's workspace loads after the page, behind a frame that shows at once and does not move (PR 432), which took `/` from 282.18 kB to 226.67 kB. Pull request 3 adds 2.0 kB instead of the 1 kB planned, because the chosen name and the two texts as buttons are on every side. That gives 228.68 kB, to which 4 and 5 together MUST add at most 1.5 kB.
-- **FR-034**: The panel's texts and corrections, the Context row and the overview MUST load after the page, inside the 80 kB for the drawing, which is at 72.47 kB. Architecture asks for them after its own drawing.
-- **FR-035**: The panel needs frontline's engine to know which screen has a name. It MUST load only while Screens is on, after the page, as a chunk of its own with a line in the weight check. The check that keeps it out of what `/` loads first stays.
+- **FR-034**: The panel's texts and corrections, the Context row and the overview MUST load after the page, inside the 80 kB for the drawing, which the panel takes from 73.34 kB to 75.5 kB. Architecture asks for them after its own drawing.
+- **FR-035**: The panel needs frontline's engine to know which screen has a name. It MUST load only while Screens is on, after the page, as a chunk of its own with a line in the weight check: 20.6 kB, of at most 25 kB.
+  It is asked for at the first chosen name that can be on a screen. The check that keeps it out of what `/` loads first stays.
 - **FR-036**: archline's `/app` MUST stay under its 285 kB, and the build check of spec 071 FR-004 MUST stay as it is.
-- **FR-037**: Every control MUST work by keyboard, axe MUST report no serious or critical finding in light, dark and at 390 pixels, and the page MUST NOT scroll sideways at 390 pixels.
+- **FR-037**: Every control MUST work by keyboard, axe MUST report no serious or critical finding in light, dark and at 390 pixels, and the page MUST NOT scroll sideways on any side at 390 or 320 pixels, with all three sides on.
 
 ## Measured first
 
@@ -229,7 +231,7 @@ Each leaves `main` whole, and each is useful if the next never comes.
 | 1 | `.arch` follows as you type, in both apps, with runs: FR-001 to FR-005, FR-011, and FR-010 for that text | Nothing | 0.5 kB |
 | 2 | archline's model text follows: FR-006 to FR-009, and FR-010 for it | 1, for the runs | 0 |
 | 3 | One name on every side, and `billing.dsl` beside `billing.arch`: FR-012 to FR-019, FR-025 | 397 for its Screens part | 2 kB, measured |
-| 4 | The panel, its corrections and counts: FR-020 to FR-024, FR-026, FR-027, FR-035 | 3, and 397 for its Screens part | 1 kB |
+| 4 | The panel, its corrections and counts: FR-020 to FR-024, FR-026, FR-027, FR-035 | 3, and 397 for its Screens part | 0.5 kB, measured |
 | 5 | One context and "Find a name" on every side: FR-028 to FR-032 | 3, and 397 for its Screens part | 0.5 kB |
 
 If 397 is late, 3 to 5 merge with Model and Architecture, and one small pull request brings Screens.

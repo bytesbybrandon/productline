@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { addArchitecture, billing, modelText, record, seed } from "./helpers";
+import { addArchitecture, architecturePart, billing, modelText, record, seed } from "./helpers";
 
 // Spec 071 Edge Cases.
 test("Architecture added on an empty model shows the baseline with no error", async ({ page }) => {
@@ -8,7 +8,7 @@ test("Architecture added on an empty model shows the baseline with no error", as
   await page.goto("./");
   await modelText(page).fill("");
   await addArchitecture(page).click();
-  await expect(page.getByRole("button", { name: "Hide Architecture" })).toBeVisible();
+  await expect(architecturePart(page)).toHaveText("Architecture");
   await expect(page.getByTestId("diagram")).toBeVisible();
   expect(errors).toEqual([]);
 });
