@@ -123,7 +123,7 @@ What the build has to change:
 
 ### Edge Cases
 
-- **A long name**: the field takes 12 characters. That is the most that fits on archline's label for the call; 18 were tried and ran over it and over eventline's box.
+- **A long name**: the drawings and the Room show 12 characters, the last one "…" when the name is longer, and a screen reader hears all of it. That is the most that fits on archline's label for the call; 18 were tried and ran over it and over eventline's box.
 - **A word that eventline keeps for itself**, or letters outside a to z, in the sentence: the page says what to change, and never opens a model with an error.
 - **Storage is blocked**: the pages open light, and the switch works until the page is closed.
 - **An old link to `/productline/`**: the address stays.
@@ -148,11 +148,13 @@ What the build has to change:
 - **FR-012**: Every model and name on the pages MUST come from the public examples.
 - **FR-013**: The app's projects menu MUST have "Docs", which may add at most 0.2 kB to the app's `/`, and the landing pages and docs of the three tools MUST keep the links to productline that they have today.
 - **FR-014**: The site's accessibility and disclosure checks MUST cover both pages.
-- **FR-015**: The Room's code MUST load by itself, after the page, in a chunk of at most 15 kB compressed, and the three drawings MUST stay for everybody whose browser does not load it.
+- **FR-015**: The Room's code MUST load by itself, after the page and only when its place is about to be seen, in a chunk of at most 15 kB compressed, and the three drawings MUST stay for everybody whose browser does not load it.
 - **FR-016**: The Room MUST be a 2D canvas that turns by buttons and by keyboard, and changes at once with reduced motion.
 - **FR-017**: In the Room, the names of the billing example MUST be readable at 1280 px, a rename MUST show there too, and in dark mode the wall of Architecture MUST have the app's navy.
   On a phone the Room MUST open close to the renamed command, because the names of the whole room are too small there (owner, 2026-12-28).
-- **FR-018**: Nothing on the page may move when the Room takes the place of the drawings.
+- **FR-018**: Nothing on the page may move while it loads: not when its fonts arrive, and not when the Room takes the place of the drawings.
+  The layout shift of the whole load MUST stay under 0.02 at 390, 768, 1280 and 1920 px.
+  On a phone only the first drawing shows until then, in the Room's height, because three would be more than twice as high; where the Room cannot load, all three show.
 - **FR-019**: The canvas MUST have a name for screen readers that says what it shows, with the name typed last, and the pressed button MUST say which view is on.
   Dragging, and pressing a block, do nothing (owner, 2026-12-28).
 
