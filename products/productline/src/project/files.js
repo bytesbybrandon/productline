@@ -34,37 +34,61 @@ function readJson(text, parse) {
   let data;
   try { data = JSON.parse(text); } catch { return fail('unreadable'); }
   if (data?.productline === undefined) return openArchline(text, parse);
-  const valid = data.productline === 1 && typeof data.name === 'string' && typeof data.text === 'string' && (data.project === undefined || checkProject(data.project).ok);
-  if (!valid) return fail('unreadable');
+  if (data.productline !== 1 || typeof data.name !== 'string' || typeof data.text !== 'string') return fail('unreadable');
+  const check = data.project === undefined ? { ok: true } : checkProject(data.project);
+  if (!check.ok) return check;
   const record = { name: data.name, text: data.text };
   if (data.project) record.project = data.project;
   return { ok: true, record };
 }
 
-// .dsl files, each with the .arch file of the same name; the name is the file's, as eventline's import does.
-function pairFiles(files) {
-  const byName = (ext) => new Map(files.filter((f) => f.name.toLowerCase().endsWith(ext)).map((f) => [f.name.slice(0, -ext.length), f.text]));
-  const dsl = byName('.dsl');
-  const arch = byName('.arch');
-  if (dsl.size + arch.size !== files.length) return fail('unreadable');
-  if (!dsl.size) return fail('arch-alone');
-  if ([...arch.keys()].some((k) => !dsl.has(k))) return fail('unpaired');
-  const records = [...dsl].map(([name, text]) => {
-    const r = { name, text: normalize(text) };
-    if (arch.has(name)) r.project = { v: 1, architecture: { on: true, rev: 1, text: normalize(arch.get(name)) } };
-    return r;
-  });
-  return { ok: true, records };
+const nameParts = ({ name }) => {
+  const dot = name.lastIndexOf('.');
+  return dot < 0 ? [name, ''] : [name.slice(0, dot), name.slice(dot).toLowerCase()];
+};
+
+// Files opened together, in any mix: project files, archline's exports, and .dsl files, each with the .arch file of the same
+// name. Each project and each refusal comes with its file's name, so one bad file does not stop the others.
+export function readFiles(files, { parse }) {
+  const good = files.filter((f) => f.text.length <= MAX_INPUT);
+  const named = (ext) => new Map(good.filter((f) => nameParts(f)[1] === ext).map((f) => [nameParts(f)[0], f.text]));
+  const [dsl, arch] = [named('.dsl'), named('.arch')];
+  const read = (f) => {
+    const [name, ext] = nameParts(f);
+    if (!good.includes(f)) return fail('too-large');
+    if (ext === '.json') return readJson(f.text, parse);
+    if (ext === '.arch') return dsl.has(name) ? null : fail('arch-alone');
+    if (ext !== '.dsl') return fail('unreadable');
+    const record = { name, text: normalize(f.text) };
+    if (arch.has(name)) record.project = { v: 1, architecture: { on: true, rev: 1, text: normalize(arch.get(name)) } };
+    return { ok: true, record };
+  };
+  const results = files.map((f) => ({ file: f.name, ...read(f) }));
+  return {
+    opened: results.filter((r) => r.ok).map(({ file, record }) => ({ file, record })),
+    refused: results.filter((r) => r.ok === false).map(({ ok, ...r }) => r),
+  };
 }
 
-// Files opened together: one JSON file (a project file or archline's export), or .dsl files with their .arch files.
-export function readFiles(files, { parse }) {
-  if (files.some((f) => f.text.length > MAX_INPUT)) return fail('too-large');
-  if (files.length === 1 && files[0].name.toLowerCase().endsWith('.json')) {
-    const r = readJson(files[0].text, parse);
-    return r.ok ? { ok: true, records: [r.record] } : r;
-  }
-  return pairFiles(files);
+// "Export all" (spec 084 FR-031 to FR-033): each project's file in projects/ and its text files in text/, under one base name
+// that no other project has, compared as a file system without case does. `unreadable` names those whose project part
+// this version cannot read: their file holds it as it is stored.
+export function exportFiles(records) {
+  const used = new Set();
+  const key = (base) => base.normalize('NFC').toLowerCase();
+  const unreadable = [];
+  const files = records.flatMap((r) => {
+    const stem = fileBase(r.name);
+    let base = stem;
+    for (let n = 2; used.has(key(base)); n++) base = `${stem}-${n}`;
+    used.add(key(base));
+    const whole = r.practice ? { name: r.name, text: r.text } : r;
+    const readable = !whole.project || checkProject(whole.project).ok;
+    if (!readable) unreadable.push(r.name);
+    const texts = cliFiles(readable ? whole : { ...whole, project: undefined });
+    return [{ name: `projects/${base}.productline.json`, text: projectFile(whole).text }, ...texts.map((f) => ({ name: `text/${base}${nameParts(f)[1]}`, text: f.text }))];
+  });
+  return { files, unreadable };
 }
 
 // The facts in archline.document, or null when it is missing or not JSON.
