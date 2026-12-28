@@ -1,7 +1,7 @@
 // Spec 076 FR-013 and FR-014: the film's fold and how far each way of scrolling pulls it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CUT, REST, clamp, easeInOut, fold, heroGoal, passed, sheetPull, sweepAt, towards } from '../src/lib/frontline-film.ts';
+import { CUT, REST, clamp, easeInOut, fold, heroGoal, mayChange, passed, sheetPull, sweepAt, towards } from '../src/lib/frontline-film.ts';
 
 test('a stuck sheet keeps its four corners, a gone one keeps none, and one half off is cut in two', () => {
   const stuck = fold(0, 200, 100, 0.6);
@@ -47,4 +47,8 @@ test('the edge between the two looks starts at the right, only moves left, and r
   assert.equal(sweepAt(0), 100);
   assert.ok(sweepAt(400) < sweepAt(200) && sweepAt(1500) > CUT);
   assert.deepEqual([sweepAt(1600), sweepAt(9000), sweepAt(-5)], [CUT, CUT, 100]);
+});
+
+test('a section changes to the design where its room is fixed, and elsewhere only before anyone sees it', () => {
+  assert.deepEqual([mayChange('tall', false), mayChange('small', true), mayChange('small', false), mayChange('still', true), mayChange('still', false)], [true, true, false, true, false]);
 });

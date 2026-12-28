@@ -29,6 +29,7 @@ const FRONTLINE_ONLY = [
   src("hooks/use-full.ts"),
   src("pages/FrontlineLanding.tsx"),
   src("hooks/use-answers.ts"),
+  src("hooks/use-dressed.ts"),
   src("icons/frontline.svg"),
   src("hooks/use-kept-model.ts"),
   src("hooks/use-message.ts"),

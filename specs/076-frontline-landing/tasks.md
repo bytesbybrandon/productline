@@ -11,3 +11,4 @@
 - [ ] T009 Docs through docs-steward
 - [ ] T010 Builds compared with main, weights, budgets, screenshots, pull request
 - [x] T011 The slider between the wireframe and the full design, with its tests (FR-026 to FR-029)
+- [x] T012 The full design on the first screen and the wall, with its tests (FR-030, FR-031)

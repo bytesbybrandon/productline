@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { MarkIcon } from "@/components/frontline/MarkIcon";
 import { Dress } from "@/components/frontline/landing/Dress";
@@ -6,6 +6,7 @@ import { Hero } from "@/components/frontline/landing/Hero";
 import { Last } from "@/components/frontline/landing/Last";
 import { Wall } from "@/components/frontline/landing/Wall";
 import { useAnswers } from "@/hooks/use-answers";
+import { useDressed } from "@/hooks/use-dressed";
 import { useMessage } from "@/hooks/use-message";
 import { bring, usePeeling } from "@/hooks/use-peeling";
 import { EXAMPLE_ANSWERS, fixText, leftWords, type Gap } from "@/lib/frontline-gaps";
@@ -59,6 +60,8 @@ const FrontlineLanding = () => {
     onPassed: message.passed,
     onTally: setTally,
   }, keys);
+  const { late, first, wall } = useDressed(root);
+  useLayoutEffect(() => { if (late) peeling.current?.fit(); }, [late, peeling]);
   const said = !keys.has(unsaid.key);
   useEffect(() => { if (said && strip.current) peeling.current?.scrap(strip.current); }, [said, peeling]);
 
@@ -96,10 +99,11 @@ const FrontlineLanding = () => {
         <nav aria-label="Site"><Links className="is-on-film" /></nav>
         <Link className="btn is-on-film" to="/app/?model=tool-library">Open the app</Link>
       </header>
+      {late && <late.Look />}
       <main id="content">
-        <Hero gap={unsaid} result={now.result} written={fixText(now.text, unsaid, now.answers[unsaid.key] ?? "")} message={message} onPeel={peel} />
-        <Wall gaps={others} model={model} open={keys} onClose={close} />
-        <Dress shown={model.base} />
+        <Hero late={first ? late : null} gap={unsaid} result={now.result} written={fixText(now.text, unsaid, now.answers[unsaid.key] ?? "")} message={message} onPeel={peel} />
+        <Wall late={wall ? late : null} gaps={others} model={model} open={keys} onClose={close} />
+        <Dress shown={model.base} late={late} />
         <Last gaps={model.gaps} left={left} onAll={all} />
       </main>
       {tally && left > 0 && <button type="button" className="tally" onClick={next}>{leftWords(left)}</button>}

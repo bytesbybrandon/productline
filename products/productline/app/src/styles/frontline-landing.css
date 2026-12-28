@@ -81,7 +81,7 @@
 
   .dress { padding: clamp(4.5rem, 10vw, 9rem) 0 clamp(4rem, 8vw, 7rem); background: var(--ink); color: var(--sheet); }
   .dress__frame { position: relative; height: min(46rem, 84svh); margin: 0 var(--pad); overflow: clip; background: var(--sheet); color: var(--ink); }
-  .look, .look--dressed > div { position: absolute; inset: 0; }
+  .look, .look--dressed > .dressed { position: absolute; inset: 0; }
   .look .gen { min-height: 100%; }
   .look--dressed { clip-path: inset(0 0 0 var(--cut)); }
   .dress__frame:has(input)::after { content: ""; position: absolute; inset-block: 0; left: var(--cut); width: 4px; margin-left: -2px; background: var(--guide); pointer-events: none; }
@@ -89,6 +89,9 @@
   .dress__frame:has(:focus-visible) { outline: 4px solid var(--guide); outline-offset: 4px; }
   .tag { position: absolute; bottom: 1.2rem; left: var(--cut); z-index: 1; padding: 0.35rem 0.8rem; background: var(--guide); color: var(--ink); font-weight: 650; white-space: nowrap; pointer-events: none; }
   .tag--wire { transform: translateX(-100%); }
+
+  /* The first screen and the wall change from the wireframe to the design; both have the same white ground. */
+  @media (prefers-reduced-motion: no-preference) { :is(.easel, .tile) .dressed { animation: dressed 300ms; } }
 
   /* ---------- the end ---------- */
 
@@ -156,7 +159,7 @@
     .tile__why { min-height: 4lh; }
   }
   @media (max-width: 59.99rem) {
-    .easel__screen .g-part--one { display: none; } /* the form is what the question is about */
+    .easel__screen .g-part:not(:has(.g-form)) { display: none; } /* the form is what the question is about */
     .wall__say, .dress__say, .facts { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 35rem) {
@@ -173,3 +176,4 @@
   .foot a { text-decoration: underline; }
   .foot__links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; }
 }
+@keyframes dressed { from { opacity: 0; } }

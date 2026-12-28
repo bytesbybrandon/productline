@@ -15,6 +15,8 @@ const peel = async (page: Page) => {
   await page.getByRole("button", { name: "Peel it back" }).click();
   await off(page);
 };
+// The full design comes after the first drawing (spec 076 FR-030); its error line has the words alone, where the wireframe adds the code.
+const dressed = (page: Page) => expect(page.locator(".easel .gen--design")).toBeAttached();
 const violations = async (page: Page) =>
   (await new AxeBuilder({ page }).withTags(TAGS).analyze()).violations.flatMap((v) => v.nodes.map((n) => `${v.id} at ${n.target.join(" ")}`));
 
@@ -44,12 +46,13 @@ test("the page has a loose corner, and scrolling peels the film and lays it back
 
 test("a written message clears the gap by the engine, and opens on its own screen in the app", async ({ page }) => {
   await page.goto("./");
+  await dressed(page);
   await peel(page);
   await expect(page.locator(".ask__line")).toContainText("reject LOAN_LIMIT");
   await expect(mark(page)).toHaveText("LOAN_LIMIT has no message");
   const words = 'No more than "three" (or C:\\) // $& please';
   await said(page).fill(words);
-  await expect(page.locator(".easel .g-error")).toHaveText(`LOAN_LIMIT ${words}`);
+  await expect(page.locator(".easel .g-error")).toHaveText(words);
   await expect(mark(page)).toHaveCount(0);
   await expect(page.getByRole("status")).toHaveText(`${GAPS - 1} gaps left.`);
   await expect(page.locator(".ask__kept")).toContainText('LOAN_LIMIT="No more than \\"three\\" (or C:\\\\) // $& please"');
@@ -61,12 +64,12 @@ test("a written message clears the gap by the engine, and opens on its own scree
 
   await said(page).fill(words);
   await page.getByRole("link", { name: "Open this screen in the app" }).click();
-  await expect(page).toHaveURL(/\/app\/\?model=[0-9a-f-]{36}&screen=ToolPage&state=reject%3ALOAN_LIMIT$/);
+  await expect(page).toHaveURL(/\/app\/\?model=[0-9a-f-]{36}&level=design&screen=ToolPage&state=reject%3ALOAN_LIMIT$/);
   for (const again of [false, true]) {
     if (again) await page.reload();
     await expect(page.locator(".models__button")).toContainText("tool-library copy");
     await expect(page.locator(".board .cap b")).toHaveText("ToolPage");
-    await expect(page.locator(".one .g-error")).toHaveText(`LOAN_LIMIT ${words}`);
+    await expect(page.locator(".one .gen--design .g-error")).toHaveText(words);
     await expect(page.locator("#cover-h")).toHaveText(`${GAPS - 1} gaps`);
   }
 });
@@ -183,6 +186,7 @@ for (const [name, size] of [["desktop", { width: 1280, height: 800 }], ["phone",
 // PERFORMANCE-STANDARDS.md: from a key in the message box to the drawn screen, with no pause.
 test("a key in the message box shows on the screen within 100 ms", async ({ page }) => {
   await page.goto("./");
+  await dressed(page);
   await peel(page);
   const took: number[] = [];
   for (const key of "No more") {
@@ -231,8 +235,8 @@ test("the slider rests between the two looks after one sweep, and the right one 
   expect(await value("--t-canvas")).toBe(tokens.color.canvas.$value);
   await expect(page.locator(".look .gen--wire .g-title")).toHaveText("CataloguePage");
   await expect(page.locator(".look--dressed .g-title")).toHaveText("Catalogue");
-  // The page's own h2 rule stays off the drawn screens, here and on the first screen.
-  for (const title of [".easel", ".look"]) expect(await page.locator(`${title} .gen--wire .g-title`).evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeLessThan(24);
+  // The page's own h2 rule stays off the drawn screens.
+  expect(await page.locator(".look .gen--wire .g-title").evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeLessThan(24);
 });
 
 const hasFont = (page: Page) => page.evaluate(() => [...document.fonts].some((f) => f.family.includes("Bricolage") && f.status === "loaded"));
@@ -241,8 +245,6 @@ test("the design has the font of its tokens file, with its licence, and the app 
   const fonts: string[] = [];
   page.on("request", (r) => { if (r.url().includes("bricolage")) fonts.push(r.url()); });
   await page.goto("./");
-  await page.waitForLoadState("networkidle");
-  expect(fonts).toEqual([]); // not part of the first load
   await toSlider(page);
   expect(await hasFont(page)).toBe(true);
   expect(fonts).toHaveLength(1);
@@ -321,16 +323,73 @@ test("a finger drags the edge on a phone", async ({ browser, baseURL }) => {
   await context.close();
 });
 
-test("the design's script is not part of the first load, and without it the wireframe stays", async ({ page }) => {
-  const asked: string[] = [];
-  await page.route(/\/assets\/Dressed-[^/]+\.js$/, (route) => { asked.push(route.request().url()); return route.abort(); });
+// The full design on the first screen and the wall (spec 076 FR-030, FR-031). `held` keeps its script back until it is let go.
+const LATE = /\/assets\/Dressed-[^/]+\.js$/;
+const held = async (page: Page) => {
+  let go = () => {};
+  const gate = new Promise<void>((done) => { go = done; });
+  await page.route(LATE, async (route) => { await gate; await route.continue(); });
+  return go;
+};
+const topOf = async (page: Page, selector: string) => (await page.locator(selector).boundingBox())!.y;
+
+test("without the design's script the wireframes stay, and there is no slider", async ({ page }) => {
+  let asked = 0;
+  await page.route(LATE, (route) => { asked++; return route.abort(); });
   await page.goto("./");
-  await page.waitForLoadState("networkidle");
-  expect(asked).toEqual([]);
+  await expect.poll(() => asked).toBe(1);
+  await expect(page.locator(".easel .gen--wire .g-title")).toHaveText("ToolPage");
+  expect(await page.locator(".easel .g-title").evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeLessThan(24);
+  await expect(page.locator(".tile .gen--wire")).toHaveCount(GAPS - 1);
   await page.locator(".dress__frame").scrollIntoViewIfNeeded();
-  await expect.poll(() => asked.length).toBe(1);
   await expect(page.locator(".look .gen--wire .g-title")).toBeVisible();
   await expect(page.getByRole("slider")).toHaveCount(0);
   await expect(page.locator(".tag")).toHaveCount(0);
   await expect(page.locator(".last__go").getByRole("link", { name: "Open the app" })).toBeVisible();
 });
+
+test("the first screen and the wall change to the design under the film", async ({ page }) => {
+  const go = await held(page);
+  await page.goto("./");
+  await expect(page.locator(".easel .gen--wire .g-title")).toHaveText("ToolPage");
+  go();
+  await expect(page.locator(".easel .gen--design .g-title")).toHaveText("Tool");
+  await expect(page.locator(".easel .g-btn")).toHaveText("Reserve tool");
+  await expect(page.locator(".tile .gen--design .g-part")).toHaveCount(GAPS - 1); // one part under each sheet
+  await expect(page.locator(".tile h3")).toHaveText(["Report damage", "Extend loan", "Repair queue", "Member standing"]);
+  await expect(page.locator(".tile .f-film")).toHaveCount(0);
+});
+
+test("a design that comes while the visitor types moves neither the question nor the focus", async ({ page }) => {
+  const go = await held(page);
+  await page.goto("./");
+  await peel(page);
+  await said(page).pressSequentially("No more");
+  const before = [await topOf(page, "#said"), await topOf(page, "#ask-h"), await page.evaluate(() => scrollY)];
+  go();
+  await expect(page.locator(".easel .gen--design .g-error")).toHaveText("No more");
+  expect([await topOf(page, "#said"), await topOf(page, "#ask-h"), await page.evaluate(() => scrollY)]).toEqual(before);
+  await expect(said(page)).toBeFocused();
+  await page.keyboard.type(" tools");
+  await expect(page.locator(".easel .gen--design .g-error")).toHaveText("No more tools");
+});
+
+for (const [name, size, reducedMotion] of [["on a phone", { width: 390, height: 844 }, "no-preference"], ["with reduced motion", { width: 1280, height: 800 }, "reduce"]] as const) {
+  test(`${name} a design that comes after the film is off leaves the first screen as it is, and changes the wall ahead`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.emulateMedia({ reducedMotion });
+    const go = await held(page);
+    await page.goto("./");
+    await peel(page);
+    await said(page).scrollIntoViewIfNeeded();
+    await said(page).fill("No more");
+    const before = await topOf(page, "#said");
+    const wall = await topOf(page, ".wall");
+    go();
+    await expect(page.locator(".look--dressed .gen--design")).toBeAttached();
+    expect(await topOf(page, "#said")).toBe(before);
+    expect(await topOf(page, ".wall")).toBe(wall);
+    await expect(page.locator(".easel .gen--wire .g-error")).toHaveText("LOAN_LIMIT No more");
+    await expect(page.locator(".tile .gen--design")).toHaveCount(wall >= size.height ? GAPS - 1 : 0);
+  });
+}

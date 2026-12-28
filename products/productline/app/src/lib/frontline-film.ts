@@ -75,6 +75,9 @@ export const CUT = 45;
 /** Where that edge is some milliseconds after it started from the right: it slows down on its way to CUT, and stays there. */
 export const sweepAt = (ms: number) => 100 - (100 - CUT) * (1 - (1 - clamp(ms / 1600)) ** 4);
 
+/** Whether a section may change from the wireframe to the full design, which has another height: where its room is fixed, or while nobody has seen it. */
+export const mayChange = (room: Room, unseen: boolean) => room === "tall" || unseen;
+
 /** Whether the visitor has scrolled on past the question, so the example may answer it. */
 export function passed(room: Room, act: Place, boxTop: number): boolean {
   if (room === "still") return false;

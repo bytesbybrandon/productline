@@ -1,16 +1,15 @@
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Screen } from "@/components/frontline/Screen";
+import type { Late } from "@/hooks/use-dressed";
 import { isStill } from "@/hooks/use-peeling";
 import type { Shown } from "@/lib/frontline";
 import { CUT, sweepAt } from "@/lib/frontline-film";
-import { reportError } from "@/lib/report-error";
 
 const NAME = "CataloguePage";
-type Late = typeof import("@/components/frontline/landing/Dressed");
 
 /**
  * One screen as a wireframe and in its tokens.json, with a slider that moves the edge between them (spec 076 US5).
- * The design's code loads when the section is a window's height away; until then, or if it can't load, the wireframe fills the frame.
+ * Until the design's code is there, or if it can't load, the wireframe fills the frame.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
@@ -20,22 +19,11 @@ type Late = typeof import("@/components/frontline/landing/Dressed");
  * - CRAP Score: 3.0 at full coverage; threshold <= 25
  * - Caching: both drawn looks, per engine result
  */
-export const Dress = memo(function Dress({ shown }: { shown: Shown }) {
+export const Dress = memo(function Dress({ shown, late }: { shown: Shown; late: Late | null }) {
   const frame = useRef<HTMLDivElement>(null);
   const sweep = useRef(0);
-  const [late, setLate] = useState<Late | null>(null);
   const [cut, setCut] = useState(100); // how much of the width the wireframe has, in percent
   const at = shown.drawn.findIndex((s) => s.name === NAME);
-
-  useEffect(() => {
-    const near = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      near.disconnect();
-      Promise.all([import("@/components/frontline/landing/Dressed"), import("@/lib/frontline-font").then((font) => font.ready)]).then(([m]) => setLate(m)).catch( (error) => reportError(error, "the full design did not load, so the landing page shows the wireframe"));
-    }, { rootMargin: "100% 0px" });
-    near.observe(frame.current!);
-    return () => near.disconnect();
-  }, []);
 
   useEffect(() => {
     if (!late) return;

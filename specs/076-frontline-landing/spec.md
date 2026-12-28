@@ -165,12 +165,17 @@ The visitor drags an edge across one screen: on its left is the wireframe, on it
 - **FR-026**: The page MUST show `CataloguePage` of the model as it ships twice in one frame: at the wireframe level, and as the engine's full design in `tool-library.tokens.json`.
   Neither is drawn by hand, and an answer on the page does not draw them again.
 - **FR-027**: The edge MUST be a slider with a name and a value in words, moved by mouse, touch and keyboard, where an arrow key moves it by one percent of the width.
-- **FR-028**: The design's code MUST NOT be part of what `/` loads first; it loads when the section is within a window's height of the view.
+- **FR-028**: The design's code and font MUST NOT be part of what `/` loads first; they load once the page is drawn.
 - **FR-029**: The full design on this page MUST have the font that the tokens file names, Bricolage Grotesque, with its licence published beside it.
   The app shows a font only where it is installed (spec 083 FR-009), because it opens anyone's tokens file and cannot hold every font that one may name.
   This page always shows the same file, so it can ship that one font, and the visitor sees the brand as its file states it.
   It is the file that eventline's site serves, loaded with the design's code, and taken away when the visitor leaves the page.
   The design is drawn once the font is there, or without it after two seconds, so no text changes font in front of the visitor.
+- **FR-030**: The first screen and the parts under the wall MUST be the engine's full design in `tool-library.tokens.json`, with the same gaps, states and answers as the wireframes, which show until the design is there and stay if it can't load.
+- **FR-031**: The change to the design MUST NOT move anything the visitor reads or presses, nor take the focus.
+  A section changes where the page holds it still at a fixed size.
+  Elsewhere it changes only while nobody has seen it and nothing below it is in view; if the design comes later than that, the section keeps its wireframe for this visit.
+  With reduced motion it changes at once, else it fades in where it stands.
 
 **Checks**
 
@@ -183,8 +188,8 @@ The visitor drags an edge across one screen: on its left is the wireframe, on it
 
 | Mock section | Verdict | What the page does, and why |
 |---|---|---|
-| Header: mark, Docs, eventline, archline, Open the app | Changed | The same bar. "Docs" opens frontline's README until the docs page exists (the next pull request). |
-| Hero: headline on film over a screen, loose corner, "Peel it back" | Changed | The same film and motion. The screen is `ToolPage` drawn by the engine's data at the wireframe level, because nothing gives frontline a full design. |
+| Header: mark, Docs, eventline, archline, Open the app | Changed | The same bar. "Docs" opens the docs page (spec 077). |
+| Hero: headline on film over a screen, loose corner, "Peel it back" | Changed | The same film and motion. The screen is `ToolPage` in the engine's full design (FR-030). Its layout is what the model states, so it has no way back to the catalogue and one column. |
 | The stage that stays put while the film peels, from 36rem of window height | Changed | From 42rem, because a shorter window cuts off the button under the message box. Below that the page scrolls as it does on a small screen. |
 | The question: line, heading, message box, "Write one for me", "Open this screen in the app" | Built | The line and code come from the engine. |
 | (none) | Added | What the page wrote in the model, and on which line, is shown under the box, so the visitor sees that the answer is in the model. |
@@ -192,11 +197,11 @@ The visitor drags an edge across one screen: on its left is the wireframe, on it
 | The scrap of film that peels off when the message is written | Built | It peels when the engine clears the gap. |
 | The wall: "It caught four more", four sheets | Changed | The same wall. The count and the size of the model are counted. The words are rewritten to say what each check finds. |
 | Wall sheet: the stale fact | Changed | The mock shows a renamed button. The engine's check finds a message for a refusal code the model no longer has, so the sheet says that. |
-| Under each sheet: the fix and the finished part | Changed | The fix is the line written into the model. The part is the engine's part, drawn at the wireframe level, with gray bars for data. |
+| Under each sheet: the fix and the finished part | Changed | The fix is the line written into the model. The part is the engine's part, in its full design (FR-030), with a bar where the model holds no example value. |
 | Wireframe and full design slider with `tokens.json` | Built | Added on 2026-12-27. The screens are the engine's, so they show what the model holds: gray bars where it gives no example value. The page ships the font of its tokens file (FR-029). |
 | "Nothing left out." with one strip per open gap | Built | |
 | "Peel off the rest", "Open the app", the sentence with the number left | Built | |
-| Facts: Made for, Also does, Leaves alone | Changed | "Plays a flow as a clickable prototype" goes, because nothing plays a flow. |
+| Facts: Made for, Also does, Leaves alone | Built | The app plays a flow since spec 085. "Suggests screens" is there too. |
 | The floating "N gaps left" button | Built | |
 | Footer: "This is a design mock, and the sample data is invented" | Changed | The footer keeps the links. It says instead that the tool library is an example model written for this page, and links to its text. |
 | `noindex` | Left out | The page is public. |
@@ -205,11 +210,7 @@ The visitor drags an edge across one screen: on its left is the wireframe, on it
 
 These stay out until something can feed them.
 
-1. The full design on the first screen and on the wall, which stay at the wireframe level.
-2. Playing a flow as a prototype.
-3. Example rows and values: a model holds none, so screens show gray bars.
-4. Labels written for people, such as "Reserve tool" for `reserveTool`.
-5. A check for a button whose command was renamed; the engine only checks messages for codes.
+1. A check for a button whose command was renamed; the engine only checks messages for codes.
 
 ## Success Criteria
 
