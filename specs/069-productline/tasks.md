@@ -61,7 +61,7 @@
 |---|---|
 | US1 2 to 6 | `history.test.js`, `architecture.test.js` |
 | US2 1 to 5 | `contract.test.js` |
-| US3 1 to 6 | `files.test.js` |
+| US3 1 to 6 | `files.test.js`, and in the app `e2e-productline/bring-in.spec.ts` |
 | US4 1, 3, 4, 5 | `store.test.js`, `links.test.js` (5) |
 | US5 1 to 6 | `links.test.js` (1, 2, 3, 6), `files.test.js` (4, 5) |
 | US6 2 to 4 | `store.test.js` (2, 3), `history.test.js` (2, 4) |

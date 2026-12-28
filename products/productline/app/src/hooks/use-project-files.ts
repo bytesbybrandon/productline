@@ -30,7 +30,7 @@ const load = () => import("@/lib/project-files");
 /** What a message is too short for: the files or projects something is wrong with. */
 /** What the open Screens side does with a tokens file, and null while there is none that can take it. */
 export type TokensTaker = RefObject<((files: File[]) => void) | null>;
-export type FileReport = { title: string; about: string; lines: string[] } | null;
+export type FileReport = { title: string; about: string; lines: string[]; download?: () => void } | null;
 export type ProjectFiles = ReturnType<typeof useProjectFiles>;
 
 /** Gives a tokens file that came alone to the open Screens side, as it is on the disk; otherwise each comes back with why it was not opened. */
@@ -121,5 +121,7 @@ export function useProjectFiles(p: ProjectTab) {
         });
     })();
 
-  return { input, takeTokens, projectFile, textFiles, exportAll, open, choose: () => input.current?.click(), report, close: () => setReport(null) };
+  const bringIn = attempt("The design was not brought in.", async () => (await load()).bringDesignIn(p, WHY, setReport));
+
+  return { input, takeTokens, projectFile, textFiles, exportAll, bringIn, open, choose: () => input.current?.click(), report, close: () => setReport(null) };
 }

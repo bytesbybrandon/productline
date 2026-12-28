@@ -1,5 +1,5 @@
-import { useRef, type ReactNode } from "react";
-import { Archive, ChevronDown, Copy, ExternalLink, FileDown, FilePlus2, FileText, FolderOpen, Link2, Pencil, Trash2 } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
+import { Archive, ChevronDown, Copy, ExternalLink, FileDown, FilePlus2, FileText, FolderOpen, Import, Link2, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -25,6 +25,7 @@ export interface MenuActions {
   textFiles: () => void;
   openFiles: () => void;
   exportAll: () => void;
+  bringIn: () => void;
 }
 
 const day = (t: number) => new Date(t).toLocaleDateString(undefined, { dateStyle: "medium" });
@@ -106,6 +107,21 @@ function ItemOr({ off, onSelect, children }: { off: string | false; onSelect: ()
 }
 
 /**
+ * The design saved in archline's app, while there is one to bring in (spec 069 FR-038). It is asked once, as the menu opens,
+ * so that the item is there from the first moment and never moves the entries below it.
+ */
+function ArchlineItem({ offer, onSelect }: { offer: () => string | null; onSelect: () => void }) {
+  const [name] = useState(offer);
+  if (name === null) return null;
+  return (
+    <DropdownMenuItem onSelect={onSelect} className="rounded-lg">
+      <Import className="mr-2 h-4 w-4 shrink-0" aria-hidden="true" />
+      <span className="min-w-0 break-words">Bring in {name} from archline</span>
+    </DropdownMenuItem>
+  );
+}
+
+/**
  * The projects menu (spec 074 FR-010, FR-011): its trigger is the open project's name; the list is in the page only
  * while the menu is open, most recently changed first, the open one marked.
  *
@@ -117,7 +133,7 @@ function ItemOr({ off, onSelect, children }: { off: string | false; onSelect: ()
  * - CRAP Score: 2.0 at full coverage; threshold <= 15
  * - Caching: none
  */
-export function ProjectsMenu({ name, rows, actions: given, empty, exportedAt }: { name: string; rows: Row[]; actions: MenuActions; empty: boolean; exportedAt: unknown }) {
+export function ProjectsMenu({ name, rows, actions: given, empty, exportedAt, archlineOffer }: { name: string; rows: Row[]; actions: MenuActions; empty: boolean; exportedAt: unknown; archlineOffer: () => string | null }) {
   // Opening or creating moves focus to the editor, so the menu must not take it back to its trigger (FR-013).
   const toEditor = useRef(false);
   const actions = {
@@ -185,6 +201,7 @@ export function ProjectsMenu({ name, rows, actions: given, empty, exportedAt }: 
           )}
         </ItemOr>
         <ModeItem />
+        <ArchlineItem offer={archlineOffer} onSelect={actions.bringIn} />
         {rows.length > 0 && (
           <>
             <DropdownMenuSeparator />

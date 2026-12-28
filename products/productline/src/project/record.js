@@ -82,3 +82,16 @@ export function fromArchline({ arch, source, positions, history }) {
   const text = source ? normalize(source.text) : '';
   return { name: modelName(text), text, project: { v: 1, architecture: { on: true, rev: 1, text: arch, positions: positions ?? {}, timeline: history ?? [] } } };
 }
+
+// FR-038: archline's document is offered unless it is missing, untouched (no model and no timeline) or the one last brought in.
+// It is here and not beside bringIn, so that a page can ask without loading the code for files.
+export function archlineOffer(store) {
+  const raw = store.archlineDocument();
+  if (raw == null) return null;
+  let doc = null;
+  try { doc = JSON.parse(raw); } catch { /* offered, so that the person hears why it does not open */ }
+  const untouched = doc && doc.source == null && !doc.history?.length;
+  const fingerprint = fnv1a(raw);
+  if (untouched || store.meta().archline === fingerprint) return null;
+  return { name: modelName(doc?.source?.text), fingerprint };
+}

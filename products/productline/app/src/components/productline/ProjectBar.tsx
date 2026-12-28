@@ -70,6 +70,7 @@ export function ProjectBar({ p, v, files, tight }: { p: ProjectTab; v: ModelView
         name={p.record.name}
         rows={p.projects}
         exportedAt={p.exportedAt}
+        archlineOffer={p.archlineOffer}
         empty={p.status.kind === "empty"}
         actions={{
           open: p.pick,
@@ -79,6 +80,7 @@ export function ProjectBar({ p, v, files, tight }: { p: ProjectTab; v: ModelView
           textFiles: files.textFiles,
           openFiles: files.choose,
           exportAll: files.exportAll,
+          bringIn: files.bringIn,
           rename: (row) => {
             setName(row.name);
             setRenaming(row);
