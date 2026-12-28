@@ -26,6 +26,8 @@ nameMode();
 
 const OLD = "openInvoice";
 const LABEL = "Open invoice";
+/** A long name as the drawings have room for it: 12 characters. */
+const cut = (name: string) => (name.length > 12 ? `${name.slice(0, 11)}…` : name);
 /** A name as frontline writes it on a screen. */
 const human = (name: string) => {
   const words = name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase();
@@ -37,11 +39,14 @@ const texts = all("[data-name], svg :is(text, title), .gen h3, .gen button").fla
   if (text.includes(OLD)) return [[el, (name) => text.replace(OLD, () => name)]];
   return text === LABEL ? [[el, human]] : [];
 });
+let inRoom = (_name: string) => {};
 const rename = get<HTMLInputElement>("#rename");
 function write() {
   const name = rename.value.replace(/\W/g, "").replace(/^[\d_]+/, "");
   if (name !== rename.value) rename.value = name;
-  if (name) for (const [el, as] of texts) el.textContent = as(name); // an empty field keeps the last name
+  if (!name) return; // an empty field keeps the last name
+  for (const [el, as] of texts) el.textContent = as(cut(name));
+  inRoom(name);
 }
 rename.addEventListener("input", write);
 write(); // a browser can fill the field again after a reload
@@ -62,7 +67,7 @@ const line = get<SVGElement>(".line");
  * - Caching: none
  */
 function draw() {
-  if (getComputedStyle(line).display === "none") return;
+  if (three.hidden || getComputedStyle(line).display === "none") return;
   const from = three.getBoundingClientRect();
   const box = (el: Element) => {
     const r = el.getBoundingClientRect();
@@ -83,6 +88,30 @@ function draw() {
 }
 new ResizeObserver(draw).observe(three);
 document.fonts.ready.then(draw);
+
+/* ---------- the Room, which takes the place of the drawings (FR-015, FR-018) ---------- */
+
+async function openRoom() {
+  try {
+    const { show } = await import("./room");
+    const room = get<HTMLElement>(".room");
+    inRoom = await show(room, OLD, cut, human);
+    write(); // a name typed while the Room loaded
+    room.hidden = false;
+    three.hidden = true;
+  } catch {
+    root.classList.add("no-room"); // the drawings stay
+  }
+}
+/** Loads the Room once, when its place is less than half a screen away. */
+function waitForRoom() {
+  new IntersectionObserver((places, seen) => {
+    if (!places.some((place) => place.isIntersecting)) return;
+    seen.disconnect();
+    openRoom();
+  }, { rootMargin: "50%" }).observe(get(".picture"));
+}
+if (document.readyState === "complete") waitForRoom(); else addEventListener("load", waitForRoom);
 
 /* ---------- the first sentence ---------- */
 

@@ -49,7 +49,7 @@ const place = (svg, id, box, label) => {
   const [, , width, height] = box;
   const ids = [...svg.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
   return ids.reduce((s, was) => s.replaceAll(` id="${was}"`, ` id="${was}-${id}"`).replaceAll(`url(#${was})`, `url(#${was}-${id})`), svg)
-    .replace(/<svg [^>]*>/, `<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${label}" viewBox="${box.join(" ")}" width="${width}" height="${height}">`);
+    .replace(/<svg [^>]*>/, `<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${label}" viewBox="${box.join(" ")}" preserveAspectRatio="xMidYMin" width="${width}" height="${height}">`);
 };
 const mark = (svg, tag, as) => put(svg, tag, tag.replace(/^<(\w+)/, `<$1 data-line="${as}"`), `no box for the ${as}`);
 
@@ -131,8 +131,9 @@ ${design.CSS}`;
 
     return {
       css,
-      "model-near": place(model, "near", [170, 58, 300, 320], "Part of the billing example's event model: a customer opens an invoice, and that is recorded")
-        .replace(/<text x="38"[\s\S]*?<\/text>/g, ""), // the names of the rows, which this window cuts
+      "model-near": place(model, "near", [140, 56, 330, 340], "Part of the billing example's event model: a customer opens an invoice, and that is recorded")
+        .replace(/<text x="38"[\s\S]*?<\/text>/g, "") // the names of the rows, which this window cuts
+        .replace("</svg>", `<rect y="${high - 52}" width="${wide}" height="${high}" style="fill:var(--night)"/></svg>`), // over the legend, which it cuts too
       "model-whole": place(model, "whole", [28, 56, wide - 65, high - 105], "The billing example as an event model"),
       "arch-near": place(arch, "near", [30, 40, 520, 440], "Part of the billing example's architecture: the API Server takes that command from the customer"),
       "arch-whole": place(arch, "whole", [40, 40, 1160, 450], "The billing example as an architecture"),
