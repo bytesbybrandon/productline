@@ -65,6 +65,13 @@ html[data-mode="dark"] .fl .sc {
 .sc .cover-wrap { display: block; order: 3; border-top: 1px solid hsl(var(--border)); }
 .sc .cover { overflow: visible; padding-top: 0; border: 0; }
 .sc .cover > h2 { padding-top: 1rem; }
+/* The sizes and the states share a row when both fit; in frontline the sizes share it with the tabs. Playing keeps frontline's rows. */
+.sc:not(.is-playing) .stage { display: flex; flex-wrap: wrap; align-content: flex-start; column-gap: 1.5rem; }
+.sc:not(.is-playing) .stage > * { flex: 1 1 100%; min-width: 0; }
+.sc:not(.is-playing) .stage__top { display: contents; }
+.sc:not(.is-playing) .tabs { flex: 1 1 100%; }
+.sc:not(.is-playing) .sizes { align-self: flex-start; margin: 0.9rem 0 0; }
+.sc:not(.is-playing) .stage > .bar { flex: 1 1 16rem; }
 .sc .play { margin-left: 0; }
 /* The tokens menu hangs from the line that its button is on. */
 .sc .sc-head { position: relative; }
