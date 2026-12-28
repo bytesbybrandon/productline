@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "react-router-dom";
 import { Redo2, Undo2 } from "lucide-react";
@@ -10,10 +10,12 @@ import { AppToaster } from "@/components/AppToaster";
 import { ModelPanel } from "@/components/productline/ModelPanel";
 import { ProjectBar } from "@/components/productline/ProjectBar";
 import { CanvasNotices, LinkNotice, ProjectNotices } from "@/components/productline/ProjectNotices";
+import { FileParts } from "@/components/productline/FileParts";
 import { ModelPage } from "@/components/model/ModelPage";
 import { ScreensPage } from "@/components/productline/ScreensPage";
 import { SideSwitch } from "@/components/productline/SideSwitch";
 import { useChoice, useModelView, type ModelView } from "@/hooks/use-model-view";
+import { useProjectFiles, type ProjectFiles } from "@/hooks/use-project-files";
 import { useProject, type ProjectTab } from "@/hooks/use-project";
 import "@/styles/productline.css";
 
@@ -35,7 +37,7 @@ const isTyping = (t: EventTarget | null) =>
  * - CRAP Score: 9.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-function TextSide({ p, v }: { p: ProjectTab; v: ModelView }) {
+function TextSide({ p, v, files }: { p: ProjectTab; v: ModelView; files: ProjectFiles }) {
   const [textHidden, setTextHidden] = useChoice("textHidden");
   const [full, setFull] = useState(false);
   const { undo, redo } = p;
@@ -68,7 +70,7 @@ function TextSide({ p, v }: { p: ProjectTab; v: ModelView }) {
         <Link to="/" aria-label={HOME} className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <Logo name={WORDMARK} />
         </Link>
-        <ProjectBar p={p} v={v} />
+        <ProjectBar p={p} v={v} files={files} />
         <div className="ml-auto flex shrink-0 items-center gap-1">
           <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl" aria-label="Undo (Ctrl+Z)" onClick={undo} disabled={!p.canUndo}>
             <Undo2 className="h-4 w-4" />
@@ -105,12 +107,20 @@ function TextSide({ p, v }: { p: ProjectTab; v: ModelView }) {
 const Project = () => {
   const p = useProject();
   const v = useModelView(p);
+  const files = useProjectFiles(p);
   // FR-017: the tab's title names the open project.
   const name = p.record.name;
   useEffect(() => {
     document.title = `${name} - productline`;
   }, [name]);
-  if (v.side !== "architecture") return <TextSide p={p} v={v} />;
+  // Beside the sides, because opening files can change the side.
+  const page = (side: ReactNode) => (
+    <>
+      {side}
+      <FileParts files={files} />
+    </>
+  );
+  if (v.side !== "architecture") return page(<TextSide p={p} v={v} files={files} />);
   const controller: DocumentController = {
     doc: p.doc,
     view: p.view,
@@ -123,7 +133,7 @@ const Project = () => {
     // The project bar says when storage fails, so the header's own badge stays away (spec 074 FR-008).
     storageOk: true,
   };
-  return (
+  return page(
     <Workspace
       useDocument={() => controller}
       homeLabel={HOME}
@@ -137,7 +147,7 @@ const Project = () => {
           <CanvasNotices p={p} />
         </>
       }
-      projectBar={<ProjectBar p={p} v={v} tight="sm" />}
+      projectBar={<ProjectBar p={p} v={v} files={files} tight="sm" />}
       modelPanel={
         <div className="flex grow flex-col space-y-4">
           {/* Below 1024 px this panel lies over the drawing and the switch above it. */}
@@ -149,7 +159,7 @@ const Project = () => {
           <ModelPanel p={p} className="model-panel-fill" />
         </div>
       }
-    />
+    />,
   );
 };
 
