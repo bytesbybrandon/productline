@@ -20,7 +20,7 @@
 - [x] T013 Corrections and their undo (FR-013, FR-014)
 - [x] T014 Parts to lines and lines to screens (FR-021)
 - [x] T015 Play inside productline (User Story 4)
-- [ ] T016 Edge cases, axe, weights, the build check (FR-016 to FR-018)
+- [x] T016 Edge cases, axe, weights, the build check (FR-016 to FR-018)
 - [ ] T017 Docs through docs-steward
 
 ## Pull request 3: the tokens file

@@ -44,7 +44,7 @@ function insertLarge({ from, to, insert }: ReturnType<typeof changeBetween>, nex
  * # Performance & Risk Budget
  * - Tier: P1 (runs once per press; spec 081 FR-027 is 300 ms on the 10x model)
  * - Complexity: O(1) per render, settle's per press
- * - Cyclomatic Complexity (CC): 1 measured by ESLint's complexity rule, its write 3, act 7, undo 2 and type 2; target <= 12
+ * - Cyclomatic Complexity (CC): 3 measured by ESLint's complexity rule, its write 3, act 7, undo 2 and type 2; target <= 12
  * - Branch Coverage: e2e-frontline only; the decisions are in frontline-fix.ts, under node --test; target >= 80%
  * - CRAP Score: 7.0 at full coverage; threshold <= 15
  * - Caching: none

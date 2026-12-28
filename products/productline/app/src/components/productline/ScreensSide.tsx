@@ -59,7 +59,7 @@ function NoScreens({ text, error, line, drawn, onLine }: { text: string; error: 
  * # Performance & Risk Budget
  * - Tier: P2 (app view hook)
  * - Complexity: O(s) per render where s = screens
- * - Cyclomatic Complexity (CC): 13 measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 12 measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e screens.spec.ts reaches each branch; target >= 70%
  * - CRAP Score: 13.0 at full coverage; threshold <= 25
  * - Caching: none
@@ -152,7 +152,7 @@ function Stage({ s, full, onFull }: { s: Screens; full: boolean; onFull: SidePro
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(1) per render apart from its parts
- * - Cyclomatic Complexity (CC): 7 measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 6 measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e screens.spec.ts reaches each branch; target >= 70%
  * - CRAP Score: 7.0 at full coverage; threshold <= 25
  * - Caching: none

@@ -17,7 +17,7 @@ export const say = (error: string, kept: boolean, said: string) => (error === TO
  * # Performance & Risk Budget
  * - Tier: P2 (app view hook)
  * - Complexity: O(n) per run in the model's size
- * - Cyclomatic Complexity (CC): 1 measured by ESLint's complexity rule, its run effect 2, its timer 5 and its mark effect 2; target <= 15
+ * - Cyclomatic Complexity (CC): 3 measured by ESLint's complexity rule, its run effect 2, its timer 5 and its mark effect 2; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
  * - CRAP Score: 5.0 at full coverage; threshold <= 25
  * - Caching: none
