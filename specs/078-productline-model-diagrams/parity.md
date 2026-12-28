@@ -32,8 +32,8 @@ Its colours, type and controls come in pull request **D** (spec D7); its header 
 |---|---|---|---|
 | M11 | Heading "Model" with "What does it do?" | A | Same |
 | M12 | The event model | A | Same, with eventline's other three diagrams as tabs |
-| M13 | Opens at full size and scrolls; the selected box is brought into view | A | Same |
-| M14 | "Fit" shows all of it, never above 125%, and pressing it again goes back | A | Same, beside eventline's Fit width, Fit height and zoom, which the mock's README names as missing |
+| M13 | Opens at full size and scrolls; the selected box is brought into view | A | Opens at Fit height, as eventline's app does: the owner's choice of 2026-12-27 |
+| M14 | "Fit" shows all of it, never above 125%, and pressing it again goes back | A | Same, with 100% as what it goes back to, beside eventline's Fit width, Fit height and zoom, which the mock's README names as missing |
 | M15 | "Behind" over the last good drawing, with the reason | A | Same |
 | M16 | A box at the bottom with the selected name and its kind | A | One line that also says what feeds and reads it, as eventline's does |
 | M17 | Scroll position kept while typing | A | Same |
@@ -118,7 +118,7 @@ The same steps were run in both apps on 2026-12-25; "in the code" means read in 
 | P03 | The drawing follows 140 ms after the last key | `setText` | A | same | 140 ms in the code | 146 to 154 ms with the drawing, on `twitter-pure.dsl` |
 | P04 | A text that does not parse clears the drawing | `clearBoard` | A | different: the last good drawing of the project stays (D4) | cleared | stays, and says it is behind |
 | P05 | An empty model says how to start | `drawBoard` | A | same | done | done |
-| P06 | Fit height at first; Fit width, minus, plus, percent, 20% to 300% | `applyZoom`, `zoomTo` | A | different: opens at full size, and Fit shows all of it, never above 125% (M13, M14); Fit width and Fit height stop at 55% (FR-013); the rest is the same | opens at "Fit height 144%" | opens at 100%; both widths and 300% the same |
+| P06 | Fit height at first; Fit width, minus, plus, percent, 20% to 300% | `applyZoom`, `zoomTo` | A | different: Fit shows all of it, never above 125% (M14); Fit width and Fit height stop at 55% (FR-013); the rest is the same | opens at "Fit height 144%" | opens at Fit height; both widths and 300% the same |
 | P07 | Ctrl and wheel zooms at the pointer; a wheel scrolls one axis once the drawing has focus | `wheel` listener | A | same | done | done |
 | P08 | Keys `+`, `-`, `0`, `9` | `keydown` listener | A | same | done | the same steps |
 | P09 | A mouse drags a zoomed drawing without selecting | `endPan`, `panMoved` | A | same | in the code | done |
@@ -154,7 +154,7 @@ The same steps were run in both apps on 2026-12-25; "in the code" means read in 
 | S1 | The editor is a 48rem column in the middle, 20rem high, resized by its corner | The text fills the left of the window | PR A |
 | S2 | Nothing marks the lines of what is selected | Marked, with a bar at the edge | PR A |
 | S3 | No way to hide the text | "Hide DSL" | PR A |
-| S4 | archline's paper colours | Navy, with yellow events; Architecture's drawing on paper | PR D, with a light mode beside it that the mock does not have (spec D14) |
+| S4 | archline's paper colours | Navy, with yellow events; Architecture's drawing on paper | PR D, with a light mode that the mock does not have, and that the page opens in (spec D14) |
 | S5 | The project's name is in the header's menu | A large heading, with `billing.dsl` and `billing.arch` beside it | Kept: the app's navigation stays (spec D12); `.arch` beside `.dsl` is wanted (M08) |
 | S6 | eventline's highlighter | Marks only names the model has | Kept: spec 074 FR-021 is parity with eventline |
 | S9 | A project with Architecture opens on Architecture | Opens on Model | PR A (M36) |

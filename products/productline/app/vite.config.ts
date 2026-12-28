@@ -154,15 +154,15 @@ function moduleGraphCheck(mode: string): Plugin {
   };
 }
 
-// The saved mode goes on the page before anything is drawn (spec 078 FR-066): dark unless light was chosen. The key is prefKey("mode").
-const MODE_FIRST = `<meta name="color-scheme" content="dark" />
+// The saved mode goes on the page before anything is drawn (spec 078 FR-066): light unless dark was chosen. The key is prefKey("mode").
+const MODE_FIRST = `<meta name="color-scheme" content="light" />
     <script>
       try {
-        if (localStorage.getItem("productline.v1.ui.mode") === "light") {
-          document.documentElement.dataset.mode = "light";
-          document.querySelector("meta[name=color-scheme]").content = "light";
+        if (localStorage.getItem("productline.v1.ui.mode") === "dark") {
+          document.documentElement.dataset.mode = "dark";
+          document.querySelector("meta[name=color-scheme]").content = "dark";
         }
-      } catch { /* Storage is blocked: the page opens dark. */ }
+      } catch { /* Storage is blocked: the page opens light. */ }
     </script>`;
 
 // index.html is archline's; the other builds swap what is not theirs, before any script runs (spec 076 FR-018, FR-024).

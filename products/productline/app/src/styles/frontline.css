@@ -84,7 +84,7 @@ code, pre { font-family: var(--mono); font-size: 0.9em; }
 
 /* The app: the model, the screens and the coverage checks side by side. */
 
-.top { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; padding: 0.55rem 1.1rem; background: var(--sheet); border-bottom: 1px solid var(--ink); }
+.top { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.75rem; padding: 0.55rem 1.1rem; background: var(--sheet); border-bottom: 1px solid var(--ink); }
 .top .mark { margin-right: 0.5rem; }
 .top__docs { display: inline-flex; align-items: center; min-height: 2.75rem; margin-right: 0.5rem; }
 /* The models menu (spec 082). */
@@ -92,7 +92,8 @@ code, pre { font-family: var(--mono); font-size: 0.9em; }
 /* The tokens file's button can be anywhere along the bar, so its menu hangs from the bar's right end. */
 .models:has(> #tokens-button) { position: static; }
 #tokens-menu { left: auto; right: 1.1rem; }
-.models__button { gap: 0.6rem; max-width: 18rem; font: 400 0.9375rem var(--mono); }
+/* Narrower in a narrower window, so that the full design's controls stay on one row and the screens in their place. */
+.models__button { gap: 0.6rem; max-width: clamp(11rem, 100vw - 68rem, 18rem); font: 400 0.9375rem var(--mono); }
 .models__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .menu { position: absolute; z-index: 30; top: calc(100% + 0.4rem); left: 0; width: 23rem; max-height: calc(100dvh - 6rem); overflow: auto; padding: 0.9rem 1rem; background: var(--sheet); border: 1px solid var(--ink); border-radius: 2px; }
 .menu__acts { display: flex; flex-wrap: wrap; gap: 0.4rem; }
@@ -187,7 +188,7 @@ code, pre { font-family: var(--mono); font-size: 0.9em; }
 .cells { display: grid; grid-template-columns: repeat(auto-fit, minmax(4px, 1fr)); align-items: end; gap: 2px; margin: 0.6rem 1rem 0.4rem; }
 .cells i { height: 0.9rem; background: var(--guide); }
 .cells i.is-gap { height: 1.6rem; background: var(--film); }
-.cover > .score { padding-bottom: 0.3rem; color: var(--ink); }
+.score { font-weight: 600; color: var(--ink); }
 .cover > p { padding: 0 1rem 1rem; font-size: 0.9375rem; color: var(--soft); }
 .cover ul { list-style: none; }
 .cover li { display: grid; gap: 0.5rem; justify-items: start; padding: 0.9rem 1rem; border-top: 1px solid var(--rule); }

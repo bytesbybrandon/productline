@@ -168,9 +168,9 @@ function StageTop({ shown, open, page, ui, size, full, playing, onShow, onPage, 
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(s) per render where s = screens
- * - Cyclomatic Complexity (CC): 9 measured by ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 11 measured by ESLint's complexity rule; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 9.0 at full coverage; threshold <= 25
+ * - CRAP Score: 11.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 function StateBar({ shown, open, ui, look, full, error, play, onShow }: Omit<Bar, "size"> & { open: Screen | null; look: Look; error: string; play: Play }) {
@@ -186,7 +186,7 @@ function StateBar({ shown, open, ui, look, full, error, play, onShow }: Omit<Bar
                 ))}
               </>
             ) : (
-              <span>{shown ? `${shown.drawn.length} screens for ${people} kinds of people. Open one to see its states.${ui.level === "design" && !look.theme ? " This is frontline's plain theme." : ""}` : error ? "No screens to show." : "Reading the model."}</span>
+              <span>{shown ? `${shown.drawn.length} ${shown.drawn.length === 1 ? "screen" : "screens"} for ${people} ${people === 1 ? "kind" : "kinds"} of people. Open one to see its states.${ui.level === "design" && !look.theme ? " This is frontline's plain theme." : ""}` : error ? "No screens to show." : "Reading the model."}</span>
             )}
           </div>
   );

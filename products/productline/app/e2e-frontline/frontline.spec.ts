@@ -133,3 +133,34 @@ test("on a phone the app scrolls as one page", async ({ page }) => {
   await page.mouse.wheel(0, 600);
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
 });
+
+/** A model with one actor, who has one command, and with a service whose command gets no screen. */
+const PAYROLL = `system Payroll { }
+
+actor Clerk { auth: session }
+service Paychex
+
+context Pay {
+  boundary Run(runId)
+
+  Clerk -> startPayRun(runId: id) in Run(runId)
+    --[default]--> [pay-run-started { runId }]
+
+  Paychex -> recordEmployeePayslipDelivery(runId: id) in Run(runId)
+    --[default]--> [payslip-delivered { runId }]
+}
+`;
+
+test("the bar counts one screen and one kind of people in the singular", async ({ page }) => {
+  await page.goto("./app/?model=billing");
+  await expect(page.locator(".bar")).toContainText(/^[2-9] screens for [2-9] kinds of people\./);
+  await model(page).fill(PAYROLL);
+  await expect(page.locator(".bar")).toContainText("1 screen for 1 kind of people.");
+});
+
+test("under No screen, the row that says who runs a command does not start with a comma", async ({ page }) => {
+  await page.goto("./app/?model=billing");
+  await model(page).fill(PAYROLL);
+  // The name has a row of its own in the panel, and the rest is the next row.
+  await expect(page.locator(".cover .plain").last().locator("li")).toHaveText(["recordEmployeePayslipDelivery by Paychex Line 12"]);
+});

@@ -55,7 +55,7 @@ function Did({ fixes, undoRef, error, line }: { fixes: Fixes; undoRef: React.Ref
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(f) per render where f = findings
- * - Cyclomatic Complexity (CC): 8 measured by ESLint's complexity rule, its focus effect 10; target <= 15
+ * - Cyclomatic Complexity (CC): 9 measured by ESLint's complexity rule, its focus effect 10; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
  * - CRAP Score: 10.0 at full coverage; threshold <= 25
  * - Caching: none
@@ -86,13 +86,9 @@ export function Coverage({ shown, fixes, off, error, errorLine, onFind }: Props)
     <section ref={panel} className="cover" id="cover" aria-labelledby="cover-h">
       <h2 id="cover-h" tabIndex={-1}>{total ? `${total} ${total === 1 ? "gap" : "gaps"}` : "Everything is covered"}</h2>
       <Did fixes={fixes} undoRef={undo} error={error} line={errorLine} />
-      {c.checks > 0 && (
-        <>
-          <div className="cells" aria-hidden="true">{checksOf(shown).map((ok, i) => <i key={i} className={ok ? "" : "is-gap"} />)}</div>
-          <p className="score">{c.checks_passed} of {c.checks} checks pass{gaps.length > 0 && `, and ${gaps.length} other ${gaps.length === 1 ? "gap" : "gaps"}`}.</p>
-        </>
-      )}
+      {c.checks > 0 && <div className="cells" aria-hidden="true">{checksOf(shown).map((ok, i) => <i key={i} className={ok ? "" : "is-gap"} />)}</div>}
       <p>
+        {c.checks > 0 && <b className="score">{c.checks_passed} of {c.checks} checks pass{gaps.length > 0 && `, and ${gaps.length} other ${gaps.length === 1 ? "gap" : "gaps"}`}.</b>}{" "}
         {c.stated_screens} stated and {c.suggested_screens} suggested screens; {c.coverage} coverage findings and {c.gaps} other gaps;
         {" "}{c.errors} errors, {c.warnings} warnings and {c.infos} notes from eventline.
       </p>
@@ -119,7 +115,7 @@ export function Coverage({ shown, fixes, off, error, errorLine, onFind }: Props)
       </ul>
       <h3>No screen</h3>
       <ul className="plain">
-        {shown.noScreen.length ? shown.noScreen.map((n) => <li key={n.name}><code>{n.name}</code>, by {n.by} {at(n.line)}</li>) : <li>None.</li>}
+        {shown.noScreen.length ? shown.noScreen.map((n) => <li key={n.name}><code>{n.name}</code> by {n.by} {at(n.line)}</li>) : <li>None.</li>}
       </ul>
     </section>
   );

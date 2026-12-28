@@ -36,6 +36,8 @@ interface Options {
 }
 
 export interface Play {
+  /** The engine has read a model. */
+  ready: boolean;
   flows: Flow[];
   /** The flow that Play starts or that is being played. */
   flow: Flow | undefined;
@@ -115,5 +117,5 @@ export function usePlay({ shown, text, model, drawnBy, onOpen }: Options): Play 
     to(stop! + 1);
     return true;
   };
-  return { flows, flow, choose, stop, press, to, exit: () => setStop(null), pressed };
+  return { ready: shown !== null, flows, flow, choose, stop, press, to, exit: () => setStop(null), pressed };
 }
