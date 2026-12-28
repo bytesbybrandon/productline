@@ -1,15 +1,21 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { AlertCircle, AlertTriangle, Check, CircleDot, Info, Play, RotateCcw } from "lucide-react";
+import { useId, useMemo, useRef } from "react";
+import { AlertCircle, AlertTriangle, Download, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { saveFile } from "@/lib/save-file";
 import { cn } from "@/lib/utils";
 import { ArchReference } from "./ArchReference";
-import { archReferences, parseArch, type ArchDocument, type Result } from "@/lib/archline";
+import { archReferences, parseArch, type ArchDocument } from "@/lib/archline";
 
 interface Props {
   doc: ArchDocument;
-  onApply: (text: string) => Result<ArchDocument>;
+  /** What is in the box; the document follows it after a pause. */
+  text: string;
+  /** The text is saved nowhere while it has an error. */
+  unsaved?: boolean;
+  onType: (text: string) => void;
+  onLeave: () => void;
 }
 
 const SEVERITY = {
@@ -19,60 +25,31 @@ const SEVERITY = {
 };
 
 /**
- * The Arch tab: the architecture text, its problems and Apply. Its header row wraps on a narrow panel, so it never scrolls sideways (#289).
+ * The Arch tab: the architecture text, and its problems. Its header row wraps on a narrow panel, so it never scrolls sideways (#289).
  *
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(L + D) per render where L = .arch lines parsed, D = diagnostics
- * - Cyclomatic Complexity (CC): 9 counted by hand (1, plus stale, the three status ternaries, the stale notice, the problems list, the apply error and the Apply guard); its handlers are counted apart; target <= 15
- * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e arch-text.spec.ts edits, applies, discards and shows problems, and reflow.spec.ts opens it at 320 px; target >= 70%
- * - CRAP Score: 9.0 at full coverage; threshold <= 25
+ * - Cyclomatic Complexity (CC): 4 counted by hand (1, plus the problems list, the unsaved notice and the file's name); its handlers are counted apart; target <= 15
+ * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e arch-text.spec.ts edits and shows problems, and reflow.spec.ts opens it at 320 px; target >= 70%
+ * - CRAP Score: 4.0 at full coverage; threshold <= 25
  * - Caching: archReferences and parseArch through useMemo
  */
-export function ArchPanel({ doc, onApply }: Props) {
+export function ArchPanel({ doc, text, unsaved, onType, onLeave }: Props) {
   const id = useId();
   const area = useRef<HTMLTextAreaElement>(null);
-  const [text, setText] = useState(doc.arch);
-  // The document text the editor last matched; edits are measured against it.
-  const [base, setBase] = useState(doc.arch);
-  const [applyError, setApplyError] = useState<string | null>(null);
-  const dirty = text !== base;
-
-  // Follow changes made elsewhere (header toggles, the Services tab, undo) unless there are unapplied edits.
-  useEffect(() => {
-    if (!dirty) {
-      setText(doc.arch);
-      setBase(doc.arch);
-    }
-  }, [doc.arch, dirty]);
 
   const refs = useMemo(() => archReferences(doc.draft), [doc.draft]);
   const { services } = refs;
   const diagnostics = useMemo(() => parseArch(text, refs).diagnostics, [text, refs]);
   const errors = diagnostics.filter((d) => d.severity === "error").length;
-  const stale = dirty && doc.arch !== base;
-
-  const apply = () => {
-    if (!dirty || errors) return;
-    const r = onApply(text);
-    if (!r.ok) return setApplyError(r.error!.message);
-    setApplyError(null);
-    setBase(text);
-  };
-
-  const discard = () => {
-    setText(doc.arch);
-    setBase(doc.arch);
-    setApplyError(null);
-  };
 
   // Where the line Add put in goes, selected once the flyout has closed.
   const addedRange = useRef<[number, number] | null>(null);
   const add = (code: string) => {
     const before = text && !text.endsWith("\n") ? `${text}\n` : text;
     addedRange.current = [before.length, before.length + code.length];
-    setText(`${before}${code}\n`);
-    setApplyError(null);
+    onType(`${before}${code}\n`);
   };
   const selectAdded = () => {
     const el = area.current;
@@ -94,7 +71,7 @@ export function ArchPanel({ doc, onApply }: Props) {
   return (
     <div className="flex grow flex-col space-y-4" data-testid="arch-panel">
       <p className="text-sm text-muted-foreground">
-        The architecture as text. The style toggles and the Load, Services and Data tabs write here, and what you apply here sets them.
+        The architecture as text. The style toggles and the Load, Services and Data tabs write here, and what you type here sets them.
         The eventline model stays the source of what the system does.
       </p>
 
@@ -103,32 +80,14 @@ export function ArchPanel({ doc, onApply }: Props) {
           <Label htmlFor={`${id}-text`}>Architecture text</Label>
           <div className="flex items-center gap-2">
             <ArchReference services={services.map((sv) => sv.label)} onAdd={add} onAdded={selectAdded} />
-            <span
-              className={cn(
-                "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-medium",
-                dirty ? "bg-[var(--al-trace-bg)] text-[var(--al-trace)]" : "bg-[var(--al-added-bg)] text-[var(--al-added)]",
-              )}
-              data-testid="arch-status"
-            >
-              {dirty ? <CircleDot className="h-3 w-3" aria-hidden="true" /> : <Check className="h-3 w-3" aria-hidden="true" />}
-              {dirty ? "Not applied" : "Applied"}
-            </span>
           </div>
         </div>
         <Textarea
           id={`${id}-text`}
           ref={area}
           value={text}
-          onChange={(e) => {
-            setText(e.target.value);
-            setApplyError(null);
-          }}
-          onKeyDown={(e) => {
-            if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-              e.preventDefault();
-              apply();
-            }
-          }}
+          onChange={(e) => onType(e.target.value)}
+          onBlur={onLeave}
           spellCheck={false}
           rows={12}
           aria-invalid={errors > 0}
@@ -137,13 +96,6 @@ export function ArchPanel({ doc, onApply }: Props) {
           data-testid="arch-text"
         />
       </div>
-
-      {stale && (
-        <p role="status" className="flex gap-2 rounded-xl border border-primary/30 bg-accent/50 px-3 py-2 text-xs text-accent-foreground" data-testid="arch-stale">
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          The architecture changed elsewhere while you were editing. Applying replaces that change; Discard shows it.
-        </p>
-      )}
 
       <div id={`${id}-problems`} aria-live="polite">
         {diagnostics.length > 0 ? (
@@ -177,24 +129,15 @@ export function ArchPanel({ doc, onApply }: Props) {
         )}
       </div>
 
-      {applyError && (
-        <p role="alert" className="rounded-xl border border-destructive/30 bg-[var(--al-error-bg)] px-3 py-2 font-mono text-xs text-destructive">
-          {applyError}
-        </p>
+      {unsaved && (
+        <div role="status" className="space-y-2 rounded-xl border border-destructive/30 bg-[var(--al-error-bg)] px-3 py-2 text-xs text-destructive" data-testid="arch-unsaved">
+          <p>This text is not saved while it has an error.</p>
+          <Button variant="outline" size="sm" className="rounded-xl" onClick={() => saveFile(`${doc.draft?.source.name ?? "architecture"}.arch`, text, "text/plain")}>
+            <Download className="mr-1.5 h-4 w-4" />
+            Download the text
+          </Button>
+        </div>
       )}
-
-      <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
-        <Button className="h-11 rounded-xl font-semibold" onClick={apply} disabled={!dirty || errors > 0} data-testid="arch-apply">
-          <Play className="mr-1.5 h-4 w-4" />
-          Apply
-          <span className="ml-2 hidden font-mono text-2xs font-normal opacity-80 sm:inline">Ctrl+Enter</span>
-        </Button>
-        <Button variant="outline" className="h-11 rounded-xl" onClick={discard} disabled={!dirty}>
-          <RotateCcw className="mr-1.5 h-4 w-4" />
-          Discard
-        </Button>
-      </div>
-
     </div>
   );
 }

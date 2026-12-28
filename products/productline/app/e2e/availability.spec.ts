@@ -12,8 +12,8 @@ async function importTwitter(page: Page) {
 async function applyText(page: Page, text: string) {
   await page.getByRole("tab", { name: "Arch" }).click();
   await page.getByTestId("arch-text").fill(text);
-  await page.getByTestId("arch-apply").click();
-  await expect(page.getByTestId("arch-status")).toHaveText("Applied");
+  await page.getByTestId("arch-text").blur();
+  await expect(page.getByTestId("arch-refused")).toHaveCount(0);
 }
 
 test("a target and zones shape the whole design, even without a model", async ({ page }) => {

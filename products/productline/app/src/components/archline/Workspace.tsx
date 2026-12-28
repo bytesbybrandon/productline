@@ -35,6 +35,7 @@ import {
   decodeDocument,
   movePosition,
   type ArchDocument,
+  type Archline,
   type ImportedDraft,
   type Mode,
   type Persistence,
@@ -76,6 +77,17 @@ const hasContent = (d: ArchDocument) =>
 // These redraw most of the design, so highlighting what they added would light up nearly everything.
 const REDRAWS = ["style", "persistence", "topology"].map((axis) => `architecture-${axis}-changed`);
 
+// Every control that writes in the `.arch` text goes through the engine. While the text has an error the engine works on an
+// older one, so each of them gives the reason instead (spec 091 FR-003). These three write nothing in it, or replace all of it.
+const WRITES_NO_TEXT: PropertyKey[] = ["initialState", "importDraft", "updateModel"];
+const refusing = (engine: Archline, problem: string) =>
+  new Proxy(engine, {
+    get: (target, key) =>
+      WRITES_NO_TEXT.includes(key)
+        ? Reflect.get(target, key)
+        : () => ({ ok: false, error: { message: `Nothing changed. Correct the architecture text first: ${problem}` } }),
+  });
+
 const latestChange = (d: ArchDocument) => d.history[d.history.length - 1];
 
 const isTyping = (t: EventTarget | null) =>
@@ -86,7 +98,17 @@ export interface DocumentController {
   doc: ArchDocument;
   view: View;
   stats: Metrics;
-  commit: (next: ArchDocument) => void;
+  /** `whole` when another document takes this one's place, with whatever is in the text box. */
+  commit: (next: ArchDocument, whole?: boolean) => void;
+  /** The `.arch` text in the box, which the document follows after a pause (spec 091 FR-001). */
+  archText: string;
+  /** Why the document is behind that text, with the line, or null. */
+  archProblem: string | null;
+  /** That text is saved nowhere while it has an error: archline's document cannot hold it. */
+  archUnsaved?: boolean;
+  typeArch: (text: string) => void;
+  /** The box was left: the document takes the last key at once. */
+  leaveArch: () => void;
   undo: () => void;
   redo: () => void;
   canUndo: boolean;
@@ -96,6 +118,17 @@ export interface DocumentController {
   exportDocument?: () => void;
   shareLinkFor?: (doc: ArchDocument) => { url: string; limit: number };
 }
+
+/** Says that the drawing shows an older `.arch` text, and why (spec 091 FR-002). */
+const Behind = ({ problem }: { problem: string | null }) =>
+  problem && (
+    <div className="px-4 pt-3">
+      <p role="status" className="rounded-xl border border-primary/30 bg-accent/50 px-3 py-2 text-sm text-accent-foreground" data-testid="arch-refused">
+        Behind the architecture text: the diagram shows the last text without an error.
+        <span className="mt-1 block font-mono text-xs">{problem}</span>
+      </p>
+    </div>
+  );
 
 export interface WorkspaceProps {
   /** The hook that holds the document; the page passes the same one on every render. */
@@ -125,7 +158,7 @@ export interface WorkspaceProps {
  * - Caching: none
  */
 const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wordmark, canvasNotice, projectBar }: WorkspaceProps) => {
-  const archline = useEngine();
+  const engine = useEngine();
   const [announcement, setAnnouncement] = useState("");
   const announce = useCallback((message: string) => setAnnouncement(message), []);
   const onNotice = useCallback((n: Notice) => {
@@ -134,7 +167,8 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
     else toast(n.message);
   }, []);
 
-  const { doc, view, stats, commit: save, undo, redo, canUndo, canRedo, storageOk, exportDocument, shareLinkFor } = useDocument(onNotice);
+  const { doc, view, stats, commit: save, archText, archProblem, archUnsaved, typeArch, leaveArch, undo, redo, canUndo, canRedo, storageOk, exportDocument, shareLinkFor } = useDocument(onNotice);
+  const archline = useMemo(() => (archProblem ? refusing(engine, archProblem) : engine), [engine, archProblem]);
 
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [selectedRef, setSelectedRef] = useState<string | null>(null);
@@ -187,8 +221,8 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
   }, []);
 
   // Saves a change. One that added something is highlighted, unless the user is tracing something else.
-  const commit = (next: ArchDocument) => {
-    save(next);
+  const commit = (next: ArchDocument, whole = false) => {
+    save(next, whole);
     const latest = latestChange(next);
     if (!latest || latest.id === latestChange(doc)?.id) return;
     const highlight = latest.changes.nodesAdded.length > 0 && !REDRAWS.includes(latest.name) && !selectedRef && !selectedWorkflow;
@@ -196,13 +230,13 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
   };
 
   const replaceDocument = (next: ArchDocument, message: string) => {
-    commit(next);
+    commit(next, true);
     clearSelection();
     setFitSignal((s) => s + 1);
     announce(message);
   };
 
-  const confirmIfContent = (request: ConfirmRequest) => (hasContent(doc) ? setConfirm(request) : request.onConfirm());
+  const confirmIfContent = (request: ConfirmRequest) => (hasContent(doc) || archProblem ? setConfirm(request) : request.onConfirm());
 
   // ---- Actions ----
 
@@ -241,15 +275,6 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
     if (!r.ok) return toast.error(r.error.message);
     commit(r.value);
     announce("Grouping removed. Those services have their own stores again.");
-  };
-
-  const editArch = (text: string) => {
-    const r = archline.editArch(doc, text);
-    if (r.ok) {
-      commit(r.value!);
-      announce(`Applied the architecture text. Style: ${styleLabel(r.value!)}.`);
-    }
-    return r;
   };
 
   // Commits an accepted change and announces it; a rejected one shows why. Returns whether it was accepted.
@@ -549,7 +574,16 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
                 />
               </TabsContent>
               <TabsContent value="arch" className={FILL_TAB}>
-                <ArchPanel doc={doc} onApply={editArch} />
+                <ArchPanel
+                  doc={doc}
+                  text={archText}
+                  unsaved={archUnsaved}
+                  onType={(text) => {
+                    setSelectedEntry(null);
+                    typeArch(text);
+                  }}
+                  onLeave={leaveArch}
+                />
               </TabsContent>
               <TabsContent value="services" className="mt-0 space-y-6 p-4">
                 <ServicesPanel doc={doc} onGroup={groupServices} onUngroup={ungroupServices} />
@@ -595,6 +629,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
 
         <section id="diagram-region" aria-label="Architecture" className="flex min-w-0 flex-1 flex-col outline-none" tabIndex={-1}>
           {!focus && canvasNotice}
+          <Behind problem={archProblem} />
           {!focus && (
             <CanvasHeader
               view={view}

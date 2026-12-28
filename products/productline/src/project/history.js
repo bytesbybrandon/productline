@@ -6,6 +6,7 @@ import { burstEntry } from './architecture.js';
 export const BURST_MS = 2000;
 export const UNDO_LIMIT = 100;
 const TEXT_PARTS = ['model', 'architecture', 'screens'];
+const archText = (record) => record.project?.architecture?.text;
 
 /**
  * `onEnd(step)` writes a finished burst and returns the store's result; a step is kept only when that write worked.
@@ -26,7 +27,7 @@ export function createHistory({ schedule, onEnd, limit = UNDO_LIMIT }) {
     burst = null;
     cancel();
     // A burst whose text ends where it started changed nothing: no write, no step (spec 071 owner call).
-    if (latest.text === start.text) return null;
+    if (latest.text === start.text && archText(latest) === archText(start)) return null;
     const result = onEnd({ before: start, after: latest });
     // The step keeps this tab's own version, so undo reverts only what this tab changed, never another tab's merged-in work.
     if (result.ok) push({ before: start, after: result.mine ?? result.record });
@@ -50,7 +51,7 @@ export function createHistory({ schedule, onEnd, limit = UNDO_LIMIT }) {
     return [step.before, step.after];
   }
   return {
-    // A model edit: the first starts a burst, each one pushes its end 2 s on.
+    // An edit of the model's or the .arch text: the first starts a burst, each one pushes its end 2 s on.
     edit(before, after) {
       if (burst) burst.cancel();
       burst = { start: burst?.start ?? before, latest: after, cancel: schedule(flush, BURST_MS) };
@@ -72,10 +73,14 @@ export function createHistory({ schedule, onEnd, limit = UNDO_LIMIT }) {
   };
 }
 
-// The usual onEnd: one write, with one timeline entry when Architecture is on (FR-020).
-export function writeBurst(store, deps) {
+const withArch = (r, text) => ({ ...r, project: { ...r.project, architecture: { ...r.project.architecture, text } } });
+
+// The usual onEnd: one write, with one timeline entry when Architecture is on (FR-020). `drawn()` gives the .arch texts that
+// were drawn before and after the burst, which the entry compares, because a text is saved with its errors (spec 091 FR-005).
+export function writeBurst(store, deps, drawn = () => []) {
   return ({ before, after }) => {
-    const entry = architectureOn(before) ? burstEntry(before, after.text, deps) : null;
+    const [from = archText(before), to = archText(after)] = drawn();
+    const entry = architectureOn(before) && architectureOn(after) ? burstEntry(withArch(before, from), withArch(after, to), deps) : null;
     const a = after.project?.architecture;
     const mine = entry ? { ...after, project: { ...after.project, architecture: { ...a, timeline: [...(a.timeline ?? []), entry] } } } : after;
     const result = store.write(before, mine);
