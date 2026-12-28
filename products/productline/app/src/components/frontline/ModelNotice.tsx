@@ -19,7 +19,7 @@ const SAYS: Record<string, string> = {
  * - CRAP Score: 9.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-export function ModelNotice({ models, children, onDownload, onRestore }: { models: Models; children: React.ReactNode; onDownload: () => void; onRestore: () => void }) {
+export function ModelNotice({ models, children, onLoad, onDownload, onRestore }: { models: Models; children: React.ReactNode; onLoad: () => void; onDownload: () => void; onRestore: () => void }) {
   const { status, gone, said, text } = models.view;
   return (
     <div className="kept" role="status">
@@ -27,7 +27,7 @@ export function ModelNotice({ models, children, onDownload, onRestore }: { model
         <p>
           {SAYS[status]}
           {status === "conflict" && <button type="button" className="btn" onClick={models.keepMine}>Keep mine</button>}
-          {status === "conflict" && <button type="button" className="btn" onClick={models.loadTheirs}>Load the other</button>}
+          {status === "conflict" && <button type="button" className="btn" onClick={onLoad}>Load the other</button>}
           {status === "deleted" && <button type="button" className="btn" onClick={models.saveAsNew}>Save as a new model</button>}
           <button type="button" className="btn" onClick={onDownload}>Download</button>
         </p>

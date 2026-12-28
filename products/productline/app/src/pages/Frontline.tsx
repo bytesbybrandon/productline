@@ -145,6 +145,17 @@ const Frontline = () => {
   // Undo goes away with its message, so the focus goes to the menu.
   const restore = () => { if (swap(models.restore)) document.querySelector<HTMLElement>(".models__button")!.focus(); };
   const save = () => download(fileName(name), text);
+  // The other tab's text goes in as one edit, so the browser's undo brings this tab's back (issue 427).
+  const loadOther = () => {
+    if (full) flushSync(leave); // the text takes no edit in full screen
+    flushSync(() => {
+      models.loadTheirs();
+      fixes.write(models.view.text);
+      clear();
+    });
+    // The pressed button is gone. A hidden text can't take the focus, so what shows it does.
+    document.querySelector<HTMLElement>(pane.hidden ? "[aria-controls=model-pane]" : "#model-pane textarea")!.focus();
+  };
   return (
     <>
       <Top play={play} off={off} onSay={setSaid} models={models} full={full} pane={pane} level={ui.level} look={look} onLevel={setLevel} onLeave={(e) => { if (!sure()) e.preventDefault(); }} onPick={pick} onFiles={onFiles} onDelete={remove} />
@@ -160,7 +171,7 @@ const Frontline = () => {
           {shown && <Shown shown={shown} open={open} page={page} ui={ui} size={size} look={look} base={writeAddress({ ...ui, model: at, screen: null, state: "normal" })} full={full} error={error} play={play} onShow={(s) => (playing ? setSaid("Exit opens the other screens.") : show(s))} onPress={(p) => { if (!play.pressed(p)) setSaid(wouldRecord(shown.model, p)); }} onLeave={leave} />}
           {text.trim() === "" && <p className="blank">This model is empty. Paste or type an eventline model beside this, open a .dsl file, or pick an example from the menu.</p>}
           <div className="says">
-            <ModelNotice models={models} onDownload={save} onRestore={restore}><TokensNotice models={models} /></ModelNotice>
+            <ModelNotice models={models} onLoad={loadOther} onDownload={save} onRestore={restore}><TokensNotice models={models} /></ModelNotice>
             <p className="say" role="status">{say(error, shown !== null, said)}</p>
           </div>
         </section>

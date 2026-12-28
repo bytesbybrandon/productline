@@ -188,6 +188,42 @@ test("two tabs that save in the same instant: the overwritten text is still ther
   await expect(model(page)).toHaveValue("system Again { }");
 });
 
+for (const hidden of [false, true]) {
+  test(`Load the other is one undo step, and the focus goes ${hidden ? "to Show model while the model is hidden" : "back to the text"}`, async ({ page, context }) => {
+    await page.goto("./app/?model=billing");
+    await model(page).fill("system Mine { }");
+    await expect.poll(() => kept(page)).toEqual(["billing copy"]);
+    const id = new URL(page.url()).searchParams.get("model");
+    const key = `frontline.app.v1.model.${id}`;
+    const stored = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)!).text, key);
+    await expect.poll(stored).toBe("system Mine { }");
+    const two = await context.newPage();
+    await two.goto("./favicon.svg");
+    await model(page).press("End");
+    await page.keyboard.type(" // more");
+    await two.evaluate((k) => { const m = JSON.parse(localStorage.getItem(k)!); localStorage.setItem(k, JSON.stringify({ ...m, rev: m.rev + 1, text: "system Theirs { }\n\nactor Clerk" })); }, key);
+    await expect(notice(page)).toContainText("Another tab changed this model too.");
+    await expect(model(page)).toBeFocused();
+    if (hidden) await page.getByRole("button", { name: "Hide model" }).click();
+    await notice(page).getByRole("button", { name: "Load the other" }).press("Enter");
+    await expect(notice(page)).toBeEmpty();
+    await expect(page.locator("#model-pane textarea")).toHaveValue("system Theirs { }\n\nactor Clerk");
+    if (hidden) {
+      await expect(page.getByRole("button", { name: "Show model" })).toBeFocused();
+      await page.keyboard.press("Enter");
+      await model(page).focus();
+    }
+    await expect(model(page)).toBeFocused();
+    await page.keyboard.press("Control+z");
+    await expect(model(page)).toHaveValue("system Mine { } // more");
+    await expect.poll(stored).toBe("system Mine { } // more");
+    await page.keyboard.press("Control+Shift+z");
+    await expect(model(page)).toHaveValue("system Theirs { }\n\nactor Clerk");
+    await expect.poll(stored).toBe("system Theirs { }\n\nactor Clerk");
+    await expect(notice(page)).toBeEmpty();
+  });
+}
+
 test("a text the browser can't keep says so, downloads, and asks before it is left", async ({ page }) => {
   await page.goto("./app/?model=billing");
   await fill(page);
