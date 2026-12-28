@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ModelEditor, type EditorHandle } from "@/components/model/ModelEditor";
-import { ModelLines } from "@/components/frontline/ModelLines";
+import { LineKey, Numbered } from "@/components/frontline/Numbered";
 import { useLight, type Target } from "@/hooks/use-light";
 import type { Shown } from "@/lib/frontline";
-import { MOST } from "@/lib/frontline-models";
+import { MOST } from "@/lib/frontline-view";
 import { MIN_WIDTH, maxWidth, type useModelPane } from "@/hooks/use-model-pane";
 
 // The model beside the screens (spec 081): spec 074's editor as it is, dressed by frontline.css, and the handle that sizes its pane.
@@ -108,13 +108,6 @@ function NameBox({ name, fixed, off, onName, onDownload }: { name: string; fixed
   );
 }
 
-/** The line of the text the pointer is on. */
-function lineUnder(e: React.PointerEvent): number {
-  const box = e.target as HTMLElement;
-  const { lineHeight, paddingTop } = getComputedStyle(box);
-  return Math.floor((e.clientY - box.getBoundingClientRect().top - parseFloat(paddingTop) + box.scrollTop) / parseFloat(lineHeight)) + 1;
-}
-
 /**
  * The model pane and its handle. Hidden, the pane is clipped and out of the tab order but still laid out: with display none or inert,
  * an edit from the coverage panel is lost or damages the browser's undo.
@@ -134,22 +127,15 @@ export function ModelPane({ name, example, id, onName, onDownload, text, shown: 
   const el = useRef<HTMLElement>(null);
   const size = useRef(() => Math.round(el.current!.getBoundingClientRect().width)).current;
   useEffect(() => { el.current!.querySelector("textarea")!.tabIndex = pane.hidden ? -1 : 0; }, [pane.hidden, id]);
-  const { count, runs, lit, place, point, read } = useLight({ text, shown, from, pending, target, editor: handle });
-  const caret = (e: React.SyntheticEvent) => { if (e.target instanceof HTMLTextAreaElement) read(e.target); };
+  const light = useLight({ text, shown, from, pending, target, editor: handle });
   return (
     <>
       <section ref={el} className="model" id="model-pane" aria-labelledby="model-h" aria-hidden={pane.hidden || undefined} inert={off}>
         <h2 id="model-h">Model</h2>
         <NameBox key={`name ${id}`} name={name} fixed={example} off={pane.hidden} onName={onName} onDownload={onDownload} />
         <p className="note" id="model-note">Paste or edit an eventline model. {example ? "Your first change makes a copy, kept in this browser." : "It is kept in this browser as you type."}</p>
-        <p className="key"><span className="k k--ok" />on a screen <span className="k k--gap" />not covered</p>
-        {/* The mock opens a screen by a click on its line; in an editor a click places the caret (spec 081 FR-022). */}
-        <button type="button" className="btn show" disabled={pane.hidden || !place?.screen} title={place?.name} onClick={() => onShow(place!.screen!, place!.state!, { line: place!.line })}>
-          Show {place?.name ?? "this line's screen"}
-        </button>
-        {/* The editor says where the caret is for some keys only, so these listen around it. */}
-        <div key={id} className={`numbered${large ? " is-plain" : ""}`} onKeyUp={caret} onClick={caret} onFocus={caret} onPointerMove={(e) => { if (e.target instanceof HTMLTextAreaElement) point(lineUnder(e)); }}>
-          <ModelLines text={text} count={count} runs={runs} wrote={wrote} />
+        <LineKey place={light.place} off={pane.hidden} onShow={onShow} />
+        <Numbered key={id} light={light} text={text} wrote={wrote} large={large}>
           <ModelEditor
             text={text}
             readOnly={false}
@@ -161,9 +147,9 @@ export function ModelPane({ name, example, id, onName, onDownload, text, shown: 
             onType={onType}
             onLeave={() => {}}
             handle={handle}
-            lit={lit}
+            lit={light.lit}
           />
-        </div>
+        </Numbered>
       </section>
       {!pane.hidden && !off && <Handle pane={pane} size={size} />}
     </>

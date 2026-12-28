@@ -59,7 +59,7 @@ export function Design({ shown, at, state, theme, hrefs, playing, onGo, onPress 
       if (e.ctrlKey || e.metaKey || e.shiftKey) return; // a new tab or window, as for any link
       e.preventDefault();
       went.current = !playing;
-      onGo(new URLSearchParams(el.search).get("screen")!);
+      onGo(new URLSearchParams(el.search || el.hash).get("screen")!);
     } else if (el) {
       e.preventDefault();
       onPress(is.current.get(el.closest(".g-act, .g-part")!)!);

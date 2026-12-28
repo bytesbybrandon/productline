@@ -164,11 +164,11 @@ test('opening never writes, even with a stale drawn', () => {
 
 test('unknown fields of the record and of project are kept', () => {
   const { storage, store, on } = setup();
-  const raw = { ...on, extra: 1, project: { ...on.project, screens: { s: 1 } } };
+  const raw = { ...on, extra: 1, project: { ...on.project, later: { s: 1 } } };
   storage.setItem(`eventline.app.v1.model.${on.id}`, JSON.stringify(raw));
   const next = store.write(raw, { ...raw, text: billing + '\n' }).record;
   assert.equal(next.extra, 1);
-  assert.deepStrictEqual(next.project.screens, { s: 1 });
+  assert.deepStrictEqual(next.project.later, { s: 1 });
 });
 
 test('meta lives at productline.v1.meta; remove gives a restore', () => {
@@ -221,9 +221,9 @@ test('a storage that throws on read is an empty one', () => {
 
 test('a tab with an old copy of a field it does not own leaves the stored one alone', () => {
   const { storage, store, on } = setup();
-  const base = { ...on, project: { ...on.project, screens: { s: 1 } } };
-  storage.setItem(`eventline.app.v1.model.${on.id}`, JSON.stringify({ ...base, project: { ...base.project, screens: { s: 2 } } }));
+  const base = { ...on, project: { ...on.project, later: { s: 1 } } };
+  storage.setItem(`eventline.app.v1.model.${on.id}`, JSON.stringify({ ...base, project: { ...base.project, later: { s: 2 } } }));
   const next = store.write(base, withArch(base, { positions: { a: { x: 1, y: 1 } } })).record;
-  assert.deepStrictEqual(next.project.screens, { s: 2 });
+  assert.deepStrictEqual(next.project.later, { s: 2 });
   assert.deepStrictEqual(arch(next).positions, { a: { x: 1, y: 1 } });
 });

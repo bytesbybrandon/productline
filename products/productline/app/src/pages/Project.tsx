@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "react-router-dom";
 import { Redo2, Undo2 } from "lucide-react";
@@ -12,6 +12,7 @@ import { ProjectBar } from "@/components/productline/ProjectBar";
 import { CanvasNotices, LinkNotice, ProjectNotices } from "@/components/productline/ProjectNotices";
 import { FileParts } from "@/components/productline/FileParts";
 import { ModelPage } from "@/components/model/ModelPage";
+import { ScreensPage } from "@/components/productline/ScreensPage";
 import { SideSwitch } from "@/components/productline/SideSwitch";
 import { useChoice, useModelView, type ModelView } from "@/hooks/use-model-view";
 import { useProjectFiles, type ProjectFiles } from "@/hooks/use-project-files";
@@ -25,7 +26,8 @@ const isTyping = (t: EventTarget | null) =>
   t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
 
 /**
- * The Model's side: the header with undo, the notices, and the text beside its drawing (spec 071 FR-021, spec 078 D6).
+ * The Model's side and the Screens side: the header with undo, the notices, and the text beside what is drawn from it
+ * (spec 071 FR-021, spec 078 D6, spec 086).
  *
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
@@ -35,13 +37,15 @@ const isTyping = (t: EventTarget | null) =>
  * - CRAP Score: 9.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-function ModelSide({ p, v, files }: { p: ProjectTab; v: ModelView; files: ProjectFiles }) {
+function TextSide({ p, v, files }: { p: ProjectTab; v: ModelView; files: ProjectFiles }) {
   const [textHidden, setTextHidden] = useChoice("textHidden");
+  const [full, setFull] = useState(false);
   const { undo, redo } = p;
+  // While a flow is played or a screen is full, the Screens side takes the key.
   // Ctrl+Z outside a text field is the project's undo; inside the text box it is the browser's (spec 069 FR-021).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || isTyping(e.target)) return;
+      if (e.defaultPrevented || !(e.ctrlKey || e.metaKey) || isTyping(e.target)) return;
       const k = e.key.toLowerCase();
       if (k === "z" && !e.shiftKey) { e.preventDefault(); undo(); }
       else if ((k === "z" && e.shiftKey) || k === "y") { e.preventDefault(); redo(); }
@@ -49,6 +53,7 @@ function ModelSide({ p, v, files }: { p: ProjectTab; v: ModelView; files: Projec
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [undo, redo]);
+  const side = { p, v, textless: textHidden === "on", onHide: (hide: boolean) => setTextHidden(hide ? "on" : "off") };
   return (
     <div className="model-alone min-h-[100dvh] bg-background">
       {/* The text may be hidden, and the address holds the project, so the link is followed here. */}
@@ -61,7 +66,7 @@ function ModelSide({ p, v, files }: { p: ProjectTab; v: ModelView; files: Projec
       >
         <SkipLink target="model">Skip to the model</SkipLink>
       </div>
-      <header className="flex h-14 items-center gap-2 border-b bg-card/90 px-3 sm:px-4">
+      <header inert={full} className="flex h-14 items-center gap-2 border-b bg-card/90 px-3 sm:px-4">
         <Link to="/" aria-label={HOME} className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <Logo name={WORDMARK} />
         </Link>
@@ -81,14 +86,14 @@ function ModelSide({ p, v, files }: { p: ProjectTab; v: ModelView; files: Projec
           <LinkNotice p={p} />
           <ProjectNotices p={p} />
         </div>
-        <ModelPage key={p.serial} p={p} v={v} textless={textHidden === "on"} onHide={(hide) => setTextHidden(hide ? "on" : "off")} />
+        {v.side === "screens" ? <ScreensPage key={p.serial} {...side} full={full} onFull={setFull} /> : <ModelPage key={p.serial} {...side} />}
       </main>
     </div>
   );
 }
 
 /**
- * productline's page: the Model's side, or Architecture's, archline's workspace with the Model as its first tab
+ * productline's page: the Model's side or Screens', or Architecture's, archline's workspace with the Model as its first tab
  * (spec 071 FR-022, spec 078 D5).
  *
  * # Performance & Risk Budget
@@ -108,14 +113,14 @@ const Project = () => {
   useEffect(() => {
     document.title = `${name} - productline`;
   }, [name]);
-  // Beside the two sides, because opening files can change the side.
+  // Beside the sides, because opening files can change the side.
   const page = (side: ReactNode) => (
     <>
       {side}
       <FileParts files={files} />
     </>
   );
-  if (v.side === "model") return page(<ModelSide p={p} v={v} files={files} />);
+  if (v.side !== "architecture") return page(<TextSide p={p} v={v} files={files} />);
   const controller: DocumentController = {
     doc: p.doc,
     view: p.view,

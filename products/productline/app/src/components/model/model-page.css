@@ -1,6 +1,8 @@
 /* The Model page (spec 078 FR-030 to FR-034): the text, the edge and the drawing. Only the productline build imports it. */
 .model-page { display: flex; flex-direction: column; }
 .model-page > [hidden] { display: none; }
+/* The scope of frontline's parts around the Screens side (spec 086) takes no place in the layout. */
+.model-alone .fl { display: contents; }
 /* The notices take room only when there is one. */
 .model-alone .notices > :not(:empty) { padding: 0.75rem 1rem 0; }
 .mp-text { order: 2; scroll-margin-top: 46svh; min-width: 0; padding: 0.75rem 1rem 1.5rem; outline: none; }

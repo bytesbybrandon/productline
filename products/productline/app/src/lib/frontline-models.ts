@@ -1,3 +1,4 @@
+import { MOST } from "./frontline-view.ts";
 import type { Box, Row, Saved, Session, State, Store } from "@/lib/frontline-store";
 
 // frontline's saved models (spec 082): eventline's store and session, unchanged, under frontline's own keys. No React and no
@@ -44,8 +45,6 @@ export const fileName = (name: string, kind = "dsl") => `${name.replace(/[\\/:*?
 export const NEW = "new";
 const FIRST = "tool-library";
 const COPY = / copy$/;
-// Measured in Chromium: at 385 kB a key takes 0.3 s and at 988 kB 2 to 4 s, so the limit is under eventline's own 1 MB (spec 082 FR-004).
-export const MOST = 400_000;
 const TOO_LARGE = "it is larger than 400 kB";
 export const isTokens = (f: { name: string }) => /\.json$/i.test(f.name);
 const WHY = { empty: "it is empty", "too-large": TOO_LARGE, binary: "it is not text" };

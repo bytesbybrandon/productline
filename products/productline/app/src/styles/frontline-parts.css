@@ -134,6 +134,9 @@
   /* The generated screens. One set of markup: --wire is the wireframe, --design takes its values from tokens.json,
      and the defaults below are the plain theme frontline ships with. */
 
+  /* The page's reset takes the underline off every link; the design keeps the browser's, and its own rules win over this one. */
+  :where(.gen--design) a { text-decoration: underline; }
+
   .gen--wire {
     --t-canvas: #f4f4f4; --t-surface: #ffffff; --t-text: #1c1c1c; --t-muted: #5a5a5a; --t-border: #cfcfcf;
     --t-accent: #1c1c1c; --t-on-accent: #ffffff; --t-nav: #ffffff; --t-on-nav: #1c1c1c;

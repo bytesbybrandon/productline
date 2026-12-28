@@ -14,9 +14,15 @@ declare module "productline-project" {
     positions?: Record<string, { x: number; y: number }>;
     timeline?: TimelineEntry[];
   }
+  /** Spec 086: whether the side is shown, and the design tokens file as it was given. */
+  export interface ScreensPart {
+    on: boolean;
+    tokens?: string;
+  }
   export interface ProjectPart {
     v: number;
     architecture?: ArchitecturePart;
+    screens?: ScreensPart;
     drawn?: string;
     [key: string]: unknown;
   }
@@ -101,6 +107,9 @@ declare module "productline-project" {
 
   export function turnOn(record: ProjectRecord): ProjectRecord;
   export function hide(record: ProjectRecord): ProjectRecord;
+  export function addScreens(record: ProjectRecord): ProjectRecord;
+  export function hideScreens(record: ProjectRecord): ProjectRecord;
+  export function screensOn(record: { project?: ProjectPart }): boolean;
   export function modelName(text: string): string;
 
   export interface Diagnostic {
