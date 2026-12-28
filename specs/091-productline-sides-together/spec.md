@@ -169,7 +169,7 @@ It has not changed since `243b26f`, the version [spec 078's parity list](../078-
 
 ### Limits
 
-- **FR-033**: `/` MUST stay under 285 kB. It is at 279.06 kB with Screens, so all the pull requests here together MUST add at most 3 kB to it.
+- **FR-033**: `/` MUST stay under 285 kB. It is at 277.44 kB on `main` and at 279.06 kB with Screens (PR 397), so all the pull requests here together MUST add at most 3 kB to it, which gives 282.06 kB.
 - **FR-034**: The panel's texts and corrections, the Context row and the overview MUST load after the page, inside the 80 kB for the drawing, which is at 72.47 kB. Architecture asks for them after its own drawing.
 - **FR-035**: The panel needs frontline's engine to know which screen has a name. It MUST load only while Screens is on, after the page, as a chunk of its own with a line in the weight check. The check that keeps it out of what `/` loads first stays.
 - **FR-036**: archline's `/app` MUST stay under its 285 kB, and the build check of spec 071 FR-004 MUST stay as it is.
@@ -259,7 +259,7 @@ The kilobytes are limits I set, not measurements; each pull request reports its 
 1. **May "Apply" and the three import buttons go away in archline too?** Recommended: yes. The brief asks for it, and two ways to apply one text would confuse. It changes the 84 test lines above.
 2. **Does archline's model text get eventline's editor, with colors and completion?** Recommended: no, it keeps its plain box and only follows. The editor would reopen spec 071 FR-004, and nobody asked for more than following. productline is where the full editor is.
 3. **What happens in archline to a text that cannot be saved yet?** Recommended: say so, and ask before closing (FR-010). The other way is to keep it in a storage key of its own, which also survives a crash.
-4. **Do the counts also go on the switch above the drawing?** Recommended: no, only on the panel's headings, which are under the drawing on every side. The same number twice on one page says nothing more, and the switch would change its width once frontline's engine has loaded.
+4. **"N to check" stands beside each side's name in the panel. Does it also go on the switch above the drawing?** Recommended: no, only on the panel's headings, as in the mock, which are under the drawing on every side. The same number twice on one page says nothing more, and the switch would change its width once frontline's engine has loaded.
 5. **Is the warning on a cached read model (M44) left out?** Recommended: yes, until frontline has a fact such as "this can be 5 minutes old" that a screen can show. That is a small spec of its own in frontline, and still wanted before the first release.
 6. **Do "Add" and "Hide" move from under the text into the panel?** Recommended: yes, as the mock and spec 078's M46 have it. They stay in the page's first load, so a side can be added before the rest arrives.
 7. **Should a line whose name is gone also offer the names it could point to?** Spec 069 FR-017 asks for that, and the mock has only "change it". Recommended: the mock's now, because archline's own message beside the line already lists the names that exist; the menu needs archline's engine to say which word is wrong. This leaves FR-017 met in part.
