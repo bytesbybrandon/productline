@@ -23,7 +23,7 @@ The compressed JavaScript each route loads, counted by `scripts/check-route-weig
 | productline | the code for files, loaded when one is opened, dropped or downloaded | chunk | 5 kB | 4.19 kB |
 | frontline | `/` | public page | 200 kB | 179.69 kB |
 | frontline | `/docs` | public page | 200 kB | 182.96 kB |
-| frontline | `/app` | tool page | 285 kB | 222.72 kB |
+| frontline | `/app` | tool page | 285 kB | 222.86 kB |
 | the landing page | `/` | public page without an engine | 10 kB | 3.00 kB |
 | the landing page | the Room, loaded when its place is about to be seen | chunk | 15 kB | 4.07 kB |
 
