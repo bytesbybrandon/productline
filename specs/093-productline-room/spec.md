@@ -165,7 +165,7 @@ These would be left out for good, not for later, so they need the owner's yes.
 | "Everything" of a large model in one room | It is a line of dots, as the try showed |
 | Small forms with fields and buttons on the blocks' tops | The name and up to three lines of text. The real screen is one press away |
 | Blocks that drop in one after the other when the room opens | It delays the first look by more than a second, each time |
-| The room on a home page and in the docs | productline has neither yet (question 2) |
+| The room on a home page and in the docs | Built after all, as the introduction ([spec 094](../094-productline-landing-and-docs/spec.md)) |
 
 ## What it shows for each side
 

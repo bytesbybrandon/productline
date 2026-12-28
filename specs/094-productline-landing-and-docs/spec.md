@@ -1,6 +1,6 @@
 # Feature Specification: productline's landing page and docs
 
-**Branch**: `docs/productline-landing-and-docs` | **Created**: 2026-12-27 | **Status**: The landing page and the Room are being built; the docs page waits for questions 2 and 3 and for spec 091
+**Branch**: `docs/productline-landing-and-docs` | **Created**: 2026-12-27 | **Status**: Approved, with every question answered on 2026-12-28; being built in the order below
 
 **Input**: productline's app has no page that says what it is, and no docs.
 `/productline/` is a plain list of three tools that leaves the app out.
@@ -28,7 +28,7 @@ What they need from elsewhere is: productline's mark, the light and dark switch 
 |---|---|---|
 | Mark, "Docs", "eventline", "archline", "Open the app" | To build | The same, with frontline and a light and dark switch. On a phone the three tools are only at the end of the page |
 | "Describe your system once." and the button "Write your first sentence" | To build | The same |
-| The room, turned by scrolling through six stops | The room to build, as the second pull request; the walk by scrolling is question 2 | It takes the place of the three drawings once it has loaded; see [With and without the Room](#with-and-without-the-room) |
+| The room, turned by scrolling through six stops | The room to build, as the second pull request; the walk by scrolling left out (owner, 2026-12-28) | It takes the place of the three drawings once it has loaded; see [With and without the Room](#with-and-without-the-room) |
 | The stops "event model", "architecture" and "screens", each with its text | To build | Three sections, one for each side, with that side's whole drawing |
 | "Rename it once." with a field | To build | The same field, directly over the three drawings, on the first screen |
 | "Leave a wall blank." with two switches | To build as text; switches left out | The page also has to say it where the Room does not load. The files section says that Architecture is added later and that hiding it loses nothing |
@@ -67,7 +67,7 @@ The page has one place for the picture, under the rename field.
 - **With the Room**, the room of the billing example takes that place when its code has loaded, and turns by its own buttons. The three sections below it already show each side whole, so nothing else on the page changes.
 
 The rename field works with either.
-The mock's walk by scrolling, 6.8 screens long, is not proposed: the page would be unusable without the room, and long to get through with it.
+The mock's walk by scrolling, 6.8 screens long, is dropped (owner, 2026-12-28): the page would be unusable without the room, and long to get through with it.
 The owner decided on 2026-12-28 that the Room is on both pages before the first release, as an introduction with the billing example ([spec 093](../093-productline-room/spec.md)).
 In the app it stays out ([issue 411](https://github.com/bytesbybrandon/productline/issues/411)).
 In the docs it stands in "Three sides, one model" in the same way.
@@ -134,7 +134,7 @@ What the build has to change:
 - **FR-002**: Every drawing on both pages MUST be written by the engines during the build, from the billing example.
   The build MUST fail when an engine refuses the example or does not draw a name that the page marks.
 - **FR-003**: Each side MUST look as it does in the app, in both modes.
-  Architecture becomes fully dark in dark mode (question 6). These pages MUST take the values the app has for it (pull request 418).
+  Architecture becomes fully dark in dark mode (decision 6). These pages MUST take the values the app has for it (pull request 418).
 - **FR-004**: The pages MUST load no engine and no framework. The ceiling for a public page is 200 kB of compressed JavaScript; each of these MUST stay under 10 kB of it without the Room and 25 kB with it, and have a line in the weight check.
 - **FR-005**: They MUST open light, and share the app's switch and its saved choice.
 - **FR-006**: They MUST work at 1280 and 390 px. Only a drawing or a line of code scrolls sideways, inside its own frame, which the keyboard can reach.
@@ -151,6 +151,10 @@ What the build has to change:
 - **FR-015**: The Room's code MUST load by itself, after the page, in a chunk of at most 15 kB compressed, and the three drawings MUST stay for everybody whose browser does not load it.
 - **FR-016**: The Room MUST be a 2D canvas that turns by buttons and by keyboard, and changes at once with reduced motion.
 - **FR-017**: In the Room, the names of the billing example MUST be readable at 1280 px, a rename MUST show there too, and in dark mode the wall of Architecture MUST have the app's navy.
+  On a phone the Room MUST open close to the renamed command, because the names of the whole room are too small there (owner, 2026-12-28).
+- **FR-018**: Nothing on the page may move when the Room takes the place of the drawings.
+- **FR-019**: The canvas MUST have a name for screen readers that says what it shows, with the name typed last, and the pressed button MUST say which view is on.
+  Dragging, and pressing a block, do nothing (owner, 2026-12-28).
 
 ## Success Criteria
 
@@ -161,17 +165,17 @@ What the build has to change:
 
 ## Order of work
 
-1. The landing page with the three drawings, the script that writes them and the link from the app.
-2. The Room on the landing page, after a picture of it, also on a phone, has been approved.
-3. The docs page, with the Room. "Hide from project" and what it says about following the architecture's text are true only after spec 091's work is merged, so it comes after that.
+1. The landing page with the three drawings and the script that writes them.
+2. The Room on the landing page. The owner approved the prototype on 2026-12-28.
+3. The docs page, with the Room in "Three sides, one model", and the link to it from the app.
+   What it says about "Hide from project" and the architecture's text is written after spec 091's work is in `main`, as it then works, and the page is published only after that.
 
-## Questions
+## Decided
 
-1. **May the landing page be published before the Room is decided?** It no longer matters: the owner decided on 2026-12-28 that the Room comes to both pages before the first release.
-2. **Is the mock's walk by scrolling dropped, now that the Room is built?** Recommended: yes, for the reasons under "With and without the Room". It is in the owner's mock, so the owner decides.
-3. **One docs page, or the nine the mock names?** Recommended: one. Five of them belong to productline and are short; the other four are in the tools' own docs.
-4. **Billing or the tool library?** Recommended: billing. It fits on three small drawings, it is the mock's example, and it has a real gap to show in red. frontline's page already has the tool library.
-5. **Does the page open light for everybody?** Recommended: yes, as the app does, and not by the computer's own setting.
-6. **Does Architecture stay light in dark mode?** No.
-   The owner decided on 2026-12-27 that it becomes fully dark in dark mode, in the app and on these pages, which changes spec 078 D14.
+1. **The Room comes to both pages before the first release** (owner, 2026-12-28), so nothing has to decide whether the landing page may go first.
+2. **The mock's walk by scrolling is dropped** (owner, 2026-12-28). The Room turns with its own buttons and the keyboard.
+3. **The docs are one page**, not the nine the mock names (owner, 2026-12-28). Five of them belong to productline and are short; the other four are in the tools' own docs.
+4. **The example is billing.** It fits on three small drawings, it is the mock's example, and it has a real gap to show in red. frontline's page already has the tool library.
+5. **The pages open light for everybody**, as the app does, and not by the computer's own setting.
+6. **Architecture becomes fully dark in dark mode**, in the app and on these pages (owner, 2026-12-27), which changes spec 078 D14.
    The app has it since pull request 418, and these pages take its values.
