@@ -71,6 +71,43 @@ test("1.2: name, .arch text and moved boxes come along, with the side that was o
   await other.context().close();
 });
 
+test("the link opens on the side it was copied on, and for Screens on the same screen, state and level", async ({ page, browser, baseURL }) => {
+  const library = fs.readFileSync(new URL("../src/examples/frontline/tool-library.dsl", import.meta.url), "utf8");
+  const side = (at: Page, name: string) => at.getByTestId("side-switch").filter({ visible: true }).getByRole("button", { name });
+  await seed(page, [record("a", library, { project: { v: 1, architecture: { ...ARCH, text: DEFAULT_ARCH, positions: {} }, screens: { on: true } } })], "#project=a&side=screens");
+  await page.locator(".tabs").getByRole("button", { name: "ToolPage" }).click();
+  await page.getByText("Full design").click();
+  await page.getByRole("button", { name: "LOAN_LIMIT", exact: true }).click();
+  const place = "&side=screens&level=design&screen=ToolPage&state=";
+  await expect.poll(() => new URL(page.url()).hash).toContain(place);
+  const said = new URL(page.url()).hash.replace("#project=a", "");
+  const opened = async () => {
+    const link = await copied(page);
+    const other = await (await browser.newContext({ baseURL })).newPage();
+    await other.goto(link.href);
+    return { hash: link.hash, other };
+  };
+  const screens = await opened();
+  expect(screens.hash.endsWith(said)).toBe(true);
+  await expect(screens.other.locator(".cap b")).toHaveText("ToolPage");
+  await expect(screens.other.getByRole("button", { name: "LOAN_LIMIT", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(screens.other.getByRole("radio", { name: "Full design" })).toBeChecked();
+  await screens.other.context().close();
+  // The other sides leave the place in Screens out.
+  await side(page, "Architecture").click();
+  await expect(nodes(page).first()).toBeVisible();
+  const architecture = await opened();
+  expect(architecture.hash).toMatch(/^#share=[\w-]+&side=architecture$/);
+  await expect(nodes(architecture.other).first()).toBeVisible();
+  await architecture.other.context().close();
+  await side(page, "Model").click();
+  await expect(board(page)).toBeVisible();
+  const model = await opened();
+  expect(model.hash).toMatch(/^#share=[\w-]+$/);
+  await expect(board(model.other)).toBeVisible();
+  await model.other.context().close();
+});
+
 test("1.3: a hidden Architecture stays out, and the message says so", async ({ page }) => {
   await seed(page, [record("a", billing, { name: "BillingPlatform", project: { v: 1, architecture: { ...ARCH, on: false } } })], "#project=a");
   const link = await copied(page);

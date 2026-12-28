@@ -181,3 +181,13 @@ test('the line at a stop, the screen that stays open, and the end of a flow (spe
   assert.equal(doneWith(flows.get('Handle')), 'Handle is complete: 4 steps, 2 screens, 1 person.');
   assert.equal(doneWith(flows.get('Unattended')), 'Unattended is complete: 5 steps.');
 });
+
+test("spec 086 FR-015: a run takes the page's own parser and only reads the model that all sides share", () => {
+  const text = read('tool-library.dsl');
+  const model = cliEventline.parse(text);
+  const before = structuredClone(model);
+  const run = runFrontline(text, undefined, () => model);
+  assert.equal(run.ok, true);
+  assert.equal(run.model, model);
+  assert.deepStrictEqual(structuredClone(model), before);
+});

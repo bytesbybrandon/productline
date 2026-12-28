@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { DEFAULT_ARCH, DOC_VERSION, decodeDocument, encodeDocument, importEventlineDsl } from 'archline-axi';
 import { createProjectStore, projectFile, cliFiles, readFiles, exportFiles, archlineOffer, bringIn, turnOn, hide, fnv1a } from '../src/index.js';
 import { MAX_PROJECT_FILE } from '../src/project/files.js';
+import { MAX_TOKENS } from '../src/project/screens.js';
 import { billing, eventlineSession, fakeDeps, fakeStorage, parse } from './helpers.js';
 
 const OVERDUE = 'el:read-model:billing.overdueinvoices';
@@ -28,7 +29,7 @@ test('US5.4 and FR-033: the project file brings back every part, hidden aspects 
   assert.equal(file.name, 'BillingPlatform.productline.json');
   assert.deepStrictEqual(JSON.parse(file.text), { productline: 1, name: saved.name, text: billing, project: saved.project });
   const read = readFiles([file], { parse });
-  assert.deepStrictEqual(read, { opened: [{ file: file.name, record: { name: saved.name, text: billing, project: saved.project } }], refused: [] });
+  assert.deepStrictEqual(read, { opened: [{ file: file.name, record: { name: saved.name, text: billing, project: saved.project } }], refused: [], tokens: [] });
   const opened = store.create(read.opened[0].record).record;
   assert.notEqual(opened.id, saved.id);
   assert.deepStrictEqual(opened.project, saved.project);
@@ -50,7 +51,8 @@ function limitedStore() {
 test('S7: the largest project a browser can save opens again from its project file and from the export', () => {
   const { acceptImport } = eventlineSession();
   for (const line of ['// "a" \\ "b"\n', '// "注文"\n', '注'.repeat(100)]) {
-    const made = (n) => ({ name: 'Large', text: line.repeat(n), project: { v: 1, architecture: { on: true, rev: 1, text: CACHE + line.repeat(n), positions: { a: { x: 1, y: 2 } }, timeline: [] } } });
+    const tokens = line.repeat(Math.floor(MAX_TOKENS / line.length));
+    const made = (n) => ({ name: 'Large', text: line.repeat(n), project: { v: 1, architecture: { on: true, rev: 1, text: CACHE + line.repeat(n), positions: { a: { x: 1, y: 2 } }, timeline: [] }, screens: { on: true, tokens } } });
     const empty = limitedStore();
     empty.store.create(made(0));
     let most = Math.floor((QUOTA - used(empty.storage)) / (2 * (JSON.stringify(line).length - 2)));
@@ -80,7 +82,7 @@ test('FR-034: files for the command line are shop.dsl, and shop.arch while Archi
 
 test('US5.5 and FR-035: shop.dsl and shop.arch together are one project; a .arch alone is refused', () => {
   const read = readFiles([{ name: 'shop.arch', text: CACHE }, { name: 'shop.dsl', text: billing.replace(/\n/g, '\r\n') }], { parse });
-  assert.deepStrictEqual(read, { opened: [{ file: 'shop.dsl', record: { name: 'shop', text: billing, project: { v: 1, architecture: { on: true, rev: 1, text: CACHE } } } }], refused: [] });
+  assert.deepStrictEqual(read, { opened: [{ file: 'shop.dsl', record: { name: 'shop', text: billing, project: { v: 1, architecture: { on: true, rev: 1, text: CACHE } } } }], refused: [], tokens: [] });
   const refused = (name, text) => readFiles([{ name, text }], { parse });
   for (const [name, text, reason] of [
     ['shop.arch', CACHE, 'arch-alone'],
@@ -92,7 +94,7 @@ test('US5.5 and FR-035: shop.dsl and shop.arch together are one project; a .arch
     ['a.json', JSON.stringify({ productline: 2, name: 'a', text: '' }), 'unreadable'],
     ['a.json', JSON.stringify({ productline: 1, name: 'a', text: '', project: { v: 2 } }), 'newer'],
     ['a.json', JSON.stringify({ productline: 1, name: 'a', text: '', project: { v: 1, architecture: 1 } }), 'damaged'],
-  ]) assert.deepStrictEqual(refused(name, text), { opened: [], refused: [{ file: name, reason }] });
+  ]) assert.deepStrictEqual(refused(name, text), { opened: [], refused: [{ file: name, reason }], tokens: [] });
 });
 
 test('FR-036: archline\'s exported JSON opens as a project through decodeDocument', () => {
@@ -135,6 +137,29 @@ test('spec 084 US4: export all holds every project under a name of its own, and 
   const back = readFiles(files.filter((f) => f.name.startsWith('projects/')).map((f) => ({ ...f, name: f.name.slice(9) })), { parse });
   assert.deepStrictEqual(back.opened.map((o) => o.record), JSON.parse(JSON.stringify([...records.slice(0, 6).map(({ name, text, project: p }) => ({ name, text, project: p })), { name: 'Try', text: billing }])));
   assert.deepStrictEqual(back.refused.map((r) => r.reason), ['newer', 'damaged']);
+});
+
+test('spec 086 FR-005, FR-020: a tokens file is told from every other .json, and is one of the text files while Screens is on', () => {
+  const tokens = '{ "color": { "accent": { "$value" : "#123456" } } }';
+  const read = readFiles([
+    { name: 'brand.json', text: tokens },
+    { name: 'shop.productline.json', text: projectFile({ name: 'Shop', text: 'system Shop {}', project: { v: 1, screens: { on: true, tokens } } }).text },
+    { name: 'text.json', text: JSON.stringify({ note: '"$value": 1' }) },
+    { name: 'broken.json', text: '{ "$value": ' },
+  ], { parse });
+  assert.deepStrictEqual(read.tokens, ['brand.json']);
+  assert.deepStrictEqual(read.opened.map((o) => [o.file, o.record.project.screens.tokens]), [['shop.productline.json', tokens]]);
+  assert.deepStrictEqual(read.refused.map((r) => [r.file, r.reason]), [['text.json', 'archline-refused'], ['broken.json', 'unreadable']]);
+
+  const r = { name: 'Shop', text: 'system Shop {}', project: { v: 1, screens: { on: true, tokens } } };
+  const hidden = { ...r, project: { v: 1, screens: { on: false, tokens } } };
+  assert.deepStrictEqual(cliFiles(r).map((f) => f.name), ['Shop.dsl', 'Shop.tokens.json']);
+  assert.equal(cliFiles(r)[1].text, tokens);
+  assert.deepStrictEqual(cliFiles(hidden).map((f) => f.name), ['Shop.dsl']);
+  assert.deepStrictEqual(exportFiles([r, r]).files.map((f) => f.name), [
+    'projects/Shop.productline.json', 'text/Shop.dsl', 'text/Shop.tokens.json',
+    'projects/Shop-2.productline.json', 'text/Shop-2.dsl', 'text/Shop-2.tokens.json',
+  ]);
 });
 
 test('US3.1, US3.2: the offer, then a project with every part, and archline.document unchanged', () => {

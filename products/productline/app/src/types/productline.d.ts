@@ -14,9 +14,15 @@ declare module "productline-project" {
     positions?: Record<string, { x: number; y: number }>;
     timeline?: TimelineEntry[];
   }
+  /** Spec 086: whether the side is shown, and the design tokens file as it was given. */
+  export interface ScreensPart {
+    on: boolean;
+    tokens?: string;
+  }
   export interface ProjectPart {
     v: number;
     architecture?: ArchitecturePart;
+    screens?: ScreensPart;
     drawn?: string;
     [key: string]: unknown;
   }
@@ -31,7 +37,7 @@ declare module "productline-project" {
     practice?: { status: string; [key: string]: unknown };
     [key: string]: unknown;
   }
-  export type Part = "model" | "architecture" | "positions";
+  export type Part = "model" | "architecture" | "screens" | "positions";
   export type Failure =
     | { ok: false; reason: "storage" | "deleted" | "practice" | "newer" | "damaged" }
     | { ok: false; reason: "conflict"; parts: Part[]; current: ProjectRecord };
@@ -101,6 +107,11 @@ declare module "productline-project" {
 
   export function turnOn(record: ProjectRecord): ProjectRecord;
   export function hide(record: ProjectRecord): ProjectRecord;
+  export function addScreens(record: ProjectRecord): ProjectRecord;
+  export function hideScreens(record: ProjectRecord): ProjectRecord;
+  export function fileBase(name: string): string;
+  export function setTokens(record: ProjectRecord, tokens: string | null): ProjectRecord;
+  export function screensOn(record: { project?: ProjectPart }): boolean;
   export function modelName(text: string): string;
 
   export interface Diagnostic {
@@ -142,6 +153,6 @@ declare module "productline-project/files" {
   export function readFiles(
     files: TextFile[],
     deps: { parse: (text: string) => unknown },
-  ): { opened: { file: string; record: Shared }[]; refused: { file: string; reason: string; message?: string }[] };
+  ): { opened: { file: string; record: Shared }[]; refused: { file: string; reason: string; message?: string }[]; tokens: string[] };
   export function exportFiles(records: Shared[]): { files: TextFile[]; unreadable: string[] };
 }

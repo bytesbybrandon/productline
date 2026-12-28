@@ -10,11 +10,11 @@ import type { Target } from "@/hooks/use-light";
 import { useLook, type Look } from "@/hooks/use-look";
 import { usePlay, type Play } from "@/hooks/use-play";
 import { useModelPane } from "@/hooks/use-model-pane";
-import { TOO_LARGE, useRun } from "@/hooks/use-run";
+import { say, useRun } from "@/hooks/use-run";
 import { useSize } from "@/hooks/use-size";
-import { idOf, readAddress, wouldRecord, writeAddress, type Address, type Level } from "@/lib/frontline-view";
+import { MOST, idOf, readAddress, wouldRecord, writeAddress, type Address, type Level } from "@/lib/frontline-view";
 import { readTokens, setBy } from "@/lib/frontline-design";
-import { MOST, NEW, fileName, isTokens, type Models } from "@/lib/frontline-models";
+import { NEW, fileName, isTokens, type Models } from "@/lib/frontline-models";
 import { MarkIcon } from "@/components/frontline/MarkIcon";
 import { Coverage } from "@/components/frontline/Coverage";
 import { DropFile } from "@/components/DropFile";
@@ -36,10 +36,6 @@ import twitterUi from "@/examples/frontline/twitter-ui.dsl?raw";
 const EXAMPLES: Record<string, string> = { billing, "twitter-pure": twitterPure, "twitter-ui": twitterUi, "tool-library": toolLibrary };
 const MODELS = Object.keys(EXAMPLES);
 const TOKENS: Record<string, string> = { billing: billingTokens, "tool-library": toolLibraryTokens };
-// The status line: the CLI's error, and that the screens shown are older when there are any; else what a pressed button would record.
-// ModelNotice says that a model is too large.
-const say = (error: string, kept: boolean, said: string) => (error === TOO_LARGE.message ? kept && "The screens are from the last version that was drawn." : error && kept ? `${error}. The screens are from the last version that parsed.` : error || said);
-
 /** The page's header: the way home and to the docs, the models, the model pane's switch, and the level of detail. */
 function Top({ models, full, pane, level, look, play, off, onSay, onLevel, onLeave, onPick, onFiles, onDelete }: { play: Play; off: boolean; onSay: (why: string) => void; models: Models; full: boolean; pane: ReturnType<typeof useModelPane>; level: Level; look: Look; onLevel: (l: Level) => void; onLeave: (e: React.MouseEvent) => void; onPick: (at: string) => void; onFiles: (files: File[]) => void; onDelete: (id: string) => void }) {
   return (
@@ -54,7 +50,7 @@ function Top({ models, full, pane, level, look, play, off, onSay, onLevel, onLea
         <h1 className="sr">frontline: the screens an eventline model states</h1>
         <ModelsMenu models={models} examples={MODELS} onPick={onPick} onFiles={onFiles} onDelete={onDelete} />
         <button type="button" className="btn" hidden={play.stop !== null} aria-controls="model-pane" onClick={() => pane.hide(!pane.hidden)}>{pane.hidden ? "Show model" : "Hide model"}</button>
-        <LevelPick level={level} look={look} models={models} onLevel={onLevel} onFiles={onFiles} />
+        <LevelPick level={level} look={look} tokens={models.view.tokens} saveAs={fileName(models.view.name, "tokens.json")} onLevel={onLevel} onFiles={onFiles} onRemove={() => models.setTokens(null)} />
         {play.stop === null && <PlayButton play={play} off={off} onSay={onSay} />}
       </header>
     </>

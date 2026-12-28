@@ -1,4 +1,5 @@
-import { MOST, type Models } from "@/lib/frontline-models";
+import type { Models } from "@/lib/frontline-models";
+import { MOST } from "@/lib/frontline-view";
 
 const SAYS: Record<string, string> = {
   failed: "This browser could not keep this model. Download it so that it is not lost.",

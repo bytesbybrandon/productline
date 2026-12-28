@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { toast } from "sonner";
 import type { ProjectTab } from "@/hooks/use-project";
@@ -19,11 +19,28 @@ const WHY: Record<string, string> = {
   damaged: "its saved data is damaged",
   storage: "browser storage is full or blocked",
 };
+// Spec 086 FR-020: a tokens file is for the screens in sight, and never changes a side that is not.
+const TOKENS = {
+  away: "it is a design tokens file. Open Screens in a project you can change, and drop it there",
+  many: "a project has one tokens file. Drop one of them alone",
+  mixed: "it is a design tokens file. Drop it alone, once the project it is for is open",
+};
 const load = () => import("@/lib/project-files");
 
 /** What a message is too short for: the files or projects something is wrong with. */
+/** What the open Screens side does with a tokens file, and null while there is none that can take it. */
+export type TokensTaker = RefObject<((files: File[]) => void) | null>;
 export type FileReport = { title: string; about: string; lines: string[] } | null;
 export type ProjectFiles = ReturnType<typeof useProjectFiles>;
+
+/** Gives a tokens file that came alone to the open Screens side, as it is on the disk; otherwise each comes back with why it was not opened. */
+function giveTokens(files: File[], mixed: boolean, take: TokensTaker["current"]) {
+  if (!files.length) return [];
+  const why = mixed ? "mixed" : files.length > 1 ? "many" : "away";
+  if (why !== "away" || !take) return files.map((f) => ({ file: f.name, reason: "tokens", message: TOKENS[why] }));
+  take(files);
+  return [];
+}
 
 /**
  * Projects as files, out and in, and the export of all of them (spec 084 User Stories 3 and 4).
@@ -38,6 +55,7 @@ export type ProjectFiles = ReturnType<typeof useProjectFiles>;
  * - Caching: none
  */
 export function useProjectFiles(p: ProjectTab) {
+  const takeTokens: TokensTaker = useRef(null);
   const input = useRef<HTMLInputElement>(null);
   const [report, setReport] = useState<FileReport>(null);
   /** Runs a job, and says that nothing came of it when it, or the loading of its code, fails. */
@@ -87,14 +105,14 @@ export function useProjectFiles(p: ProjectTab) {
           return { file: f.name, ...acceptImport(f.name, new Uint8Array(bytes), mostOf(f.name)) };
         }),
       );
-      const { opened, refused } = readFiles(read.flatMap((r) => (r.ok ? [{ name: r.file, text: r.text }] : [])), { parse: storeDeps.parse });
+      const { opened, refused, tokens } = readFiles(read.flatMap((r) => (r.ok ? [{ name: r.file, text: r.text }] : [])), { parse: storeDeps.parse });
       // Opening can change the side, and each side has its own messages: the new one is there before the message is.
       const kept = opened.length ? flushSync(() => p.addProjects(opened.map((o) => o.record))) : [];
       if (!kept) return setReport({ title: "The files were not opened", about: "What is on screen is not saved, and it would be lost. Save it or download it first.", lines: [] });
       const added = opened.filter((_, i) => kept[i]);
       const lost = opened.filter((_, i) => !kept[i]).map(({ file }) => ({ file, reason: "storage" }));
       if (added.length) toast.success(added.length === 1 ? `${added[0].record.name || "The project"} opened as a new project.` : `${added.length} projects opened.`);
-      const wrong: { file: string; reason: string; message?: string }[] = [...read.flatMap((r) => (r.ok ? [] : [r])), ...refused, ...lost];
+      const wrong: { file: string; reason: string; message?: string }[] = [...read.flatMap((r) => (r.ok ? [] : [r])), ...refused, ...lost, ...giveTokens(chosen.filter((f) => tokens.includes(f.name)), opened.length > 0, takeTokens.current)];
       if (wrong.length)
         setReport({
           title: wrong.length === 1 ? "A file was not opened" : `${wrong.length} files were not opened`,
@@ -103,5 +121,5 @@ export function useProjectFiles(p: ProjectTab) {
         });
     })();
 
-  return { input, projectFile, textFiles, exportAll, open, choose: () => input.current?.click(), report, close: () => setReport(null) };
+  return { input, takeTokens, projectFile, textFiles, exportAll, open, choose: () => input.current?.click(), report, close: () => setReport(null) };
 }

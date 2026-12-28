@@ -1,3 +1,4 @@
+import { MOST, openTokens } from "./frontline-view.ts";
 import type { Box, Row, Saved, Session, State, Store } from "@/lib/frontline-store";
 
 // frontline's saved models (spec 082): eventline's store and session, unchanged, under frontline's own keys. No React and no
@@ -44,8 +45,6 @@ export const fileName = (name: string, kind = "dsl") => `${name.replace(/[\\/:*?
 export const NEW = "new";
 const FIRST = "tool-library";
 const COPY = / copy$/;
-// Measured in Chromium: at 385 kB a key takes 0.3 s and at 988 kB 2 to 4 s, so the limit is under eventline's own 1 MB (spec 082 FR-004).
-export const MOST = 400_000;
 const TOO_LARGE = "it is larger than 400 kB";
 export const isTokens = (f: { name: string }) => /\.json$/i.test(f.name);
 const WHY = { empty: "it is empty", "too-large": TOO_LARGE, binary: "it is not text" };
@@ -221,14 +220,12 @@ export function createModels(kit: Kit) {
   }
   const undoTokens = () => { if (removed !== null) setTokens(removed); };
 
-  /** A tokens file's text as it is on the disk, or what is wrong with it. */
+  /** A tokens file's text, or null with the problems on the page. */
   function readFile(f: { name: string; bytes: Uint8Array }): string | null {
-    const no = (...problems: string[]) => { wrong = { file: f.name, problems }; return null; };
-    if (f.bytes.length > MOST) return no("The file is larger than 400 kB.");
-    let text: string;
-    try { text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(f.bytes); } catch { return no("The file is not text."); }
-    const r = kit.readTokens(text);
-    return r.ok ? text : no(...r.problems.map((p) => p.message));
+    const r = openTokens(f.bytes, kit.readTokens);
+    if ("text" in r) return r.text;
+    wrong = { file: f.name, problems: r.problems };
+    return null;
   }
 
   function rename(name: string) {

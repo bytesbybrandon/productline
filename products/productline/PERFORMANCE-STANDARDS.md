@@ -23,4 +23,4 @@ The hard ceiling is CRAP 30 everywhere.
 
 | Component | Last audit | Status |
 |---|---|---|
-| CC, coverage and CRAP measured | 2026-12-25 | `npm run measure`: 117 functions, highest CC 11 and highest CRAP 12.9 (`readShare`), 7 below their tier's branch coverage, none over the CRAP limit that fails CI |
+| CC, coverage and CRAP measured | 2026-12-27 | `npm run measure`: 141 functions, highest CC 12 and highest CRAP 12.1 (`conflicts`), 6 below their tier's branch coverage, none over the CRAP limit that fails CI |

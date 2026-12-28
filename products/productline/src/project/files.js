@@ -2,12 +2,9 @@
 import { decodeDocument, encodeDocument } from 'archline-axi';
 import { MAX_INPUT, architectureOn, checkProject, fnv1a, fromArchline, modelName, normalize } from './record.js';
 import { openArchitecture } from './architecture.js';
+import { fileBase } from './file-name.js';
+import { screensOn } from './screens.js';
 
-// eventline's rule for a file's name (site/app/zip.js): letters of any language stay, and what a file system refuses changes.
-function fileBase(name) {
-  const base = String(name).replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-').replace(/^[.\s]+|[.\s]+$/g, '').slice(0, 100) || 'project';
-  return /^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/i.test(base) ? `${base}_` : base;
-}
 // Browsers keep at most 5 MiB of characters for a site, a saved project is escaped there as it is in its file, and a character
 // takes at most 3 bytes: 15 MiB, so every project that can be saved opens again from its file.
 export const MAX_PROJECT_FILE = 16 * 1024 * 1024;
@@ -20,11 +17,13 @@ export function projectFile(record) {
   return { name: `${fileBase(name)}.productline.json`, text: JSON.stringify({ productline: 1, name, text, project }) };
 }
 
-// "Files for the command line": shop.dsl, and shop.arch beside it while Architecture is on, for eventline-axi's sidecars.
+// "Files for the command line": shop.dsl, with shop.arch beside it while Architecture is on, for eventline-axi's sidecars, and
+// shop.tokens.json while Screens is on and has one, for frontline-axi (spec 086 FR-005).
 export function cliFiles(record) {
   const base = fileBase(record.name);
   const files = [{ name: `${base}.dsl`, text: record.text }];
   if (architectureOn(record)) files.push({ name: `${base}.arch`, text: record.project.architecture.text });
+  if (screensOn(record) && record.project.screens.tokens !== undefined) files.push({ name: `${base}.tokens.json`, text: record.project.screens.tokens });
   return files;
 }
 
@@ -34,10 +33,13 @@ function openArchline(text, parse) {
   return d.ok ? { ok: true, record: fromArchline(JSON.parse(encodeDocument(d.value))) } : fail('archline-refused', { message: d.error.message });
 }
 
+// A key named $value makes a .json design tokens (spec 086 FR-020). In JSON that parses, a quote inside a string is escaped, so only a key matches.
+const VALUE = /"\$value"\s*:/;
+
 function readJson(text, parse) {
   let data;
   try { data = JSON.parse(text); } catch { return fail('unreadable'); }
-  if (data?.productline === undefined) return openArchline(text, parse);
+  if (data?.productline === undefined) return VALUE.test(text) ? fail('tokens') : openArchline(text, parse);
   if (data.productline !== 1 || typeof data.name !== 'string' || typeof data.text !== 'string') return fail('unreadable');
   const check = data.project === undefined ? { ok: true } : checkProject(data.project);
   if (!check.ok) return check;
@@ -53,6 +55,7 @@ const nameParts = ({ name }) => {
 
 // Files opened together, in any mix: project files, archline's exports, and .dsl files, each with the .arch file of the same
 // name. Each project and each refusal comes with its file's name, so one bad file does not stop the others.
+// `tokens` names the design tokens files, which are no project of their own: the page gives one to the open Screens side.
 export function readFiles(files, { parse }) {
   const good = files.filter((f) => f.text.length <= (isJson(f.name) ? MAX_PROJECT_FILE : MAX_INPUT));
   const named = (ext) => new Map(good.filter((f) => nameParts(f)[1] === ext).map((f) => [nameParts(f)[0], f.text]));
@@ -70,7 +73,8 @@ export function readFiles(files, { parse }) {
   const results = files.map((f) => ({ file: f.name, ...read(f) }));
   return {
     opened: results.filter((r) => r.ok).map(({ file, record }) => ({ file, record })),
-    refused: results.filter((r) => r.ok === false).map(({ ok, ...r }) => r),
+    refused: results.filter((r) => r.ok === false && r.reason !== 'tokens').map(({ ok, ...r }) => r),
+    tokens: results.filter((r) => r.reason === 'tokens').map((r) => r.file),
   };
 }
 
@@ -90,7 +94,7 @@ export function exportFiles(records) {
     const readable = !whole.project || checkProject(whole.project).ok;
     if (!readable) unreadable.push(r.name);
     const texts = cliFiles(readable ? whole : { ...whole, project: undefined });
-    return [{ name: `projects/${base}.productline.json`, text: projectFile(whole).text }, ...texts.map((f) => ({ name: `text/${base}${nameParts(f)[1]}`, text: f.text }))];
+    return [{ name: `projects/${base}.productline.json`, text: projectFile(whole).text }, ...texts.map((f) => ({ name: `text/${base}${f.name.slice(stem.length)}`, text: f.text }))];
   });
   return { files, unreadable };
 }

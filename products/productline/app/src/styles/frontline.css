@@ -34,8 +34,6 @@ h1, h2, h3, p, ul, ol, dl, dd, figure, pre, fieldset { margin: 0; padding: 0; }
 fieldset { border: 0; min-width: 0; }
 button, input, select { font: inherit; color: inherit; }
 a:where(:not(.gen--design a)) { color: inherit; text-underline-offset: 0.25em; }
-/* The page's reset takes the underline off every link; the design keeps the browser's, and its own rules win over this one. */
-:where(.gen--design) a { text-decoration: underline; }
 code, pre { font-family: var(--mono); font-size: 0.9em; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 ::selection { background: var(--guide); }
@@ -67,21 +65,9 @@ code, pre { font-family: var(--mono); font-size: 0.9em; }
 .top .mark { margin-right: 0.5rem; }
 .top__docs { display: inline-flex; align-items: center; min-height: 2.75rem; margin-right: 0.5rem; }
 /* The models menu (spec 082). */
-.models { position: relative; min-width: 0; }
-/* The tokens file's button can be anywhere along the bar, so its menu hangs from the bar's right end. */
-.models:has(> #tokens-button) { position: static; }
-#tokens-menu { left: auto; right: 1.1rem; }
 /* Narrower in a narrower window, so that the full design's controls stay on one row and the screens in their place. */
 .models__button { gap: 0.6rem; max-width: clamp(11rem, 100vw - 68rem, 18rem); font: 400 0.9375rem var(--mono); }
 .models__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.menu { position: absolute; z-index: 30; top: calc(100% + 0.4rem); left: 0; width: 23rem; max-height: calc(100dvh - 6rem); overflow: auto; padding: 0.9rem 1rem; background: var(--sheet); border: 1px solid var(--ink); border-radius: 2px; }
-.menu__acts { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.menu__acts .btn { padding: 0 0.8rem; font-size: 0.9375rem; }
-.menu p { margin-top: 0.5rem; font-size: 0.875rem; color: var(--soft); }
-.menu h2 { margin: 1rem 0 0.3rem; font-size: 0.9375rem; font-weight: 700; }
-.menu ul { margin: 0; padding: 0; }
-.menu li { display: flex; align-items: center; gap: 0.5rem; border-top: 1px solid var(--rule); list-style: none; }
-#tokens-menu li { display: list-item; border: 0; margin: 0.3rem 0 0 1.1rem; font-size: 0.875rem; list-style: disc; overflow-wrap: anywhere; }
 .menu li.is-open { padding-left: 0.7rem; box-shadow: inset 4px 0 var(--ink); }
 .menu__open { flex: 1; min-width: 0; min-height: 2.75rem; padding: 0.3rem 0; border: 0; background: none; font: 400 0.875rem/1.4 var(--mono); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .is-open .menu__open { font-weight: 600; }
@@ -89,9 +75,7 @@ code, pre { font-family: var(--mono); font-size: 0.9em; }
 .menu__delete { min-height: 2.75rem; padding: 0 0.2rem; border: 0; background: none; font-size: 0.875rem; text-decoration: underline; text-underline-offset: 0.25em; cursor: pointer; }
 .menu__open:hover, .menu__delete:hover { background: var(--guide); }
 @media (max-width: 44rem) {
-  .models { position: static; }
   .models__button { max-width: 11rem; }
-  .menu, #tokens-menu { left: 1rem; right: 1rem; width: auto; }
 }
 .name { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.2rem 0.4rem; margin-top: 0.6rem; }
 .name label { grid-column: 1 / -1; font-size: 0.875rem; color: var(--soft); }
