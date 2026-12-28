@@ -162,7 +162,8 @@ Someone sends a project to a colleague, who opens it without an account or a fil
 - **FR-030**: "Export all" MUST download `productline-projects.zip`, made by `zip.js`.
 - **FR-031**: For each saved project the zip MUST hold its project file in `projects/`, and its text files in `text/`: the `.dsl`, and the `.arch` when Architecture is on.
 - **FR-032**: Names in the zip MUST NOT collide, compared without case, and one project MUST have the same base name in both folders.
-- **FR-033**: A practice attempt MUST be in the zip as its model only, without its practice history, as in eventline's export.
+- **FR-033**: A practice attempt MUST be in the zip as its model, with a text file beside its `.dsl` that holds the prompt's title, the date, the time used, the ticked requirements in words and the notes; its project file holds the model only.
+  Changed on 2026-12-28 by [spec 095](../095-eventline-app-retirement/spec.md), for eventline's export too, and not built yet: until then the zip has the model only.
 - **FR-034**: The menu MUST show the date of the last export, kept in `productline.v1.meta`, or that there was none.
 - **FR-035**: A failed export MUST say so, and MUST NOT change that date.
 
@@ -202,7 +203,7 @@ What it says about links and files is in three places: its home page, its docs p
 - **SC-001**: A project sent as a link opens in another browser with the same name, model, `.arch` text and positions, a renamed project with only the Model included.
 - **SC-002**: Opening any link, good or bad, leaves every stored record byte for byte as it was, until the person saves.
 - **SC-003**: A project file opened again is the same project in every part.
-- **SC-004**: "Export all", an empty browser, and "Open files" bring every project back, except a practice attempt's history.
+- **SC-004**: "Export all", an empty browser, and "Open files" bring every project back, except a practice attempt's notes, ticks and time, which come out as text to read (FR-033).
 - **SC-005**: `eventline-axi validate` reads the downloaded `.dsl`, and `archline-axi check` reads it with the `.arch` beside it, also when the name has letters such as "Ü".
 - **SC-006**: Every scenario above has a test, and `npm test`, lint, typecheck, build and the productline browser suite pass.
 
@@ -218,7 +219,7 @@ A's warnings offer the project file, so its download comes with A.
 ## Out of scope
 
 - Everything marked "left out" above.
-- Practice mode, and any change to eventline's, archline's or frontline's own sharing.
+- Practice mode, and any change to eventline's, archline's or frontline's own sharing, except the text file of FR-033 in eventline's export.
 - A server, accounts, short links, or editing one project together.
 - Sharing a picture: the drawing's "Download SVG" is there already.
 

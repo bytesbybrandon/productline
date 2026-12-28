@@ -1,6 +1,6 @@
 # Feature Specification: retiring eventline's app
 
-**Branch**: `docs/eventline-app-retirement` | **Created**: 2026-12-28 | **Status**: Plan, waits for the [questions](#open-questions); no code is written
+**Branch**: `docs/eventline-app-retirement` | **Created**: 2026-12-28 | **Status**: Plan approved on 2026-12-28 with the [decisions](#decisions) below; no code before [issue 412](https://github.com/bytesbybrandon/productline/issues/412) is done
 
 **Input**: [Issue 413](https://github.com/bytesbybrandon/productline/issues/413), step 5 of the [brief of spec 069](../069-productline/brief.md): the old app's addresses lead to productline, and the old app goes away.
 Nothing a person saved may be lost.
@@ -12,7 +12,7 @@ eventline's landing page with its "Write one" editor, its docs and its command l
 
 - Both apps are on one origin and use the same saved records, so there is nothing to copy or convert.
 - One small page at the old address can forward every link to productline, with its query and hash as they are.
-- **Practice is what blocks the switch.**
+- **Practice is what blocks the switch**, so it waits for practice in productline ([issue 412](https://github.com/bytesbybrandon/productline/issues/412)), which comes after the first release.
   productline does not open an attempt that is running or paused, and nothing outside the old app shows a finished attempt's notes, ticks and time.
   They would stay in the browser's storage, but nobody could reach them.
 
@@ -63,7 +63,9 @@ The switch deletes none of these keys, and neither does a later clean-up.
 ### How a person gets it out
 
 - **Models**: "Export all" in either app, and "Download text files" in productline. This works today.
-- **Practice notes, ticks and time**: only by copying them by hand from the old app's review screen. No export has them, in either app, so this has to be built first.
+- **Practice notes, ticks and time**: only by copying them by hand from the old app's review screen. No export has them, in either app.
+  Both apps get it before the switch: "Export all" adds a text file beside the attempt's `.dsl`, with the prompt's title, the date, the time used, the ticked requirements in words and the notes (FR-033 of spec 084, changed with this plan).
+  So nobody depends on productline to move them.
 
 ### What the old app does that productline does not
 
@@ -91,39 +93,37 @@ Links in other people's pages cannot be listed. They are the other reason to kee
 
 ## What must be true before the switch
 
-1. productline is released, as the issue says.
-2. Every practice attempt can be reached in productline: a running or paused one can be finished or given up, a finished one shows its notes, ticks and time, and each can be deleted.
-3. "Export all" has the notes, ticks and time.
+1. productline is released, and after that practice is in productline ([issue 412](https://github.com/bytesbybrandon/productline/issues/412)).
+2. Every practice attempt can be reached there: a running or paused one can be finished or given up, a finished one shows its notes, ticks and time, and each can be deleted.
+3. "Export all" has the notes, ticks and time as a text file, in the old app and in productline.
 4. The fields of `practice` in a record keep their names and meaning, so that the old app can still read them if the switch is taken back.
 5. The rows marked "later" in the parity lists are settled.
-6. A browser test opens each row of the address table through the built site, one test for each kind of attempt included, and compares the saved records byte for byte before and after.
+6. A browser test opens each address of the table through the forward page of the built site, with a running, a paused and a finished attempt among them.
+   It checks what opens, and that opening changes no saved model.
+7. One revert takes the switch back: a trial of that revert opens the same records in the old app, those that productline has edited included.
 
 ## Order of work
 
 Each step is a pull request of its own.
 
-1. **Practice in productline**, with its own spec (conditions 2 to 4). The rules (`practice.js`), the four prompts and their reference models exist; the screens are to be made.
+Nothing here starts before practice is built.
+
+1. **Practice in productline**: issue 412, with its own spec (conditions 2 to 4), and the text file in both apps' "Export all". The rules (`practice.js`), the four prompts and their reference models exist; the screens are to be made.
 2. **Links**: everything in the table above that is ours points at productline. The old app still works for who has its address.
-3. **The switch**: `site/app/index.html` becomes the forward page. Taking it back is one revert, because the records did not change.
-4. **Clean-up**, some weeks later: remove `app.js`, `app.css`, `editor.js`, `practice-ui.js`, their tests, and what only they use in `playground.js`.
+3. **The switch**: `site/app/index.html` becomes the forward page, with the test of its addresses. This pull request removes no other file of the old app, so one revert takes it back.
+4. **Clean-up**, four weeks after the switch: remove `app.js`, `app.css`, `editor.js`, `practice-ui.js`, their tests, and what only they use in `playground.js`.
    `store.js`, `session.js`, `editing.js`, `complete.js` and `zip.js` stay, with their license: productline's and frontline's builds use them, and eventline's benchmark measures `complete.js`.
 
 **While the switch goes out:** a tab that has the old app open keeps working and saving until it is reloaded, and productline sees what it saves.
 The browser asks before such a tab closes with work it could not save, as today.
 
-## Open questions
+## Decisions
 
-1. **Does practice move to productline, or does it end?**
-   Spec 069 says it moves after the first release.
-   Recommended: move it, and switch only then.
-   The smaller way is to show old attempts and let people finish, export and delete them, with no new ones; that takes a feature away, so it is the owner's decision.
-2. **In which form do notes, ticks and time leave the browser?**
-   Recommended: a text file beside the `.dsl` in "Export all", which anyone can read.
-   This changes FR-033 of spec 084.
-   Putting them into the project file as well would let another browser open them again, and is more work.
-3. **How long does the forward page stay?**
-   Recommended: for good. It is one small file, and published npm READMEs keep the old address.
-4. **Do the five shared files stay in `site/app/`?**
-   Recommended: yes. Moving them changes three builds and the license lines, and gains only a tidier folder.
-5. **How long between the switch and the clean-up?**
-   Recommended: four weeks, so that the switch can be taken back with one revert.
+Decided on 2026-12-28.
+
+1. **Practice moves to productline** (issue 412, after the first release), and the switch comes only then.
+2. **Notes, ticks and time leave the browser as a text file** beside the `.dsl` in "Export all", in both apps before the switch.
+   They are not in the project file.
+3. **The forward page stays for good.** Published npm READMEs keep the old address.
+4. **The five shared files stay in `site/app/`.** Moving them would change three builds and the license lines.
+5. **Four weeks lie between the switch and the clean-up**, and until then one revert takes the switch back.
