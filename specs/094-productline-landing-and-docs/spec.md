@@ -141,7 +141,7 @@ What the build has to change:
   In the three sections a drawing keeps its full size, so its names are as large as in the tools.
 - **FR-007**: Nothing on them MUST move by itself. The line has no animation, so reduced motion needs no second version.
 - **FR-008**: On a phone the drawings MUST stand under each other without the line, because it would cross their text.
-- **FR-009**: The line MUST be hidden from screen readers, and each drawing MUST have a name that says what it shows.
+- **FR-009**: The line MUST cross no other part or label of a drawing, at any width that shows it. It MUST be hidden from screen readers, and each drawing MUST have a name that says what it shows.
   A part inside a drawing MUST NOT have a label of its own, because it is no button here as it is in the app.
 - **FR-010**: The sentence MUST be tried with eventline's parser in the tests, over a list of words that includes eventline's own.
 - **FR-011**: The docs MUST name the app's buttons as the app does, and a browser test MUST check each name against the app.
