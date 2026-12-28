@@ -101,7 +101,15 @@ async function openRoom() {
     root.classList.add("no-room"); // the drawings stay
   }
 }
-if (document.readyState === "complete") openRoom(); else addEventListener("load", openRoom);
+/** Loads the Room once, when its place is less than half a screen away. */
+function waitForRoom() {
+  new IntersectionObserver((places, seen) => {
+    if (!places.some((place) => place.isIntersecting)) return;
+    seen.disconnect();
+    openRoom();
+  }, { rootMargin: "50%" }).observe(get(".picture"));
+}
+if (document.readyState === "complete") waitForRoom(); else addEventListener("load", waitForRoom);
 
 /* ---------- the first sentence ---------- */
 

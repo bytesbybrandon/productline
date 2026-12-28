@@ -148,7 +148,7 @@ What the build has to change:
 - **FR-012**: Every model and name on the pages MUST come from the public examples.
 - **FR-013**: The app's projects menu MUST have "Docs", which may add at most 0.2 kB to the app's `/`, and the landing pages and docs of the three tools MUST keep the links to productline that they have today.
 - **FR-014**: The site's accessibility and disclosure checks MUST cover both pages.
-- **FR-015**: The Room's code MUST load by itself, after the page, in a chunk of at most 15 kB compressed, and the three drawings MUST stay for everybody whose browser does not load it.
+- **FR-015**: The Room's code MUST load by itself, after the page and only when its place is about to be seen, in a chunk of at most 15 kB compressed, and the three drawings MUST stay for everybody whose browser does not load it.
 - **FR-016**: The Room MUST be a 2D canvas that turns by buttons and by keyboard, and changes at once with reduced motion.
 - **FR-017**: In the Room, the names of the billing example MUST be readable at 1280 px, a rename MUST show there too, and in dark mode the wall of Architecture MUST have the app's navy.
   On a phone the Room MUST open close to the renamed command, because the names of the whole room are too small there (owner, 2026-12-28).

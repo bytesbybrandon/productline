@@ -47,6 +47,19 @@ for (const [width, height] of [[1280, 800], [390, 844], [768, 1024], [1920, 1080
   });
 }
 
+test("the Room loads only when its place is about to be seen (FR-015)", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (r) => { if (/\/room-/.test(r.url())) asked.push(r.url()); });
+  await page.setViewportSize({ width: 390, height: 300 });
+  await page.goto(site);
+  // Until the page has loaded and had time to ask.
+  await page.waitForLoadState("networkidle");
+  expect(asked).toEqual([]);
+  await page.locator(".picture").scrollIntoViewIfNeeded();
+  await expect(room(page)).toBeVisible();
+  expect(asked).toHaveLength(1);
+});
+
 test("the buttons and the arrow keys turn it, and a new name is drawn in every view", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page);
