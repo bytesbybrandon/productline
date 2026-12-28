@@ -7,11 +7,10 @@ import { reportError } from "@/lib/report-error";
 import { saveFile } from "@/lib/save-file";
 
 const READ_MS = 10_000;
-// One byte over acceptImport's limit, so a file of any size is refused without being read whole.
-const MOST = 1024 * 1024 + 1;
+// acceptImport's own limit, for all but project files.
+const MOST = 1_000_000;
 const WHY: Record<string, string> = {
   empty: "it is empty",
-  "too-large": "it is over 1 MB",
   binary: "it is not text",
   "arch-alone": "a .arch file opens with the .dsl file of the same name",
   unreadable: "it is not a project file, a .dsl or .arch file, or archline's file",
@@ -77,12 +76,15 @@ export function useProjectFiles(p: ProjectTab) {
 
   const open = (chosen: File[]) =>
     attempt("The files could not be opened.", async () => {
-      const { acceptImport, readFiles } = await load();
+      const { acceptImport, readFiles, isJson, MAX_PROJECT_FILE } = await load();
+      const mostOf = (name: string) => (isJson(name) ? MAX_PROJECT_FILE : MOST);
+      const why = (w: { file: string; reason: string }) => (w.reason === "too-large" ? `it is over ${isJson(w.file) ? 16 : 1} MB` : (WHY[w.reason] ?? w.reason));
       const read = await Promise.all(
         chosen.map(async (f) => {
           // A file that cannot be read, such as a folder, counts as empty.
-          const bytes = await f.slice(0, MOST).arrayBuffer().catch(() => new ArrayBuffer(0));
-          return { file: f.name, ...acceptImport(f.name, new Uint8Array(bytes)) };
+          // One byte more than is taken, so a file of any size is refused without being read whole.
+          const bytes = await f.slice(0, mostOf(f.name) + 1).arrayBuffer().catch(() => new ArrayBuffer(0));
+          return { file: f.name, ...acceptImport(f.name, new Uint8Array(bytes), mostOf(f.name)) };
         }),
       );
       const { opened, refused } = readFiles(read.flatMap((r) => (r.ok ? [{ name: r.file, text: r.text }] : [])), { parse: storeDeps.parse });
@@ -97,7 +99,7 @@ export function useProjectFiles(p: ProjectTab) {
         setReport({
           title: wrong.length === 1 ? "A file was not opened" : `${wrong.length} files were not opened`,
           about: added.length ? `${added.length === 1 ? "One project was" : `${added.length} projects were`} opened.` : "No project was opened.",
-          lines: wrong.map((w) => `${w.file}: ${w.message ?? WHY[w.reason] ?? w.reason}`),
+          lines: wrong.map((w) => `${w.file}: ${w.message ?? why(w)}`),
         });
     })();
 

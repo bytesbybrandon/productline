@@ -8,6 +8,10 @@ function fileBase(name) {
   const base = String(name).replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-').replace(/^[.\s]+|[.\s]+$/g, '').slice(0, 100) || 'project';
   return /^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/i.test(base) ? `${base}_` : base;
 }
+// Browsers keep at most 5 MiB of characters for a site, a saved project is escaped there as it is in its file, and a character
+// takes at most 3 bytes: 15 MiB, so every project that can be saved opens again from its file.
+export const MAX_PROJECT_FILE = 16 * 1024 * 1024;
+export const isJson = (name) => /\.json$/i.test(name);
 const fail = (reason, extra) => ({ ok: false, reason, ...extra });
 
 // "Project file": everything, hidden aspects and the timeline included, and no id, rev or times.
@@ -50,13 +54,13 @@ const nameParts = ({ name }) => {
 // Files opened together, in any mix: project files, archline's exports, and .dsl files, each with the .arch file of the same
 // name. Each project and each refusal comes with its file's name, so one bad file does not stop the others.
 export function readFiles(files, { parse }) {
-  const good = files.filter((f) => f.text.length <= MAX_INPUT);
+  const good = files.filter((f) => f.text.length <= (isJson(f.name) ? MAX_PROJECT_FILE : MAX_INPUT));
   const named = (ext) => new Map(good.filter((f) => nameParts(f)[1] === ext).map((f) => [nameParts(f)[0], f.text]));
   const [dsl, arch] = [named('.dsl'), named('.arch')];
   const read = (f) => {
     const [name, ext] = nameParts(f);
     if (!good.includes(f)) return fail('too-large');
-    if (ext === '.json') return readJson(f.text, parse);
+    if (isJson(f.name)) return readJson(f.text, parse);
     if (ext === '.arch') return dsl.has(name) ? null : fail('arch-alone');
     if (ext !== '.dsl') return fail('unreadable');
     const record = { name, text: normalize(f.text) };

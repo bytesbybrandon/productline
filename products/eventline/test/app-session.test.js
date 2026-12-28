@@ -479,6 +479,8 @@ test('acceptImport refuses empty, huge and binary files, and normalizes line end
   assert.equal(acceptImport('a.dsl', new Uint8Array()).reason, 'empty');
   assert.equal(acceptImport('a.dsl', new Uint8Array(1000001).fill(97)).reason, 'too-large');
   assert.equal(acceptImport('a.dsl', new Uint8Array(1000000).fill(97)).ok, true);
+  assert.equal(acceptImport('a.json', new Uint8Array(1000001).fill(97), 1000001).ok, true);
+  assert.equal(acceptImport('a.json', new Uint8Array(1000002).fill(97), 1000001).reason, 'too-large');
   assert.equal(acceptImport('a.dsl', Uint8Array.of(97, 0, 98)).reason, 'binary');
   assert.equal(acceptImport('a.dsl', Uint8Array.of(97, 0xff, 98)).reason, 'binary');
   assert.equal(acceptImport('Shop.dsl', Buffer.from('a\r\nb')).text, 'a\nb');

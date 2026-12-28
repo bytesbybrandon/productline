@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_ARCH, DOC_VERSION, decodeDocument, encodeDocument, importEventlineDsl } from 'archline-axi';
 import { createProjectStore, projectFile, cliFiles, readFiles, exportFiles, archlineOffer, bringIn, turnOn, hide, fnv1a } from '../src/index.js';
-import { billing, fakeDeps, fakeStorage, parse } from './helpers.js';
+import { MAX_PROJECT_FILE } from '../src/project/files.js';
+import { billing, eventlineSession, fakeDeps, fakeStorage, parse } from './helpers.js';
 
 const OVERDUE = 'el:read-model:billing.overdueinvoices';
 const CACHE = `${DEFAULT_ARCH}cache OverdueInvoices redis ttl 5m\n`;
@@ -33,6 +34,40 @@ test('US5.4 and FR-033: the project file brings back every part, hidden aspects 
   assert.deepStrictEqual(opened.project, saved.project);
 });
 
+// localStorage as browsers limit it: 5 MiB of characters for a site, keys included.
+const QUOTA = 5 * 1024 * 1024;
+const used = (s) => Array.from({ length: s.length }, (_, i) => s.key(i).length + s.getItem(s.key(i)).length).reduce((a, b) => a + b, 0);
+function limitedStore() {
+  const storage = fakeStorage();
+  const { setItem } = storage;
+  storage.setItem = function (k, v) {
+    if (used(this) - (this.getItem(k)?.length ?? -k.length) + v.length > QUOTA) throw new Error('QuotaExceededError');
+    setItem.call(this, k, v);
+  };
+  return { storage, store: createProjectStore(storage, fakeDeps()) };
+}
+
+test('S7: the largest project a browser can save opens again from its project file and from the export', () => {
+  const { acceptImport } = eventlineSession();
+  for (const line of ['// "a" \\ "b"\n', '// "注文"\n', '注'.repeat(100)]) {
+    const made = (n) => ({ name: 'Large', text: line.repeat(n), project: { v: 1, architecture: { on: true, rev: 1, text: CACHE + line.repeat(n), positions: { a: { x: 1, y: 2 } }, timeline: [] } } });
+    const empty = limitedStore();
+    empty.store.create(made(0));
+    let most = Math.floor((QUOTA - used(empty.storage)) / (2 * (JSON.stringify(line).length - 2)));
+    // The store saves a project whose index entry no longer fits, so a few lines more can go in.
+    while (limitedStore().store.create(made(most + 1)).ok) most++;
+    const { record } = limitedStore().store.create(made(most));
+    const exported = exportFiles([record]).files.find((f) => f.name.endsWith('.json'));
+    for (const file of [projectFile(record), exported]) {
+      const got = acceptImport(file.name, new TextEncoder().encode(file.text), MAX_PROJECT_FILE);
+      assert.equal(got.ok, true);
+      const { opened, refused } = readFiles([{ name: file.name, text: got.text }], { parse });
+      assert.deepEqual(refused, []);
+      assert.ok(JSON.stringify(opened[0].record) === JSON.stringify(made(most)));
+    }
+  }
+});
+
 test('FR-034: files for the command line are shop.dsl, and shop.arch while Architecture is on', () => {
   const r = { id: '1', name: 'Shop', text: 'system Shop {}', rev: 1 };
   assert.deepStrictEqual(cliFiles(r), [{ name: 'Shop.dsl', text: 'system Shop {}' }]);
@@ -50,6 +85,7 @@ test('US5.5 and FR-035: shop.dsl and shop.arch together are one project; a .arch
   for (const [name, text, reason] of [
     ['shop.arch', CACHE, 'arch-alone'],
     ['a.dsl', 'x'.repeat(1024 * 1024 + 1), 'too-large'],
+    ['a.json', ' '.repeat(MAX_PROJECT_FILE + 1), 'too-large'],
     ['a.txt', '', 'unreadable'],
     ['dsl', '', 'unreadable'],
     ['a.json', '{', 'unreadable'],
