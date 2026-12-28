@@ -3,7 +3,7 @@ import { reportError } from "@/lib/report-error";
 
 /**
  * A hook for code that the page asks for after itself, once per page (spec 078 FR-003, spec 086 FR-016): what `fetch` gave, or that it is
- * waited for or failed, and a way to ask again.
+ * waited for or failed, and a way to ask again. `ahead` fetches before anybody asks; when that fails, the one who asks tries again.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (once per side opened)
@@ -15,14 +15,23 @@ import { reportError } from "@/lib/report-error";
  */
 export function later<T extends object>(fetch: () => Promise<T>, failed: string) {
   let loaded: T | null = null;
-  return function useLater() {
+  let asked: Promise<T> | null = null;
+  const get = () =>
+    (asked ??= fetch().then(
+      (got) => (loaded = got),
+      (error) => {
+        asked = null;
+        throw error;
+      },
+    ));
+  const ahead = () => void get().catch(() => {});
+  function useLater() {
     const [state, setState] = useState<T | "waiting" | "failed">(loaded ?? "waiting");
     useEffect(() => {
       if (state !== "waiting") return;
       let left = false;
-      fetch().then(
+      get().then(
         (got) => {
-          loaded = got;
           if (!left) setState(got);
         },
         (error) => {
@@ -35,5 +44,6 @@ export function later<T extends object>(fetch: () => Promise<T>, failed: string)
       };
     }, [state]);
     return [state, () => setState("waiting")] as const;
-  };
+  }
+  return Object.assign(useLater, { ahead });
 }
