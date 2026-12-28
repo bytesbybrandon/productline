@@ -161,13 +161,17 @@ function statedFields(model) {
   return new Map([...fields].filter(([event]) => declared.has(event) || listed.has(event)));
 }
 
+/* Three dots in a list say "and more", so its names are not all stated. */
+const MORE = /\.{3}|…/;
+
 /* The names a command takes, per actor and over all its blocks: parameters, boundary arguments and delivery keys. */
 const caller = (c) => `${c.actor} ${c.name}`;
 function commandInputs(model) {
   const out = new Map();
   for (const c of model.commands) {
     if (!out.has(caller(c))) out.set(caller(c), new Set());
-    for (const n of [...c.params.map(bare), ...names(c.boundary && c.boundary.args), ...keys(c.annotations)]) out.get(caller(c)).add(n);
+    const args = (c.boundary && c.boundary.args) || '';
+    for (const n of [...c.params.map(bare), ...names(args), ...(MORE.exec(args) || []), ...keys(c.annotations)]) out.get(caller(c)).add(n);
   }
   return out;
 }
@@ -202,7 +206,7 @@ function scenarioFieldIssues(model) {
   const look = (sc, given, have, what, line) => {
     if (!have) return;
     for (const { name } of given) {
-      if (/^[A-Za-z_]\w*$/.test(name) && !have.has(name)) out.push(issue('scenario-unknown-field', `Scenario "${sc.name}" names "${name}", which ${what} does not have${insteadOf(name, have)}`, line));
+      if (/^[A-Za-z_]\w*$/.test(name) && !have.has(name) && ![...have].some((n) => MORE.test(n))) out.push(issue('scenario-unknown-field', `Scenario "${sc.name}" names "${name}", which ${what} does not have${insteadOf(name, have)}`, line));
     }
   };
   for (const [c, sc] of stepped) {

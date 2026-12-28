@@ -44,6 +44,8 @@ When one actor's command is written in several blocks, the names of all of them 
 - **FR-006**: It MUST be silent for an event whose fields the model does not fully state.
   That is an event with no declared field list that is only read, or that at least one place records with no list, as in `[tool-added]`.
   An empty list, `tool-added {}`, does state that there are no fields.
+  A list with three dots, such as `{ userId, interests, ... }` or `{...}`, says "and more", so one such list is enough for silence.
+  The same holds for a command with dots in its parameters or its boundary arguments.
 - **FR-007**: It MUST be silent for an event the model does not have, and for a `when` that names another command.
   `scenario-unknown-event` and `scenario-steps` report those, and one mistake gets one finding.
 - **FR-008**: It MUST be silent for an argument with no name, as in `when go(1)`.

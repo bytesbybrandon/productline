@@ -299,6 +299,26 @@ test('#394: nothing is said where the fields are not all stated, or another rule
   assert.deepEqual(wrongNames('user -> go(id)\n  --[default]--> [went { id }]\n  scenario "s" {\n    Given a trip with zed: 1\n  }\n'), []);
 });
 
+test('#394: a list with three dots says "and more", so nothing is said about its names', () => {
+  const said = (o) => wrongNames(GO(o)).length;
+  const given = 'went { zed: 1 }';
+  // In a recording, alone and after other fields, as GLOSSARY.md and archline's tinder.dsl write it.
+  for (const emits of ['went { id, ...}', 'went {...}', 'went { id, … }']) assert.equal(said({ emits, given }), 0, emits);
+  assert.equal(said({ emits: 'went { id }', given }), 1);
+  // One list with dots is enough: another recording, the declaration or a policy's trigger.
+  assert.equal(said({ given, after: 'user -> other(id)\n  --[default]--> [went { id, ... }]\n' }), 0);
+  assert.equal(said({ before: 'event went { id, ... }\n', given }), 0);
+  assert.equal(said({ given, after: 'went { id, ... } -> worker -> note(id)\n' }), 0);
+  // A command's parameters and boundary arguments.
+  const when = 'go(id: 1, zed: 2)';
+  assert.equal(said({ params: 'id, ...', when }), 0);
+  assert.equal(said({ params: 'id) in Trip(id, ...', when }), 0);
+  assert.equal(said({ when }), 1);
+  // Dots in a step are no name, and hide none.
+  assert.equal(said({ given: 'went { id: 1, ... }' }), 0);
+  assert.equal(said({ given: 'went { zed: 1, ... }' }), 1);
+});
+
 test('#394: each given step and line break keeps its own line, and one step stays on one line', () => {
   const lines = (given) => `user -> go(id)\n  --[default]--> [went { id }]\n  scenario "s" {\n${given}\n    when go(id: 1)\n    then [went { id: 1 }]\n  }\n`;
   assert.deepEqual(wrongNames(lines('    given [went { zed: 1 }]\n\n    given [went { id: 1 }, went { zod: 1 }]')).map(([line]) => line), [4, 6]);
