@@ -173,9 +173,14 @@ html button[aria-pressed="true"]:is(.border, .bg-primary) {
   --foreground: 0 0% 100%;
   --primary: 223 14% 10%;
   --primary-foreground: 0 0% 100%;
+  --muted: 229 53% 20%;
   --muted-foreground: 224 50% 79%;
   --accent: 223 14% 22%;
   --accent-foreground: 0 0% 100%;
+  --destructive: 4 100% 82%; /* what a change in the Timeline added and removed, for ink and not for paper */
+  --al-added: #7fe0b0;
+  --al-added-bg: #123d33;
+  --al-error-bg: #57202b;
   background: hsl(var(--primary));
   color: hsl(var(--primary-foreground));
   border-color: var(--on-edge);

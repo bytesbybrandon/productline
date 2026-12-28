@@ -106,8 +106,6 @@ for (const mode of ["dark", "light"]) {
           await target.press("Enter");
           await expect(page.locator(".al-node.is-added").first()).toBeAttached();
           await look("new part");
-          // Known: in the light mode the pressed entry of the Timeline has text at 1.5:1, so it is not looked at there yet.
-          if (mode === "light") await page.getByTestId("highlight-banner").getByRole("button", { name: "Clear highlight" }).click();
         }
         await page.getByRole("tab", { name: "Arch", exact: true }).click();
         await page.getByTestId("arch-reference-open").click();

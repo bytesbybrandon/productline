@@ -4,14 +4,19 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 const read = (name) => fs.readFileSync(new URL(`../src/styles/${name}`, import.meta.url), "utf8");
-/** The hex colours of the block that starts with `selector`. */
+/** The colours of the block that starts with `selector`: hex, or hue, saturation and lightness. */
 const values = (css, selector) => {
   const at = css.indexOf(`\n${selector} {`);
   assert.notEqual(at, -1, selector);
-  return Object.fromEntries([...css.slice(at, css.indexOf("\n}", at)).matchAll(/--al-([\w-]+): (#[0-9a-f]{6})\b/g)].map((m) => [m[1], m[2]]));
+  return Object.fromEntries([...css.slice(at, css.indexOf("\n}", at)).matchAll(/--(?:al-)?([\w-]+): (#[0-9a-f]{6}\b|\d+ \d+% \d+%)/g)].map((m) => [m[1], m[2]]));
 };
-const light = (hex) => {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+const rgb = (colour) => {
+  if (colour[0] === "#") return [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16) / 255);
+  const [h, s, l] = colour.split(" ").map(parseFloat);
+  return [0, 8, 4].map((n) => l / 100 - (s / 100) * Math.min(l / 100, 1 - l / 100) * Math.max(-1, Math.min((n + h / 30) % 12 - 3, 9 - ((n + h / 30) % 12), 1)));
+};
+const light = (colour) => {
+  const [r, g, b] = rgb(colour).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 const contrast = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
@@ -34,7 +39,14 @@ for (const [mode, c] of Object.entries(MODES)) {
       for (const kind of kinds) check(kind, part, 3);
     }
     check("ink-soft", "label-bg", 4.5);
+    // The names of parts that a highlight fades are left out: they are faint on purpose, so that the highlighted ones stand out.
     for (const line of ["edge", "trace", "added", "selected"]) check(line, "paper", 3);
     assert.deepEqual(low, []);
+  });
+
+  test(`${mode}: the text of the Timeline's pressed entry has 4.5:1`, () => {
+    const on = { ...c, ...values(own, 'html button[aria-pressed="true"]:is(.border, .bg-primary)') };
+    const pairs = [["foreground", "background"], ["muted-foreground", "background"], ["added", "background"], ["destructive", "background"], ["muted-foreground", "muted"], ["added", "added-bg"], ["destructive", "error-bg"]];
+    assert.deepEqual(pairs.map(([a, b]) => [a, b, contrast(on[a], on[b])]).filter(([, , ratio]) => !(ratio >= 4.5)), []);
   });
 }
