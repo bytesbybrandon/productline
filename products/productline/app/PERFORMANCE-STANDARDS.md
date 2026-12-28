@@ -16,19 +16,21 @@ The compressed JavaScript each route loads, counted by `scripts/check-route-weig
 | archline | `/` | public page | 200 kB | 160.32 kB |
 | archline | `/docs/<slug>` | public page | 200 kB | 173.63 kB |
 | archline | `/app` | tool page | 285 kB | 263.41 kB |
-| productline | `/` | tool page | 285 kB | 275.51 kB |
-| productline | completion, loaded after `/` with the drawing | chunk | 14 kB | 10.87 kB |
-| productline | the drawing, loaded after `/` | chunk | 80 kB | 69.40 kB |
-| frontline | `/` | public page | 200 kB | 189.01 kB |
-| frontline | `/docs` | public page | 200 kB | 192.27 kB |
-| frontline | `/app` | tool page | 285 kB | 231.78 kB |
+| productline | `/` | tool page | 285 kB | 279.07 kB |
+| productline | completion, loaded after `/` with the drawing | chunk | 14 kB | 11.01 kB |
+| productline | the drawing, loaded after `/` | chunk | 80 kB | 72.47 kB |
+| productline | Screens, loaded when that side opens | chunk | 55 kB | 43.41 kB |
+| frontline | `/` | public page | 200 kB | 188.74 kB |
+| frontline | `/docs` | public page | 200 kB | 192.00 kB |
+| frontline | `/app` | tool page | 285 kB | 231.65 kB |
 
 A public page is one a visitor lands on; a tool page is one they work in.
 frontline's `/` and `/docs` are public pages that also carry the engine, because they show what the engine finds.
 The drawing is the pane beside the Model's text, the list of what the checks find, and eventline's engine; `/` works without it, and its limit is its own (spec 078 FR-004).
 Completion is the editor's suggestions, their sentences and frontline's annotations.
-productline fetches it soon after the page, together with the drawing, so the split saves nothing in total: the two add 80.3 kB to the 275.51 kB of `/`.
-frontline's `/app` fetches completion when its editor first gets the focus, so its row leaves out those 10.87 kB.
+productline fetches it soon after the page, together with the drawing, so the split saves nothing in total: the two add 83.5 kB to the 279.07 kB of `/`.
+frontline's `/app` fetches completion when its editor first gets the focus, so its row leaves out those 11.01 kB.
+Screens is frontline's engine and the parts of its page, and the build fails when `/` would load any of them at first.
 A new build or route is added to `BUILDS` in that script with one of these two ceilings.
 A pull request that changes a route's weight reports each route before and after.
 
