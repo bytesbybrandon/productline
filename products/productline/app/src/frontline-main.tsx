@@ -6,6 +6,7 @@ import App from "./App.tsx";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { reportError } from "@/lib/report-error";
 import "./globals.css";
+import "./styles/frontline-parts.css";
 import "./styles/frontline.css";
 
 createRoot(document.getElementById("root")!, {
