@@ -1,10 +1,35 @@
 # Feature Specification: The Room
 
-**Branch**: `docs/productline-room` | **Created**: 2026-12-27 | **Status**: Draft, waits for the answers under [Questions](#questions)
+**Branch**: `docs/productline-room` | **Created**: 2026-12-27 | **Status**: Decided on 2026-12-27: not in the first release, and afterwards only as an introduction with one small model
 
 **Input**: Item 5 of the [brief's order of work](../069-productline/brief.md): the model as blocks with a wall for each side.
 It is M53 in [spec 078's parity list](../078-productline-model-diagrams/parity.md), which asked for a try on a large model before anything is promised.
 The mock is `specs/069-productline/mocks/app` on `chore/dev-all-products`.
+
+## What was decided
+
+On 2026-12-27 the owner decided:
+
+1. The Room is not in productline's first release.
+2. After it, the Room is built only as an introduction to productline, with one small model.
+   It is not a view of a person's own project.
+
+The rest of this spec was written before that, for a room in the app, and is kept as the record of the try.
+For the introduction, this is what counts:
+
+| Part | For the introduction |
+|---|---|
+| FR-001 to FR-004, the canvas and its colors | Stay |
+| FR-007, code that loads by itself in at most 15 kB | Stays, without frontline's engine |
+| FR-011 to FR-016, keyboard, screen readers, reduced motion and weak devices | Stay |
+| FR-005, FR-006 and FR-008 to FR-010, for a person's own project, large models and the app's `/` | Fall away |
+| FR-017 | Falls away: there is no project |
+| User Story 1 | Stays, without "Full drawing" and the panel |
+| User Story 2 | Stays, without going to a side |
+| User Story 3, "Room" and "Full drawing" in the app, one context at a time, gliding | Fall away |
+
+It stands on productline's landing page, which spec 094 plans with one place for it.
+It gets a short plan of its own before it is built.
 
 ## The idea
 
@@ -225,21 +250,15 @@ The 60 blocks, the 15 kB and the 0.5 kB are my estimates, to be checked in the f
 - **SC-003**: The budgets of FR-007 to FR-010 are measured in the build and in a browser test.
 - **SC-004**: archline's build is unchanged, and so are frontline's styles.
 
-## Order of work, if it is built
+## Order of work
 
-It comes after spec 091, whose one chosen name, one context and panel it needs.
-
-1. The places, the canvas and the three walls, with "Room" and "Full drawing", the view buttons and the keyboard.
-2. Dragging, zoom, gliding, and the large example.
+Nothing before the first release.
+After it, the introduction on the landing page, by the table under [What was decided](#what-was-decided).
 
 ## Questions
 
-1. **Is it built before the first release?** Recommended: no, after it.
-   The mock has it, so leaving it out changes the owner's decision, and only the owner can do that.
-2. **Or only as an explanation?** The room of `billing`, with fixed places, could stand on a page that introduces productline, as on the mock's home page.
-   That is where I find it most useful, and it needs neither the placing rules nor the large models.
-   There is no such page yet.
-3. **If it is built: is one context at a time enough?** Recommended: yes. "Everything" is no use, though one context alone does not make the names readable either.
-4. **Can somebody try both prototypes on a computer with a graphics card, and on a phone?**
-   Each has a button "Measure", and it takes under a minute.
-   If the HTML one is smooth there, the choice is between the mock's richer blocks and a room that also works without hardware drawing.
+1. **Is it built before the first release?** No, after it (owner, 2026-12-27).
+2. **Or only as an explanation?** Yes: only as an introduction, with one small model (owner, 2026-12-27).
+3. **Is one context at a time enough?** It no longer matters: the introduction has one small model and no contexts to choose from.
+4. **Can somebody try both prototypes on a computer with a graphics card, and on a phone?** Not done, and nothing waits for it.
+   The prototypes are not kept in the repository, so the plan for the introduction measures its own page on both.
