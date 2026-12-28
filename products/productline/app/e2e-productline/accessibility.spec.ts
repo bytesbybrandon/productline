@@ -141,9 +141,9 @@ for (const mode of ["dark", "light"]) {
       for (const side of ["model", "architecture"]) {
         await page.goto("about:blank");
         await page.goto(`./${link}&side=${side}`);
-        await expect(page.getByTestId("from-link").filter({ visible: true }).last()).toContainText("already here");
+        await expect(page.getByTestId("from-link").filter({ visible: true }).first()).toContainText("already here");
         await page.evaluate(() => (location.hash = "#play=!!"));
-        await expect(page.getByTestId("link-refused").filter({ visible: true }).last()).toBeVisible();
+        await expect(page.getByTestId("link-refused").filter({ visible: true }).first()).toBeVisible();
         expect(await violations(page, `${side}: the lines`)).toEqual([]);
         await page.getByTestId("projects-menu").click();
         await page.getByRole("menuitem", { name: "Copy link" }).click();

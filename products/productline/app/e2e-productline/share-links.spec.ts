@@ -11,8 +11,8 @@ const enc = (text: string) => Buffer.from(text).toString("base64url");
 const play = (text: string, view = "") => `#play=${enc(text)}${view}`;
 const share = (p: object) => `#share=${enc(JSON.stringify({ v: 1, ...p }))}`;
 const message = (page: Page) => page.locator("[data-sonner-toast]").first();
-// On a phone Architecture has the line twice: over the drawing, and in the panel that lies over it.
-const fromLink = (page: Page) => page.getByTestId("from-link").filter({ visible: true }).last();
+// On a phone Architecture has the line twice: in its panel, and over the drawing that the panel hides.
+const fromLink = (page: Page) => page.getByTestId("from-link").filter({ visible: true }).first();
 const press = async (page: Page) => (await openProjects(page)).getByRole("menuitem", { name: /^Copy link/ }).click();
 async function copied(page: Page) {
   await press(page);
