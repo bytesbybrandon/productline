@@ -24,7 +24,8 @@ The compressed JavaScript each route loads, counted by `scripts/check-route-weig
 | frontline | `/` | public page | 200 kB | 179.69 kB |
 | frontline | `/docs` | public page | 200 kB | 182.96 kB |
 | frontline | `/app` | tool page | 285 kB | 222.72 kB |
-| the landing page | `/` | public page without an engine | 10 kB | 2.03 kB |
+| the landing page | `/` | public page without an engine | 10 kB | 3.00 kB |
+| the landing page | the Room, loaded when its place is about to be seen | chunk | 15 kB | 4.07 kB |
 
 A public page is one a visitor lands on; a tool page is one they work in.
 frontline's `/` and `/docs` are public pages that also carry the engine, because they show what the engine finds.
