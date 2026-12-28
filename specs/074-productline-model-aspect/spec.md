@@ -60,7 +60,7 @@ Read from the code and probed on 2026-12-25.
 |---|---|---|---|
 | 1 | This spec | The shared logic seam, the projects menu, the editor with completion, editing help, highlighting, Format, the parse status line | Nothing |
 | 2 | Diagrams and checks | eventline's four diagrams (event model, context, context map, flows), zoom and fit, loose ends, links between diagrams, a box and its lines found from either side, the checks with their four profiles, their line marks and badges, the Editor, Split and Board layouts with Alt+1 to Alt+3 and the split handle, the light board, the SVG download, the first visit's starter model, and the context picker on large models | Slice 1; a lazy chunk or a ceiling decision for the route weight |
-| 3 | Share and files | `#play=` and `#share=` links with the view after them, the long link warning, Download `.dsl`, the project file, the command-line files, opening files by picker or drop with `.dsl` and `.arch` paired, Export all as a zip with the last export date, bringing in archline's saved design (spec 069 FR-027 to FR-040), and the three header items spec 071 FR-050 left out of the productline build: Open JSON and Export JSON as the project file and archline's exported JSON (spec 069 FR-033, FR-036), and Reset, which slice 3's spec either brings back or replaces with "Hide Architecture" and undo, as spec 071 does today | Slice 1; `zip.js` through the seam |
+| 3 | Share and files | `#play=` and `#share=` links with the view after them, the long link warning, Download `.dsl`, the project file, the command-line files, opening files by picker or drop with `.dsl` and `.arch` paired, Export all as a zip with the last export date, bringing in archline's saved design (spec 069 FR-027 to FR-040), and the three header items spec 071 FR-050 left out of the productline build: Open JSON and Export JSON as the project file and archline's exported JSON (spec 069 FR-033, FR-036), and Reset, which slice 3's spec either brings back or replaces with "Hide from project" and undo, as spec 071 does today | Slice 1; `zip.js` through the seam |
 | Later | Retire eventline's app (lane B3), forward its addresses (lane C5) | | Slices 1 to 3 at parity |
 
 Practice mode moves after the first release and is in none of these slices (owner decision).
@@ -158,7 +158,7 @@ Someone who uses only the Model meets no Architecture, and someone who uses arch
 
 **Acceptance Scenarios**:
 
-1. **Given** a project with Architecture off, **Then** the page shows the header with the projects menu, the editor, the status line, Format and "Add Architecture", and nothing else of Architecture.
+1. **Given** a project with Architecture off, **Then** the page shows the header with the projects menu, the editor, the status line, Format, and "Add Architecture" in the panel under the drawing (spec 091), and nothing else of Architecture.
 2. **Given** Architecture on, **Then** the editor, its status line and Format are the Model tab of the left panel, open by default, as spec 071 FR-022 places the text box.
 3. **Given** this slice, **When** CI runs archline's e2e suite in its pinned image, **Then** every spec passes, no file under `e2e/visual/references/` changes, and archline's build holds none of this slice's modules.
 
