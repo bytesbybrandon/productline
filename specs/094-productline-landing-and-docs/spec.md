@@ -48,7 +48,7 @@ What they need from elsewhere is: productline's mark, the light and dark switch 
 | "When the model changes", with "As written", "Half typed" and "Renamed" | To build | The same, with all three results written into the page by the engines |
 | "Rename without losing a choice" | To build | The same; tried with `archline-axi check`: the id keeps the cache, and a retyped name gives the warning |
 | "Architecture and Screens are siblings" | To build | Three lines under the drawings |
-| "Checks that need both" | Later | productline has no such check yet. The first, M44, waits for a fact that a screen can state about old data; its section comes with it |
+| "Checks that need both" | Later | productline has no such check yet. The first, M44, waits for a fact that a screen can state about old data; its section comes with it ([issue 415](https://github.com/bytesbybrandon/productline/issues/415)) |
 | "Your files" | To build | The same, with the project file and links, which came with spec 084 |
 | The room beside the text on every section | After the first release (spec 093) | The page works without it |
 | "Your first project", "Bring in saved work", "Share a project", "Project files" (named, not drawn) | To build | Sections of the one page |
@@ -68,7 +68,7 @@ The page has one place for the picture, under the rename field.
 
 The rename field works with either.
 The mock's walk by scrolling, 6.8 screens long, is not proposed in either case: the page would be unusable without the room, and long to get through with it.
-The owner decided on 2026-12-27 that the Room is not in the first release, and afterwards comes only as an introduction with one small model.
+The owner decided on 2026-12-27 that the Room is not in the first release, and afterwards comes only as an introduction with one small model ([spec 093](../093-productline-room/spec.md), [issue 411](https://github.com/bytesbybrandon/productline/issues/411)).
 So the page is first made without it, and the Room can take this one place later.
 In the docs, the room could stand in "Three sides, one model" in the same way.
 
@@ -166,6 +166,7 @@ What the build has to change:
 
 1. **May the landing page be published before the Room is decided?** Recommended: yes. It is complete without it, and the Room would change one place.
 2. **Is the mock's walk by scrolling dropped, also if the Room is built?** Recommended: yes, for the reasons under "With and without the Room". It is in the owner's mock, so the owner decides.
+   [Issue 411](https://github.com/bytesbybrandon/productline/issues/411), the Room's ticket, holds this question too.
 3. **One docs page, or the nine the mock names?** Recommended: one. Five of them belong to productline and are short; the other four are in the tools' own docs.
 4. **Billing or the tool library?** Recommended: billing. It fits on three small drawings, it is the mock's example, and it has a real gap to show in red. frontline's page already has the tool library.
 5. **Does the page open light for everybody?** Recommended: yes, as the app does, and not by the computer's own setting.
