@@ -4,7 +4,7 @@ import type { Diagram } from "@/lib/model/board-view";
 import type { Zoom } from "@/lib/model/board-zoom";
 import type { Profile } from "@/lib/model/findings";
 import type { Choice } from "@/lib/model/contexts-view";
-import { sideOf } from "@/lib/model/side";
+import { sideOf, type Side } from "@/lib/model/side";
 import { prefKey, type Preference } from "@/lib/preferences";
 import { reportError } from "@/lib/report-error";
 
@@ -35,8 +35,12 @@ export function useModelView(p: ProjectTab) {
   const view = held.serial === p.serial ? held.view : { ...START, ...p.opensAt };
   const change = (patch: Partial<View>) =>
     setHeld((h) => ({ serial: p.serial, view: { ...(h.serial === p.serial ? h.view : { ...START, ...p.opensAt }), ...patch } }));
-  return { ...view, change, side: sideOf(p.side, p.on), showSide: p.showSide };
+  const sides: Side[] = ["model", ...(p.on ? (["architecture"] as const) : []), ...(p.screens ? (["screens"] as const) : [])];
+  return { ...view, change, sides, side: sideOf(p.side, sides), showSide: p.showSide };
 }
+
+// Each side has its own switch, so the one that appears next takes the focus from the control that opened its side.
+export const switchFocus = { asked: false };
 
 // The choices as this page last read or made them, also for a browser that stores nothing.
 const held = new Map<Preference, string | null>();

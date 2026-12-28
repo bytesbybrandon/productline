@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import type { ModelView } from "@/hooks/use-model-view";
 import type { ProjectTab } from "@/hooks/use-project";
 import { writeLinkView } from "@/lib/model/link-view";
+import { placeAfter } from "@/lib/model/side";
 import { reportError } from "@/lib/report-error";
 import { saveFile } from "@/lib/save-file";
 
@@ -24,7 +25,7 @@ const READ_MS = 10_000;
 export function useCopyLink(p: ProjectTab, v: ModelView, projectFile: () => void) {
   const [dialog, setDialog] = useState<LinkProblem>(null);
   const copy = async () => {
-    const link = p.share(writeLinkView(v, v.side === "architecture" ? v.side : null));
+    const link = p.share(writeLinkView(v, v.side === "model" ? null : v.side) + placeAfter(v.side, p.place));
     // The menu keeps an empty model from getting here.
     if (!link.ok) return setDialog({ kind: "too-large" });
     const url = window.location.origin + window.location.pathname + link.hash;

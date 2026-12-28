@@ -5,6 +5,7 @@ import { useFindings } from "@/components/model/use-findings";
 import { usePlaces } from "@/components/model/use-places";
 import { ModelPanel } from "@/components/productline/ModelPanel";
 import { SideSwitch } from "@/components/productline/SideSwitch";
+import { later } from "@/hooks/use-later";
 import { useChoice, type ModelView } from "@/hooks/use-model-view";
 import type { ProjectTab } from "@/hooks/use-project";
 import { blockSpans, loadEngine } from "@/lib/eventline-app";
@@ -12,36 +13,12 @@ import { boxAt, linesOf, litLines, type Box } from "@/lib/model/board-lines";
 import type { Drawable } from "@/lib/model/board-view";
 import { foundIn, marksOf, type Finding } from "@/lib/model/findings";
 import { contextAt, EVERYTHING, type Shown } from "@/lib/model/contexts-view";
-import { SPLIT, splitKey, splitOf } from "@/lib/model/split";
-import { reportError } from "@/lib/report-error";
+import { SPLIT, splitKey, splitOf, type Range } from "@/lib/model/split";
 import "./model-page.css";
 
 // The drawing and eventline's engine, once per page and after it (spec 078 FR-003); after a failure, again when asked.
 const fetchDrawing = () => Promise.all([import("@/components/model/ModelBoard"), import("@/components/model/Findings"), loadEngine()]).then(([m, f, engine]) => ({ Board: m.ModelBoard, Findings: f.Findings, engine }));
-type Drawing = Awaited<ReturnType<typeof fetchDrawing>>;
-let loaded: Drawing | null = null;
-
-function useDrawing() {
-  const [state, setState] = useState<Drawing | "waiting" | "failed">(loaded ?? "waiting");
-  useEffect(() => {
-    if (state !== "waiting") return;
-    let left = false;
-    fetchDrawing().then(
-      (drawing) => {
-        loaded = drawing;
-        if (!left) setState(drawing);
-      },
-      (error) => {
-        reportError(error, "the drawing couldn't be loaded");
-        if (!left) setState("failed");
-      },
-    );
-    return () => {
-      left = true;
-    };
-  }, [state]);
-  return [state, () => setState("waiting")] as const;
-}
+const useDrawing = later(fetchDrawing, "the drawing couldn't be loaded");
 
 /**
  * The edge between the text and the drawing (spec 078 FR-031): dragged, moved by key, or put back with a double click.
@@ -54,7 +31,7 @@ function useDrawing() {
  * - CRAP Score: 2.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-function Edge({ value, onChange, controls }: { value: number; onChange: (percent: number) => void; controls: string }) {
+export function Edge({ value, onChange, controls, range = SPLIT }: { value: number; onChange: (percent: number) => void; controls: string; range?: Range }) {
   return (
     <div
       role="separator"
@@ -62,8 +39,8 @@ function Edge({ value, onChange, controls }: { value: number; onChange: (percent
       aria-label="Width of the text"
       aria-controls={controls}
       aria-valuenow={value}
-      aria-valuemin={SPLIT.min}
-      aria-valuemax={SPLIT.max}
+      aria-valuemin={range.min}
+      aria-valuemax={range.max}
       aria-valuetext={`${value}% of the window`}
       tabIndex={0}
       title="Drag to resize. Double-click for the default width."
@@ -76,11 +53,11 @@ function Edge({ value, onChange, controls }: { value: number; onChange: (percent
       onPointerMove={(e) => {
         if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
         const panes = e.currentTarget.parentElement!.getBoundingClientRect();
-        onChange(splitOf(((e.clientX - panes.left) / panes.width) * 100));
+        onChange(splitOf(((e.clientX - panes.left) / panes.width) * 100, range));
       }}
-      onDoubleClick={() => onChange(SPLIT.start)}
+      onDoubleClick={() => onChange(range.start)}
       onKeyDown={(e) => {
-        const next = splitKey(e.key, e.shiftKey, value);
+        const next = splitKey(e.key, e.shiftKey, value, range);
         if (next === null) return;
         e.preventDefault();
         onChange(next);
@@ -189,7 +166,7 @@ export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelV
           </h1>
           <p className="mp-asks text-xs text-muted-foreground">What does it do?</p>
           <div className="mp-does">
-            {p.on && <SideSwitch v={v} />}
+            <SideSwitch v={v} />
             <Button variant="outline" size="sm" className="h-8 rounded-xl text-xs" onClick={() => onHide(!textless)}>
               {textless ? "Show text" : "Hide text"}
             </Button>

@@ -6,6 +6,9 @@ import {
   writeBurst,
   turnOn,
   hide,
+  addScreens as addScreensTo,
+  hideScreens as hideScreensOf,
+  screensOn,
   modelName,
   openArchitecture,
   translate,
@@ -24,7 +27,7 @@ import {
 import { projectStore as store, storeDeps, schedule, MODEL_KEY, INDEX_KEY } from "@/lib/project-store";
 import { createParseCache } from "@/lib/model/parse-cache";
 import { statusOf, type Status } from "@/lib/model/status";
-import { readAddress, writeAddress, type Side } from "@/lib/model/side";
+import { placeAfter, placeIn, readAddress, writeAddress, type Side } from "@/lib/model/side";
 import { headOf, readLinkView, withSide, type LinkView } from "@/lib/model/link-view";
 import { STARTER } from "@/lib/model/starter";
 
@@ -75,6 +78,10 @@ interface Tab {
   namesText: string;
   /** The side the address asks for (spec 078 FR-035). */
   side: string | null;
+  /** Where the Screens side is, as the address has it (spec 086 FR-004). */
+  place: string;
+  /** The text before each correction made since anything else changed the project (spec 086 FR-014). */
+  fixed: string[];
   /** Counts the projects opened in this tab, so the editor starts afresh for each (spec 074 FR-030, FR-031). */
   serial: number;
   /** The link this draft came from, which stays the address until it is saved (spec 084 FR-008). */
@@ -143,15 +150,15 @@ function takenFrom(mine: ProjectRecord): ProjectNotice {
   return parts.length ? { kind: "conflict", parts, mine } : null;
 }
 /** What the link, or else the address, says about how to look at this project. */
-function askedFor(record: ProjectRecord | Draft, link?: string): ReturnType<typeof readLinkView> {
-  if (link) return readLinkView(link);
+function askedFor(record: ProjectRecord | Draft, link?: string): ReturnType<typeof readLinkView> & { place: string } {
+  if (link) return { ...readLinkView(link), place: placeIn(link) };
   const { id, side } = address();
-  return { view: {}, side: id === record.id ? side : null };
+  return id === record.id ? { view: {}, side, place: placeIn(window.location.hash) } : { view: {}, side: null, place: "" };
 }
 // What is on screen is not in storage, and only the person can settle it.
 const unkept = (t: Tab | null) => ["conflict", "deleted", "storage"].includes(t?.notice?.kind ?? "");
 /** The address of what is on screen. */
-const addressOf = (t: Tab) => (saved(t.record) ? writeAddress(t.record.id, t.side) : (t.link ?? window.location.pathname + window.location.search));
+const addressOf = (t: Tab) => (saved(t.record) ? writeAddress(t.record.id, t.side, t.place) : (t.link ?? window.location.pathname + window.location.search));
 const showAddress = (t: Tab) => window.history.replaceState(null, "", addressOf(t));
 const architectureOn = (r: ProjectRecord | Draft) => r.project?.architecture?.on === true;
 const emptyDraft = (): Draft => ({ name: modelName(""), text: "" });
@@ -275,6 +282,8 @@ export function useProject() {
         names: null,
         namesText: "",
         side: asked.side,
+        place: asked.place,
+        fixed: [],
         serial: ++serial.current,
         link: saved(record) ? null : (opts.link ?? null),
         opensAt: asked.view,
@@ -374,6 +383,7 @@ export function useProject() {
         t.history.edit(record, after);
         t.record = after;
         t.redoable = 0;
+        t.fixed = [];
       }
       if (redrawTimer.current) clearTimeout(redrawTimer.current);
       redrawTimer.current = setTimeout(() => {
@@ -397,12 +407,23 @@ export function useProject() {
       if (r.ok) {
         t.history.change(tab.current!.record as ProjectRecord, after);
         t.redoable = 0;
+        t.fixed = [];
         adopt(r.record);
       } else fail(r, after);
       sync();
       return r;
     },
     [flushFirst, ensureSaved, adopt, fail, sync],
+  );
+
+  // A correction from the Screens side: a step of its own, whatever was typed just before it (spec 086 FR-013).
+  const correct = useCallback(
+    (text: string) => {
+      const { fixed, record } = tab.current!;
+      const r = change((c) => ({ ...c, text, name: c.name === modelName(c.text) ? modelName(text) : c.name }));
+      if (r?.ok) tab.current!.fixed = [...fixed, record.text];
+    },
+    [change],
   );
 
   // Shows a side of the open project, one press of Back from the side before it (spec 078 FR-035, FR-036).
@@ -412,7 +433,7 @@ export function useProject() {
       const t = tab.current!;
       if ((saved(t.record) || t.link) && t.side !== side) {
         t.side = side;
-        t.link &&= withSide(t.link, side);
+        t.link &&= withSide(t.link, side) + placeAfter(side, t.place);
         window.history.pushState(null, "", addressOf(t));
       }
       sync();
@@ -420,10 +441,26 @@ export function useProject() {
     [flushFirst, sync],
   );
 
+  // Another screen, state, level or size is the same stop for Back, as in frontline's app.
+  const setPlace = useCallback(
+    (place: string) => {
+      const t = tab.current!;
+      t.place = place;
+      t.link &&= withSide(t.link, "screens") + placeAfter("screens", place);
+      showAddress(t);
+      sync();
+    },
+    [sync],
+  );
+
   const addArchitecture = useCallback(() => {
     if (change((r) => turnOn(r))?.ok) showSide("architecture");
   }, [change, showSide]);
   const hideArchitecture = useCallback(() => change((r) => hide(r)), [change]);
+  const addScreens = useCallback(() => {
+    if (change(addScreensTo)?.ok) showSide("screens");
+  }, [change, showSide]);
+  const hideScreens = useCallback(() => change(hideScreensOf), [change]);
 
   // An Architecture change from the workspace, mapped onto the project (research R6, data-model.md).
   const commit = useCallback(
@@ -447,6 +484,7 @@ export function useProject() {
       const pair = which === "undo" ? t.history.undo() : t.history.redo();
       if (!pair) return sync();
       t.redoable += which === "undo" ? 1 : -1;
+      t.fixed = which === "undo" ? t.fixed.slice(0, -1) : [];
       const r = store.apply(pair[0], pair[1]);
       if (r.ok) adopt(r.record);
       else fail(r, pair[1]);
@@ -567,6 +605,7 @@ export function useProject() {
     if (r.ok) {
       t.history.external(r.record, ["model"]);
       t.redoable = 0;
+      t.fixed = [];
       t.lastGood = r.record.project?.drawn ?? r.record.text;
       adopt(r.record);
     } else fail(r, t.record);
@@ -663,7 +702,7 @@ export function useProject() {
       const [a, b] = [before.project?.architecture, stored.project?.architecture];
       const parts: Part[] = stored.text !== before.text ? ["model"] : a?.text !== b?.text ? ["architecture"] : ["positions"];
       t.history.external(stored, parts);
-      if (parts[0] !== "positions") t.redoable = 0;
+      if (parts[0] !== "positions") [t.redoable, t.fixed] = [0, []];
       t.lastGood = stored.project?.drawn ?? stored.text;
       adopt(stored);
       sync();
@@ -680,6 +719,7 @@ export function useProject() {
         // Back or Forward between the sides of a draft from a link.
         t.link = hash;
         t.side = readLinkView(hash).side;
+        t.place = placeIn(hash);
         return;
       }
       const isLink = readLink(hash, { parse: cachedParse }).kind !== "none";
@@ -697,6 +737,7 @@ export function useProject() {
       if (!id) onLink(window.location.hash);
       else if (t.record.id === id) {
         t.side = side;
+        t.place = placeIn(window.location.hash);
         flushFirst();
       } else if (flushFirst() && !open(id, true)) show(emptyDraft());
       sync();
@@ -736,6 +777,7 @@ export function useProject() {
     record: t.record,
     saved: saved(t.record),
     on: architectureOn(t.record) && !t.unreadable,
+    screens: screensOn(t.record) && !t.unreadable,
     opened: t.opened,
     behind: t.behind,
     shown: t.shown,
@@ -750,6 +792,12 @@ export function useProject() {
     namesText: t.namesText,
     side: t.side,
     showSide,
+    place: t.place,
+    setPlace,
+    /** The page's one parse per text (spec 086 FR-015). */
+    parse: cachedParse,
+    fixed: t.fixed,
+    correct,
     serial: t.serial,
     fromLink: !!t.link,
     opensAt: t.opensAt,
@@ -780,6 +828,8 @@ export function useProject() {
     redo,
     addArchitecture,
     hideArchitecture,
+    addScreens,
+    hideScreens,
     pick,
     newProject,
     keepMine,
