@@ -1,12 +1,12 @@
 // archline spec 014: one document, two tabs. The store is one browser storage; each tab hears the other's saves when `hear` runs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createDocumentTab, type Stored } from "../src/lib/document-tab.ts";
+import { createDocumentTab, type Stored, type Texts } from "../src/lib/document-tab.ts";
 
 interface Doc { d: string }
 
 function browser(first: Stored | null = null) {
-  const s = { doc: first, other: null as string | null, aside: [] as string[], full: false, blocked: false, writes: 0 };
+  const s = { doc: first, other: null as string | null, texts: undefined as Texts | undefined, aside: [] as string[], full: false, blocked: false, writes: 0 };
   const open = (changed?: string) => {
     const saved = s.doc && s.doc.text !== "bad" ? s.doc : null;
     const start = { d: changed ?? saved?.text ?? "baseline" };
@@ -15,7 +15,7 @@ function browser(first: Stored | null = null) {
       decode: (text) => (text === "bad" ? null : { d: text }),
       encode: (doc) => doc.d,
       write: (rev, doc) => { if (s.full || s.blocked) return false; s.doc = { rev, text: doc.d }; s.writes++; return true; },
-      keep: (doc) => { if (s.full || s.blocked) return false; s.other = doc.d; return true; },
+      keep: (doc, texts) => { if (s.full || s.blocked) return false; s.other = doc.d; s.texts = texts; return true; },
       setAside: () => { if (s.full) return false; s.aside.push(s.doc!.text); return true; },
     }, { doc: start, previous: changed !== undefined && saved ? { d: saved.text } : undefined, saved, failed: s.blocked }, () => {});
   };
@@ -101,6 +101,23 @@ test("Load the other keeps this tab's document, and Undo back to it asks", () =>
   // Redo is a way back without choosing.
   a.redo();
   assert.deepEqual([shows(a), a.view.clash, a.view.unsaved], ["theirs", false, false]);
+});
+
+test("Load the other keeps the texts with an error beside this tab's document, and says when it could not", () => {
+  const { s, open } = browser({ rev: 1, text: "x" });
+  const a = open();
+  s.doc = { rev: 2, text: "theirs" };
+  a.heard(true);
+  assert.equal(a.view.clash, true);
+  s.full = true;
+  assert.equal(a.loadOther({ arch: "half a li" }), false);
+  assert.deepEqual([shows(a), a.view.clash, s.texts], ["x", true, undefined]);
+  s.full = false;
+  assert.equal(a.loadOther({ arch: "half a li" }), true);
+  assert.deepEqual([shows(a), s.other, s.texts], ["theirs", "x", { arch: "half a li" }]);
+  // With nothing to load, this tab's document is saved and the text stays where it is.
+  s.doc = null;
+  assert.equal(a.loadOther({ arch: "half a li" }), false);
 });
 
 test("Undo of this tab's own step on the other's document saves; the step before it asks", () => {
