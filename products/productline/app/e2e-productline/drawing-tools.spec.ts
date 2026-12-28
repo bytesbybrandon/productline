@@ -46,8 +46,48 @@ test("a diagram the model has nothing for says what to write, and leaves when it
   }
 });
 
-test("the drawing opens at full size, and each control and key changes it", async ({ page }) => {
+// Fit height as eventline's app has it: no largest size, and never below 55%.
+async function atFitHeight(page: Page) {
+  await expect(button(page, "Fit height")).toHaveAttribute("aria-pressed", "true");
+  const s = await size(page);
+  const natural = s.h / s.scale;
+  expect(Math.abs(s.scale - Math.max(0.55, (s.pane[1] - 24) / natural))).toBeLessThan(0.01);
+  await expect(zoom(page)).toHaveText(`Fit height ${Math.round(s.scale * 100)}%`);
+  return s;
+}
+
+for (const [width, small] of [[1280, false], [390, false], [1280, true]] as const) {
+  test(`each diagram${small ? " of a small model" : ""} opens at Fit height at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page, small ? "User -> open(id)\n  --[default]--> [opened { id }]\n" : both);
+    for (const name of small ? ["Event model", "Context"] : ["Event model", "Context", "Context map", "Flows"]) {
+      await tab(page, name).click();
+      await expect(tab(page, name)).toHaveAttribute("aria-selected", "true");
+      await atFitHeight(page);
+      const at = await place(page);
+      expect([at.left, at.top, at.page]).toEqual([0, 0, 0]);
+    }
+  });
+}
+
+test("another project, and a context, open at Fit height again after another size", async ({ page }) => {
+  await seed(page, [record("a", both), record("b", billing)], "#project=a");
+  await atFitHeight(page);
+  await button(page, "Fit height").click();
+  await expect(zoom(page)).toHaveText("100%");
+  await tab(page, "Flows").click();
+  await expect(zoom(page)).toHaveText("100%"); // a chosen size stays for the other diagrams
+  await page.evaluate(() => (location.hash = "#project=b"));
+  await expect(modelText(page)).toHaveValue(billing);
+  await atFitHeight(page);
+  await button(page, "Zoom in").click();
+  await page.getByTestId("context").selectOption("Billing");
+  await atFitHeight(page);
+});
+
+test("each control and key changes the size, and Fit height goes back to 100%", async ({ page }) => {
   await open(page);
+  await button(page, "Fit height").click();
   await expect(zoom(page)).toHaveText("100%");
   await button(page, "Fit").click();
   await expect(zoom(page)).toHaveText(/^Fit \d+%$/);
@@ -126,6 +166,21 @@ test("typing keeps the place in a drawing at Fit width", async ({ page }) => {
   expect((await place(page)).left).toBe(300);
 });
 
+test("a drawing at Fit height keeps its place when its pane or its text changes its size", async ({ page }) => {
+  await open(page, wide);
+  await board(page).evaluate((el) => el.scrollTo(1000, 0));
+  // What stands at the pane's left edge, in the drawing's own pixels.
+  const edge = async () => (await place(page)).left / (await size(page)).scale;
+  const [from, was] = [await edge(), (await size(page)).scale];
+  await button(page, "What the model says about a name").click(); // less room for the drawing
+  await expect.poll(async () => (await size(page)).scale).toBeLessThan(was);
+  expect(Math.abs((await edge()) - from)).toBeLessThan(3);
+  await modelText(page).fill(wide.replace("[went3 { id }]", "[went3 { id }]\n    --[a]--> [more { id }]"));
+  await modelText(page).blur();
+  await expect(board(page)).toContainText("more");
+  expect(Math.abs((await edge()) - from)).toBeLessThan(3);
+});
+
 test("the selected box is in view after Fit is pressed again", async ({ page }) => {
   await open(page);
   await button(page, "Fit").click();
@@ -141,11 +196,12 @@ test("the drawing's keys do nothing while the focus is in the text", async ({ pa
   await modelText(page).focus();
   await page.keyboard.press("End");
   await page.keyboard.type("0");
-  await expect(zoom(page)).toHaveText("100%");
+  await expect(zoom(page)).toHaveText(/^Fit height/);
 });
 
 test("Ctrl with the wheel keeps the point under the pointer still", async ({ page }) => {
   await open(page);
+  await button(page, "Fit height").click(); // to 100%
   await board(page).evaluate((el) => el.scrollTo(250, 60));
   const b = (await box(page, "evt:invoice-opened").boundingBox())!;
   const at = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
@@ -187,12 +243,12 @@ test("loose ends and the light board are drawn, and kept in this browser under p
   await expect.poll(now).toBeGreaterThan(few);
   await expect(button(page, "Show loose ends")).toHaveAttribute("aria-pressed", "true");
   const paper = () => board(page).locator("svg > rect").first().getAttribute("fill");
-  await expect.poll(paper).toBe("#0a0e1a");
-  await button(page, "Light drawing").click();
   await expect.poll(paper).toBe("#ffffff");
+  await button(page, "Light drawing").click();
+  await expect.poll(paper).toBe("#0a0e1a");
   await page.reload();
   await expect.poll(now).toBeGreaterThan(few);
-  await expect.poll(paper).toBe("#ffffff");
+  await expect.poll(paper).toBe("#0a0e1a");
   const keys = Object.keys(await storage(page));
   expect(keys).toEqual(expect.arrayContaining(["productline.v1.ui.looseEnds", "productline.v1.ui.lightBoard"]));
   expect(keys.filter((k) => /^(eventline|archline)\.(?!app\.v1\.(model\.|index))/.test(k) && !/meta/.test(k))).toEqual([]);
@@ -202,7 +258,7 @@ test("the choices last until the page closes when the browser stores nothing", a
   await open(page);
   await page.evaluate(() => (Storage.prototype.setItem = () => { throw new DOMException("full", "QuotaExceededError"); }));
   await button(page, "Light drawing").click();
-  await expect(button(page, "Light drawing")).toHaveAttribute("aria-pressed", "true");
+  await expect(button(page, "Light drawing")).toHaveAttribute("aria-pressed", "false");
 });
 
 test("Download SVG saves what the engine draws with the current choices, without selection or tracing", async ({ page }) => {
@@ -213,6 +269,6 @@ test("Download SVG saves what the engine draws with the current choices, without
     await tab(page, name).click();
     const [download] = await Promise.all([page.waitForEvent("download"), button(page, "Download SVG").click()]);
     expect(download.suggestedFilename()).toBe(file);
-    expect(fs.readFileSync(await download.path(), "utf8")).toBe(engine.render(engine.parse(both), kind, "svg", "light", { showUnused: false, profile: "core" }));
+    expect(fs.readFileSync(await download.path(), "utf8")).toBe(engine.render(engine.parse(both), kind, "svg", "dark", { showUnused: false, profile: "core" }));
   }
 });
