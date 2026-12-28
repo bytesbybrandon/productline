@@ -3,7 +3,11 @@ import { decodeDocument, encodeDocument } from 'archline-axi';
 import { MAX_INPUT, architectureOn, checkProject, fnv1a, fromArchline, modelName, normalize } from './record.js';
 import { openArchitecture } from './architecture.js';
 
-const fileBase = (name) => String(name).replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '') || 'project';
+// eventline's rule for a file's name (site/app/zip.js): letters of any language stay, and what a file system refuses changes.
+function fileBase(name) {
+  const base = String(name).replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-').replace(/^[.\s]+|[.\s]+$/g, '').slice(0, 100) || 'project';
+  return /^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/i.test(base) ? `${base}_` : base;
+}
 const fail = (reason, extra) => ({ ok: false, reason, ...extra });
 
 // "Project file": everything, hidden aspects and the timeline included, and no id, rev or times.

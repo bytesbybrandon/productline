@@ -27,6 +27,29 @@ test('US4.5: a hidden aspect is not shared; FR-031: a long link is flagged', () 
   assert.equal(shareLink(big, { parse }).long, true);
 });
 
+test('spec 084 decision 6: a renamed Model-only project keeps its name in the link, and the saved one is found', () => {
+  const store = createProjectStore(fakeStorage(), fakeDeps());
+  const mine = store.create({ name: 'Our bills', text: billing }).record;
+  const hidden = store.write(mine, hide(withArch(mine))).record;
+  for (const r of [mine, hidden]) {
+    const link = shareLink(r, { parse });
+    assert.match(link.hash, /^#share=/);
+    const read = readLink(link.hash, { parse });
+    assert.deepStrictEqual(read, { kind: 'share', record: { name: 'Our bills', text: billing } });
+    assert.equal(store.findSame(read.record).id, mine.id);
+  }
+  const blank = `#share=${Buffer.from(JSON.stringify({ v: 1, name: ' ', text: billing })).toString('base64url')}`;
+  assert.equal(readLink(blank, { parse }).record.name, 'BillingPlatform');
+});
+
+test('spec 084 FR-004: a link carries the view, and one that readLink would refuse is not made', () => {
+  assert.match(shareLink(base, { parse, view: '&d=flow' }).hash, /^#play=[\w-]+&d=flow$/);
+  const of = (n) => shareLink({ ...base, text: `${billing}//${'x'.repeat(n)}` }, { parse });
+  const most = Math.floor(((1024 * 1024 - 6) * 3) / 4) - Buffer.byteLength(billing) - 2;
+  assert.equal(readLink(of(most).hash, { parse }).kind, 'play');
+  assert.deepStrictEqual(of(most + 3), { ok: false, reason: 'too-large' });
+});
+
 test('an empty Model-only project gets no link', () => {
   assert.deepStrictEqual(shareLink({ ...base, text: '// nothing\n' }, { parse }), { ok: false, reason: 'empty' });
 });
