@@ -8,7 +8,8 @@ import { drawPage, drawScreen, statesOf, human, CSS, PLAIN } from '../src/design
 import { parse, check, fixture, here } from './helpers.js';
 
 const run = (text) => frontline(text, { parse, check, file: 'm.dsl' });
-const library = run(fs.readFileSync(path.join(here, '../../productline/app/src/examples/frontline/tool-library.dsl'), 'utf8'));
+const EXAMPLE = fs.readFileSync(path.join(here, '../../productline/app/src/examples/frontline/tool-library.dsl'), 'utf8');
+const library = run(EXAMPLE);
 const draw = (r, name, more) => drawScreen(r, { screen: r.screens.find((s) => s.name === name), ...more });
 const all = (html, re) => [...html.matchAll(re)].map((m) => m[1]);
 
@@ -207,6 +208,14 @@ test('FR-027 and FR-029: cards whose first field opens the screen, a way back, a
   const table = draw(tools((t) => t.replace('@front.cards ', '')), 'CataloguePage');
   assert.equal(all(table, /<td data-label="Name">(<a class="g-open")/g).length, 3);
   assert.doesNotMatch(draw(tools((t) => t.replace('opens("ToolPage")', 'opens("ToolPge")')), 'CataloguePage'), /g-open/);
+});
+
+test('FR-029: a link on a row is named by the value it shows, and has a label only where it shows no words', () => {
+  const text = EXAMPLE.replace('name: "Post hole digger"', 'name: ""').replace('name: "Tile cutter"', 'name: "Tile & cutter"');
+  for (const cards of ['@front.cards ', '']) {
+    const names = all(draw(run(text.replace('@front.cards ', cards)), 'CataloguePage'), /<a class="g-open" href="#ToolPage"([^<]*)<\/a>/g);
+    assert.deepEqual(names, ['>Tile &amp; cutter', ' aria-label="Open Tool">', '>Wallpaper steamer'], cards);
+  }
 });
 
 test('FR-029: the navigation marks the screen an opened one belongs to', () => {
