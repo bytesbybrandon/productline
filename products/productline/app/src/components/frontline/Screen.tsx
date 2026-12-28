@@ -1,4 +1,4 @@
-import { idOf, inputFor, leftoversOf } from "@/lib/frontline-view";
+import { idOf, inputFor, isPart, leftoversOf, type Playing } from "@/lib/frontline-view";
 import type { CommandPart, CoverageItem, Input, Part, Screen as EngineScreen, ViewPart } from "@/lib/frontline";
 
 // One screen at the mock's wireframe level (gen.css .gen--wire), drawn from the engine's screen data (spec 075 FR-010).
@@ -30,12 +30,12 @@ const Field = ({ x }: { x: Input }) => {
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(i + g) per render where i, g = inputs and gaps
- * - Cyclomatic Complexity (CC): 5 measured by ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 7 measured by ESLint's complexity rule; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 5.0 at full coverage; threshold <= 25
+ * - CRAP Score: 7.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-function Form({ p, state, onPress }: { p: CommandPart; state: string; onPress?: (p: Part) => void }) {
+function Form({ p, state, playing, onPress }: { p: CommandPart; state: string; playing?: Playing; onPress?: (p: Part) => void }) {
   const refused = p.refusals.find((r) => state === `reject:${r.code}`);
   return (
     <form className="g-form" noValidate onSubmit={(e) => { e.preventDefault(); onPress?.(p); }}>
@@ -48,7 +48,7 @@ function Form({ p, state, onPress }: { p: CommandPart; state: string; onPress?: 
       ))}
       {p.inputs.map((x) => <Field key={x.name} x={x} />)}
       {refused && (refused.message === null ? <Film text={`${refused.code} has no message`} said /> : <p className="g-error" role="alert" data-said><b>{refused.code}</b> {refused.message}</p>)}
-      <button type="submit" className="g-btn">
+      <button type="submit" className={`g-btn${playing && isPart(playing.press, p) ? " is-next" : ""}`}>
         {p.name}
       </button>
       {p.success && <Film text={p.success.text} />}
@@ -108,11 +108,11 @@ const Table = ({ p }: { p: ViewPart }) => (
   </table>
 );
 
-interface BoxProps { p: Part; state: string; pending: boolean; coverage?: CoverageItem[]; onPress?: (p: Part) => void }
-export const PartBox = ({ p, state, pending, coverage = [], onPress }: BoxProps) => (
+interface BoxProps { p: Part; state: string; pending: boolean; coverage?: CoverageItem[]; playing?: Playing; onPress?: (p: Part) => void }
+export const PartBox = ({ p, state, pending, coverage = [], playing, onPress }: BoxProps) => (
   <section className={`g-part g-part--${p.kind === "command" ? "form" : p.returns ?? "one"}${pending ? " is-pending" : ""}`} data-line={p.line}>
     {pending && <p className="f-tag">Suggested, not in the model</p>}
-    {p.kind === "command" ? <Form p={p} state={state} onPress={onPress} /> : <View p={p} state={state} />}
+    {p.kind === "command" ? <Form p={p} state={state} playing={playing} onPress={onPress} /> : <View p={p} state={state} />}
     {p.gaps.map((g) => <Film key={g.text} text={g.text} />)}
     {leftoversOf(coverage, p).map((code) => <Film key={code} text={`${code} is not in the model`} />)}
   </section>
@@ -129,8 +129,8 @@ export const PartBox = ({ p, state, pending, coverage = [], onPress }: BoxProps)
  * - CRAP Score: 3.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-interface Props extends Pick<BoxProps, "state" | "coverage" | "onPress"> { screen: EngineScreen; all: EngineScreen[]; system: string | null; onGo: (name: string) => void }
-export function Screen({ screen, all, system, state, coverage, onGo, onPress }: Props) {
+interface Props extends Pick<BoxProps, "state" | "coverage" | "playing" | "onPress"> { screen: EngineScreen; all: EngineScreen[]; system: string | null; onGo: (name: string) => void }
+export function Screen({ screen, all, system, state, coverage, playing, onGo, onPress }: Props) {
   const who = screen.actors.map((a) => a.name);
   const nav = all.filter((s) => s === screen || s.actors.some((a) => who.includes(a.name)));
   return (
@@ -146,7 +146,7 @@ export function Screen({ screen, all, system, state, coverage, onGo, onPress }: 
       </div>
       <div className="g-body g-body--stack">
         <h2 className="g-title">{screen.name}</h2>
-        {screen.parts.map((p) => <PartBox key={`${p.kind}:${p.name}:${p.label}`} p={p} state={state} pending={!screen.stated} coverage={coverage} onPress={onPress} />)}
+        {screen.parts.map((p) => <PartBox key={`${p.kind}:${p.name}:${p.label}`} p={p} state={state} pending={!screen.stated} coverage={coverage} playing={playing} onPress={onPress} />)}
         {screen.gaps.map((g) => <Film key={g.text} text={g.text} />)}
       </div>
     </div>

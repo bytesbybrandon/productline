@@ -29,18 +29,24 @@ declare module "frontline-axi" {
     html: string;
   }
   export interface Counts {
-    stated_screens: number; suggested_screens: number; coverage: number; gaps: number; errors: number; warnings: number; infos: number;
+    stated_screens: number; suggested_screens: number; checks: number; checks_passed: number; coverage: number; gaps: number; errors: number; warnings: number; infos: number;
   }
   export interface ScreenRow { name: string; kind: "stated" | "suggested"; used_by: string; parts: number }
   export interface CopyRow { screen: string; trigger: string }
   export interface NoScreenRow { name: string; by: string; line: number | null }
   export interface FindingRow { kind: "coverage" | "gap" | "finding"; severity: string; rule: string; message: string; line: number | null }
+  /** What passes; a name a front fact uses is not counted. */
+  export interface CheckRow { rule: string; message: string; counted: boolean; line: number | null }
+  /** One stop of a flow, with the screen and the pressed part as the result's own objects. */
+  export interface Stop { screen: Screen | null; pressed: Part | null; who: string[]; sees: string[]; press: string | null; records: string[]; steps: string[]; gaps: Gap[] }
   /** Each rule as [id, title, why, fix]. */
   export const RULES: [string, string, string, string][];
   export function frontline(text: string, o: { parse: (text: string) => unknown; check: (model: unknown, o: unknown) => unknown[]; file?: string }): Result;
   export function countsOf(r: Result): Counts;
   export function screenRows(r: Result): { screens: ScreenRow[]; copy: CopyRow[]; noScreen: NoScreenRow[] };
   export function findingRows(r: Result): FindingRow[];
+  export function checkRows(r: Result): CheckRow[];
+  export function walk(r: Result): { flow: { name: string; steps: { name: string }[] }; stops: Stop[] }[];
 }
 
 declare module "frontline-axi/design" {
@@ -56,9 +62,10 @@ declare module "frontline-axi/design" {
   export const CSS: string;
   export const PLAIN: Theme;
   export const TOKENS: unknown[][];
+  export function human(name: string): string;
   export function readTokens(text: string): Tokens;
   export function writeTokens(values: Theme): string;
-  export function drawScreen(r: Result, o: { screen: Screen; state?: string; theme?: Theme | null; to?: (s: Screen) => string }): string;
+  export function drawScreen(r: Result, o: { screen: Screen; state?: string; press?: import("frontline-axi").Part | null; next?: string; theme?: Theme | null; to?: (s: Screen) => string }): string;
   export function drawPage(r: Result, o: { file?: string; theme?: Theme | null; tokens?: string }): string;
 }
 

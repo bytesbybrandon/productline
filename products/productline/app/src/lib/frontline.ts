@@ -1,10 +1,10 @@
 // The one adapter over frontline's engine (spec 075 FR-005): frontline() on eventline's parse and check, and the rows the CLI prints.
 // Plain, type-strippable TypeScript with no @/ import, so node --test runs it as the page does (test/frontline.test.js).
-import { frontline, countsOf, screenRows, findingRows } from "frontline-axi";
+import { frontline, checkRows, countsOf, screenRows, findingRows } from "frontline-axi";
 import type { Counts, CopyRow, CoverageItem, FindingRow, NoScreenRow, Result, Screen, ScreenRow } from "frontline-axi";
 import eventline from "eventline-axi";
 
-export { RULES } from "frontline-axi";
+export { RULES, walk } from "frontline-axi";
 export type { CommandPart, Counts, CopyRow, CoverageItem, FindingRow, Input, NoScreenRow, Part, Refusal, Screen, Screen as EngineScreen, ScreenRow, ViewPart } from "frontline-axi";
 
 export interface Shown {
@@ -52,3 +52,8 @@ export function runFrontline(text: string, run = frontline): Run {
     return { ok: false, message: `frontline hit an unexpected error: ${err?.message ?? e}` };
   }
 }
+
+/** Whether each check passes, in the order of the model's lines (spec 085 FR-010). */
+export const checksOf = ({ result, findings }: Shown): boolean[] =>
+  [...checkRows(result).filter((c) => c.counted).map(({ line }) => ({ ok: true, line })), ...findings.filter((f) => f.kind === "coverage").map(({ line }) => ({ ok: false, line }))]
+    .sort((a, b) => Number(a.line) - Number(b.line)).map((c) => c.ok);
