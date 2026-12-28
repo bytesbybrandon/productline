@@ -296,12 +296,33 @@ test("a project with a tokens file opens on the full design, and a file that is 
   expect(await accent(page)).toBe("#123456");
 });
 
-test("another tab's tokens file shows here at once", async ({ page, context }) => {
+test("another tab's tokens file shows here at once, and no Undo here takes it away", async ({ page, context }) => {
   await open(page, "&level=design");
   const other = await context.newPage();
   await other.goto(page.url());
+  await choose(page, "mine.json", brand("#654321"));
+  await expect.poll(() => accent(other)).toBe("#654321");
+  await expect(undoButton(page)).toBeEnabled();
   await choose(other, "brand.json", brand("#123456"));
   await expect.poll(() => accent(page)).toBe("#123456");
+  await expect(undoButton(page)).toBeDisabled();
+});
+
+test("two tabs that both changed the tokens file: a notice names it, and keeping this one saves the other as a project", async ({ page }) => {
+  await open(page, "&level=design");
+  // Another tab's save that this one has not heard of yet.
+  await page.evaluate((tokens) => {
+    const key = "eventline.app.v1.model.a", r = JSON.parse(localStorage.getItem(key)!);
+    localStorage.setItem(key, JSON.stringify({ ...r, project: { ...r.project, screens: { on: true, tokens } } }));
+  }, brand("#654321"));
+  await choose(page, "mine.json", brand("#123456"));
+  const notice = page.getByTestId("conflict-dialog");
+  await expect(notice).toContainText("both changed the tokens file.");
+  await notice.getByRole("button", { name: "Keep this tab's version" }).click();
+  await expect.poll(() => accent(page)).toBe("#123456");
+  expect((await stored(page, "a")).project.screens.tokens).toBe(brand("#123456"));
+  const all = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("eventline.app.v1.model.")).map((k) => JSON.parse(localStorage.getItem(k)!)));
+  expect(all.map((m) => m.project?.screens?.tokens).sort()).toEqual([brand("#123456"), brand("#654321")].sort());
 });
 
 test("a practice attempt's tokens file can be downloaded, and not changed", async ({ page }) => {

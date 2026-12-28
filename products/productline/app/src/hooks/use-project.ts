@@ -161,6 +161,13 @@ const unkept = (t: Tab | null) => ["conflict", "deleted", "storage"].includes(t?
 /** The address of what is on screen. */
 const addressOf = (t: Tab) => (saved(t.record) ? writeAddress(t.record.id, t.side, t.place) : (t.link ?? window.location.pathname + window.location.search));
 const showAddress = (t: Tab) => window.history.replaceState(null, "", addressOf(t));
+/** The part another tab changed; a text or a tokens file clears the undo list here, and moved boxes do not. */
+function changedIn(before: ProjectRecord, stored: ProjectRecord): Part {
+  const [a, b] = [before.project, stored.project];
+  if (stored.text !== before.text) return "model";
+  if (a?.architecture?.text !== b?.architecture?.text) return "architecture";
+  return a?.screens?.tokens !== b?.screens?.tokens ? "screens" : "positions";
+}
 const architectureOn = (r: ProjectRecord | Draft) => r.project?.architecture?.on === true;
 const emptyDraft = (): Draft => ({ name: modelName(""), text: "" });
 // A browser with nothing saved starts from eventline's small model (spec 078 FR-018).
@@ -702,8 +709,7 @@ export function useProject() {
         return sync();
       }
       const stored = store.get(before.id)!;
-      const [a, b] = [before.project?.architecture, stored.project?.architecture];
-      const parts: Part[] = stored.text !== before.text ? ["model"] : a?.text !== b?.text ? ["architecture"] : ["positions"];
+      const parts = [changedIn(before, stored)];
       t.history.external(stored, parts);
       if (parts[0] !== "positions") [t.redoable, t.fixed] = [0, []];
       t.lastGood = stored.project?.drawn ?? stored.text;

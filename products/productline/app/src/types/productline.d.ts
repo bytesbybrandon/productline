@@ -37,7 +37,7 @@ declare module "productline-project" {
     practice?: { status: string; [key: string]: unknown };
     [key: string]: unknown;
   }
-  export type Part = "model" | "architecture" | "positions";
+  export type Part = "model" | "architecture" | "screens" | "positions";
   export type Failure =
     | { ok: false; reason: "storage" | "deleted" | "practice" | "newer" | "damaged" }
     | { ok: false; reason: "conflict"; parts: Part[]; current: ProjectRecord };
