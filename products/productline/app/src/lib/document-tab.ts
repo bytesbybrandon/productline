@@ -13,11 +13,14 @@ export interface TabStore<D> {
   decode(text: string): D | null;
   encode(doc: D): string;
   write(rev: number, doc: D): boolean;
-  /** Keeps the document that was not chosen as the other copy. */
-  keep(doc: D): boolean;
+  /** Keeps the document that was not chosen as the other copy, with the texts that are in no document because of an error. */
+  keep(doc: D, texts?: Texts): boolean;
   /** Keeps a stored text that can't be read. */
   setAside(): boolean;
 }
+
+/** What was typed and has an error, by its box. */
+export type Texts = { arch?: string; model?: string };
 
 export interface TabView<D> {
   past: D[];
@@ -152,12 +155,20 @@ export function createDocumentTab<D extends object>(
       base = stored; // it is safe now, so a failed write is tried again as an ordinary save
       write(stored);
     },
-    loadOther() {
+    /** Whether the other document was taken: `texts` are kept with this one then, and are free to go from the screen. */
+    loadOther(texts?: Texts) {
       const stored = store.read();
       const doc = stored && stored !== "failed" ? store.decode(stored.text) : null;
-      if (!stored || stored === "failed" || !doc) return settle(); // nothing to load: save this one
-      if (!store.keep(view.present)) return set({ failed: true });
+      if (!stored || stored === "failed" || !doc) {
+        settle(); // nothing to load: save this one
+        return false;
+      }
+      if (!store.keep(view.present, texts)) {
+        set({ failed: true });
+        return false;
+      }
       take(stored, doc);
+      return true;
     },
   };
 }
