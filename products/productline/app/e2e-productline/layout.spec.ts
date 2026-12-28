@@ -250,3 +250,26 @@ test("with Architecture on, the text fills the panel and grows with the window",
   await expect.poll(height).toBe(before + 200);
   expect(await room()).toBe(under);
 });
+
+for (const name of ["Shop", "BillingPlatform", "A rather long project name for any bar"]) {
+  test(`Architecture's bar leaves room for ${name}, from 320 to 1440 px`, async ({ page }) => {
+    await seed(page, [record("a", billing, { name })], "#project=a");
+    await addArchitecture(page).click();
+    await expect(nodes(page).first()).toBeVisible();
+    const shown = page.getByRole("banner").getByTestId("project-name");
+    await expect(page.getByTestId("projects-menu")).toHaveAttribute("title", name);
+    for (const width of [320, 390, 640, 768, 1024, 1100, 1200, 1280, 1366, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      const over = await page.evaluate(() => [document.querySelector("header")!, document.documentElement].map((e) => e.scrollWidth - e.clientWidth));
+      expect(over, `sideways at ${width} px`).toEqual([0, 0]);
+      // In fractions of a pixel: clientWidth rounds away the thirtieth that already cuts a name.
+      const [has, needs] = await shown.evaluate((e) => {
+        const text = document.createRange();
+        text.selectNodeContents(e);
+        return [e, text].map((x) => x.getBoundingClientRect().width);
+      });
+      // From 1100 px a name of 15 letters is whole, and a longer one keeps that much of itself.
+      if (width >= 1100) expect(has, `the name at ${width} px`).toBeGreaterThanOrEqual(Math.min(needs, 120));
+    }
+  });
+}
