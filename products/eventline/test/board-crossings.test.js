@@ -115,6 +115,15 @@ function benchCopies(n) {
   return text;
 }
 
+test('board crossings: a long boundary name that slides past the stretch first searched sits on no arrow', () => {
+  const name = 'Order'.repeat(22);
+  const commands = Array.from({ length: 8 }, (_, i) => `user -> step${i}(id) in ${name}(id)\n  -[default]-> [step${i}-done { id }]\n`).join('');
+  const geo = boardGeometry(buildBoard(parse(`boundary ${name}(id)\n${commands}`)));
+  const [{ x, label }] = geo.brackets;
+  assert.ok(label.x + label.w > x + 8 + 1024, 'the name ends past the first stretch');
+  assert.deepEqual(problems(geo), []);
+});
+
 test('board crossings: an arrow walled in by brackets keeps its least-bad route, at the proven floor of 2 (#133)', () => {
   const parsed = parse(benchCopies(2));
   const board = buildBoard(parsed, { showUnused: true });

@@ -496,80 +496,67 @@ function entryPoints(routes, boxes) {
 
 /* ---------- labels ---------- */
 
-const BAND = 64;
+const BAND = 64; // height of a cell
+const CELL = 1024; // width of a cell
 
 /**
- * Adds index k to every BAND-px band that [lo, hi] reaches.
+ * The items in the cells that x0..x1 by y0..y1 reaches; an item in several of them comes more than once.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(h / BAND) where h = the item's height (derived by reading the code)
- * - Cyclomatic Complexity (CC): 3 measured; target <= 8
- * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 3 measured; threshold <= 10
- * - Caching: none
- */
-function indexBands(bands, lo, hi, k) {
-  for (let i = Math.floor(lo / BAND); i <= Math.floor(hi / BAND); i++) { if (!bands.has(i)) bands.set(i, []); bands.get(i).push(k); }
-}
-
-/**
- * Label obstacles: rectangles and segments, each indexed by the bands it reaches; add() appends a rectangle.
- *
- * # Performance & Risk Budget
- * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(R + S) where R = rectangles, S = segments, each over the bands it reaches (derived by reading the code)
- * - Cyclomatic Complexity (CC): 1 measured; target <= 8
- * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 1 measured; threshold <= 10
- * - Caching: none
- */
-function obstacles(rects, segs) {
-  const obs = { rects: [], segs, rb: new Map(), sb: new Map() };
-  obs.add = (r) => { indexBands(obs.rb, r.y, r.y + r.h, obs.rects.length); obs.rects.push(r); };
-  segs.forEach(([p, q], k) => indexBands(obs.sb, Math.min(p[1], q[1]) - 0.7, Math.max(p[1], q[1]) + 0.7, k));
-  rects.forEach(obs.add);
-  return obs;
-}
-
-/**
- * Indices in the bands [y0, y1] reaches, in ascending order, so callers see items in the order they were added.
- *
- * # Performance & Risk Budget
- * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(k log k) where k = items in those bands (derived by reading the code)
+ * - Complexity: O(c + k) where c = cells reached, k = items in them (derived by reading the code)
  * - Cyclomatic Complexity (CC): 4 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 4 measured; threshold <= 10
  * - Caching: none
  */
-function inBands(bands, y0, y1) {
-  const ks = new Set();
-  for (let i = Math.floor(y0 / BAND); i <= Math.floor(y1 / BAND); i++) for (const k of bands.get(i) || []) ks.add(k);
-  return [...ks].sort((x, y) => x - y);
+function inCells(cells, x0, y0, x1, y1) {
+  const out = [];
+  for (let i = Math.floor(y0 / BAND); i <= Math.floor(y1 / BAND); i++) {
+    for (let c = Math.floor(x0 / CELL); c <= Math.floor(x1 / CELL); c++) out.push(...(cells.get(`${i}:${c}`) || []));
+  }
+  return out;
 }
 
 /**
- * The x-intervals that block a band [y0, y1] from x0 on: rectangles and segments that reach into it, in the order they were added
- * (freeStart can depend on that order), sorted by start. One that ends left of x0 cannot move a label that starts there or later.
+ * Label obstacles: rectangles and segments, each as its extent in every cell it reaches; add() appends a rectangle.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(k log k) where k = obstacles in the bands [y0, y1] reaches, not every obstacle on the board (derived by reading the code)
- * - Cyclomatic Complexity (CC): 7 measured; target <= 8
+ * - Complexity: O(R + S) where R = rectangles, S = segments, each over the cells it reaches (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 2 measured (its put 4); target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 7 measured; threshold <= 10
- * - Caching: the band index of obstacles()
+ * - CRAP Score: 2 measured (its put 4); threshold <= 10
+ * - Caching: none
  */
-function blockers(obs, y0, y1, x0) {
-  const out = [];
-  const add = (a, b) => { if (b > x0 - 1.5) out.push([a, b]); };
-  for (const k of inBands(obs.rb, y0, y1)) { const o = obs.rects[k]; if (o.y < y1 && o.y + o.h > y0) add(o.x, o.x + o.w); }
-  for (const k of inBands(obs.sb, y0, y1)) {
-    const [[ax, ay], [bx, by]] = obs.segs[k];
-    if (Math.max(ay, by) + 0.7 > y0 && Math.min(ay, by) - 0.7 < y1) add(Math.min(ax, bx) - 0.7, Math.max(ax, bx) + 0.7);
-  }
-  return out.sort((a, b) => a[0] - b[0]);
+function obstacles(rects, segs) {
+  const obs = { cells: new Map(), end: 0 };
+  const put = (o) => {
+    obs.end = Math.max(obs.end, o.x1);
+    for (let i = Math.floor(o.y0 / BAND); i <= Math.floor(o.y1 / BAND); i++) {
+      for (let c = Math.floor(o.x0 / CELL); c <= Math.floor(o.x1 / CELL); c++) { const k = `${i}:${c}`; if (!obs.cells.has(k)) obs.cells.set(k, []); obs.cells.get(k).push(o); }
+    }
+  };
+  obs.add = (r) => put({ x0: r.x, y0: r.y, x1: r.x + r.w, y1: r.y + r.h });
+  for (const [[ax, ay], [bx, by]] of segs) put({ x0: Math.min(ax, bx) - 0.7, y0: Math.min(ay, by) - 0.7, x1: Math.max(ax, bx) + 0.7, y1: Math.max(ay, by) + 0.7 });
+  rects.forEach(obs.add);
+  return obs;
+}
+
+/**
+ * The x-intervals that block a band [y0, y1] between x0 and x1, sorted by start. One may come twice, which moves no label.
+ * One that ends left of x0 cannot move a label that starts there or later.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(k log k) where k = obstacles in the cells reached, not every obstacle on the board (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 1 measured (its filter 4); target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 1 measured (its filter 4); threshold <= 10
+ * - Caching: the cells of obstacles()
+ */
+function blockers(obs, y0, y1, x0, x1) {
+  return inCells(obs.cells, x0 - 1.5, y0, x1, y1).filter((o) => o.y0 < y1 && o.y1 > y0 && o.x1 > x0 - 1.5 && o.x0 < x1).map((o) => [o.x0, o.x1]).sort((a, b) => a[0] - b[0]);
 }
 
 /* The first start, from xlo in 4 px steps, where a text box of width w (halo included) meets no blocker; null past xhi. */
@@ -587,7 +574,9 @@ function freeStart(ivs, w, xlo, xhi) {
 /* Places one label at the first free spot of its band and adds it to the obstacles; returns null when none is free before xhi. */
 function placeText(obs, text, baseline, xlo, xhi, size, mono) {
   const probe = textBox(text, 0, baseline, size, mono);
-  const s = freeStart(blockers(obs, probe.y, probe.y + probe.h, xlo), probe.w, xlo, xhi);
+  let x1 = xlo;
+  let s;
+  do { x1 += CELL; s = freeStart(blockers(obs, probe.y, probe.y + probe.h, xlo, x1), probe.w, xlo, xhi); } while (s !== null && s + probe.w > x1 && x1 < obs.end); // looks further only when the label ends past what it saw
   if (s === null) return null;
   const box = textBox(text, s, baseline, size, mono);
   obs.add(box);
@@ -619,7 +608,7 @@ function labelSpot(route, pts, px, boxes) {
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(R + S + L·k log k) where L = labels, R = rectangles, S = arrow segments, k = obstacles in a label's bands (derived by reading the code)
+ * - Complexity: O(R + S + L·k log k) where L = labels, R = rectangles, S = arrow segments, k = obstacles near a label (derived by reading the code)
  * - Cyclomatic Complexity (CC): 11 measured; target <= 8, over budget
  * - Branch Coverage: 85.7% measured; target >= 90%, under target
  * - CRAP Score: 11.4 measured; threshold <= 10, over budget
@@ -637,7 +626,7 @@ function placeLabels(routes, lines, brackets, boxes, notes, px, widen) {
   for (const b of brackets) {
     // a label that does not fit inside its bracket, past what crosses it there, widens the bracket's last column
     const probe = textBox(b.text, 0, b.y - 5, 10.5, true);
-    const within = blockers(obs, probe.y, probe.y + probe.h, b.x + 8).filter(([x0]) => x0 < b.x + b.w);
+    const within = blockers(obs, probe.y, probe.y + probe.h, b.x + 8, b.x + b.w);
     const over = freeStart(within, probe.w, b.x + 8, Infinity) - 1.5 + probe.w - (b.x + b.w - 8);
     if (over > 0) grew = growFor({ col: b.c1, min: px.colW[b.c1] + over + 4 }, 0, widen) || grew;
     b.label = placeText(obs, b.text, b.y - 5, b.x + 8, Infinity, 10.5, true);
