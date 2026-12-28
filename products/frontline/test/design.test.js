@@ -66,7 +66,8 @@ readmodel Bare() = [paid] => { }
 
 test('the navigation holds the screens the same people use, and for a screen of no one, the others of no one', () => {
   const nav = (name) => all(draw(library, name).split('</nav>')[0], /<a href="#([^"]*)"/g);
-  assert.deepEqual(nav('ToolPage'), library.screens.filter((s) => s.actors.some((a) => a.name === 'Member')).map((s) => s.name));
+  // A card of the catalogue opens ToolPage, so it has no place there (FR-029).
+  assert.deepEqual(nav('ToolPage'), library.screens.filter((s) => s.name !== 'ToolPage' && s.actors.some((a) => a.name === 'Member')).map((s) => s.name));
   assert.deepEqual(nav('MemberStandingScreen'), library.screens.filter((s) => !s.actors.length).map((s) => s.name));
   const r = run(`actor Ann\nactor Bob\n${cmd('Bob', 'b', 'x: id', UI('One') + UI('Both'))}${cmd('Ann', 'a', 'x: id', UI('Both') + UI('Two'))}`);
   assert.deepEqual(['One', 'Both', 'Two'].map((n) => all(draw(r, n).split('</nav>')[0], /<a href="#([^"]*)"/g)), [['One', 'Both'], ['One', 'Both', 'Two'], ['Both', 'Two']]);
