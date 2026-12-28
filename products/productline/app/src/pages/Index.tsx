@@ -34,7 +34,7 @@ const Index = () => {
         documentActions
         canvasNotice={
           other !== null && other !== hidden && (
-            <OtherCopy onDownload={d.downloadOther} onHide={() => setHidden(other)} onDelete={() => setDeleting(other)} />
+            <OtherCopy texts={d.otherTexts} onDownload={d.downloadOther} onHide={() => setHidden(other)} onDelete={() => setDeleting(other)} />
           )
         }
       />
@@ -46,7 +46,7 @@ const Index = () => {
                 title: "Delete the copy?",
                 description: "This removes the document that was not chosen from this browser. You can't undo this.",
                 confirmLabel: "Delete",
-                onConfirm: () => d.deleteOther(deleting),
+                onConfirm: d.deleteOther,
               }
             : null
         }
