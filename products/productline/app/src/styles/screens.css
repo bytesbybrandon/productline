@@ -73,7 +73,12 @@ html[data-mode="dark"] .fl .sc {
 .sc:not(.is-playing) .sizes { align-self: flex-start; margin: 0.9rem 0 0; }
 .sc:not(.is-playing) .stage > .bar { flex: 1 1 16rem; }
 .sc .play { margin-left: 0; }
-.sc .sc-head :is(.btn, .pick label) { min-height: 2rem; padding: 0 0.75rem; font-size: 0.8125rem; }
+/* The tokens menu hangs from the line that its button is on. */
+.sc .sc-head { position: relative; }
+.sc .identity { font-size: 0.8125rem; }
+.sc .kept .btn { border-color: var(--ink); }
+.sc .menu { color: hsl(var(--foreground)); }
+.sc .sc-head :is(.btn, .pick label, .identity select) { min-height: 2rem; padding: 0 0.75rem; font-size: 0.8125rem; }
 .sc .blank { max-width: 34rem; padding-top: 1rem; }
 .sc .blank .btn { margin-top: 0.75rem; }
 
