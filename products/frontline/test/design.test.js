@@ -116,6 +116,8 @@ test('spec 092: every state of a screen says how old its read model can be, on a
   assert.deepEqual(note(view('list', '@front.old(5m)', ''), 'normal'), said);
   assert.deepEqual(note(view('list', '@front.old'), 'normal'), ['This can be out of date.']);
   assert.deepEqual(note(view('list', ''), 'normal'), []);
+  const filtered = run(`readmodel L(kind: text) = [x] => { a: text } @query(returns=list) @front.old(5m)\n${UI('P')}`);
+  assert.match(draw(filtered, 'P'), /<h3>L<\/h3><p class="g-note">This can be up to 5 minutes old\.<\/p><\/div><label/);
 });
 
 test('a state of one read model is not drawn on another of its name', () => {

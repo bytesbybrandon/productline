@@ -40,7 +40,7 @@ When someone changes the cache from five minutes to an hour, the screen's "5 min
 ## What is drawn
 
 - **FR-004**: The wireframe MUST show the sentence under the read model's name, above its fields, in frontline's page and in the app.
-- **FR-005**: The full design MUST show it in small, muted text between the read model's heading and its rows or fields, with enough space above that it does not read as help for a filter.
+- **FR-005**: The full design MUST show it in small, muted text directly under the read model's heading, before its filters, so that it does not read as help for one of them.
 - **FR-006**: Both MUST show it in every state of the screen, the empty list included: an old list can be empty when a new one is not.
   It adds no state of its own, because the data can be old at any time and nobody can see when it is.
 - **FR-007**: A suggested screen MUST show it too, as it shows the read model's other facts.
@@ -80,7 +80,7 @@ Tried before the build, in a scratch copy of the engine with `tool-library.dsl`.
 - On a command, the kernel says that it goes on a read model.
 - The five checks find the same with the fact as without it.
 - The sentence is in the wireframe, and in the full design in both the normal and the empty state of the list.
-  On a phone it stood right under the filter's box and read like its help text, hence the space in FR-005.
+  On a phone it stood right under the filter's box and read like its help text, hence its place in FR-005.
 - frontline 0.4.2 reports the fact as an error, "@front.old is not an annotation of front", and `check` then ends with 1.
   So productline must not offer the correction before it has the frontline that knows the fact.
 
