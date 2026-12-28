@@ -86,7 +86,7 @@ function TextSide({ p, v, files }: { p: ProjectTab; v: ModelView; files: Project
           <LinkNotice p={p} />
           <ProjectNotices p={p} />
         </div>
-        {v.side === "screens" ? <ScreensPage key={p.serial} {...side} full={full} onFull={setFull} /> : <ModelPage key={p.serial} {...side} />}
+        {v.side === "screens" ? <ScreensPage key={p.serial} {...side} takeTokens={files.takeTokens} full={full} onFull={setFull} /> : <ModelPage key={p.serial} {...side} />}
       </main>
     </div>
   );
@@ -117,7 +117,7 @@ const Project = () => {
   const page = (side: ReactNode) => (
     <>
       {side}
-      <FileParts files={files} />
+      <FileParts files={files} screens={v.side === "screens"} />
     </>
   );
   if (v.side !== "architecture") return page(<TextSide p={p} v={v} files={files} />);

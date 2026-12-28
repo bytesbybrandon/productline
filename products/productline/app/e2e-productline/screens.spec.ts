@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
 import fs from "node:fs";
-import { addArchitecture, board, modelText, nodes, record, seed, stored, undoButton } from "./helpers";
+import { addArchitecture, board, modelText, nodes, projectId, record, seed, stored, undoButton } from "./helpers";
 
 // Screens, the third side of a project (spec 086): its place, what it draws, its corrections and Play, and its look.
 const library = fs.readFileSync(new URL("../src/examples/frontline/tool-library.dsl", import.meta.url), "utf8");
@@ -241,6 +241,150 @@ test("a link carries the side and its screen to a browser that has nothing saved
   await other.close();
 });
 
+const brand = (color: string) => JSON.stringify({ color: { accent: { $value: color } }, brand: { ink: { $value: "#123456" } } });
+const accent = (page: Page) => page.locator(".gen").first().evaluate((el) => getComputedStyle(el).getPropertyValue("--t-accent"));
+const tokensMenu = (page: Page) => page.locator("#tokens-menu");
+async function choose(page: Page, name: string, text: string) {
+  await button(page, "Tokens file").click();
+  const chooser = page.waitForEvent("filechooser");
+  await tokensMenu(page).getByRole("button", { name: /^Open/ }).click();
+  await (await chooser).setFiles([{ name, mimeType: "application/json", buffer: Buffer.from(text) }]);
+}
+
+test("a tokens file changes only the drawn screens, is there after a reload, and goes and comes back with one Undo", async ({ page }) => {
+  await open(page, "&level=design");
+  await expect(page.locator(".bar")).toContainText("This is frontline's plain theme.");
+  await tab(page, "ToolPage").click();
+  const around = () => page.evaluate(() => [document.body, ...document.querySelectorAll("header, .sc-head .btn, .stage, .tabs button, .cover, #model")].map((el) => { const s = getComputedStyle(el); return [s.color, s.backgroundColor, s.fontFamily, s.fontSize, s.getPropertyValue("--t-accent")].join(); }));
+  const before = await around();
+  await choose(page, "brand.json", brand("#123456"));
+  await expect.poll(() => accent(page)).toBe("#123456");
+  await expect(page.locator(".say")).toContainText("tokens.json sets 1 of 29 names, 1 not used");
+  await page.mouse.move(0, 0);
+  await expect.poll(around).toEqual(before);
+  await page.reload();
+  await expect.poll(() => accent(page)).toBe("#123456");
+  await choose(page, "other.json", brand("#654321"));
+  await expect.poll(() => accent(page)).toBe("#654321");
+  await undoButton(page).click();
+  await expect.poll(() => accent(page)).toBe("#123456");
+  await expect(page.locator(".say")).toBeEmpty();
+  await button(page, "Tokens file").click();
+  const saved = page.waitForEvent("download");
+  await tokensMenu(page).getByRole("button", { name: "Download" }).click();
+  expect((await saved).suggestedFilename()).toBe(`${(await stored(page, "a")).name}.tokens.json`);
+  await tokensMenu(page).getByRole("button", { name: "Remove" }).click();
+  await expect(button(page, "Tokens file")).toBeFocused();
+  await expect(page.locator(".say")).toContainText("Removed the tokens file.");
+  expect((await stored(page, "a")).project.screens).toEqual({ on: true });
+  await undoButton(page).click();
+  await expect.poll(() => accent(page)).toBe("#123456");
+});
+
+test("a project with a tokens file opens on the full design, and a file that is not one gives its reasons and changes nothing", async ({ page }) => {
+  await open(page, "", library, { on: true, tokens: brand("#123456") });
+  await expect(page.getByRole("radio", { name: "Full design" })).toBeChecked();
+  const kept = (await stored(page, "a")).project.screens;
+  await choose(page, "wrong.json", '{ "color": { "accent": { "$value": "red" }, "text": { "$value": 3 } } }');
+  await expect(page.locator(".kept")).toContainText("wrong.json was not opened, and nothing has changed.");
+  await expect(page.locator(".kept li")).toHaveCount(2);
+  await button(page, "Close").click();
+  await expect(page.locator(".kept")).toBeHidden();
+  await choose(page, "big.json", `${brand("#654321")}${" ".repeat(400_000)}`);
+  await expect(page.locator(".kept li")).toHaveText("The file is larger than 400 kB.");
+  expect((await stored(page, "a")).project.screens).toEqual(kept);
+  expect(await accent(page)).toBe("#123456");
+});
+
+test("another tab's tokens file shows here at once, and no Undo here takes it away", async ({ page, context }) => {
+  await open(page, "&level=design");
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await choose(page, "mine.json", brand("#654321"));
+  await expect.poll(() => accent(other)).toBe("#654321");
+  await expect(undoButton(page)).toBeEnabled();
+  await choose(other, "brand.json", brand("#123456"));
+  await expect.poll(() => accent(page)).toBe("#123456");
+  await expect(undoButton(page)).toBeDisabled();
+});
+
+test("two tabs that both changed the tokens file: a notice names it, and keeping this one saves the other as a project", async ({ page }) => {
+  await open(page, "&level=design");
+  // Another tab's save that this one has not heard of yet.
+  await page.evaluate((tokens) => {
+    const key = "eventline.app.v1.model.a", r = JSON.parse(localStorage.getItem(key)!);
+    localStorage.setItem(key, JSON.stringify({ ...r, project: { ...r.project, screens: { on: true, tokens } } }));
+  }, brand("#654321"));
+  await choose(page, "mine.json", brand("#123456"));
+  const notice = page.getByTestId("conflict-dialog");
+  await expect(notice).toContainText("both changed the tokens file.");
+  await notice.getByRole("button", { name: "Keep this tab's version" }).click();
+  await expect.poll(() => accent(page)).toBe("#123456");
+  expect((await stored(page, "a")).project.screens.tokens).toBe(brand("#123456"));
+  const all = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("eventline.app.v1.model.")).map((k) => JSON.parse(localStorage.getItem(k)!)));
+  expect(all.map((m) => m.project?.screens?.tokens).sort()).toEqual([brand("#123456"), brand("#654321")].sort());
+});
+
+test("a practice attempt's tokens file can be downloaded, and not changed", async ({ page }) => {
+  await seed(page, [record("a", library, { ...project({ on: true, tokens: brand("#123456") }), practice: { status: "finished" } })], "#project=a&side=screens");
+  await button(page, "Tokens file").click();
+  await expect(tokensMenu(page).getByRole("button", { name: "Open another" })).toBeDisabled();
+  await expect(tokensMenu(page).getByRole("button", { name: "Remove" })).toBeDisabled();
+  await expect(tokensMenu(page).getByRole("button", { name: "Download" })).toBeEnabled();
+});
+
+const drop = (page: Page, files: [string, string][]) =>
+  page.evaluate((list) => {
+    const data = new DataTransfer();
+    for (const [name, text] of list) data.items.add(new File([text], name));
+    for (const name of ["dragover", "drop"]) document.body.dispatchEvent(new DragEvent(name, { dataTransfer: data, bubbles: true, cancelable: true }));
+  }, files);
+
+test("a dropped tokens file goes to the Screens side in sight, as it is on the disk, and nowhere else", async ({ page }) => {
+  const text = `${brand("#123456")}\r\n`;
+  const report = page.getByTestId("file-report");
+  await open(page, "&screen=ToolPage");
+  await drop(page, [["brand.json", text]]);
+  await expect.poll(() => accent(page)).toBe("#123456");
+  await expect(page.locator(".say")).toContainText("tokens.json sets 1 of 29 names");
+  expect((await stored(page, "a")).project.screens).toEqual({ on: true, tokens: text });
+  await drop(page, [["wrong.json", '{ "color": { "accent": { "$value": "red" } } }']]);
+  await expect(page.locator(".kept")).toContainText("wrong.json was not opened, and nothing has changed.");
+  await drop(page, [["a.json", brand("#654321")], ["b.json", brand("#654321")]]);
+  await expect(report).toContainText("a.json: a project has one tokens file. Drop one of them alone");
+  await button(page, "OK").click();
+  await side(page, "Model").click();
+  await expect(board(page)).toBeVisible();
+  await drop(page, [["brand.json", brand("#654321")]]);
+  await expect(report).toContainText("brand.json: it is a design tokens file. Open Screens in a project you can change, and drop it there");
+  expect((await stored(page, "a")).project.screens.tokens).toBe(text);
+});
+
+test("a tokens file dropped with a project is refused by name, and the project still opens", async ({ page }) => {
+  await open(page, "&screen=ToolPage");
+  await drop(page, [["other.dsl", library], ["brand.json", brand("#123456")]]);
+  await expect(page.getByTestId("file-report")).toContainText("brand.json: it is a design tokens file. Drop it alone, once the project it is for is open");
+  expect((await stored(page, "a")).project.screens).toEqual({ on: true });
+  await button(page, "OK").click();
+  await expect(modelText(page)).toHaveValue(library);
+  await expect(page).not.toHaveURL(/#project=a(&|$)/);
+  expect((await stored(page, await projectId(page))).project?.screens?.tokens).toBeUndefined();
+});
+
+for (const width of [1280, 900, 390]) {
+  test(`at ${width} px the tokens menu is whole and nothing runs off the side`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await open(page, "&level=design");
+    await button(page, "Tokens file").click();
+    const box = (await tokensMenu(page).boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(await pageScroll(page)).toBe(0);
+    // Nothing of the page lies over it.
+    expect(await tokensMenu(page).evaluate((el) => { const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + 20)); })).toBe(true);
+  });
+}
+
 // Every property of every element, its ::before and ::after included, once nothing moves.
 const looks = (page: Page, root: string) => page.locator(root).first().evaluate((el) => {
   for (const a of document.getAnimations()) try { a.finish(); } catch { a.cancel(); /* it has no end */ }
@@ -348,6 +492,10 @@ for (const mode of ["light", "dark"]) {
     await tab(page, "ToolPage").click();
     await one(page).locator(".g-part").first().hover();
     await check("screen");
+    await page.getByText("Full design").click();
+    await button(page, "Tokens file").click();
+    await check("tokens menu");
+    await page.keyboard.press("Escape");
     await page.locator("#play").click();
     await expect(page.locator(".cue")).toBeVisible();
     await check("playing");
