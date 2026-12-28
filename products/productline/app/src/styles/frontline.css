@@ -34,8 +34,6 @@ h1, h2, h3, p, ul, ol, dl, dd, figure, pre, fieldset { margin: 0; padding: 0; }
 fieldset { border: 0; min-width: 0; }
 button, input, select { font: inherit; color: inherit; }
 a:where(:not(.gen--design a)) { color: inherit; text-underline-offset: 0.25em; }
-/* The page's reset takes the underline off every link; the design keeps the browser's, and its own rules win over this one. */
-:where(.gen--design) a { text-decoration: underline; }
 code, pre { font-family: var(--mono); font-size: 0.9em; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 ::selection { background: var(--guide); }
