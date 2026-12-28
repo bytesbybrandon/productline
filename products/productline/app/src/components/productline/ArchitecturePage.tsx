@@ -23,11 +23,13 @@ export interface ArchitectureProps { p: ProjectTab; v: ModelView; files: Project
 export type Held = React.RefObject<[number, number] | null>;
 
 /** Over the drawing: what a link brought, the switch and the project's notices. */
-export const CanvasTop = ({ p, v }: Omit<ArchitectureProps, "files">) => (
+export const CanvasTop = ({ p, v, row }: Omit<ArchitectureProps, "files"> & { row?: ReactNode }) => (
   <>
     <div className="space-y-2 px-4 pt-3">
       <LinkNotice p={p} />
       <SideSwitch v={v} />
+      {/* The row's height from the start, so nothing moves when it comes. */}
+      <div className="min-h-8">{row}</div>
     </div>
     <CanvasNotices p={p} />
   </>

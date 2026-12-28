@@ -76,6 +76,8 @@ html[data-mode="dark"] .fl .sc {
 .sc .play { margin-left: 0; }
 /* The tokens menu hangs from the line that its button is on. */
 .sc .sc-head { position: relative; }
+/* The Context row has its height from the start, so nothing moves when it comes. */
+.sc .sc-where { flex: 1 1 100%; min-width: 0; min-height: 2rem; }
 .sc .identity { font-size: 0.8125rem; }
 .sc .kept .btn { border-color: var(--ink); }
 .sc .menu { color: hsl(var(--foreground)); }
