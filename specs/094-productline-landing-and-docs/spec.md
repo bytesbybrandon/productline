@@ -134,7 +134,7 @@ What the build has to change:
 - **FR-002**: Every drawing on both pages MUST be written by the engines during the build, from the billing example.
   The build MUST fail when an engine refuses the example or does not draw a name that the page marks.
 - **FR-003**: Each side MUST look as it does in the app, in both modes.
-  Architecture becomes fully dark in dark mode (question 6). The app gets that drawing first, and these pages take the same one.
+  Architecture becomes fully dark in dark mode (question 6). These pages MUST take the values the app has for it (pull request 418).
 - **FR-004**: The pages MUST load no engine and no framework. The ceiling for a public page is 200 kB of compressed JavaScript; each of these MUST stay under 10 kB of it, and have a line in the weight check.
 - **FR-005**: They MUST open light, and share the app's switch and its saved choice.
 - **FR-006**: They MUST work at 1280 and 390 px. Only a drawing or a line of code scrolls sideways, inside its own frame, which the keyboard can reach.
@@ -172,4 +172,4 @@ What the build has to change:
 5. **Does the page open light for everybody?** Recommended: yes, as the app does, and not by the computer's own setting.
 6. **Does Architecture stay light in dark mode?** No.
    The owner decided on 2026-12-27 that it becomes fully dark in dark mode, in the app and on these pages, which changes spec 078 D14.
-   The app's part is separate work, and these pages come after it or take its values when it is merged.
+   The app has it since pull request 418, and these pages take its values.
