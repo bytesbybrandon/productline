@@ -138,9 +138,11 @@ for (const [width, model, architecture] of [[320, "menu", "menu"], [390, "menu",
       const item = (await openProjects(page)).getByRole("menuitem", { name: "Switch to dark mode" });
       await expect(item).toHaveCount(where === "menu" ? 1 : 0);
       if (where === "menu") {
-        await page.keyboard.press("ArrowDown"); // New project
-        await page.keyboard.press("ArrowDown");
-        await expect(item).toBeFocused();
+        // The menu moves its focus on a timer, so each press waits for the one before.
+        for (const name of [/^New project$/, /^Copy link/, /^Switch to dark mode$/]) {
+          await page.keyboard.press("ArrowDown");
+          await expect(page.getByRole("menuitem", { name })).toBeFocused();
+        }
         await page.keyboard.press("Enter");
         expect(await paper(page)).toBe(NAVY);
         await (await openProjects(page)).getByRole("menuitem", { name: "Switch to light mode" }).click();
