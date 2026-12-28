@@ -182,6 +182,7 @@ starlight-toc ul, mobile-starlight-toc ul { position: relative; }
 /* the splash page: no empty title panel above the hub, and the hub's panel carries no padding or rule */
 .content-panel:has(+ .content-panel .hub) { display: none; }
 .content-panel:has(.hub) { padding: 0; border: 0; }
+.content-panel:has(.hub) .family { padding-inline: 1.25rem; }
 :root:not([data-has-sidebar]) .main-pane { width: 100%; }
 .hub {
   width: 100vw; margin-inline: calc(50% - 50vw); padding-inline: max(1.25rem, calc((100vw - 82rem) / 2));
