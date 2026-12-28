@@ -15,6 +15,9 @@ const holds = (p: Part, line: number) => p.line <= line && line <= p.endLine;
 /** The element a line belongs to, when a screen draws it. */
 export const elementAt = (drawn: Drawn, line: number): Part | undefined => partsOf(drawn).find((p) => holds(p, line));
 
+/** The screens that have the element on a line. */
+export const screensWith = (drawn: Drawn, line: number): Drawn => drawn.filter((s) => s.parts.some((p) => holds(p, line)));
+
 /** The same element in a newer result: by kind and name, and the nearest one when two share them. */
 export const sameElement = (drawn: Drawn, was: Part): Part | undefined =>
   partsOf(drawn)

@@ -50,6 +50,7 @@ import {
   type View,
 } from "@/lib/archline";
 import type { Notice } from "@/lib/notice";
+import { inShort } from "@/lib/in-short";
 import { reportError } from "@/lib/report-error";
 import { trafficOf } from "@/lib/traffic";
 
@@ -81,8 +82,6 @@ const REDRAWS = ["style", "persistence", "topology"].map((axis) => `architecture
 // Every control that writes in the `.arch` text goes through the engine. While the text has an error the engine works on an
 // older one, so each of them gives the reason instead (spec 091 FR-003). These three write nothing in it, or replace all of it.
 const WRITES_NO_TEXT: PropertyKey[] = ["initialState", "importDraft", "updateModel"];
-/** The line and what is wrong. The advice after the first sentence, such as every statement there is, stands under the text box only. */
-const inShort = (problem: string) => problem.replace(/^((?:"[^"]*"|[^"])*?)\. .*?( \(line \d+\))?$/s, "$1$2");
 const refusing = (engine: Archline, problem: string) =>
   new Proxy(engine, {
     get: (target, key) =>
@@ -154,6 +153,11 @@ export interface WorkspaceProps {
   archFrame?: ArchFrame;
   /** The left tab in front at first, with the focus. */
   opensOn?: "arch";
+  /** A line of the `.arch` text to open the Arch tab at and select, and that it was. */
+  selectsLine?: number | null;
+  onSelected?: () => void;
+  /** Shown under the canvas. */
+  underCanvas?: ReactNode;
 }
 
 /**
@@ -167,7 +171,7 @@ export interface WorkspaceProps {
  * - CRAP Score: not measured; threshold <= 25
  * - Caching: none
  */
-const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wordmark, canvasNotice, projectBar, chosen, archFrame, opensOn }: WorkspaceProps) => {
+const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wordmark, canvasNotice, projectBar, chosen, archFrame, opensOn, selectsLine, onSelected, underCanvas }: WorkspaceProps) => {
   const engine = useEngine();
   const [announcement, setAnnouncement] = useState("");
   const announce = useCallback((message: string) => setAnnouncement(message), []);
@@ -195,6 +199,12 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [share, setShare] = useState<ShareState>(null);
   const jsonInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!selectsLine) return;
+    setLeftOpen(true);
+    setLeftTab("arch");
+  }, [selectsLine]);
 
   // Drop selections that no longer exist after undo, reset or import.
   useEffect(() => {
@@ -586,6 +596,8 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
                     typeArch(text);
                   }}
                   onLeave={leaveArch}
+                  selectsLine={selectsLine}
+                  onSelected={onSelected}
                 />
               </TabsContent>
               <TabsContent value="services" className="mt-0 space-y-6 p-4">
@@ -675,6 +687,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
               </div>
             )}
           </div>
+          <div hidden={focus}>{underCanvas}</div>
         </section>
 
         <SideDrawer side="right" label="Trace, timeline and metrics" open={rightOpen && !focus} onClose={() => setRightOpen(false)}>

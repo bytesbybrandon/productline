@@ -7,6 +7,7 @@ import { Logo } from "@/components/productline/Logo";
 import { ModelPanel } from "@/components/productline/ModelPanel";
 import { ProjectBar } from "@/components/productline/ProjectBar";
 import { CanvasNotices, LinkNotice, ProjectNotices } from "@/components/productline/ProjectNotices";
+import { SidesFrame, SidesPanel } from "@/components/productline/SidesPanel";
 import { SideSwitch } from "@/components/productline/SideSwitch";
 import { Button } from "@/components/ui/button";
 import { useArchitecture } from "@/hooks/use-architecture";
@@ -61,6 +62,7 @@ function Waiting({ p, v, files, held, failed, onRetry }: ArchitectureProps & { h
     },
     [held],
   );
+  const Under = failed ? SidesPanel : SidesFrame;
   const says = failed ? (
     <div role="alert" className="text-sm" data-testid="architecture-failed">
       <p>The architecture did not load. The text works without it.</p>
@@ -113,6 +115,7 @@ function Waiting({ p, v, files, held, failed, onRetry }: ArchitectureProps & { h
         <section id="diagram-region" aria-label="Architecture" className="flex min-w-0 flex-1 flex-col outline-none" tabIndex={-1}>
           <CanvasTop p={p} v={v} />
           <div className="hidden p-4 lg:block">{says}</div>
+          <Under p={p} v={v} />
         </section>
         <div style={{ "--drawer-width": `${right}rem` } as CSSProperties} className={`${PANEL} border-l xl:flex`} />
       </main>

@@ -5,7 +5,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BoardCanvas } from "@/components/model/BoardCanvas";
 import { ContextBar } from "@/components/model/ContextBar";
 import { ContextOverview } from "@/components/model/ContextOverview";
-import { NamePanel } from "@/components/model/NamePanel";
 import type { Places } from "@/components/model/use-places";
 import type { Profile } from "@/lib/model/findings";
 import { useMode } from "@/hooks/use-mode";
@@ -130,8 +129,6 @@ interface Props {
   places: Places;
   /** The messages of the findings on each box that has some. */
   badges: Map<string, string[]>;
-  /** The first line of the selected box. */
-  line?: number;
   onOpen: (context: Shown) => void;
   onFind: (name: string) => void;
   onDrawn: (boxes: Box[]) => void;
@@ -144,12 +141,12 @@ interface Props {
  * # Performance & Risk Budget
  * - Tier: P2 (app view)
  * - Complexity: O(M) per new model or choice, where M = its size: the engine's render; O(1) otherwise
- * - Cyclomatic Complexity (CC): 14 measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 12 measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e drawing.spec.ts, drawing-tools.spec.ts and contexts.spec.ts reach each branch; target >= 70%
- * - CRAP Score: 14.0 at full coverage; threshold <= 25
+ * - CRAP Score: 12.0 at full coverage; threshold <= 25
  * - Caching: the drawing, on the model and the choices
  */
-export function ModelBoard({ engine, model, error, v, places, badges, line, onOpen, onFind, onDrawn, onPress }: Props) {
+export function ModelBoard({ engine, model, error, v, places, badges, onOpen, onFind, onDrawn, onPress }: Props) {
   const { rows, shown } = places;
   const [loose, setLoose] = useChoice("looseEnds");
   const { mode } = useMode();
@@ -242,7 +239,6 @@ export function ModelBoard({ engine, model, error, v, places, badges, line, onOp
           )}
         </TabsContent>
       )}
-      {(svg || overview) && <NamePanel model={model} box={places.boxes.find((b) => b.id === v.selected)} line={line} open={v.unfolded} onFold={(open) => v.change({ unfolded: open })} />}
     </Tabs>
   );
 }

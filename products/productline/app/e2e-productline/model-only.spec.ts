@@ -8,7 +8,7 @@ test("a new project shows the text box and Add Architecture, and nothing of Arch
   await expect(addArchitecture(page)).toBeVisible();
   await expect(page.locator("[data-node-id]")).toHaveCount(0);
   await expect(page.getByRole("tab", { name: "Arch" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Hide Architecture" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Hide from project/, includeHidden: true })).toHaveCount(0);
   await expect(page).not.toHaveURL(/#project=/);
   // Nothing is saved until the first key.
   expect(Object.keys(await storage(page)).filter((k) => k.startsWith(MODEL_KEY))).toEqual([]);

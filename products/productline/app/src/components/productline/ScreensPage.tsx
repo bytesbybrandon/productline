@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Edge } from "@/components/model/ModelPage";
 import { ModelPanel } from "@/components/productline/ModelPanel";
+import { SidesPanel } from "@/components/productline/SidesPanel";
 import { SideSwitch } from "@/components/productline/SideSwitch";
 import { TextFiles } from "@/components/productline/TextFiles";
 import { later } from "@/hooks/use-later";
@@ -92,6 +93,7 @@ function Waiting({ p, v, textless, onHide, held, failed, onRetry }: Omit<SidePro
             Loading the screens.
           </p>
         )}
+        <SidesPanel p={p} v={v} />
       </section>
     </ScreensPanes>
   );

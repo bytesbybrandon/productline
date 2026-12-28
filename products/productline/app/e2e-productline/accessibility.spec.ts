@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
 import { settled } from "../e2e/settled";
 import fs from "node:fs";
-import { billing, board, box, modelText, record, seed, withArchitecture } from "./helpers";
+import { details, billing, board, box, modelText, record, seed, withArchitecture } from "./helpers";
 
 // WCAG 2.2 A and AA as far as axe checks it, on the Model alone and on the workspace (spec 071 SC-005), with the
 // rule archline's suite leaves out for diagram nodes, whose separate SVG texts axe joins without a space.
@@ -53,7 +53,7 @@ for (const mode of ["dark", "light"]) {
       await page.getByRole("combobox", { name: "Find a name" }).fill("ship");
       expect(await violations(page, "names")).toEqual([]);
       await page.keyboard.press("Enter");
-      await page.getByRole("button", { name: /^What the model says/ }).click();
+      await details(page).click();
       await expect(box(page, "cmd:addShipment").or(board(page)).first()).toBeVisible();
       await page.waitForTimeout(300);
       expect(await violations(page, "one context")).toEqual([]);

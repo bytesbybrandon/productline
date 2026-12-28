@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
-import { addArchitecture, billing, hideArchitecture, modelText, nodes, projectId, stored, withArchitecture } from "./helpers";
+import { addArchitecture, billing, hideSide, modelText, nodes, projectId, stored, withArchitecture } from "./helpers";
 
 const pages = JSON.parse(fs.readFileSync(new URL("../../../../pages.json", import.meta.url), "utf8"));
 
@@ -30,7 +30,9 @@ for (const width of [1280, 390]) {
 
     // US1 scenario 3: Hide changes only `on`, and Add brings back the same part.
     const before = (await stored(page, id)).project.architecture;
-    await hideArchitecture(page).click();
+    // The panel under the drawing is covered by the text there.
+    if (width < 1024) await page.getByRole("button", { name: "Close Model and design" }).click();
+    await hideSide(page, "Architecture");
     await expect(addArchitecture(page)).toBeVisible();
     await expect(nodes(page)).toHaveCount(0);
     expect((await stored(page, id)).project.architecture).toEqual({ ...before, on: false });
