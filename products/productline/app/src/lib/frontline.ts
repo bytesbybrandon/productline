@@ -2,7 +2,7 @@
 // Plain, type-strippable TypeScript with no @/ import, so node --test runs it as the page does (test/frontline.test.js).
 import { frontline, checkRows, countsOf, screenRows, findingRows } from "frontline-axi";
 import type { Counts, CopyRow, CoverageItem, FindingRow, NoScreenRow, Result, Screen, ScreenRow } from "frontline-axi";
-import eventline from "eventline-axi";
+import eventline from "eventline-axi/check";
 
 export { RULES, walk } from "frontline-axi";
 export type { CommandPart, Counts, CopyRow, CoverageItem, FindingRow, Input, NoScreenRow, Part, Refusal, Screen, Screen as EngineScreen, ScreenRow, ViewPart } from "frontline-axi";

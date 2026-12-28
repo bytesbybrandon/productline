@@ -75,3 +75,8 @@ declare module "eventline-axi" {
   const eventline: { parse(text: string): unknown; check(model: unknown, o?: unknown): import("../lib/model/findings.ts").Finding[]; RULES: { id: string; title: string; fix: string }[]; render(model: unknown, diagram: string, format: "svg", theme: "dark" | "light", options: { showUnused: boolean; profile: string; context?: string; links?: boolean; href?: (target: { diagram: "eventmodel" | "context" | "contextmap" | "flow" | null; node: string | null; url: string | null }) => string }): string; contexts(model: unknown): { name: string; role: string; description: string; commands: number; readmodels: number; events: number; uses: string[]; usedBy: string[] }[]; contextOf(model: unknown, name: string): string };
   export default eventline;
 }
+
+declare module "eventline-axi/check" {
+  const eventline: { parse(text: string): unknown; check(model: unknown, o?: unknown): import("../lib/model/findings.ts").Finding[] };
+  export default eventline;
+}
