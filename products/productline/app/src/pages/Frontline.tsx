@@ -145,16 +145,20 @@ const Frontline = () => {
   // Undo goes away with its message, so the focus goes to the menu.
   const restore = () => { if (swap(models.restore)) document.querySelector<HTMLElement>(".models__button")!.focus(); };
   const save = () => download(fileName(name), text);
-  // The other tab's text goes in as one edit, so the browser's undo brings this tab's back (issue 427).
+  // An answer to the notice takes its button away, so the focus goes to the text, or to what shows it while it is hidden (issue 427).
+  const answer = (run: () => void) => {
+    if (full) flushSync(leave); // the text takes no edit and no focus in full screen
+    flushSync(run);
+    // Playing goes on when the text stays the same, with the model and its button away.
+    const shows = document.querySelector(".is-playing") ? "#stage" : pane.hidden ? "[aria-controls=model-pane]" : "#model-pane textarea";
+    document.querySelector<HTMLElement>(shows)!.focus();
+  };
+  // The other tab's text goes in as one edit, so the browser's undo brings this tab's back.
   const loadOther = () => {
-    if (full) flushSync(leave); // the text takes no edit in full screen
-    flushSync(() => {
-      models.loadTheirs();
-      fixes.write(models.view.text);
-      clear();
-    });
-    // The pressed button is gone. A hidden text can't take the focus, so what shows it does.
-    document.querySelector<HTMLElement>(pane.hidden ? "[aria-controls=model-pane]" : "#model-pane textarea")!.focus();
+    play.exit(); // another text ends it anyway, but only after the focus has moved
+    models.loadTheirs();
+    fixes.write(models.view.text);
+    clear();
   };
   return (
     <>
@@ -171,7 +175,7 @@ const Frontline = () => {
           {shown && <Shown shown={shown} open={open} page={page} ui={ui} size={size} look={look} base={writeAddress({ ...ui, model: at, screen: null, state: "normal" })} full={full} error={error} play={play} onShow={(s) => (playing ? setSaid("Exit opens the other screens.") : show(s))} onPress={(p) => { if (!play.pressed(p)) setSaid(wouldRecord(shown.model, p)); }} onLeave={leave} />}
           {text.trim() === "" && <p className="blank">This model is empty. Paste or type an eventline model beside this, open a .dsl file, or pick an example from the menu.</p>}
           <div className="says">
-            <ModelNotice models={models} onLoad={loadOther} onDownload={save} onRestore={restore}><TokensNotice models={models} /></ModelNotice>
+            <ModelNotice models={models} onKeep={() => answer(models.keepMine)} onLoad={() => answer(loadOther)} onSaveAsNew={() => answer(models.saveAsNew)} onDownload={save} onRestore={restore}><TokensNotice models={models} /></ModelNotice>
             <p className="say" role="status">{say(error, shown !== null, said)}</p>
           </div>
         </section>

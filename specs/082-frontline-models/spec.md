@@ -89,7 +89,8 @@ The name box and Download go above the model text.
 - Storage is blocked or full: the page says that this model is not kept and offers Download. Then, and in the two cases above, opening another model or leaving the page asks first.
 - The same model is open in two tabs, and only one changes it: the other tab follows.
 - Both change it at once: the second tab says so and offers "Keep mine", which keeps the other text as a second model, and "Load the other". This is what eventline's app does.
-  In frontline, "Load the other" is one step of the text's undo, so Ctrl+Z brings this tab's text back, and the focus goes back to the text ([issue 427](https://github.com/bytesbybrandon/productline/issues/427)).
+  In frontline, "Load the other" is one step of the text's undo, so Ctrl+Z brings this tab's text back.
+  After any answer to the notice the focus goes back to the text, or to "Show model" while the model is hidden ([issue 427](https://github.com/bytesbybrandon/productline/issues/427)).
 - The model is deleted in another tab while it is open here: the page says so and offers "Save as a new model".
 - Two models have the same name: allowed. The menu shows when each was changed.
 - The name is emptied: the model takes the name of its system again, or "Untitled". Characters a file name cannot hold are replaced in the downloaded file's name only.

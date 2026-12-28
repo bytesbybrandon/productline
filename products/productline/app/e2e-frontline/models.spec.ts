@@ -147,8 +147,9 @@ test("two tabs: one follows the other, and a clash keeps both texts", async ({ p
   await Promise.all([model(page).fill("system Mine { }"), model(two).fill("system Theirs { }")]);
   const loser = (await expect(notice(page)).toContainText("Another tab changed").then(() => page, () => two));
   const text = await model(loser).inputValue();
-  await notice(loser).getByRole("button", { name: "Keep mine" }).click();
+  await notice(loser).getByRole("button", { name: "Keep mine" }).press("Enter");
   await expect(notice(loser)).toBeEmpty();
+  await expect(model(loser)).toBeFocused();
   await expect(model(loser)).toHaveValue(text);
   expect((await kept(loser)).sort()).toEqual(["billing copy", "billing copy (other tab)"]);
 
@@ -157,8 +158,9 @@ test("two tabs: one follows the other, and a clash keeps both texts", async ({ p
   await other.locator(".models__button").click();
   await other.getByRole("button", { name: "Delete billing copy", exact: true }).click();
   await expect(notice(loser)).toContainText("Another tab deleted this model.");
-  await notice(loser).getByRole("button", { name: "Save as a new model" }).click();
+  await notice(loser).getByRole("button", { name: "Save as a new model" }).press("Enter");
   await expect(notice(loser)).toBeEmpty();
+  await expect(model(loser)).toBeFocused();
   await expect(model(loser)).toHaveValue(text);
 });
 
@@ -180,8 +182,11 @@ test("two tabs that save in the same instant: the overwritten text is still ther
   await (await asked).dismiss();
   await expect(model(page)).toHaveValue("system Mine { } // more");
   expect(await two.evaluate((key) => JSON.parse(localStorage.getItem(key)!).text, `frontline.app.v1.model.${id}`)).toBe("system Theirs { }");
-  await notice(page).getByRole("button", { name: "Keep mine" }).click();
+  await page.getByRole("button", { name: "Hide model" }).click();
+  await notice(page).getByRole("button", { name: "Keep mine" }).press("Enter");
   await expect(notice(page)).toBeEmpty();
+  await expect(page.getByRole("button", { name: "Show model" })).toBeFocused();
+  await page.keyboard.press("Enter");
   expect((await kept(page)).sort()).toEqual(["billing copy", "billing copy (other tab)"]);
   await clash("system Again { }");
   await notice(page).getByRole("button", { name: "Load the other" }).click();
@@ -223,6 +228,29 @@ for (const hidden of [false, true]) {
     await expect(notice(page)).toBeEmpty();
   });
 }
+
+test("an answer during play: Keep mine plays on with the focus in the screens, Load the other ends it in the text", async ({ page, context }) => {
+  await page.goto("./app/?model=tool-library");
+  await model(page).press("End");
+  await page.keyboard.type(" ");
+  await expect.poll(() => kept(page)).toEqual(["tool-library copy"]);
+  const key = `frontline.app.v1.model.${new URL(page.url()).searchParams.get("model")}`;
+  const two = await context.newPage();
+  await two.goto("./favicon.svg");
+  for (const [answer, playing] of [["Keep mine", 1], ["Load the other", 0]] as const) {
+    await model(page).press("Control+End");
+    await page.keyboard.type("\n// mine");
+    await two.evaluate((k) => { const m = JSON.parse(localStorage.getItem(k)!); localStorage.setItem(k, JSON.stringify({ ...m, rev: m.rev + 1, text: `${m.text}\n// theirs` })); }, key);
+    await expect(notice(page)).toContainText("Another tab changed this model too.");
+    await page.getByRole("button", { name: /^Play/ }).first().click();
+    await expect(page.locator(".is-playing")).toHaveCount(1);
+    await notice(page).getByRole("button", { name: answer }).press("Enter");
+    await expect(notice(page)).toBeEmpty();
+    await expect(page.locator(".is-playing")).toHaveCount(playing);
+    await expect(playing ? page.locator("#stage") : model(page)).toBeFocused();
+    if (playing) await page.getByRole("button", { name: "Exit" }).click();
+  }
+});
 
 test("a text the browser can't keep says so, downloads, and asks before it is left", async ({ page }) => {
   await page.goto("./app/?model=billing");
