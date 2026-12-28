@@ -164,7 +164,7 @@ test.describe("without JavaScript", () => {
 
 test("a shared link has its address, words and picture, and the sitemap lists it (FR-020)", async ({ request }) => {
   const map = await (await request.get(`${pages.site}sitemap.xml`)).text();
-  for (const path of [pages.site, pages.productline]) {
+  for (const path of [pages.site, `${pages.site}docs/`, pages.productline]) {
     const html = await (await request.get(path)).text();
     const url = `https://bytesbybrandon.github.io${path}`;
     expect(html).toContain(`<link rel="canonical" href="${url}"`);

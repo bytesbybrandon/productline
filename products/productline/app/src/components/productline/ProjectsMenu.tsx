@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
-import { Archive, ChevronDown, Copy, ExternalLink, FileDown, FilePlus2, FileText, FolderOpen, Import, Link2, Pencil, Trash2 } from "lucide-react";
+import { Archive, BookOpen, ChevronDown, Copy, ExternalLink, FileDown, FilePlus2, FileText, FolderOpen, Import, Link2, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -201,6 +201,11 @@ export function ProjectsMenu({ name, rows, actions: given, empty, exportedAt, ar
           )}
         </ItemOr>
         <ModeItem />
+        <DropdownMenuItem asChild className="rounded-lg">
+          <a href={`${__SITE_BASE__}docs/`}>
+            <BookOpen className="mr-2 h-4 w-4" aria-hidden="true" /> Docs
+          </a>
+        </DropdownMenuItem>
         <ArchlineItem offer={archlineOffer} onSelect={actions.bringIn} />
         {rows.length > 0 && (
           <>
