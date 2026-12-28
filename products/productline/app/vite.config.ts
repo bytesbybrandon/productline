@@ -187,6 +187,7 @@ const SWAPS: Record<string, [string | RegExp, string][]> = {
   productline: [
     ["<title>archline</title>", "<title>productline</title>"],
     ["/favicon.svg", "/src/icons/productline.svg"],
+    [/(<meta name="description" content=")[^"]*/, "$1productline is one app for an event model, its architecture and its screens."],
     ['<meta name="color-scheme" content="light" />', MODE_FIRST],
   ],
   frontline: [

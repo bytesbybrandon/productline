@@ -3,7 +3,7 @@ import { Logo } from "@/components/archline/Logo";
 import { EVENTLINE_DOCS, EVENTLINE_REPO } from "./SiteHeader";
 
 const FRONTLINE = "https://bytesbybrandon.github.io/productline/frontline/";
-const PRODUCTLINE = "https://bytesbybrandon.github.io/productline/app/";
+const PRODUCTLINE = "https://bytesbybrandon.github.io/productline/";
 
 export function SiteFooter() {
   return (
@@ -16,10 +16,10 @@ export function SiteFooter() {
         <nav aria-label="Footer" className="flex flex-wrap gap-x-8 gap-y-2 text-sm font-medium">
           <Link to="/app" className="hover:text-primary">Open archline</Link>
           <Link to="/docs" className="hover:text-primary">Docs</Link>
-          <a href={EVENTLINE_DOCS} target="_blank" rel="noreferrer" className="hover:text-primary">eventline docs</a>
           <a href={EVENTLINE_REPO} target="_blank" rel="noreferrer" className="hover:text-primary">eventline on GitHub</a>
+          <a href={EVENTLINE_DOCS} target="_blank" rel="noreferrer" className="hover:text-primary">eventline</a>
           <a href={FRONTLINE} target="_blank" rel="noreferrer" className="hover:text-primary">frontline</a>
-          <a href={PRODUCTLINE} target="_blank" rel="noreferrer" className="hover:text-primary">productline (early version)</a>
+          <a href={PRODUCTLINE} target="_blank" rel="noreferrer" className="hover:text-primary">productline</a>
         </nav>
       </div>
     </footer>

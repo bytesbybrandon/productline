@@ -110,7 +110,7 @@ const FrontlineLanding = () => {
       <p className="sr" role="status">{left === model.gaps.length ? "" : left ? `${leftWords(left)}.` : "Nothing left out."}</p>
       <footer className="foot">
         <p>The tool library is an example model, written for this page. <a href={MODEL}>Read its text</a>.</p>
-        <p className="foot__links"><Links /><Link to="/app/">App</Link><a href={__EVENTLINE_BASE__.replace(/[^/]+\/$/, "")}>productline</a></p>
+        <p className="foot__links"><Link to="/app/">App</Link><Links /><a href={__EVENTLINE_BASE__.replace(/[^/]+\/$/, "")}>productline</a></p>
       </footer>
     </div>
   );
