@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
 import fs from "node:fs";
-import { addArchitecture, board, modelText, nodes, record, seed, stored, undoButton } from "./helpers";
+import { addArchitecture, board, modelText, nodes, projectId, record, seed, stored, undoButton } from "./helpers";
 
 // Screens, the third side of a project (spec 086): its place, what it draws, its corrections and Play, and its look.
 const library = fs.readFileSync(new URL("../src/examples/frontline/tool-library.dsl", import.meta.url), "utf8");
@@ -339,11 +339,15 @@ test("a dropped tokens file goes to the Screens side in sight, as it is on the d
   expect((await stored(page, "a")).project.screens.tokens).toBe(text);
 });
 
-test("a tokens file dropped with a project changes neither project", async ({ page }) => {
+test("a tokens file dropped with a project is refused by name, and the project still opens", async ({ page }) => {
   await open(page, "&screen=ToolPage");
   await drop(page, [["other.dsl", library], ["brand.json", brand("#123456")]]);
   await expect(page.getByTestId("file-report")).toContainText("brand.json: it is a design tokens file. Drop it alone, once the project it is for is open");
   expect((await stored(page, "a")).project.screens).toEqual({ on: true });
+  await button(page, "OK").click();
+  await expect(modelText(page)).toHaveValue(library);
+  await expect(page).not.toHaveURL(/#project=a(&|$)/);
+  expect((await stored(page, await projectId(page))).project?.screens?.tokens).toBeUndefined();
 });
 
 for (const width of [1280, 900, 390]) {
