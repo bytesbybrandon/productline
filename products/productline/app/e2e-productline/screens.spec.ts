@@ -388,7 +388,8 @@ for (const width of [1280, 900, 390]) {
 // Every property of every element, its ::before and ::after included, once nothing moves.
 const looks = (page: Page, root: string) => page.locator(root).first().evaluate((el) => {
   for (const a of document.getAnimations()) try { a.finish(); } catch { a.cancel(); /* it has no end */ }
-  return [el, ...el.querySelectorAll("*")].flatMap((e) => ["", "::before", "::after"].map((p) => {
+  // Without the button in a read model's heading, which only productline has (spec 091 FR-017); one-name.spec.ts compares its picture.
+  return [el, ...el.querySelectorAll("*:not(h3 > button)")].flatMap((e) => ["", "::before", "::after"].map((p) => {
     const s = getComputedStyle(e, p || null);
     return p && s.content === "none" ? "" : `${e.tagName}.${e.getAttribute("class")}${p} ${[...s].filter((n) => !n.startsWith("--") && !/^(perspective|transform)-origin$/.test(n)).map((n) => `${n}:${s.getPropertyValue(n)}`).join(";").replace(/#\w+-arr/g, "#arr")}`; // an arrow's id is new on each visit
   }));

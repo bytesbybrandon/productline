@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type CSSProperties } from "react";
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Redo2, Undo2 } from "lucide-react";
 import { AppToaster } from "@/components/AppToaster";
@@ -34,14 +34,14 @@ export const CanvasTop = ({ p, v }: Omit<ArchitectureProps, "files">) => (
 );
 
 /** The Model tab. Below 1024 px its panel lies over the drawing and the switch above it. */
-export const ModelTab = ({ p, v }: Omit<ArchitectureProps, "files">) => (
+export const ModelTab = ({ p, v, panel }: Omit<ArchitectureProps, "files"> & { panel: ReactNode }) => (
   <div className="flex grow flex-col space-y-4">
     <div className="space-y-2 lg:hidden">
       <LinkNotice p={p} />
       <SideSwitch v={v} />
     </div>
     <ProjectNotices p={p} />
-    <ModelPanel p={p} className="model-panel-fill" />
+    {panel}
   </div>
 );
 
@@ -106,7 +106,7 @@ function Waiting({ p, v, files, held, failed, onRetry }: ArchitectureProps & { h
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
             <div className="flex min-h-full flex-col p-4">
-              <ModelTab p={p} v={v} />
+              <ModelTab p={p} v={v} panel={<ModelPanel p={p} className="model-panel-fill" />} />
             </div>
           </div>
         </aside>

@@ -89,7 +89,7 @@ export interface Place {
 
 type Named = { name: string; line: number; context?: string | null };
 /** The engine writes Context.name in a box's id when two contexts have the name. */
-const boxId = (list: Named[], x: Named) => (new Set(list.filter((y) => y.name === x.name).map((y) => y.context)).size > 1 && x.context ? `${x.context}.${x.name}` : x.name);
+export const boxId = (list: Named[], x: Named) => (new Set(list.filter((y) => y.name === x.name).map((y) => y.context)).size > 1 && x.context ? `${x.context}.${x.name}` : x.name);
 
 /**
  * The place of a name, given the context the engine says it has. An event's line is only known where it is declared.

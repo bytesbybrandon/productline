@@ -10,7 +10,7 @@ import { AppToaster } from "@/components/AppToaster";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppHeader } from "@/components/archline/AppHeader";
-import { ArchPanel } from "@/components/archline/ArchPanel";
+import { ArchPanel, type ArchFrame } from "@/components/archline/ArchPanel";
 import { CanvasHeader } from "@/components/archline/CanvasHeader";
 import { ConfirmDialog, type ConfirmRequest } from "@/components/archline/ConfirmDialog";
 import { DataPanel } from "@/components/archline/DataPanel";
@@ -27,6 +27,7 @@ import { TracePanel } from "@/components/archline/TracePanel";
 import { WorkflowsPanel } from "@/components/archline/WorkflowsPanel";
 import { useAnimatePreference } from "@/hooks/use-animate-preference";
 import { useEngine } from "@/hooks/use-engine";
+import { useTraced, type ChosenName } from "@/hooks/use-traced";
 import {
   changeTitle,
   styleLabel,
@@ -148,6 +149,11 @@ export interface WorkspaceProps {
   canvasNotice?: ReactNode;
   /** The header's project name, saved state and projects menu, right after the logo (spec 074 FR-008). */
   projectBar?: ReactNode;
+  /** The chosen name of the page; without it the workspace keeps its own. */
+  chosen?: ChosenName;
+  archFrame?: ArchFrame;
+  /** The left tab in front at first, with the focus. */
+  opensOn?: "arch";
 }
 
 /**
@@ -161,7 +167,7 @@ export interface WorkspaceProps {
  * - CRAP Score: not measured; threshold <= 25
  * - Caching: none
  */
-const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wordmark, canvasNotice, projectBar }: WorkspaceProps) => {
+const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wordmark, canvasNotice, projectBar, chosen, archFrame, opensOn }: WorkspaceProps) => {
   const engine = useEngine();
   const [announcement, setAnnouncement] = useState("");
   const announce = useCallback((message: string) => setAnnouncement(message), []);
@@ -175,13 +181,12 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
   const archline = useMemo(() => (archProblem ? refusing(engine, archProblem) : engine), [engine, archProblem]);
 
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
-  const [selectedRef, setSelectedRef] = useState<string | null>(null);
   const [selectedEntry, setSelectedEntry] = useState<string | null>(null);
   const [selectedWorkflow, setSelectedWorkflow] = useState<string | null>(null);
   // The Model tab holds the text box, so it is open at every width (spec 071 FR-022).
   const [leftOpen, setLeftOpen] = useState(() => Boolean(modelPanel) || window.innerWidth >= 1024);
   const [rightOpen, setRightOpen] = useState(() => window.innerWidth >= 1280);
-  const [leftTab, setLeftTab] = useState("model");
+  const [leftTab, setLeftTab] = useState<string>(() => opensOn ?? "model");
   const [rightTab, setRightTab] = useState("trace");
   const [focus, setFocus] = useState(false);
   const [fitSignal, setFitSignal] = useState(0);
@@ -195,19 +200,11 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
   useEffect(() => {
     if (selectedNodeId && !view.nodes.some((n) => n.id === selectedNodeId)) setSelectedNodeId(null);
     if (selectedEntry && !view.timeline.some((t) => t.id === selectedEntry)) setSelectedEntry(null);
-    if (selectedRef && !view.nodes.some((n) => n.sourceRefs.includes(selectedRef))) setSelectedRef(null);
     if (selectedWorkflow && !view.workflows.some((w) => w.name === selectedWorkflow)) setSelectedWorkflow(null);
-  }, [view, selectedNodeId, selectedEntry, selectedRef, selectedWorkflow]);
+  }, [view, selectedNodeId, selectedEntry, selectedWorkflow]);
 
-  const tracedIds = useMemo(
-    () =>
-      new Set(
-        selectedRef
-          ? view.nodes.filter((n) => n.sourceRefs.includes(selectedRef)).map((n) => n.id)
-          : view.workflows.find((w) => w.name === selectedWorkflow)?.nodeIds,
-      ),
-    [view, selectedRef, selectedWorkflow],
-  );
+  const { selectedRef, tracedIds, reveal, clearRef, traceRef, pressRefs } = useTraced(view, selectedNodeId, setSelectedNodeId, selectedWorkflow, chosen);
+
   const entry = view.timeline.find((t) => t.id === selectedEntry);
   // What the entry added or changed that is still in the diagram.
   const addedIds = useMemo(() => {
@@ -218,10 +215,10 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
 
   const clearSelection = useCallback(() => {
     setSelectedNodeId(null);
-    setSelectedRef(null);
+    clearRef();
     setSelectedEntry(null);
     setSelectedWorkflow(null);
-  }, []);
+  }, [clearRef]);
 
   // Saves a change. One that added something is highlighted, unless the user is tracing something else.
   const commit = (next: ArchDocument, whole = false) => {
@@ -404,8 +401,16 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
     }
   };
 
+  // A press on a part also chooses a name it stands for (spec 091 FR-014), so pressing it again goes to the next name.
+  const pressNode = (id: string) => {
+    if (!pressRefs(id)) return selectNode(id === selectedNodeId ? null : id);
+    selectNode(id);
+    setSelectedEntry(null);
+    setSelectedWorkflow(null);
+  };
+
   const selectRef = (ref: string | null) => {
-    setSelectedRef(ref);
+    traceRef(ref);
     setSelectedWorkflow(null);
     if (ref) setSelectedEntry(null);
   };
@@ -413,7 +418,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
   const selectEntry = (id: string | null) => {
     setSelectedEntry(id);
     setSelectedWorkflow(null);
-    if (id) setSelectedRef(null);
+    if (id) clearRef();
   };
 
   const highlightWorkflow = (name: string | null) => {
@@ -519,7 +524,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
           <Tabs value={leftTab} onValueChange={setLeftTab} className="flex min-h-0 flex-1 flex-col">
             <TabsList className="ml-4 mr-12 mt-3 grid h-auto shrink-0 grid-cols-6 gap-1 rounded-xl lg:mr-4">
               {LEFT_TABS.map(({ value, label, icon: Icon, span }) => (
-                <TabsTrigger key={value} value={value} className={`${span} h-12 flex-col gap-1 rounded-lg px-1 py-1 text-xs`}>
+                <TabsTrigger key={value} value={value} autoFocus={value === opensOn} className={`${span} h-12 flex-col gap-1 rounded-lg px-1 py-1 text-xs`}>
                   <Icon className="h-4 w-4" aria-hidden="true" />
                   {label}
                 </TabsTrigger>
@@ -574,6 +579,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
                 <ArchPanel
                   doc={doc}
                   text={archText}
+                  frame={archFrame}
                   unsaved={archUnsaved}
                   onType={(text) => {
                     setSelectedEntry(null);
@@ -649,7 +655,8 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
               traffic={animate ? trafficOf(view, stats) : null}
               fitSignal={fitSignal}
               controls={canvasControls}
-              onSelectNode={(id) => selectNode(id === selectedNodeId ? null : id)}
+              reveal={reveal}
+              onSelectNode={pressNode}
               onMoveNode={moveNode}
             />
             {focus && (
@@ -685,7 +692,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
                   selectedRef={selectedRef}
                   tracedIds={tracedIds}
                   addedIds={addedIds}
-                  onSelectNode={selectNode}
+                  onSelectNode={(id) => pressNode(id ?? selectedNodeId!)}
                   onSelectRef={selectRef}
                   onClear={clearSelection}
                 />

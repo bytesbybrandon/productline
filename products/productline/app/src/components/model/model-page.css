@@ -102,7 +102,9 @@ select.mb-field { max-width: 12rem; }
   .model-alone > main { display: flex; flex: 1; flex-direction: column; min-height: 0; }
   .model-page { flex: 1; flex-direction: row; min-height: 0; }
   .mp-text { order: 0; flex: none; width: calc(var(--mp-text) - 0.75rem); padding: 1rem 0 1rem 1rem; overflow: auto; }
-  .mp-fill, .mp-fill > div { display: flex; flex-direction: column; height: 100%; }
+  .mp-fill, .mp-fill > :last-child { display: flex; flex-direction: column; height: 100%; }
+  /* The buttons of the two texts stand above it. */
+  .mp-fill > :last-child { min-height: 0; }
   .mp-fill .model-editor { flex: 1; min-height: 12rem; }
   .mp-fill .model-editor textarea { height: 100%; min-height: 0; resize: none; }
   .mp-fill > div > button { align-self: flex-start; }
