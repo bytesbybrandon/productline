@@ -6,7 +6,7 @@
 - [x] T002 `Stage.tsx`, `use-run.ts` and `use-full.ts` out of `pages/Frontline.tsx` (FR-006)
 - [x] T003 `frontline-parts.css` inside its scope, and variables for the colors a dark theme changes (FR-010, FR-011)
 - [x] T004 The new files in the build check and the suite list
-- [ ] T005 Compare the styles, run frontline's suite unchanged, compare archline's and productline's builds (FR-006, FR-018)
+- [x] T005 Compare the styles, run frontline's suite unchanged, compare archline's and productline's builds (FR-006, FR-018)
 - [x] T006 Docs through docs-steward
 
 ## Pull request 2: the side
