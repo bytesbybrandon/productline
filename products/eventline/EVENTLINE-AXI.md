@@ -198,6 +198,8 @@ A read model that no recorded event feeds sits just before the first command tha
 When a policy starts on one of its events, that event's box sits just before the read model, with an arrow into it.
 When a policy starts on an event with no read model, the board draws the event's arrow straight into the processor.
 What a box uses is drawn before it.
+The commands of one boundary stay together when nothing between them comes from the earlier ones.
+Where something else stands between them, the boundary is drawn in parts, each with its name and number, such as `Order(id) · 1 of 2`.
 In a loop, the box an arrow comes back to is drawn again right of the arrow's source as a repeat marked `↻`, so no arrow runs back in time.
 A profile list that includes `eventline:eventmodeling`, directly or through another profile, such as `--profile eventmodeling`, `slicerm` or `workshop`, draws an implied to-do read model between them instead, as Event Modeling does.
 

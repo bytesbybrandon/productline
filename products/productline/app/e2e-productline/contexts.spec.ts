@@ -141,7 +141,9 @@ test("scenario 5: a boundary flashes, a worker is a name, and one that is not dr
   await open(page, `${billing.replace("context Billing {", "context Billing {\n  event unused { id }")}`);
   await finder(page).fill("Invoice");
   await names(page).getByText("Invoice", { exact: true }).click();
-  await expect(board(page).locator('.gp[data-id="bnd:Invoice"]')).toHaveClass(/is-flash/);
+  const parts = board(page).locator('.gp[data-id="bnd:Invoice"]');
+  await expect(parts.first()).toHaveClass(/is-flash/);
+  expect(await parts.evaluateAll((els) => els.every((el) => el.classList.contains("is-flash")))).toBe(true);
   await finder(page).fill("reminder-sender");
   await finder(page).press("Enter");
   await expect.poll(() => selected(page)).toEqual(["pol:reminder-sender"]);
