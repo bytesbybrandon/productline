@@ -18,6 +18,7 @@ Two throwaway prototypes were measured: the mock's own room, made of HTML blocks
 Neither is in the repository.
 The mock uses no WebGL, and the canvas needs none: the room has no perspective, so every face is a flat, slanted rectangle.
 
+The mock's room can already draw one context of a large model; its README says that everything in one room was never tried.
 Three models were used: `billing` (8 blocks), one context of the mock's large example (Orders, 29 blocks), and that example whole (20 contexts, 240 commands, 566 blocks).
 
 ### Frames per second
@@ -48,20 +49,29 @@ The 22 is turning all 20 contexts at whole size; every other canvas motion on th
 | Compressed code, without engines | 6.0 kB and 1.9 kB of CSS | 8.4 kB |
 
 The first frame includes parsing the text, and starts after the code and the fonts have loaded.
+The code is the prototype's, with the mock's placing, camera and walls.
+Opening the room in a project with Screens also loads Screens' own code, 45 kB, when that side has not been opened yet.
 
 ### How far these numbers can be trusted
 
 - The computer that measured has no graphics card that Chrome could use, so "hardware path" is that path run by the processor.
-  A real graphics card should make the HTML faster; it cannot take away the 88 and 190 ms, which are script and style work.
+  A real graphics card should make the HTML faster, perhaps fast enough for 8 and 29 blocks: there the page's own thread needs only 1 to 4 ms for each frame.
+  It cannot take away the 88 and 190 ms of 566 blocks.
 - Slowing the processor slows the page's own thread only, not the drawing behind it.
   No real phone was tried.
 - Each case was measured once.
-- The canvas draws the tops as plain lines of text, simpler than the mock's small forms.
+- The canvas draws the tops as plain lines of text, simpler than the mock's small forms, and at most two dots for each px, where the HTML phone run had three.
+- At 1280, `billing` whole is already as large as "close up", so its two turning runs are the same size.
+- The canvas prototype had the camera and the pictures only: no keyboard, no reduced motion, no pressing, no gliding and no grouping by service.
 
 ### What was wrong with the mock's way
 
 - Without hardware drawing, Chrome paints the three walls over each other in the wrong order, also on the mock's own home page: the blue wall is gone, and white text stands on a pale floor.
 - On 566 blocks no graphics card helps, because the page's own thread is busy for 88 ms for each frame.
+
+So for the sizes worth drawing, the canvas is chosen for one reason: it is right and smooth also where the browser has no hardware drawing.
+Its price is that nothing on it can have the focus or be read out, so the list of FR-012 has to be built beside it, and the small forms on the tops go.
+Question 4 can still change this choice.
 
 ### How many blocks can be read
 
@@ -79,8 +89,11 @@ This is its size when the whole room fits in 1280 x 800, with nothing beside it.
 | `twitter-pure`, `twitter-ui` | 26 | 3.1 px |
 | The large example whole | 566 | 0.2 px |
 
-So the whole room can be read up to about 8 blocks.
-Above that a person sees either all of it without names, or a few blocks with names and almost nothing of the walls.
+On a phone of 390 px, `billing` whole has names of 6 px, so not even a room of that size can be read whole there.
+
+So on a desktop the whole room can be read up to about 8 blocks.
+One context at a time does not solve it: Orders alone gives 3.6 px.
+Above 8 blocks a person sees either all of it without names, or a few blocks with names and almost nothing of the walls.
 The placing rules cause this: no two blocks of one tier share a place in time or a slot, so the room grows along both walls with every block.
 With 20 contexts it is 72,300 px by 95,300 px, nearly all of it empty.
 
@@ -95,7 +108,7 @@ After spec 091 a chosen name is already marked on every side, and the panel says
 Nothing else says in one look that the three sides are one thing.
 That is worth most to somebody who meets productline for the first time.
 
-Speed and weight are not the reason to say no: on a canvas it is fast, and it costs `/` almost nothing.
+Speed and weight are not the reason to say no: on a canvas it is fast, and `/` should grow only by a button and the loading, which I estimate at under 0.5 kB and have not measured.
 The cost is a second drawing of everything, with its own placing, theme, keyboard use and tests, which has to follow each change of the three sides.
 
 **Recommendation**: do not hold the first release for it.
@@ -113,15 +126,19 @@ The owner decided that everything in the mocks comes before the first release, s
 | Pressing a block, or its place on a wall, chooses it | The same; it is the one chosen name of spec 091 |
 | Threads from the chosen block to its place on each wall | The same |
 | A side that is not in the project is a blank wall | The same |
-| A block that is still in the model glides to its new place | The same, in 300 ms, and only for models of up to 60 blocks |
+| A block that is still in the model glides to its new place | The same, in 300 ms instead of 650, and only for models of up to 60 blocks |
+| A press on a block unfolds it into three sides under the room | Spec 091's panel, which says the same for every side |
+| "Room" on a large model enters the first context | The overview's cards stand there until a context is chosen, as on every side after spec 091 |
 | One look, navy and blue | Light and dark, as productline |
 
 ### Left out, and why
 
+These would be left out for good, not for later, so they need the owner's yes.
+
 | In the mock | Why not |
 |---|---|
 | Blocks made of HTML | See the numbers above |
-| Everything of a large model in one room | It is a field of dots. The room draws one context, and the overview stands in its place when none is chosen |
+| "Everything" of a large model in one room | It is a line of dots, as the try showed |
 | Small forms with fields and buttons on the blocks' tops | The name and up to three lines of text. The real screen is one press away |
 | Blocks that drop in one after the other when the room opens | It delays the first look by more than a second, each time |
 | The room on a home page and in the docs | productline has neither yet (question 2) |
@@ -199,6 +216,8 @@ In the mock it always shows archline's default style, which would be wrong for a
   Nothing else changes, because the canvas is the same on every device.
 - **FR-017**: The room MUST NOT be in the address, a link or the project: a reload opens the side that was last in view.
 
+The 60 blocks, the 15 kB and the 0.5 kB are my estimates, to be checked in the first pull request; the prototype's code was 8.4 kB without keyboard, themes from productline or grouping.
+
 ## Success Criteria
 
 - **SC-001**: The three independent tests pass, at 1280 and 390 px, light and dark.
@@ -220,4 +239,7 @@ It comes after spec 091, whose one chosen name, one context and panel it needs.
 2. **Or only as an explanation?** The room of `billing`, with fixed places, could stand on a page that introduces productline, as on the mock's home page.
    That is where I find it most useful, and it needs neither the placing rules nor the large models.
    There is no such page yet.
-3. **If it is built: is one context at a time enough?** Recommended: yes, for the reasons under "How many blocks can be read".
+3. **If it is built: is one context at a time enough?** Recommended: yes. "Everything" is no use, though one context alone does not make the names readable either.
+4. **Can somebody try both prototypes on a computer with a graphics card, and on a phone?**
+   Each has a button "Measure", and it takes under a minute.
+   If the HTML one is smooth there, the choice is between the mock's richer blocks and a room that also works without hardware drawing.
