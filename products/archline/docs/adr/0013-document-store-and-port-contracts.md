@@ -1,6 +1,6 @@
 # ADR-0013: A document store port, and one contract suite per port
 
-Status: accepted (2026-12-22); amended 2026-12-25 (spec 013, ADR-0024: `fileDocumentStore` is removed with the old CLI, so the CLI parts of this decision no longer apply)
+Status: accepted (2026-12-22); amended 2026-12-25 (spec 013, ADR-0024: `fileDocumentStore` is removed with the old CLI, so the CLI parts of this decision no longer apply); amended 2026-12-27 (spec 014: the document store port also has `peek(key)`, which reads the stored text and its revision without decoding them, and `save` takes an optional third argument, the revision, so an app can see that another tab saved before it replaces that work; `remove(key)` deletes a document, such as the copy kept after two tabs clashed)
 
 Spec: [specs/007-port-contracts](../../specs/007-port-contracts/spec.md)
 
