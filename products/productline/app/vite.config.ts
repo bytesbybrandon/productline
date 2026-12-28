@@ -17,7 +17,7 @@ const frontlineEngine = fs.realpathSync(path.resolve(import.meta.dirname, "../..
 // frontline's parts that the Screens side of productline shows too, and its engine (spec 086 FR-006).
 const FRONTLINE_SHARED = [
   ...["Board", "Coverage", "Design", "Fix", "ModelLines", "Numbered", "Pick", "Play", "Screen", "Stage", "Tokens"].map((name) => src(`components/frontline/${name}.tsx`)),
-  ...["fixes", "full", "light", "look", "menu", "play", "run", "size"].map((name) => src(`hooks/use-${name}.ts`)),
+  ...["fixes", "full", "light", "look", "menu", "name-buttons", "play", "run", "size"].map((name) => src(`hooks/use-${name}.ts`)),
   ...["", "-design", "-fix", "-gaps", "-lines", "-play", "-view"].map((name) => src(`lib/frontline${name}.ts`)),
   src("styles/frontline-parts.css"),
   frontlineEngine,

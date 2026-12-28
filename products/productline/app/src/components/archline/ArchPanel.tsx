@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef } from "react";
+import { useId, useMemo, useRef, type ReactNode, type RefObject } from "react";
 import { AlertCircle, AlertTriangle, Info } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -8,12 +8,16 @@ import { ArchReference } from "./ArchReference";
 import { UnsavedText } from "./UnsavedText";
 import { archReferences, parseArch, type ArchDocument } from "@/lib/archline";
 
+/** What a page puts around the text box, such as marks under its lines. */
+export type ArchFrame = (box: ReactNode, area: RefObject<HTMLTextAreaElement | null>) => ReactNode;
+
 interface Props {
   doc: ArchDocument;
   /** What is in the box; the document follows it after a pause. */
   text: string;
   /** The text is saved nowhere while it has an error. */
   unsaved?: boolean;
+  frame?: ArchFrame;
   onType: (text: string) => void;
   onLeave: () => void;
 }
@@ -35,7 +39,7 @@ const SEVERITY = {
  * - CRAP Score: 4.0 at full coverage; threshold <= 25
  * - Caching: archReferences and parseArch through useMemo
  */
-export function ArchPanel({ doc, text, unsaved, onType, onLeave }: Props) {
+export function ArchPanel({ doc, text, unsaved, frame = (box) => box, onType, onLeave }: Props) {
   const id = useId();
   const area = useRef<HTMLTextAreaElement>(null);
 
@@ -73,19 +77,22 @@ export function ArchPanel({ doc, text, unsaved, onType, onLeave }: Props) {
             <ArchReference services={services.map((sv) => sv.label)} onAdd={add} onAdded={selectAdded} />
           </div>
         </div>
-        <Textarea
-          id={`${id}-text`}
-          ref={area}
-          value={text}
-          onChange={(e) => onType(e.target.value)}
-          onBlur={onLeave}
-          spellCheck={false}
-          rows={12}
-          aria-invalid={errors > 0}
-          aria-describedby={`${id}-problems`}
-          className="shrink-0 grow rounded-xl bg-card font-mono text-xs leading-relaxed"
-          data-testid="arch-text"
-        />
+        {frame(
+          <Textarea
+            id={`${id}-text`}
+            ref={area}
+            value={text}
+            onChange={(e) => onType(e.target.value)}
+            onBlur={onLeave}
+            spellCheck={false}
+            rows={12}
+            aria-invalid={errors > 0}
+            aria-describedby={`${id}-problems`}
+            className="shrink-0 grow rounded-xl bg-card font-mono text-xs leading-relaxed"
+            data-testid="arch-text"
+          />,
+          area,
+        )}
       </div>
 
       <div id={`${id}-problems`} aria-live="polite">

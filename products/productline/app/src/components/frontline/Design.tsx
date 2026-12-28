@@ -1,4 +1,5 @@
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useContext, useLayoutEffect, useMemo, useRef } from "react";
+import { NameButtons } from "@/hooks/use-name-buttons";
 import { FILE, type EngineScreen, type Part, type Shown } from "@/lib/frontline";
 import { drawPage, drawScreen, placed, type Theme } from "@/lib/frontline-design";
 import type { Playing } from "@/lib/frontline-view";
@@ -22,9 +23,9 @@ interface Props { shown: Shown; at: number; state: string; theme: Theme | null; 
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(p + n) per drawing where p, n = the screen's parts and links
- * - Cyclomatic Complexity (CC): 1 measured by ESLint's complexity rule, its click handler 7 and its effect 5; target <= 15
+ * - Cyclomatic Complexity (CC): 2 measured by ESLint's complexity rule, its click handler 8 and its effect 5; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 7.0 at full coverage; threshold <= 25
+ * - CRAP Score: 8.0 at full coverage; threshold <= 25
  * - Caching: the HTML, per engine result, state, theme and address
  */
 export function Design({ shown, at, state, theme, hrefs, playing, onGo, onPress }: Props) {
@@ -32,6 +33,7 @@ export function Design({ shown, at, state, theme, hrefs, playing, onGo, onPress 
   const went = useRef(false);
   const is = useRef(new Map<Element, Part>());
   const { parts } = shown.drawn[at];
+  const names = useContext(NameButtons);
   const html = useMemo(() => ({ __html: drawScreen(shown.result, { screen: shown.result.screens[at], state, press: playing?.press, next: "#stage", theme, to: (s) => hrefs.get(s)! }) }), [shown, at, state, theme, hrefs, playing?.press]);
   useLayoutEffect(() => {
     const drawn = placed(parts);
@@ -40,6 +42,13 @@ export function Design({ shown, at, state, theme, hrefs, playing, onGo, onPress 
     const sections = [...root.current!.querySelectorAll<HTMLElement>(".g-part")];
     sections.forEach((el, i) => {
       mark(el, drawn[i].part);
+      const name = el.querySelector("h3");
+      if (names && name && drawn[i].part.kind === "view" && !name.querySelector("button")) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.append(...name.childNodes);
+        name.append(button);
+      }
       el.querySelectorAll(".g-acts").forEach((row) => row.querySelectorAll<HTMLElement>(".g-act").forEach((act, n) => mark(act, drawn[i].acts[n])));
     });
     const [i, what] = saidBy(drawn, state);
@@ -51,7 +60,7 @@ export function Design({ shown, at, state, theme, hrefs, playing, onGo, onPress 
       (root.current!.querySelector<HTMLElement>('[aria-current="page"]') ?? title).focus({ preventScroll: true });
     }
     went.current = false;
-  }, [html, parts, state]);
+  }, [html, parts, state, names]);
   const click = (e: React.MouseEvent) => {
     const el = (e.target as Element).closest<HTMLElement>("a, :is(.g-form, .g-act) .g-btn");
     // The button to press in a flow is drawn as a link (spec 085).

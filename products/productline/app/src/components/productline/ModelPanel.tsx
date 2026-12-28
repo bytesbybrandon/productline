@@ -11,7 +11,7 @@ import { formatEdit } from "@/lib/eventline-app";
 import { cn } from "@/lib/utils";
 import "./model-panel.css";
 
-interface Props extends Pick<React.ComponentProps<typeof ModelEditor>, "lit" | "litName" | "onCaret"> {
+interface Props extends Pick<React.ComponentProps<typeof ModelEditor>, "lit" | "litName" | "soft" | "onCaret"> {
   p: ProjectTab;
   className?: string;
   /** The editor, for the drawing beside it (spec 078 FR-024). */

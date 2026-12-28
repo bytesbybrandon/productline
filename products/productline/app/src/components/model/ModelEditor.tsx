@@ -33,6 +33,8 @@ interface Props {
   /** The lines of the selected box, and its name, marked in them (spec 078 FR-023). */
   lit?: number[];
   litName?: string;
+  /** Lines marked more weakly: the other names of a pressed part of Architecture (spec 091). */
+  soft?: number[];
   /** The reader moved the caret, by click or by key. */
   onCaret?: () => void;
 }
@@ -288,6 +290,7 @@ export function ModelEditor(p: Props) {
       {/* Before the text, so a mark lies under it: the error's colour is opaque. */}
       <div className="me-marks" aria-hidden="true">
         <div ref={marks}>
+          {p.soft?.map((n) => <div key={`soft-${n}`} className="me-soft" data-testid="soft-line" data-line={n} style={{ top: lineTop(n) }} />)}
           {p.lit?.map((n) => (
             <div key={n} className="me-lit" data-testid="lit-line" data-line={n} style={{ top: lineTop(n) }}>
               {splitName(rows[n - 1] ?? "", p.litName ?? "").map(([part, named], i) => (named ? <mark key={i}>{part}</mark> : part))}
