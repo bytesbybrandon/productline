@@ -52,6 +52,33 @@ test("a run of typing is one undo step and one timeline entry, and the box follo
   await expect(text).toHaveValue(`${before}zones 3\ntarget 99.99%`);
 });
 
+test("the drawing follows a key in the text within 300 ms, the pause of 140 ms included", async ({ page }) => {
+  await page.goto("./app");
+  await page.getByRole("tab", { name: "Import model" }).click();
+  await page.getByRole("button", { name: "Load", exact: true }).click();
+  await page.getByRole("button", { name: "Import model" }).click();
+  await expect(page.getByTestId("source-name")).toHaveText("twitter-pure");
+  await page.getByRole("tab", { name: "Arch" }).click();
+  const text = page.getByTestId("arch-text");
+  await text.press("ControlOrMeta+End");
+  await text.pressSequentially("zones ");
+  await expect(page.getByTestId("arch-refused")).toBeVisible();
+  // From the key event to the first frame after the drawing changed, on the page's own clock.
+  const drawn = page.evaluate(() => new Promise<number>((resolve) => {
+    let key = 0;
+    addEventListener("keydown", (e) => (key = e.timeStamp), { capture: true, once: true });
+    new MutationObserver((_, seen) => {
+      seen.disconnect();
+      requestAnimationFrame(() => setTimeout(() => resolve(performance.now() - key)));
+    }).observe(document.querySelector('[data-testid="diagram"]')!, { subtree: true, childList: true, characterData: true });
+  }));
+  await text.press("3");
+  const ms = await drawn;
+  await expect(page.getByTestId("node-list").getByRole("button", { name: /^API Server ×3/ })).toBeVisible();
+  console.log(`arch text to drawing: ${ms.toFixed(1)} ms`);
+  expect(ms).toBeLessThan(300);
+});
+
 test("while the text has an error, a control changes nothing and names the line, and a part can still be moved", async ({ page }) => {
   const text = await arch(page);
   const good = await text.inputValue();
@@ -75,6 +102,13 @@ test("while the text has an error, a control changes nothing and names the line,
   await page.getByRole("button", { name: "Undo (Ctrl+Z)" }).click();
   await expect(text).toHaveValue(good);
   await expect(page.getByTestId("arch-refused")).toHaveCount(0);
+
+  // With something to redo, a new error keeps Redo away, so the text is not lost to it.
+  await page.getByRole("button", { name: "Undo (Ctrl+Z)" }).click();
+  const redo = page.getByRole("button", { name: "Redo (Ctrl+Shift+Z)" });
+  await expect(redo).toBeEnabled();
+  await text.fill(broken);
+  await expect(redo).toBeDisabled();
 });
 
 test("FR-010: a text that cannot be saved says so, can be downloaded, and is asked about before the page closes", async ({ page }) => {

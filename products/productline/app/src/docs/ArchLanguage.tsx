@@ -32,8 +32,8 @@ export default function ArchLanguage() {
         edit it in the <strong>Arch</strong> tab: the diagram follows as you type.
       </P>
       <Note>
-        While the text has an error, the diagram shows the last text without one, and the text isn't saved until it is
-        corrected; you can download it as it is. Warnings don't stop it: they are findings about the design. See <Link to="/docs/rules" className="font-medium underline">Rules and findings</Link>.
+        Text with an error isn't saved, and the diagram keeps the last text without one. Warnings don't stop it: they are
+        findings about the design. See <Link to="/docs/rules" className="font-medium underline">Rules and findings</Link>.
       </Note>
 
       <H2>Structure</H2>

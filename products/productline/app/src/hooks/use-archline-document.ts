@@ -210,9 +210,9 @@ export function useArchlineDocument(onNotice: (n: Notice) => void) {
     arch.drop();
     if (!only) tab.undo();
   };
+  // Redo waits for a text with an error, because nothing could bring that text back.
   const redo = () => {
-    arch.drop();
-    tab.redo();
+    if (arch.settle()) tab.redo();
   };
 
   return {
@@ -228,7 +228,7 @@ export function useArchlineDocument(onNotice: (n: Notice) => void) {
     undo,
     redo,
     canUndo: past.length > 0 || typed !== null,
-    canRedo: future.length > 0,
+    canRedo: future.length > 0 && archProblem === null,
     storageOk: !failed,
     clash,
     keepMine: tab.keepMine,
