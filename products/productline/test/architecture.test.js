@@ -77,11 +77,11 @@ test('an empty model opens archline\'s baseline', () => {
 test('a burst gives one entry with archline\'s ISO time, none for no change, none from an empty model', () => {
   const deps = fakeDeps();
   const edited = billing.replace('  readmodel InvoiceStatus', '  readmodel LateCount(accountId: id) = [invoice-opened*(accountId)] => { n: number }\n\n  readmodel InvoiceStatus');
-  const e = burstEntry(withArch(billing), edited, deps);
+  const e = burstEntry(withArch(billing), withArch(edited), deps);
   assert.match(e.at, /^2026-12-25T00:00:0\dZ$|^2026-12-25T00:00:0\d\.000Z$/);
   assert.equal(typeof e.id, 'string');
-  assert.equal(burstEntry(withArch(billing), billing, deps), null);
-  assert.equal(burstEntry(withArch(''), edited, deps), null);
-  assert.equal(burstEntry(withArch(billing), half, deps), null);
-  assert.equal(burstEntry(withArch(billing), '', deps), null);
+  assert.equal(burstEntry(withArch(billing), withArch(billing), deps), null);
+  assert.equal(burstEntry(withArch(''), withArch(edited), deps), null);
+  assert.equal(burstEntry(withArch(billing), withArch(half), deps), null);
+  assert.equal(burstEntry(withArch(billing), withArch(''), deps), null);
 });

@@ -40,7 +40,7 @@ test("the timeline lists what each change wrote and did, and follows undo", asyn
   await page.getByRole("tab", { name: "Arch" }).click();
   const text = page.getByTestId("arch-text");
   await text.fill(`${await text.inputValue()}// agreed with the team\n`);
-  await page.getByTestId("arch-apply").click();
+  await text.blur();
   const second = page.getByTestId("timeline-entry-1");
   await expect(second).toContainText("// agreed with the team");
   await expect(second).toContainText("diagram unchanged");

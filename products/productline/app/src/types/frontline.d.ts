@@ -9,6 +9,8 @@ declare module "frontline-axi" {
   export interface ViewPart {
     kind: "view"; name: string; label: string | null; key: string[]; fields: Field[];
     returns: "one" | "list" | "page" | null; async: boolean; empty: string | null; gaps: Gap[]; line: number; endLine: number;
+    /** How old the data can be, from @front.old: the time as written, such as 5m, and the sentence its screens show. */
+    old: { age: string | null; text: string } | null;
     /** Drawn in the side column of the full design. */
     aside: boolean;
   }

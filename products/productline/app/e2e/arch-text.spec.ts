@@ -1,4 +1,5 @@
-import { test, expect } from "@playwright/test";
+import fs from "node:fs";
+import { test, expect, type Page } from "@playwright/test";
 
 test("the architecture text and the style toggles edit each other", async ({ page }) => {
   await page.goto("./app");
@@ -10,18 +11,144 @@ test("the architecture text and the style toggles edit each other", async ({ pag
   await page.getByRole("radio", { name: "Microservices" }).click();
   await expect(text).toHaveValue(/style eda event-sourced microservices/);
 
-  // Applied text sets the toggles.
+  // The toggles follow the text after a pause, with no button and the caret still in it.
   await text.fill((await text.inputValue()).replace("style eda event-sourced microservices", "style request-response state monolith"));
-  await expect(page.getByTestId("arch-status")).toHaveText("Not applied");
-  await page.getByTestId("arch-apply").click();
   await expect(page.getByTestId("style-label")).toHaveText("Request-response, state-stored, monolith");
   await expect(page.getByRole("radio", { name: "State-stored" })).toHaveAttribute("data-selected", "true");
-  await expect(page.getByTestId("arch-status")).toHaveText("Applied");
+  await expect(page.getByTestId("arch-refused")).toHaveCount(0);
+  await expect(text).toBeFocused();
 
-  // A statement archline doesn't know is reported with its line, and the text can't be applied.
+  // A statement archline doesn't know is reported with its line, and the drawing keeps the last good text.
   await text.fill(`${await text.inputValue()}stile eda\n`);
   await expect(page.getByTestId("arch-diagnostic").first()).toContainText('"stile" is not an archline statement');
-  await expect(page.getByTestId("arch-apply")).toBeDisabled();
+  await expect(page.getByTestId("arch-refused")).toContainText('"stile" is not an archline statement');
+  await expect(page.getByTestId("style-label")).toHaveText("Request-response, state-stored, monolith");
+});
+
+// Spec 091 User Story 1.
+const arch = async (page: Page) => {
+  await page.goto("./app");
+  await page.getByRole("tab", { name: "Arch" }).click();
+  return page.getByTestId("arch-text");
+};
+const savedArch = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("archline.document") ?? "{}").arch as string | undefined);
+
+test("a run of typing is one undo step and one timeline entry, and the box follows Undo and Redo", async ({ page }) => {
+  const text = await arch(page);
+  const before = await text.inputValue();
+  await text.press("ControlOrMeta+End");
+  await text.pressSequentially("zones 3", { delay: 20 });
+  await expect(page.getByTestId("node-list").getByRole("button", { name: /^API Server ×3/ })).toBeVisible();
+  await text.pressSequentially("\ntarget 99.99%", { delay: 20 });
+  await expect(page.getByTestId("arch-refused")).toHaveCount(0);
+  await expect.poll(() => savedArch(page)).toContain("target 99.99%");
+  await page.getByRole("tab", { name: "Timeline" }).click();
+  await expect(page.getByTestId(/^timeline-entry-/)).toHaveCount(1);
+
+  await page.getByRole("button", { name: "Undo (Ctrl+Z)" }).click();
+  await expect(text).toHaveValue(before);
+  await expect(page.getByTestId(/^timeline-entry-/)).toHaveCount(0);
+  await page.getByRole("button", { name: "Redo (Ctrl+Shift+Z)" }).click();
+  await expect(text).toHaveValue(`${before}zones 3\ntarget 99.99%`);
+});
+
+test("the drawing follows a key in the text within 300 ms, the pause of 140 ms included", async ({ page }) => {
+  await page.goto("./app");
+  await page.getByRole("tab", { name: "Import model" }).click();
+  await page.getByRole("button", { name: "Load", exact: true }).click();
+  await page.getByRole("button", { name: "Import model" }).click();
+  await expect(page.getByTestId("source-name")).toHaveText("twitter-pure");
+  await page.getByRole("tab", { name: "Arch" }).click();
+  const text = page.getByTestId("arch-text");
+  await text.press("ControlOrMeta+End");
+  await text.pressSequentially("zones ");
+  await expect(page.getByTestId("arch-refused")).toBeVisible();
+  // From the key event to the first frame after the drawing changed, on the page's own clock.
+  const drawn = page.evaluate(() => new Promise<number>((resolve) => {
+    let key = 0;
+    addEventListener("keydown", (e) => (key = e.timeStamp), { capture: true, once: true });
+    new MutationObserver((_, seen) => {
+      seen.disconnect();
+      requestAnimationFrame(() => setTimeout(() => resolve(performance.now() - key)));
+    }).observe(document.querySelector('[data-testid="diagram"]')!, { subtree: true, childList: true, characterData: true });
+  }));
+  await text.press("3");
+  const ms = await drawn;
+  await expect(page.getByTestId("node-list").getByRole("button", { name: /^API Server ×3/ })).toBeVisible();
+  console.log(`arch text to drawing: ${ms.toFixed(1)} ms`);
+  expect(ms).toBeLessThan(300);
+});
+
+test("while the text has an error, a control changes nothing and names the line, and a part can still be moved", async ({ page }) => {
+  const text = await arch(page);
+  const good = await text.inputValue();
+  const broken = `${good}zon`;
+  await text.fill(broken);
+  await expect(page.getByTestId("arch-refused")).toContainText(/line \d+/);
+
+  await page.getByRole("radio", { name: "Microservices" }).click();
+  await expect(page.locator("[data-sonner-toast]").first()).toContainText(/Nothing changed\. Correct the architecture text first: line \d+/);
+  await expect(text).toHaveValue(broken);
+  await expect(page.getByTestId("style-label")).toContainText("monolith");
+
+  const part = page.locator("[data-node-id]").first();
+  const key = (await part.getAttribute("data-node-id"))!;
+  await part.focus();
+  await part.press("ArrowRight");
+  await expect.poll(() => page.evaluate((k) => JSON.parse(localStorage.getItem("archline.document") ?? "{}").positions?.[k], key)).toBeTruthy();
+  await expect(text).toHaveValue(broken);
+
+  // Undo takes the broken text away first, and the move after it.
+  await page.getByRole("button", { name: "Undo (Ctrl+Z)" }).click();
+  await expect(text).toHaveValue(good);
+  await expect(page.getByTestId("arch-refused")).toHaveCount(0);
+
+  // With something to redo, a new error keeps Redo away, so the text is not lost to it.
+  await page.getByRole("button", { name: "Undo (Ctrl+Z)" }).click();
+  const redo = page.getByRole("button", { name: "Redo (Ctrl+Shift+Z)" });
+  await expect(redo).toBeEnabled();
+  await text.fill(broken);
+  await expect(redo).toBeDisabled();
+});
+
+test("FR-010: a text that cannot be saved says so, can be downloaded, and is asked about before the page closes", async ({ page }) => {
+  const text = await arch(page);
+  await text.fill(`${await text.inputValue()}zon`);
+  const waiting = page.getByTestId("arch-unsaved");
+  await expect(waiting).toContainText("not saved while it has an error");
+  const [file] = await Promise.all([page.waitForEvent("download"), waiting.getByRole("button", { name: "Download the text" }).click()]);
+  expect(file.suggestedFilename()).toBe("architecture.arch");
+  expect(fs.readFileSync(await file.path(), "utf8")).toBe(await text.inputValue());
+
+  const asked: string[] = [];
+  page.on("dialog", (d) => { asked.push(d.type()); void d.accept(); });
+  await page.reload();
+  expect(asked).toEqual(["beforeunload"]);
+
+  // Corrected, it is saved, and nothing asks.
+  await page.getByRole("tab", { name: "Arch" }).click();
+  await text.fill(`${await text.inputValue()}zones 3\n`);
+  await expect(waiting).toHaveCount(0);
+  await page.reload();
+  expect(asked).toHaveLength(1);
+  expect(await savedArch(page)).toContain("zones 3");
+});
+
+test("FR-011: another tab's text replaces the one in the box, and is asked about while this one holds an error", async ({ page, context }) => {
+  const text = await arch(page);
+  const other = await context.newPage();
+  const theirs = await arch(other);
+  await theirs.fill(`${await theirs.inputValue()}zones 3\n`);
+  await theirs.blur();
+  await expect(text).toHaveValue(/zones 3\n$/);
+
+  const broken = `${await text.inputValue()}tar`;
+  await text.fill(broken);
+  await expect(page.getByTestId("arch-refused")).toBeVisible();
+  await theirs.fill(`${await theirs.inputValue()}target 99.99%\n`);
+  await theirs.blur();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await expect(text).toHaveValue(broken);
 });
 
 test("the Statements flyout adds a line to the text", async ({ page }) => {
@@ -39,7 +166,7 @@ test("the Statements flyout adds a line to the text", async ({ page }) => {
   const text = page.getByTestId("arch-text");
   await expect(text).toBeFocused();
   await expect(text).toHaveValue(/\nzones 3\n$/);
-  await expect(page.getByTestId("arch-status")).toHaveText("Not applied");
+  await expect(page.getByTestId("node-list").getByRole("button", { name: /^API Server ×3/ })).toBeVisible();
 });
 
 test("the left drawer can be made wider, and keeps its width", async ({ page }) => {
@@ -74,20 +201,21 @@ test("units and fixed counts written as text shape the microservices", async ({ 
   await page.getByRole("tab", { name: "Arch" }).click();
   const text = page.getByTestId("arch-text");
   await text.fill(`${await text.inputValue()}\nunit Social { services: TweetFeed, UserTimeline }\nscale Social fixed 2\n`);
-  await page.getByTestId("arch-apply").click();
+  await text.blur();
   // A unit keeps each member's box and store, and its scale line applies to each member (spec 009 B3).
   await expect(nodes.getByRole("button", { name: /^TweetFeed Service ×2/ })).toBeVisible();
   await expect(nodes.getByRole("button", { name: /^UserTimeline Service ×2/ })).toBeVisible();
   await expect(nodes.getByRole("button", { name: /^Social Service/ })).toHaveCount(0);
 
-  // A name the model doesn't have is a warning in every module, so the text can still be applied.
+  // A name the model doesn't have is a warning in every module, so the drawing still follows the text.
   const applied = await text.inputValue();
   await text.fill(`${applied}group Pair { services: UserFollows, Ghost1 }\nscale Ghost2 fixed 2\nprimary Ghost3 { replicas: 1 }\ncache Ghost4 redis\nC: ghost5 (1k rps)\n`);
   for (const name of ["Ghost1", "Ghost2", "Ghost3", "Ghost4", "ghost5"]) {
     await expect(page.locator('[data-testid="arch-diagnostic"][data-severity="warn"]').filter({ hasText: `${name} is n` })).toHaveCount(1);
   }
   await expect(page.locator('[data-testid="arch-diagnostic"][data-severity="error"]')).toHaveCount(0);
-  await expect(page.getByTestId("arch-apply")).toBeEnabled();
+  await text.blur();
+  await expect(page.getByTestId("arch-refused")).toHaveCount(0);
   await text.fill(applied);
 
   // The text is saved with the document.

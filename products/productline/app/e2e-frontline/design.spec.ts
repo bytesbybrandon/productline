@@ -47,6 +47,21 @@ test("the switch draws the same screen, state, size and place as the full design
   await expect(page).not.toHaveURL(/level/);
 });
 
+for (const [screen, at, fact, words] of [
+  ["CataloguePage", "@front.cards", "@front.old(5m)", "This can be up to 5 minutes old."],
+  ["ToolPage", 'part="Details")', "@front.old", "This can be out of date."],
+]) {
+  test(`spec 092: ${screen} says how old its read model can be, in the wireframe and in the full design`, async ({ page }) => {
+    await page.goto(`./app/?model=tool-library&screen=${screen}`);
+    await model(page).fill((await model(page).inputValue()).replace(at, `${at} ${fact}`));
+    for (const [name, drawn] of [["Wireframe", page.locator(".one .gen--wire")], ["Full design", design(page)]] as const) {
+      await level(page, name).check();
+      await expect(drawn.getByText(words)).toBeVisible();
+      expect((await new AxeBuilder({ page }).include(".one").analyze()).violations).toEqual([]);
+    }
+  });
+}
+
 test("a drawn screen's links open that screen in the app, its button says what it records, and Tab stays where it was", async ({ page }) => {
   await page.goto("./app/?model=tool-library&level=design&screen=CataloguePage");
   const link = design(page).getByRole("link", { name: "My loans", exact: true });

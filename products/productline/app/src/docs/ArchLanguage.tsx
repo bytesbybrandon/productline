@@ -29,10 +29,10 @@ export default function ArchLanguage() {
       <P>
         The architecture text holds every decision about how the system runs. The eventline model stays the source of what
         the system does; the text says how. The header toggles and the Load, Services and Data tabs write to it, and you can
-        edit it in the <strong>Arch</strong> tab and press <strong>Apply</strong> (Ctrl+Enter).
+        edit it in the <strong>Arch</strong> tab: the diagram follows as you type.
       </P>
       <Note>
-        Text with an error isn't applied, so the design never holds text it can't read. Warnings don't stop it: they are
+        Text with an error isn't saved, and the diagram keeps the last text without one. Warnings don't stop it: they are
         findings about the design. See <Link to="/docs/rules" className="font-medium underline">Rules and findings</Link>.
       </Note>
 

@@ -1,5 +1,5 @@
 // Architecture through archline's exported functions only (spec 069, "Drawing" and "Bursts and undo").
-import { importEventlineDsl, parseArch, archReferences, decodeDocument, createArchline, project, DOC_VERSION } from 'archline-axi';
+import { DEFAULT_ARCH, importEventlineDsl, parseArch, archReferences, decodeDocument, createArchline, project, DOC_VERSION } from 'archline-axi';
 import { isEmptyModel } from './record.js';
 
 const NO_MODEL = { ok: true, source: null, draft: null, value: null };
@@ -45,17 +45,36 @@ export function openArchitecture(record, { parse }) {
   return { ok: true, from, diagnostics: gate.diagnostics, unplaced: Object.keys(positions).filter((k) => !drawnKeys.has(k)), doc: d.value };
 }
 
+// The .arch text without its lines that have an error: what a project that was saved with one is drawn from.
+export function withoutErrors(record, { parse }) {
+  const refs = archReferences(draftOf(record, parse).t.draft ?? null);
+  let { text } = record.project.architecture;
+  for (;;) {
+    const bad = parseArch(text, refs).diagnostics.filter((d) => d.severity === 'error').map((d) => d.source.line);
+    if (!bad.length) return text;
+    const lines = text.split('\n');
+    const good = lines.filter((_, i) => !bad.includes(i + 1));
+    if (good.length === lines.length) return DEFAULT_ARCH;
+    text = good.join('\n');
+  }
+}
+
 /**
- * The one timeline entry a burst writes: archline's updateModel on the document as it was before the burst. None when
- * that document did not open or had no model (updateModel needs one), or when the new text does not draw or is empty.
+ * The one timeline entry a burst writes: archline's updateModel, or its editArch when the model's text is the same, on the
+ * document as it was before the burst. None when that document did not open, when there was no model to update, or when
+ * the new text does not draw or is empty.
  */
-export function burstEntry(before, afterText, { parse, now, uuid }) {
+export function burstEntry(before, after, { parse, now, uuid }) {
   const opened = openArchitecture(before, { parse });
-  if (!opened?.ok || !opened.doc.draft) return null;
-  const t = translate(afterText, parse);
-  if (!t.ok || !t.source) return null;
+  if (!opened?.ok) return null;
   const archline = createArchline({ clock: { now: () => new Date(now()).toISOString() }, ids: { next: uuid } });
-  const u = archline.updateModel(opened.doc, t.value);
+  let u;
+  if (after.text === before.text) u = archline.editArch(opened.doc, after.project.architecture.text);
+  else {
+    const t = translate(after.text, parse);
+    if (!opened.doc.draft || !t.ok || !t.source) return null;
+    u = archline.updateModel(opened.doc, t.value);
+  }
   const last = u.ok ? u.value.history.at(-1) : null;
   return last && last.id !== opened.doc.history.at(-1)?.id ? last : null;
 }

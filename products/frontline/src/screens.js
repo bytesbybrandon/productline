@@ -172,7 +172,7 @@ const sessionOf = (el, { session = [] }) => session.filter((name) => el.paramDef
 function viewPart(model, overlay, view, trigger, text) {
   const returns = view.query ? view.query.returns : null;
   const facts = factsOf(overlay, 'view', view);
-  const { empty = null, aside = false } = facts;
+  const { empty = null, aside = false, old = null } = facts;
   const gaps = returns ? [] : [{ text: 'one, list or page not stated', line: view.line }];
   for (const { policy, timer } of readersOf(model, view)) {
     const line = fromLine(policy, view.name, text);
@@ -181,7 +181,7 @@ function viewPart(model, overlay, view, trigger, text) {
   return {
     kind: 'view', name: view.name, context: view.context ?? null, events: (view.sources || []).map((s) => bare(s.name)), label: trigger ? trigger.part : null, key: view.params,
     fields: view.shape.map((f) => ({ name: f.name, type: typeOf(f.expr) })),
-    returns, async: view.update === 'async', empty,
+    returns, async: view.update === 'async', empty, old,
     aside, session: sessionOf(view, facts), ...(isList(returns) ? listFacts(view, facts) : { cards: false, opens: null, filters: [] }),
     gaps, line: view.line, endLine: view.endLine,
   };
