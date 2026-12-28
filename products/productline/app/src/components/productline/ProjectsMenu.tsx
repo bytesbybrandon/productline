@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { ChevronDown, Copy, ExternalLink, FilePlus2, Pencil, Trash2 } from "lucide-react";
+import { ChevronDown, Copy, ExternalLink, FilePlus2, Link2, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -20,6 +20,7 @@ export interface MenuActions {
   rename: (row: Row) => void;
   duplicate: (row: Row) => void;
   remove: (row: Row) => void;
+  copyLink: () => void;
 }
 
 const when = (t: number) => new Date(t).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -97,7 +98,7 @@ function ProjectRow({ row, a }: { row: Row; a: MenuActions }) {
  * - CRAP Score: 2.0 at full coverage; threshold <= 15
  * - Caching: none
  */
-export function ProjectsMenu({ name, rows, actions: given }: { name: string; rows: Row[]; actions: MenuActions }) {
+export function ProjectsMenu({ name, rows, actions: given, empty }: { name: string; rows: Row[]; actions: MenuActions; empty: boolean }) {
   // Opening or creating moves focus to the editor, so the menu must not take it back to its trigger (FR-013).
   const toEditor = useRef(false);
   const actions = {
@@ -139,6 +140,14 @@ export function ProjectsMenu({ name, rows, actions: given }: { name: string; row
       >
         <DropdownMenuItem onSelect={actions.create} className="rounded-lg">
           <FilePlus2 className="mr-2 h-4 w-4" aria-hidden="true" /> New project
+        </DropdownMenuItem>
+        {/* It stays reachable while it is off, so that its reason can be read. */}
+        <DropdownMenuItem
+          aria-disabled={empty || undefined}
+          onSelect={(e) => (empty ? e.preventDefault() : actions.copyLink())}
+          className={cn("rounded-lg", empty && "text-muted-foreground")}
+        >
+          <Link2 className="mr-2 h-4 w-4" aria-hidden="true" /> Copy link{empty && ": write a model first"}
         </DropdownMenuItem>
         <ModeItem />
         {rows.length > 0 && (
