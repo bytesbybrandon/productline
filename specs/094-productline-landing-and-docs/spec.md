@@ -157,6 +157,8 @@ What the build has to change:
   On a phone only the first drawing shows until then, in the Room's height, because three would be more than twice as high; where the Room cannot load, all three show.
 - **FR-019**: The canvas MUST have a name for screen readers that says what it shows, with the name typed last, and the pressed button MUST say which view is on.
   Dragging, and pressing a block, do nothing (owner, 2026-12-28).
+- **FR-020**: The landing page and the app MUST have a canonical address, and a title, description and picture for a shared link, and `/productline/sitemap.xml` MUST list them.
+  The picture shows the name and the Room, with the name readable at 500 px width.
 
 ## Success Criteria
 
