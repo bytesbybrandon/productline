@@ -114,7 +114,7 @@ export function Coverage({ shown, fixes, off, error, errorLine, onFind }: Props)
       </ul>
       <h3>No screen</h3>
       <ul className="plain">
-        {shown.noScreen.length ? shown.noScreen.map((n) => <li key={n.name}><code>{n.name}</code>, by {n.by} {at(n.line)}</li>) : <li>None.</li>}
+        {shown.noScreen.length ? shown.noScreen.map((n) => <li key={n.name}><code>{n.name}</code> by {n.by} {at(n.line)}</li>) : <li>None.</li>}
       </ul>
     </section>
   );
