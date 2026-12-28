@@ -11,6 +11,7 @@ export {
   setTokens,
   fileBase,
   modelName,
+  archlineOffer,
   openArchitecture,
   withoutErrors,
   translate,
