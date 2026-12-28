@@ -7,6 +7,7 @@ import { Shown, StageTop, StateBar } from "@/components/frontline/Stage";
 import { LevelPick, Refused } from "@/components/frontline/Tokens";
 import { ModelPanel } from "@/components/productline/ModelPanel";
 import { ScreensHead, ScreensPanes, type SideProps } from "@/components/productline/ScreensPage";
+import { NameButtons } from "@/hooks/use-name-buttons";
 import { TextFiles } from "@/components/productline/TextFiles";
 import { useChosen } from "@/hooks/use-chosen";
 import { useFixes } from "@/hooks/use-fixes";
@@ -124,6 +125,7 @@ function useName({ p, v }: SideProps, { shown, pending, ui, playing, show }: { s
   useLayoutEffect(() => {
     document.querySelectorAll("[data-chosen]").forEach((el) => el.removeAttribute("data-chosen"));
     if (part && !playing) document.querySelector(`${OPEN} [data-line="${part.line}"]`)?.setAttribute("data-chosen", "");
+    document.querySelectorAll(`${OPEN} h3 button`).forEach((el) => el.setAttribute("aria-pressed", String(el.closest("[data-chosen]") !== null)));
   });
   const onClick = (e: React.MouseEvent) => {
     const el = e.target as Element;
@@ -226,7 +228,9 @@ function Stage({ s, full, onFull }: { s: Screens; full: boolean; onFull: SidePro
         <>
           <StageTop shown={shown} open={s.open} page={s.page} ui={ui} size={size} full={full} playing={playing} onShow={show} onPage={() => s.setPage(true)} onSize={(size) => go({ size })} onFull={() => onFull(true)} />
           <StateBar shown={shown} open={s.page ? null : s.open} play={play} ui={ui} look={s.look} full={full} error={error} onShow={show} />
-          <Shown shown={shown} open={s.open} page={s.page} ui={ui} size={size} look={s.look} base={s.base} full={full} error={error} play={play} onShow={(to) => (playing ? s.setSaid("Exit opens the other screens.") : show(to))} onPress={(part) => { if (!play.pressed(part)) s.setSaid(wouldRecord(shown.model, part)); }} onLeave={s.leave} />
+          <NameButtons value={!playing}>
+            <Shown shown={shown} open={s.open} page={s.page} ui={ui} size={size} look={s.look} base={s.base} full={full} error={error} play={play} onShow={(to) => (playing ? s.setSaid("Exit opens the other screens.") : show(to))} onPress={(part) => { if (!play.pressed(part)) s.setSaid(wouldRecord(shown.model, part)); }} onLeave={s.leave} />
+          </NameButtons>
         </>
       )}
       <NoScreens text={s.text} error={s.why} line={s.line} drawn={shown && shown.drawn.length} onLine={s.toLine} />

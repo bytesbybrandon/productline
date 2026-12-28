@@ -99,6 +99,37 @@ test("the marks of the .arch text stand on their lines, also where lines wrap an
   await expect.poll(off).toBeLessThan(2);
 });
 
+for (const look of ["Wireframe", "Full design"]) {
+  test(`a read model's name on a screen is a button for the keyboard and looks like a heading, in ${look}`, async ({ page }) => {
+    await all(page);
+    await side(page, "Screens");
+    await page.locator(".pick label", { hasText: look }).click();
+    const tab = page.locator(".tabs button", { hasText: "OverdueInvoices" });
+    await tab.click();
+    const name = page.locator(".board .one h3 button");
+    await expect(name).toHaveCount(1);
+    await expect(name).toHaveAttribute("aria-pressed", "false");
+    // The same picture with the button and with its text alone.
+    const heading = page.locator(".board .one .g-part");
+    await page.mouse.move(0, 0);
+    const asButton = await heading.screenshot();
+    await name.evaluate((el) => { (window as unknown as { was: Element }).was = el; el.replaceWith(el.textContent!); });
+    const asText = await heading.screenshot();
+    await heading.locator("h3").evaluate((el) => el.replaceChildren((window as unknown as { was: Element }).was));
+    expect(asButton.equals(asText)).toBe(true);
+    await page.locator(".board .one .view").focus();
+    for (let i = 0; i < 12 && !(await name.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press("Tab");
+    await expect(name).toBeFocused();
+    await expect(name).toHaveCSS("outline-width", "3px");
+    await page.keyboard.press("Enter");
+    await expect(chosenPart(page)).toHaveCount(1);
+    await expect(name).toHaveAttribute("aria-pressed", "true");
+    await expect(name).toBeFocused();
+    await side(page, "Model");
+    await expect.poll(() => selected(page)).toEqual(["view:OverdueInvoices"]);
+  });
+}
+
 test("a press on a screen's part chooses its name, and an address keeps its own screen", async ({ page }) => {
   await all(page);
   await side(page, "Screens");
