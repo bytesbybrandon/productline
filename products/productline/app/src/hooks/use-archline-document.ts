@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { metrics, project, decodeShare, importEventline, withModel, type ArchDocument, type Archline, type ImportedDraft, type Result, type SourceInfo } from "@/lib/archline";
 import { useEngine } from "@/hooks/use-engine";
-import { createDocumentTab, type DocumentTab } from "@/lib/document-tab";
+import { createDocumentTab, type DocumentTab, type Texts } from "@/lib/document-tab";
 import { SHARE_LIMIT } from "@/lib/share-link";
 import {
   clearShareHash,
@@ -9,10 +9,12 @@ import {
   downloadDocument,
   loadInitial,
   readOther,
+  readOtherTexts,
   removeOther,
   shareHashFromLocation,
   shareUrl,
   tabStore,
+  textsIn,
   type InitialLoad,
   type Notice,
 } from "@/lib/persistence";
@@ -24,7 +26,7 @@ interface OpenTab {
   texts: TextBoxes;
   init: InitialLoad;
   subscribe: (f: () => void) => () => void;
-  deleteOther: (text: string) => void;
+  deleteOther: (text: string, texts: string | null) => void;
   close: () => void;
 }
 
@@ -117,6 +119,8 @@ function textBoxes(engine: Archline, tab: DocumentTab<ArchDocument>, changed: ()
     typeModel: typeIn(model),
     /** Whether a text is in no document yet. */
     waiting: () => arch.typed() !== null || model.typed() !== null,
+    /** Those texts, by their box. */
+    held: (): Texts => ({ ...(arch.typed() !== null && { arch: arch.typed()! }), ...(model.typed() !== null && { model: model.typed()! }) }),
     settle() {
       last.settle();
       return arch.typed() === null && model.typed() === null;
@@ -168,8 +172,8 @@ function openTab(engine: Archline): OpenTab {
       readers.add(f);
       return () => readers.delete(f);
     },
-    deleteOther: (text) => {
-      removeOther(text);
+    deleteOther: (text, texts) => {
+      removeOther(text, texts);
       changed(); // the other tabs hear it as a storage event
     },
     close: () => {
@@ -201,6 +205,7 @@ export function useArchlineDocument(onNotice: (n: Notice) => void) {
   const { tab, texts, init, subscribe, deleteOther } = (current ??= openTab(engine));
   const { present: doc, past, future, failed, clash } = useSyncExternalStore(subscribe, () => tab.view);
   const other = useSyncExternalStore(subscribe, readOther);
+  const otherTexts = useSyncExternalStore(subscribe, readOtherTexts);
   const typed = useSyncExternalStore(subscribe, texts.arch.typed);
   const archProblem = useSyncExternalStore(subscribe, texts.arch.problem);
   const typedModel = useSyncExternalStore(subscribe, texts.model.typed);
@@ -283,14 +288,17 @@ export function useArchlineDocument(onNotice: (n: Notice) => void) {
     clash,
     keepMine: tab.keepMine,
     loadOther: () => {
-      texts.follow(doc, doc, true);
-      tab.loadOther();
+      // Only what is kept may go from its box.
+      if (tab.loadOther(texts.held())) texts.follow(doc, doc, true);
     },
-    /** The kept other copy's text, or null. */
-    other,
+    /** The kept other copy's text with the texts kept beside it, as one value to tell copies apart, or null. */
+    other: other === null ? null : other + (otherTexts ?? ""),
+    otherTexts: textsIn(otherTexts),
     downloadOther: () => other !== null && download(other, "archline-other-copy.json"),
-    deleteOther,
+    deleteOther: () => other !== null && deleteOther(other, otherTexts),
     exportDocument: () => downloadDocument(doc),
+    /** What this tab holds in a box and in no document. */
+    held: texts.held(),
     shareLinkFor,
   };
 }

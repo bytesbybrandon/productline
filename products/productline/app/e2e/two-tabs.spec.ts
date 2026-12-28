@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
-import { test, expect, type BrowserContext, type Page } from "@playwright/test";
+import { test, expect, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { settled } from "./settled";
 import { DOC_VERSION } from "archline-axi";
 
@@ -73,7 +73,7 @@ test("two saves in the same moment: the question holds the page, and Keep mine k
   await topology(page, "Microservices").click();
   await clash(`${STYLE} serverless\n`);
   await expect(question(page)).toBeVisible();
-  await expect(question(page).getByRole("button", { name: "Load the other" })).toBeFocused();
+  await expect(question(page).getByRole("button", { name: "Keep mine" })).toBeFocused();
   await settled(page);
   expect((await new AxeBuilder({ page }).include("[role=alertdialog]").analyze()).violations).toEqual([]);
   await page.keyboard.press("Escape");
@@ -103,6 +103,68 @@ test("two saves in the same moment: the question holds the page, and Keep mine k
   await page.locator('input[type="file"][accept*="json"]').setInputFiles({ name: "copy.json", mimeType: "application/json", buffer: fs.readFileSync(file) });
   await expect(topology(page, "Serverless")).toBeChecked();
 });
+
+/** What the button's file holds. */
+async function fileOf(page: Page, button: Locator) {
+  const saved = page.waitForEvent("download");
+  await button.click();
+  const file = await saved;
+  return { name: file.suggestedFilename(), text: fs.readFileSync(await file.path(), "utf8") };
+}
+
+const BAD = { arch: `${STYLE} monolith\nzones 2\ncache TypedByMe nonsense\n`, model: "system Shop {}\nactor TypedByMe {{{\n" };
+const boxOf = { arch: (page: Page) => page.getByTestId("arch-text"), model: (page: Page) => page.getByTestId("eventline-text") };
+async function typeBad(page: Page, box: "arch" | "model") {
+  await page.getByRole("tab", { name: box === "arch" ? "Arch" : "Model", exact: true }).click();
+  await boxOf[box](page).fill(BAD[box]);
+  await expect(page.getByTestId("unsaved-text")).toBeVisible();
+}
+
+for (const box of ["arch", "model"] as const) {
+  const button = box === "arch" ? "Download the .arch text" : "Download the model's text";
+  test(`an error in the ${box} text: Enter keeps it in its box, and Load the other keeps it beside the copy`, async ({ page, context }) => {
+    await page.goto("./app");
+    const two = await context.newPage();
+    await two.goto("./app");
+    await typeBad(page, box);
+    await topology(two, "Serverless").click();
+    await expect(question(page)).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(question(page)).toHaveCount(0);
+    await expect(boxOf[box](page)).toHaveValue(BAD[box]);
+    expect(await arch(page, OTHER)).toMatch(/serverless/);
+
+    await topology(two, "Microservices").click();
+    await question(page).getByRole("button", { name: "Load the other" }).click();
+    await expect(topology(page, "Microservices")).toBeChecked();
+    await expect(boxOf[box](page)).not.toHaveValue(BAD[box]);
+    await page.reload();
+    const strip = page.getByTestId("other-copy");
+    await expect(strip).toContainText("and its text with an error beside it");
+    expect(await fileOf(page, strip.getByRole("button", { name: button }))).toEqual({ name: `archline-other-copy.${box === "arch" ? "arch" : "dsl"}`, text: BAD[box] });
+    await settled(page);
+    expect((await new AxeBuilder({ page }).include("[data-testid=other-copy]").analyze()).violations).toEqual([]);
+    await strip.getByRole("button", { name: "Delete the copy" }).click();
+    await question(page).getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(strip).toHaveCount(0);
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("archline.document.")))).toEqual([]);
+  });
+
+  test(`a full browser keeps the ${box} text with an error in its box, and the question can download it`, async ({ page, context }) => {
+    await page.goto("./app");
+    const two = await context.newPage();
+    await two.goto("./app");
+    await typeBad(page, box);
+    await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException("full", "QuotaExceededError"); }; });
+    await topology(two, "Serverless").click();
+    await question(page).getByRole("button", { name: "Load the other" }).click();
+    await expect(question(page).getByRole("alert")).toContainText("nothing was replaced");
+    await expect(boxOf[box](page)).toHaveValue(BAD[box]);
+    expect((await fileOf(page, question(page).getByRole("button", { name: button }))).text).toBe(BAD[box]);
+    await settled(page);
+    expect((await new AxeBuilder({ page }).include("[role=alertdialog]").analyze()).violations).toEqual([]);
+  });
+}
 
 test("the question shows in focus mode, and a tab from before revisions is asked about", async ({ page, context }) => {
   await page.goto("./app");

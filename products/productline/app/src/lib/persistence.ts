@@ -1,5 +1,5 @@
 import { decodeDocument, decodeShare, encodeDocument, parse, webDocumentStore, type ArchDocument, type Result } from "@/lib/archline";
-import type { Stored, TabStore } from "@/lib/document-tab";
+import type { Stored, TabStore, Texts } from "@/lib/document-tab";
 import { keepRejected } from "@/lib/rejected-document";
 import { reportError } from "@/lib/report-error";
 import { SHARE_PREFIX, shareHash } from "@/lib/share-link";
@@ -9,6 +9,9 @@ export const STORAGE_KEY = "archline.document";
 
 /** The document that was not chosen when two tabs clashed, as an exported file holds it (spec 014 FR-004). */
 export const OTHER_KEY = "archline.document.other";
+
+/** The texts with an error that belong to that copy, as JSON: no document can hold them. */
+export const OTHER_TEXTS_KEY = "archline.document.other.texts";
 
 // Storage is looked up on every call, so a browser that blocks it gives a failed result, not a crash at startup.
 const store = webDocumentStore(() => localStorage, { parse });
@@ -49,7 +52,18 @@ export const tabStore: TabStore<ArchDocument> = {
   },
   encode: encodeDocument,
   write: (rev, doc) => saved(store.save(STORAGE_KEY, doc, rev), "the document couldn't be saved"),
-  keep: (doc) => saved(store.save(OTHER_KEY, doc), "the other document couldn't be kept"),
+  keep(doc, texts = {}) {
+    const before = readOtherTexts();
+    const next = Object.keys(texts).length ? JSON.stringify(texts) : null;
+    // The earlier copy goes last, and its texts come back when the document does not fit, so a full storage loses neither.
+    if (next !== null && !putOtherTexts(next)) return false;
+    if (!saved(store.save(OTHER_KEY, doc), "the other document couldn't be kept")) {
+      if (next !== null) putOtherTexts(before);
+      return false;
+    }
+    if (next === null) putOtherTexts(null);
+    return true;
+  },
   setAside: () => keepRejected(STORAGE_KEY),
 };
 
@@ -59,9 +73,39 @@ export const readOther = () => {
   return r.ok ? (r.value?.text ?? null) : null;
 };
 
+/** The texts kept with that copy, as they are stored, or null. */
+export function readOtherTexts(): string | null {
+  try {
+    return localStorage.getItem(OTHER_TEXTS_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function putOtherTexts(raw: string | null) {
+  try {
+    if (raw === null) localStorage.removeItem(OTHER_TEXTS_KEY);
+    else localStorage.setItem(OTHER_TEXTS_KEY, raw);
+    return true;
+  } catch (error) {
+    reportError(error, "the text with an error couldn't be kept");
+    return false;
+  }
+}
+
+/** Those texts by their box; nothing when there are none or they can't be read. */
+export function textsIn(raw: string | null): Texts {
+  try {
+    return (JSON.parse(raw ?? "null") ?? {}) as Texts;
+  } catch {
+    return {};
+  }
+}
+
 /** Deletes the other copy, unless another clash has replaced `text` since the person was asked. */
-export function removeOther(text: string) {
-  if (readOther() === text) saved(store.remove(OTHER_KEY), "the other copy couldn't be deleted");
+export function removeOther(text: string, texts: string | null) {
+  if (readOther() !== text || readOtherTexts() !== texts) return;
+  if (saved(store.remove(OTHER_KEY), "the other copy couldn't be deleted")) putOtherTexts(null);
 }
 
 export function shareHashFromLocation(): string | null {
