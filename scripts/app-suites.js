@@ -43,14 +43,13 @@ const ONLY = {
     'src/hooks/use-message.ts',
     'src/hooks/use-peeling.ts',
     'src/lib/frontline-film.ts',
+    'src/lib/frontline-font.ts',
+    'src/hooks/use-dressed.ts',
     'src/hooks/use-model-pane.ts',
     'src/hooks/use-back.ts',
     'src/lib/frontline-models.ts',
     'src/lib/frontline-store.ts',
     'src/hooks/use-models.ts',
-    'src/hooks/use-menu.ts',
-    'src/lib/frontline-font.ts',
-    'src/hooks/use-dressed.ts',
     'src/styles/frontline-landing.css',
     'src/pages/FrontlineDocs.tsx',
     'src/lib/frontline-docs.ts',
@@ -61,8 +60,8 @@ const ONLY = {
 // A change starts both of their suites, and archline's build may not hold it.
 const SHARED = [
   'src/lib/eventline-app.ts', 'src/lib/model/', 'src/components/model/',
-  ...['Board', 'Coverage', 'Design', 'Fix', 'ModelLines', 'Numbered', 'Pick', 'Play', 'Screen', 'Stage'].map((name) => `src/components/frontline/${name}.tsx`),
-  ...['fixes', 'full', 'light', 'look', 'play', 'run', 'size'].map((name) => `src/hooks/use-${name}.ts`),
+  ...['Board', 'Coverage', 'Design', 'Fix', 'ModelLines', 'Numbered', 'Pick', 'Play', 'Screen', 'Stage', 'Tokens'].map((name) => `src/components/frontline/${name}.tsx`),
+  ...['fixes', 'full', 'light', 'look', 'menu', 'play', 'run', 'size'].map((name) => `src/hooks/use-${name}.ts`),
   ...['', '-design', '-fix', '-gaps', '-lines', '-play', '-view'].map((name) => `src/lib/frontline${name}.ts`),
   'src/styles/frontline-parts.css',
 ];

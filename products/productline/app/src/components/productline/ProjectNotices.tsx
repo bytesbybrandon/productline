@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { ProjectTab, Refusal } from "@/hooks/use-project";
 
-const PART_NAMES = { model: "the model", architecture: "the architecture text", positions: "the positions" };
+const PART_NAMES = { model: "the model", architecture: "the architecture text", screens: "the tokens file", positions: "the positions" };
 const box = "rounded-xl border px-3 py-2 text-sm";
 const errorBox = `${box} border-destructive/30 bg-[var(--al-error-bg)] text-destructive`;
 const infoBox = `${box} border-primary/30 bg-accent/50 text-accent-foreground`;

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addScreens, checkProject, createHistory, createProjectStore, hideScreens, projectFile, readLink, screensOn, shareLink, turnOn, writeBurst } from '../src/index.js';
+import { addScreens, checkProject, createHistory, createProjectStore, hideScreens, setTokens, projectFile, readLink, screensOn, shareLink, turnOn, writeBurst } from '../src/index.js';
 import { billing, fakeDeps, fakeStorage } from './helpers.js';
 
 const withTokens = (r, tokens) => ({ ...r, project: { ...r.project, screens: { ...r.project.screens, tokens } } });
@@ -40,7 +40,6 @@ test('spec 086 FR-001: two tabs keep each other\'s Screens, Architecture and mod
   assert.equal(both.project.architecture.on, true);
   assert.deepStrictEqual(both.project.screens, { on: true, tokens: 'theirs' });
   assert.deepStrictEqual(store.write(on, hideScreens(on)).record.project.screens, { on: false, tokens: 'theirs' });
-  assert.deepStrictEqual(store.write(on, withTokens(on, 'mine')).record.project.screens, { on: false, tokens: 'mine' });
 });
 
 test('spec 086 FR-002: add and hide are one step each in the one undo list, beside typing', () => {
@@ -56,6 +55,13 @@ test('spec 086 FR-002: add and hide are one step each in the one undo list, besi
   assert.equal(store.apply(...history.undo()).record.project.screens, undefined);
   assert.equal(store.apply(...history.redo()).record.project.screens.on, true);
   assert.equal(r.project, undefined);
+});
+
+test('spec 086 User Story 3: setting a tokens file and removing it change nothing else', () => {
+  const on = addScreens({ id: 'a', name: 'Shop', text: 'system S {}\n', project: { v: 1, architecture: { on: true } } });
+  const set = setTokens(on, '{}');
+  assert.deepStrictEqual(set, { ...on, project: { ...on.project, screens: { on: true, tokens: '{}' } } });
+  assert.deepStrictEqual(setTokens(set, null), on);
 });
 
 test('spec 086 FR-001: undoing "Add Screens" keeps a tokens file that another tab set since, hidden', () => {
@@ -103,4 +109,15 @@ test('spec 086 FR-019: a link that carries Screens opens a saved project only wh
   assert.equal(store.findSame({ name: on.name, text: on.text }).id, on.id);
   store.write(on, hideScreens(on));
   assert.equal(store.findSame(link({ on: true })), null);
+});
+
+test('spec 086 edge case: two tabs that both changed the tokens file get the notice for two versions, and neither file is lost', () => {
+  const { store, on } = setup();
+  store.write(on, withTokens(on, 'theirs'));
+  const mine = withTokens(on, 'mine');
+  const r = store.write(on, mine);
+  assert.deepStrictEqual([r.ok, r.reason, r.parts, r.current.project.screens.tokens], [false, 'conflict', ['screens'], 'theirs']);
+  assert.equal(store.write(on, withTokens(on, 'theirs')).ok, true); // the same file twice is no conflict
+  store.keepMine(mine);
+  assert.deepStrictEqual(store.records().map((m) => m.project.screens.tokens).sort(), ['mine', 'theirs']);
 });

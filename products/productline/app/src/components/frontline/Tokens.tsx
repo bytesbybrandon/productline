@@ -1,14 +1,26 @@
 import { useRef } from "react";
 import { flushSync } from "react-dom";
-import { download } from "@/hooks/use-models";
 import type { Look } from "@/hooks/use-look";
 import { useMenu } from "@/hooks/use-menu";
 import { STARTER, many, setBy, type Tokens as Read } from "@/lib/frontline-design";
-import { fileName, type Models } from "@/lib/frontline-models";
+import type { Models } from "@/lib/frontline-models";
 import type { Level } from "@/lib/frontline-view";
+import { saveFile } from "@/lib/save-file";
 import { Pick } from "@/components/frontline/Pick";
 
 // The look of the full design (spec 083): the mock's switch and Identity in the top bar, and the model's tokens file.
+// productline's Screens side shows the same for a project (spec 086 FR-007).
+
+export interface TokensProps {
+  tokens: string | null;
+  /** The name of the downloaded file. */
+  saveAs: string;
+  look: Look;
+  /** A project that can only be read: its file can be downloaded, and not changed. */
+  off?: boolean;
+  onFiles: (files: File[]) => void;
+  onRemove: () => void;
+}
 
 /**
  * What a tokens file sets: how many of the names, those frontline does not know, that fonts are not loaded, and each colour the contrast rule
@@ -45,18 +57,17 @@ function Sets({ read }: { read: Read }) {
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(1) per render, plus what the file sets while open
- * - Cyclomatic Complexity (CC): 6 measured by ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 7 measured by ESLint's complexity rule; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 6.0 at full coverage; threshold <= 25
+ * - CRAP Score: 7.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-function TokensMenu({ models, look, onFiles }: { models: Models; look: Look; onFiles: (files: File[]) => void }) {
+function TokensMenu({ tokens, saveAs, look, off = false, onFiles, onRemove }: TokensProps) {
   const { on, setOn, root, button, close } = useMenu();
   const file = useRef<HTMLInputElement>(null);
-  const { tokens, name } = models.view;
   const remove = () => {
-    flushSync(() => { setOn(false); models.setTokens(null); });
-    document.getElementById("undo-tokens")?.focus();
+    flushSync(() => { setOn(false); onRemove(); });
+    (document.getElementById("undo-tokens") ?? button.current!).focus();
   };
   return (
     <div className="models" ref={root}>
@@ -75,11 +86,11 @@ function TokensMenu({ models, look, onFiles }: { models: Models; look: Look; onF
       {on && (
         <div className="menu" id="tokens-menu" role="group" aria-label="Tokens file">
           <div className="menu__acts">
-            <button type="button" className="btn btn--ink" onClick={() => { close(); file.current!.click(); }}>{tokens === null ? "Open a tokens file" : "Open another"}</button>
+            <button type="button" className="btn btn--ink" disabled={off} onClick={() => { close(); file.current!.click(); }}>{tokens === null ? "Open a tokens file" : "Open another"}</button>
             {tokens === null
-              ? <button type="button" className="btn" onClick={() => download("tokens.json", STARTER)}>Download a starter</button>
-              : <button type="button" className="btn" onClick={() => download(fileName(name, "tokens.json"), tokens)}>Download</button>}
-            {tokens !== null && <button type="button" className="btn" onClick={remove}>Remove</button>}
+              ? <button type="button" className="btn" onClick={() => saveFile("tokens.json", STARTER, "application/json")}>Download a starter</button>
+              : <button type="button" className="btn" onClick={() => saveFile(saveAs, tokens, "application/json")}>Download</button>}
+            {tokens !== null && <button type="button" className="btn" disabled={off} onClick={remove}>Remove</button>}
           </div>
           {look.read ? <Sets read={look.read} /> : <p>This is frontline's plain theme. Open a tokens .json file, or drop one anywhere on the page, to see the design in your own colors and shapes.</p>}
         </div>
@@ -89,7 +100,8 @@ function TokensMenu({ models, look, onFiles }: { models: Models; look: Look; onF
 }
 
 /** The top bar's switch between the wireframe and the full design, and in the design whose look it has. */
-export function LevelPick({ level, look, models, onLevel, onFiles }: { level: Level; look: Look; models: Models; onLevel: (l: Level) => void; onFiles: (files: File[]) => void }) {
+export function LevelPick({ level, onLevel, ...file }: TokensProps & { level: Level; onLevel: (l: Level) => void }) {
+  const { look } = file;
   return (
     <>
       <Pick legend="Level of detail" name="level" values={[["wire", "Wireframe"], ["design", "Full design"]]} value={level} onPick={(l) => onLevel(l as Level)} />
@@ -102,12 +114,20 @@ export function LevelPick({ level, look, models, onLevel, onFiles }: { level: Le
             <option value="plain">Plain default</option>
           </select>
         </label>
-        <TokensMenu models={models} look={look} onFiles={onFiles} />
+        <TokensMenu {...file} />
         </>
       )}
     </>
   );
 }
+
+/** A tokens file that was not opened, with each problem in it. */
+export const Refused = ({ wrong, onClose }: { wrong: { file: string; problems: string[] }; onClose: () => void }) => (
+  <>
+    <p>{wrong.file} was not opened, and nothing has changed. <button type="button" className="btn" onClick={onClose}>Close</button></p>
+    <ul tabIndex={0} aria-label={`What is wrong in ${wrong.file}`}>{wrong.problems.map((p) => <li key={p}>{p}</li>)}</ul>
+  </>
+);
 
 /** What the notice says of a tokens file: refused with each problem, not kept by the browser, or removed with Undo (FR-008, FR-010). */
 export function TokensNotice({ models }: { models: Models }) {
@@ -118,12 +138,7 @@ export function TokensNotice({ models }: { models: Models }) {
   };
   return (
     <>
-      {wrong && (
-        <>
-          <p>{wrong.file} was not opened, and nothing has changed. <button type="button" className="btn" onClick={models.closeWrong}>Close</button></p>
-          <ul tabIndex={0} aria-label={`What is wrong in ${wrong.file}`}>{wrong.problems.map((p) => <li key={p}>{p}</li>)}</ul>
-        </>
-      )}
+      {wrong && <Refused wrong={wrong} onClose={models.closeWrong} />}
       {!tokensKept && <p>This browser could not keep the tokens file, so it is gone when the page closes.</p>}
       {tokensGone && <p>Removed tokens.json. <button type="button" className="btn" id="undo-tokens" onClick={undo}>Undo</button></p>}
     </>
