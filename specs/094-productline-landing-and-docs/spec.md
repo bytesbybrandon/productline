@@ -28,11 +28,11 @@ What they need from elsewhere is: productline's mark, the light and dark switch 
 |---|---|---|
 | Mark, "Docs", "eventline", "archline", "Open the app" | To build | The same, with frontline and a light and dark switch. On a phone the three tools are only at the end of the page |
 | "Describe your system once." and the button "Write your first sentence" | To build | The same |
-| The room, turned by scrolling through six stops | Waits for spec 093's answer (pull request 408) | Three real drawings stand in its place; see [With and without the Room](#with-and-without-the-room) |
+| The room, turned by scrolling through six stops | After the first release (spec 093) | Three real drawings stand in its place; see [With and without the Room](#with-and-without-the-room) |
 | The stops "event model", "architecture" and "screens", each with its text | To build | Three sections, one for each side, with that side's whole drawing |
 | "Rename it once." with a field | To build | The same field, directly over the three drawings, on the first screen |
 | "Leave a wall blank." with two switches | To build as text; switches left out | Without walls there is nothing to blank. The files section says that Architecture is added later and that hiding it loses nothing |
-| Buttons Corner, Model, Architecture, Screens, and dragging | Waits for spec 093 | They belong to the room |
+| Buttons Corner, Model, Architecture, Screens, and dragging | After the first release (spec 093) | They belong to the room |
 | "You leave with plain text." with three files | To build | The same, with `billing.tokens.json` in place of `billing.front`, which does not exist: Screens keeps no text of its own (spec 086) |
 | "Fill in the blanks. That's a model." and "Open this in the app" | To build | The same. The app already opens the `#play=` link it makes |
 | The line of text under the room, about the chosen name | To build | One sentence over each drawing: what the name is on that side |
@@ -50,7 +50,7 @@ What they need from elsewhere is: productline's mark, the light and dark switch 
 | "Architecture and Screens are siblings" | To build | Three lines under the drawings |
 | "Checks that need both" | Later | productline has no such check yet. The first, M44, waits for a fact that a screen can state about old data; its section comes with it |
 | "Your files" | To build | The same, with the project file and links, which came with spec 084 |
-| The room beside the text on every section | Waits for spec 093 | The page works without it |
+| The room beside the text on every section | After the first release (spec 093) | The page works without it |
 | "Your first project", "Bring in saved work", "Share a project", "Project files" (named, not drawn) | To build | Sections of the one page |
 | "Write the model", "Choose an architecture", "Check your screens", "Command line" (named, not drawn) | Left out | eventline's, archline's and frontline's docs already say this. A second copy would grow apart from the first |
 | "eventline", "archline" and "frontline" under Languages | To build | Links to their docs |
@@ -68,7 +68,8 @@ The page has one place for the picture, under the rename field.
 
 The rename field works with either.
 The mock's walk by scrolling, 6.8 screens long, is not proposed in either case: the page would be unusable without the room, and long to get through with it.
-So the page can be built and published now, and spec 093's answer changes one place in it.
+The owner decided on 2026-12-27 that the Room is not in the first release, and afterwards comes only as an introduction with one small model.
+So the page is first made without it, and the Room can take this one place later.
 In the docs, the room could stand in "Three sides, one model" in the same way.
 
 ## How it is made
@@ -132,8 +133,8 @@ What the build has to change:
 - **FR-001**: `/productline/` MUST be the landing page and `/productline/docs/` the docs page. No existing address may change.
 - **FR-002**: Every drawing on both pages MUST be written by the engines during the build, from the billing example.
   The build MUST fail when an engine refuses the example or does not draw a name that the page marks.
-- **FR-003**: Each side MUST look as it does in the app, so Architecture is on paper in dark mode too.
-  The app draws it so in dark mode by the owner's choice (spec 078 D14). If that changes, it changes in the app first, and these pages take the same values.
+- **FR-003**: Each side MUST look as it does in the app, in both modes.
+  Architecture becomes fully dark in dark mode (question 6). The app gets that drawing first, and these pages take the same one.
 - **FR-004**: The pages MUST load no engine and no framework. The ceiling for a public page is 200 kB of compressed JavaScript; each of these MUST stay under 10 kB of it, and have a line in the weight check.
 - **FR-005**: They MUST open light, and share the app's switch and its saved choice.
 - **FR-006**: They MUST work at 1280 and 390 px. Only a drawing or a line of code scrolls sideways, inside its own frame, which the keyboard can reach.
@@ -168,5 +169,6 @@ What the build has to change:
 3. **One docs page, or the nine the mock names?** Recommended: one. Five of them belong to productline and are short; the other four are in the tools' own docs.
 4. **Billing or the tool library?** Recommended: billing. It fits on three small drawings, it is the mock's example, and it has a real gap to show in red. frontline's page already has the tool library.
 5. **Does the page open light for everybody?** Recommended: yes, as the app does, and not by the computer's own setting.
-6. **Does Architecture stay light in dark mode?** It stands light between two dark sides, on these pages and in the app.
-   Recommended: leave it as it is for these pages, and decide it for the app, because D14 is the owner's own choice.
+6. **Does Architecture stay light in dark mode?** No.
+   The owner decided on 2026-12-27 that it becomes fully dark in dark mode, in the app and on these pages, which changes spec 078 D14.
+   The app's part is separate work, and these pages come after it or take its values when it is merged.
