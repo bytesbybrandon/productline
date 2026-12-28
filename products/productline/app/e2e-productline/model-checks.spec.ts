@@ -1,3 +1,4 @@
+import { settled } from "../e2e/settled";
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
 import { addArchitecture, billing, modelText, openProjects, record, seed, withArchitecture } from "./helpers";
@@ -52,6 +53,7 @@ for (const width of [320, 390, 768, 1024]) {
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 async function serious(page: Page) {
+  await settled(page);
   const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   return r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").flatMap((v) => v.nodes.map((n) => `${v.id} at ${n.target.join(" ")}`));
 }

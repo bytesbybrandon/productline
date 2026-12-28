@@ -196,7 +196,7 @@ The visitor drags an edge across one screen: on its left is the wireframe, on it
 | Scrolling past without typing fills the example | Built | Not with reduced motion, as in the mock. |
 | The scrap of film that peels off when the message is written | Built | It peels when the engine clears the gap. |
 | The wall: "It caught four more", four sheets | Changed | The same wall. The count and the size of the model are counted. The words are rewritten to say what each check finds. |
-| Wall sheet: the stale fact | Changed | The mock shows a renamed button. The engine's check finds a message for a refusal code the model no longer has, so the sheet says that. |
+| Wall sheet: the stale fact | Changed | The mock shows a renamed button. The engine's check finds a message for a refusal code the model no longer has, so the sheet says that. Decided for good: a button is drawn from its command, so a rename leaves no old button ([spec 088](../088-frontline-renamed-elements/spec.md)). |
 | Under each sheet: the fix and the finished part | Changed | The fix is the line written into the model. The part is the engine's part, in its full design (FR-030), with a bar where the model holds no example value. |
 | Wireframe and full design slider with `tokens.json` | Built | Added on 2026-12-27. The screens are the engine's, so they show what the model holds: gray bars where it gives no example value. The page ships the font of its tokens file (FR-029). |
 | "Nothing left out." with one strip per open gap | Built | |
@@ -205,12 +205,6 @@ The visitor drags an edge across one screen: on its left is the wireframe, on it
 | The floating "N gaps left" button | Built | |
 | Footer: "This is a design mock, and the sample data is invented" | Changed | The footer keeps the links. It says instead that the tool library is an example model written for this page, and links to its text. |
 | `noindex` | Left out | The page is public. |
-
-### Gaps in the engine that the mock shows
-
-These stay out until something can feed them.
-
-1. A check for a button whose command was renamed; the engine only checks messages for codes.
 
 ## Success Criteria
 

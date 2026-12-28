@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
+import { settled } from "../e2e/settled";
 
 // frontline's landing page in the production build (spec 076 FR-022): the film, the message, the wall, the way into the app,
 // reduced motion, a phone, direct loads and axe.
@@ -18,7 +19,7 @@ const peel = async (page: Page) => {
 // The full design comes after the first drawing (spec 076 FR-030); its error line has the words alone, where the wireframe adds the code.
 const dressed = (page: Page) => expect(page.locator(".easel .gen--design")).toBeAttached();
 const violations = async (page: Page) =>
-  (await new AxeBuilder({ page }).withTags(TAGS).analyze()).violations.flatMap((v) => v.nodes.map((n) => `${v.id} at ${n.target.join(" ")}`));
+  settled(page).then(async () => (await new AxeBuilder({ page }).withTags(TAGS).analyze()).violations.flatMap((v) => v.nodes.map((n) => `${v.id} at ${n.target.join(" ")}`)));
 
 test("every address loads directly and after a reload", async ({ page }) => {
   for (const [address, title] of [["./", "frontline: what did you forget to draw?"], ["./app", "tool-library.dsl - frontline"], ["./app/", "tool-library.dsl - frontline"]]) {

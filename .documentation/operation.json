@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "61a340b4589fd35f58eade68eb557e909e795227878d6d54cbdcc922f79e3ad8",
-  "source_fingerprint": "33495783261706b4621e4fcce63161295a55413f010766f23e3e1dc5119a61ce",
-  "checkpoint_hash": "da8d47ff7813879190387d2758fdcaad6ba9ed22606221786c48acd46a537b97",
+  "plan_hash": "a433149ea05029dbf79d2be15ae693473017bb3ea7a43ab06af95deebf07f3e2",
+  "source_fingerprint": "53e873a589af894dbf579728700e73d8c7f585cad56ebb19c72561e655ea431c",
+  "checkpoint_hash": "dcb905f3fa908cddf3c21c1ad515993f5f0bfb631da3d8418f8959be993c05ae",
   "status": "verified",
   "operations": [
     {
@@ -10,7 +10,14 @@
       "type": "edit",
       "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
       "status": "completed",
-      "output_hash": "5af9ecf927c13048d3dc70fdc9a5bd34a1579de0fc98ed784a494d12d7d2de28"
+      "output_hash": "aef685eea6bf1a510d21149b7c2f3d7e6dd5d1e82826c52cd56808a230559eb6"
+    },
+    {
+      "id": "OP-002",
+      "type": "edit",
+      "path": "products/frontline/README.md",
+      "status": "completed",
+      "output_hash": "9c00f99a90902bf2fa78852e532c77aabd1246a1ed4d4ea8bc78edd9821d0176"
     }
   ]
 }

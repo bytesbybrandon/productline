@@ -284,7 +284,7 @@ test('board: a used declared event is styled declared; an unused one is absent',
   const ev = b.nodes.find((n) => n.id === 'evt:cart-opened');
   assert.equal(ev.sub, 'declared'); assert.ok(!ev.assumed);
   assert.equal(b.nodes.some((n) => n.id === 'evt:ghost-seen'), false);
-  // a policy starts on it, so it has a box: the command decides from it with an arrow (from a repeat, since the box sits right of the command), not a note
+  // a policy starts on it, so it has a box: the command decides from it with an arrow, not a note
   assert.ok(b.edges.some((e) => originalId(e.from) === 'evt:cart-opened' && e.to === 'cmd:add' && e.kind === 'decides'));
   assert.ok(!b.nodes.find((n) => n.id === 'cmd:add').notes.some((x) => x.startsWith('checks')));
 });
@@ -562,7 +562,7 @@ test('decides svg: dotted, routed by column, with a legend entry only when prese
   assert.match(seg('item-added', 'addItem'), /d="M[\d.]+ [\d.]+ H[\d.]+ V[\d.]+ H[\d.]+"/);
   assert.match(svg, /dotted arrow = decides from \(on \[\.\.\.\]\)/);
   const reads = render(parse(READ_BEFORE_WRITTEN), 'eventmodel', 'svg', 'dark');
-  assert.match(reads.match(/<g class="ed" data-from="rep:\d+:view:V" data-to="cmd:look">(.*?)<\/g>/)[1], /stroke-dasharray="5 4"/);
+  assert.match(reads.match(/<g class="ed" data-from="view:V" data-to="cmd:look">(.*?)<\/g>/)[1], /stroke-dasharray="5 4"/);
   const none = render(parse('A -> go(id)\n--[default]--> [done]'), 'eventmodel', 'svg', 'dark');
   assert.doesNotMatch(none, /dotted arrow/);
   const w = (s) => +s.match(/viewBox="0 0 (\d+)/)[1];
@@ -635,24 +635,24 @@ test('decides: playground tracing follows the arrows and lists the event under F
 test('repeats: in the playground every copy acts as the element', () => {
   const svgText = render(parse(READ_BEFORE_WRITTEN), 'eventmodel', 'svg', 'dark');
   const h = traceHarness(svgText);
-  const rep = svgText.match(/data-id="(rep:\d+:view:V)"/)[1];
+  const rep = svgText.match(/data-id="(rep:\d+:cmd:add)"/)[1];
   h.point(rep);
-  assert.ok(h.lit(rep) && h.lit('view:V'), 'both copies light');
-  assert.ok(h.lit('cmd:look'), 'what the repeat feeds lights');
-  assert.match(h.out.text, /^V\(x\) is a read model \(repeat\)\./);
-  assert.match(h.out.text, /Read by look/, 'Read by is the union over copies');
-  h.point('view:V');
+  assert.ok(h.lit(rep) && h.lit('cmd:add'), 'both copies light');
+  assert.ok(h.lit('evt:looked'), 'what feeds the repeat lights');
+  assert.match(h.out.text, /^add\(x\) is a command \(repeat\)\./);
+  assert.match(h.out.text, /added/, 'what the original records is told on the repeat too');
+  h.point('cmd:add');
   assert.doesNotMatch(h.out.text, /\(repeat\)/);
-  assert.match(h.out.text, /Read by look/);
-  h.point('cmd:look');
-  assert.ok(h.lit(rep) && h.lit('view:V'), 'lineage through a repeat lights every copy');
+  assert.match(h.out.text, /looked/, 'what only the repeat has an arrow from is told on the original');
+  h.point('evt:looked');
+  assert.ok(h.lit(rep) && h.lit('cmd:add'), 'lineage through a repeat lights every copy');
   h.click(rep);
-  assert.equal(h.out.selected, 'view:V', 'selecting a repeat selects the element');
-  assert.equal(h.tracer.base, 'view:V');
-  assert.ok(h.box(rep).classList.contains('is-sel') && h.box('view:V').classList.contains('is-sel'));
+  assert.equal(h.out.selected, 'cmd:add', 'selecting a repeat selects the element');
+  assert.equal(h.tracer.base, 'cmd:add');
+  assert.ok(h.box(rep).classList.contains('is-sel') && h.box('cmd:add').classList.contains('is-sel'));
   assert.equal(h.tracer.nodes.has(rep), false, 'the tracer keys boxes on originals');
-  assert.deepEqual(Array.from(h.tracer.copies.get('view:V'), (n) => n.dataset.id), [rep]);
-  assert.match(h.box(rep).attrs['aria-label'], /^repeat of view /);
+  assert.deepEqual(Array.from(h.tracer.copies.get('cmd:add'), (n) => n.dataset.id), [rep]);
+  assert.match(h.box(rep).attrs['aria-label'], /^repeat of command /);
 });
 
 /* #104: the to-do read model is an Event Modeling convention, drawn only under those rule sets. */
@@ -749,7 +749,7 @@ test('mermaid and dot follow the rule set', () => {
   assert.equal(e.style, 'solid');
 });
 
-/* #106: a box used left of its place, or produced right of it, is drawn again there as a repeat; no arrow runs back in time. */
+/* #106, #369: before a box is drawn, what it uses is drawn; in a loop, the box an arrow comes back to is repeated right of the arrow's source. */
 const PROBES = {
   invokesEarlier: 'user -> charge(x)\n  --[default]--> [ charged { x } ]\nuser -> ship(x)\n  --[default]--> [ shipped { x } ]\nshipped { x }\n--[go]--> billing -> charge(x)',
   cmdEmitsEarlierEvent: 'user -> a(x)\n  --[default]--> [ done { x } ]\nuser -> b(x)\n  --[default]--> [ done { x } ]',
@@ -760,16 +760,76 @@ const PROBES = {
 const RULE_SETS = ['core', 'workshop', 'eventmodeling', 'slicerm'];
 const backward = (b) => { const col = new Map(b.nodes.map((n) => [n.id, n.col])); return b.edges.filter((e) => col.get(e.from) > col.get(e.to)); };
 const repeatOf = (b, id) => b.nodes.filter((n) => n.repeatOf === id);
+const PAYROLL = fs.readFileSync(path.join(__dirname, 'fixtures', 'payroll.dsl'), 'utf8'); // the model of #369
+/* The same event recorded twice, by two commands, by a policy and a command, and by two policies; the second recorder also reads what the first one records. */
+const TWO_RECORDERS = {
+  commands: 'user -> first(x)\n  --[default]--> [ made { x }, shared { x } ]\nuser -> second(x)\non [ made(x) ]\n  --[default]--> [ shared { x } ]',
+  policies: 'user -> start(x)\n  --[default]--> [ begun { x } ]\nbegun { x }\n--[go]--> one -> [ shared { x } ]\nshared { x }\n--[go]--> two -> [ shared { x } ]',
+};
 const guaranteeModels = () => [
   ...fs.readdirSync(path.join(__dirname, '..', 'examples')).filter((f) => f.endsWith('.dsl')).map((f) => load(f)),
   parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'guarantee', 'forms.dsl'), 'utf8')),
-  ...Object.values(PROBES).map((src) => parse(src)),
+  ...[...Object.values(PROBES), ...Object.values(TWO_RECORDERS), PAYROLL, require('./fixtures/large-model').largeText()].map((src) => parse(src)),
 ];
 
 test('repeats: no arrow runs back in time, for every example, the guarantee forms model and the probes, under every rule set', () => {
   for (const model of guaranteeModels()) for (const profile of RULE_SETS) {
-    for (const showUnused of [true, false]) assert.deepEqual(backward(buildBoard(model, { profile, showUnused })), [], `${profile} ${showUnused}`);
+    for (const showUnused of [true, false]) {
+      const b = buildBoard(model, { profile, showUnused });
+      assert.deepEqual(backward(b), [], `${profile} ${showUnused}`);
+      for (const n of b.nodes.filter((x) => x.repeatOf)) assert.ok(n.col > byId(b, n.repeatOf).col, `${profile} ${showUnused}: ${n.id} is right of its original`);
+    }
   }
+});
+
+/* What must come before what, read from the arrows with repeats undone: pairs of units, a unit being a command with its actors and events, or a box. */
+const mustPrecede = (b) => {
+  const actorOf = new Map(b.edges.filter((e) => e.from.startsWith('actor:')).map((e) => [e.from, originalId(e.to)]));
+  const unit = (id) => byId(b, id).owner || actorOf.get(id) || id;
+  const recorded = new Set(b.nodes.filter((n) => n.owner).map((n) => n.id));
+  const pairs = [];
+  for (const e of b.edges) {
+    const [from, to] = [originalId(e.from), originalId(e.to)];
+    if (e.kind === 'emits' && recorded.has(to)) continue; // a later recorder
+    if (e.kind === 'emits') recorded.add(to);
+    if (unit(from) !== unit(to)) pairs.push([unit(from), unit(to)]);
+  }
+  return pairs;
+};
+
+test('order (#369): what a box uses is drawn before it, unless the two are in a loop, for every model under every rule set', () => {
+  for (const model of guaranteeModels()) for (const profile of RULE_SETS) {
+    const b = buildBoard(model, { profile });
+    const pairs = mustPrecede(b);
+    const next = new Map();
+    for (const [from, to] of pairs) (next.get(from) || next.set(from, []).get(from)).push(to);
+    const reaches = (from, to) => { const seen = new Set([from]); for (const u of seen) for (const v of next.get(u) || []) seen.add(v); return seen.has(to); };
+    for (const [from, to] of pairs) assert.ok(byId(b, from).col < byId(b, to).col || reaches(to, from), `${profile}: ${from} before ${to}`);
+  }
+});
+
+test('order (#369): the payroll model is drawn as the issue expects, with Payees and Payments repeated on the right', () => {
+  const b = buildBoard(parse(PAYROLL));
+  const at = [];
+  for (const n of b.nodes) if (n.lane === 'command' || n.kind === 'policy' || n.kind === 'timer' || n.repeatOf) (at[n.col] || (at[n.col] = [])).push(n.id.replace(/^rep:\d+:/, 'repeat '));
+  assert.deepEqual(at.filter(Boolean).map((c) => c.join(' ')), [
+    'cmd:addPayee', 'view:Payees', 'cmd:configurePayrollForPayee', 'repeat view:Payees', 'timer:every 14 days', 'policy:BiweeklyPaymentSchedule',
+    'view:Payments', 'policy:PayPeriodPayments', 'cmd:payPayee', 'repeat view:Payments',
+  ]);
+  assert.ok(b.edges.some((e) => e.from === 'evt:payment-queued' && e.to === 'view:Payments' && e.kind === 'projects'), 'an event only a policy records feeds its read model with an arrow');
+  assert.ok(b.slices.find((x) => x.type === 'state view' && x.name === 'Payments').nodes.includes('evt:payment-queued'));
+});
+
+test('order (#369): no loop and one recorder per event means no repeat; a second recorder is never drawn before the first', () => {
+  const none = 'user -> pay(x)\non [ billed(x) ]\n  --[default]--> [ paid { x } ]\npolicy Bill = every 14 days\n  --[default]--> [ billed { x } ]';
+  const b = buildBoard(parse(none));
+  assert.equal(b.nodes.some((n) => n.repeatOf), false);
+  assert.ok(byId(b, 'evt:billed').col < byId(b, 'cmd:pay').col, 'an event a policy records comes before the command that reads it');
+  const cmds = buildBoard(parse(TWO_RECORDERS.commands));
+  assert.ok(byId(cmds, 'cmd:first').col < byId(cmds, 'cmd:second').col);
+  const pols = buildBoard(parse(TWO_RECORDERS.policies));
+  assert.ok(byId(pols, 'pol:one').col < byId(pols, 'pol:two').col);
+  for (const two of [cmds, pols]) assert.deepEqual(two.nodes.filter((n) => n.repeatOf).map((n) => n.repeatOf), ['evt:shared']);
 });
 
 test('repeats: rate-limiter draws TierLimit once left of makeRequest, repeats request-logged right of the automation, and keeps the return arrow', () => {
@@ -795,9 +855,9 @@ test('repeats: each probe repeats its shared end, one for one', () => {
   const edges = (src, profile) => buildBoard(parse(src), { profile }).edges.length;
   for (const profile of ['core', 'workshop']) {
     const inv = buildBoard(parse(PROBES.invokesEarlier), { profile });
-    const [charge] = repeatOf(inv, 'cmd:charge');
-    assert.ok(inv.edges.some((e) => e.from === 'pol:billing' && e.to === charge.id && e.kind === 'invokes' && e.label === 'x'));
-    assert.equal(byId(inv, charge.id).col, byId(inv, 'pol:billing').col + 1);
+    assert.equal(inv.nodes.some((n) => n.repeatOf), false, 'charge waits for the processor that runs it (#369)');
+    assert.ok(inv.edges.some((e) => e.from === 'pol:billing' && e.to === 'cmd:charge' && e.kind === 'invokes' && e.label === 'x'));
+    assert.equal(byId(inv, 'cmd:charge').col, byId(inv, 'pol:billing').col + 1);
 
     const em = buildBoard(parse(PROBES.cmdEmitsEarlierEvent), { profile });
     const [done] = repeatOf(em, 'evt:done');
@@ -806,9 +866,10 @@ test('repeats: each probe repeats its shared end, one for one', () => {
     assert.ok(em.edges.some((e) => e.from === 'cmd:b' && e.to === done.id && e.kind === 'emits'));
 
     const rbw = buildBoard(parse(PROBES.readBeforeWritten), { profile });
-    const [v] = repeatOf(rbw, 'view:V');
-    assert.equal(v.col, byId(rbw, 'cmd:look').col - 1, 'a read model read before its event is recorded is repeated left of its reader');
-    assert.ok(rbw.edges.some((e) => e.from === v.id && e.to === 'cmd:look' && e.kind === 'reads' && e.label === 'fresh 24h'));
+    const [add] = repeatOf(rbw, 'cmd:add');
+    assert.equal(add.col, byId(rbw, 'evt:looked').col + 1, 'a command that reads what comes later is repeated right of the event it reads');
+    assert.ok(rbw.edges.some((e) => e.from === 'evt:looked' && e.to === add.id && e.kind === 'decides'));
+    assert.ok(rbw.edges.some((e) => e.from === 'view:V' && e.to === 'cmd:look' && e.kind === 'reads' && e.label === 'fresh 24h'));
 
     const pr = buildBoard(parse(PROBES.assumedTriggerProjectsLeft), { profile });
     assert.deepEqual(repeatOf(pr, 'view:V'), [], 'no recorded event feeds V, so it sits before a (#205)');
@@ -820,10 +881,11 @@ test('repeats: each probe repeats its shared end, one for one', () => {
     assert.ok(pr.edges.some((e) => e.from === 'pol:w' && e.to === 'cmd:a'), 'the processor sits right of V, so a is not repeated');
 
     const sw = buildBoard(parse(PROBES.sharedWorker), { profile });
-    const [w] = repeatOf(sw, 'pol:w');
-    assert.equal(w.lane, 'actor');
-    assert.ok(sw.edges.some((e) => e.to === w.id && (profile === 'core' ? e.from === 'evt:e2' && e.kind === 'triggers' : e.from === 'implied:e2' && e.kind === 'reads')));
-    assert.ok(sw.edges.some((e) => e.from === 'pol:w' && e.to === 'cmd:c'), "the rule's results stay on the original");
+    const [again] = repeatOf(sw, 'cmd:b');
+    assert.equal(again.col, byId(sw, 'pol:w').col + 1);
+    assert.ok(sw.edges.some((e) => e.from === 'pol:w' && e.to === again.id && e.kind === 'invokes'));
+    assert.ok(sw.edges.some((e) => e.to === 'pol:w' && (profile === 'core' ? e.from === 'evt:e2' && e.kind === 'triggers' : e.from === 'implied:e2' && e.kind === 'reads')));
+    assert.ok(sw.edges.some((e) => e.from === 'pol:w' && e.to === 'cmd:c'));
   }
   // one for one: a model with a backward arrow has as many arrows as it would without repeats (counted from the SVG desc on main)
   assert.equal(edges(PROBES.invokesEarlier, 'core'), 6);
@@ -831,43 +893,43 @@ test('repeats: each probe repeats its shared end, one for one', () => {
 
 test('repeats: a repeat node names its original and carries no notes, ranges, owner or slice', () => {
   const rbw = buildBoard(parse(READ_BEFORE_WRITTEN));
-  const [v] = repeatOf(rbw, 'view:V');
-  assert.match(v.id, /^rep:\d+:view:V$/);
-  assert.equal(originalId(v.id), 'view:V');
-  assert.equal(v.label, byId(rbw, 'view:V').label);
-  assert.equal(v.kind, 'view');
-  assert.equal(v.sub, 'repeat');
-  for (const k of ['notes', 'fullNotes', 'ranges', 'owner', 'slice', 'checks']) assert.equal(v[k], undefined, k);
+  const [add] = repeatOf(rbw, 'cmd:add');
+  assert.match(add.id, /^rep:\d+:cmd:add$/);
+  assert.equal(originalId(add.id), 'cmd:add');
+  assert.equal(add.label, byId(rbw, 'cmd:add').label);
+  assert.equal(add.kind, 'command');
+  assert.equal(add.sub, 'repeat');
+  for (const k of ['notes', 'fullNotes', 'ranges', 'owner', 'slice', 'checks']) assert.equal(add[k], undefined, k);
   const b = buildBoard(load('rate-limiter.dsl'));
   const [logged] = repeatOf(b, 'evt:request-logged');
   assert.equal(logged.sub, 'repeat', 'a branch label is not copied');
   assert.equal(b.slices.some((s) => s.nodes.some((id) => id.startsWith('rep:'))), false);
   assert.equal(b.groups.some((g) => g.members.some((id) => id.startsWith('rep:'))), false);
-  const planned = buildBoard(parse('user -> a(x) @planned\n  --[default]--> [ done { x } ]\nuser -> b(x)\n  --[default]--> [ more { x } ]\nmore { x }\n--[go]--> w -> a(x)'));
-  assert.equal(repeatOf(planned, 'cmd:a')[0].sub, 'repeat · planned');
-  assert.equal(repeatOf(planned, 'cmd:a')[0].planned, true);
+  const planned = buildBoard(parse('user -> a(x)\n  --[default]--> [ done { x } ]\nuser -> b(x) @planned\non [ done(x) ]\n  --[default]--> [ more { x } ]\nmore { x }\n--[go]--> w -> a(x)'));
+  assert.equal(repeatOf(planned, 'cmd:b')[0].sub, 'repeat · planned');
+  assert.equal(repeatOf(planned, 'cmd:b')[0].planned, true);
 });
 
-test('repeats: a source-side repeat gets its own new column, shared by the repeats feeding the same target', () => {
-  // look reads V and W before add records the event that feeds them
-  const b = buildBoard(parse('readmodel V(x) = [ added(x) ] => { x }\nreadmodel W(x) = [ added(x) ] => { x }\nuser -> add(x)\non [ looked(x) ]\n  --[default]--> [ added { x } ]\nuser -> a(x)\nfrom [ V(x), W(x) ]\n  --[default]--> [ looked { x } ]'));
+test('repeats: the repeats beside one box share a new column of their own', () => {
+  // go reads V and W and records the event that feeds them
+  const b = buildBoard(parse('readmodel V(x) = [ gone(x) ] => { x }\nreadmodel W(x) = [ gone(x) ] => { x }\nuser -> go(x)\nfrom [ V(x), W(x) ]\n  --[default]--> [ gone { x } ]'));
   const reps = b.nodes.filter((n) => n.repeatOf);
   assert.deepEqual(reps.map((n) => n.repeatOf).sort(), ['view:V', 'view:W']);
   assert.equal(new Set(reps.map((n) => n.col)).size, 1);
   assert.deepEqual(reps.map((n) => n.row).sort(), [0, 1]);
-  assert.equal(reps[0].col, byId(b, 'cmd:a').col - 1);
+  assert.equal(reps[0].col, byId(b, 'evt:gone').col + 1);
   assert.equal(b.nodes.filter((n) => n.col === reps[0].col).every((n) => n.repeatOf), true, 'nothing else sits in the new column');
 });
 
 test('repeats svg: the mark, the attributes, the original link, and the legend entry only when present', () => {
-  // the view gets an @link so the original and its repeat have a link to compare
-  const svg = render(parse(READ_BEFORE_WRITTEN.replace('=> { x }', '=> { x } @link(url="https://example.com/v")')), 'eventmodel', 'svg', 'dark', { links: true });
-  const g = svg.match(/<g class="nd" data-of="view:V" data-id="(rep:\d+:view:V)" data-kind="view" data-label="V\(x\)">(.*?)<\/g><\/g>|<g class="nd" data-of="view:V" data-id="(rep:\d+:view:V)" data-kind="view" data-label="V\(x\)">(.*?)<\/g>/);
+  // the command gets an @link so the original and its repeat have a link to compare
+  const svg = render(parse(READ_BEFORE_WRITTEN.replace('user -> add(x)', 'user -> add(x) @link(url="https://example.com/add")')), 'eventmodel', 'svg', 'dark', { links: true });
+  const g = svg.match(/<g class="nd" data-of="cmd:add" data-id="(rep:\d+:cmd:add)" data-kind="command" data-label="add\(x\)">(.*?)<\/g><\/g>|<g class="nd" data-of="cmd:add" data-id="(rep:\d+:cmd:add)" data-kind="command" data-label="add\(x\)">(.*?)<\/g>/);
   assert.ok(g, 'a repeat group with data-of, data-id, data-kind and data-label');
   const body = g[2] || g[4];
   assert.match(body, />↻<\/text>/);
   assert.match(body, />repeat<\/text>/);
-  const orig = svg.match(/<g class="nd" id="view:V" data-id="view:V"[^>]*>(.*?)<\/g>/)[1];
+  const orig = svg.match(/<g class="nd" id="cmd:add" data-id="cmd:add"[^>]*>(.*?)<\/g>/)[1];
   assert.equal(body.match(/<a class="lnk" href="([^"]+)"/)[1], orig.match(/<a class="lnk" href="([^"]+)"/)[1], 'the same link target');
   assert.doesNotMatch(svg, / id="rep:/, 'no DOM id on a repeat');
   assert.doesNotMatch(svg, /data-id="rep:[^"]*"[^>]*data-lines/);
