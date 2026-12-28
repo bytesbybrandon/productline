@@ -70,7 +70,7 @@ export function LinkNotice({ p }: { p: ProjectTab }) {
   const { name } = p.record;
   const namesake = p.projects.some((x) => x.name === name && !x.practice);
   return (
-    <div className="mb-2 space-y-2 break-words">
+    <div className="space-y-2 break-words">
       {p.refused && (
         <div role="alert" className={errorBox} data-testid="link-refused">
           <p>{REFUSED[p.refused]}</p>

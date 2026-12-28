@@ -39,7 +39,8 @@ test('FR-034: files for the command line are shop.dsl, and shop.arch while Archi
   const on = turnOn(r);
   assert.deepStrictEqual(cliFiles(on), [{ name: 'Shop.dsl', text: 'system Shop {}' }, { name: 'Shop.arch', text: DEFAULT_ARCH }]);
   assert.deepStrictEqual(cliFiles(hide(on)), [{ name: 'Shop.dsl', text: 'system Shop {}' }]);
-  assert.equal(cliFiles({ ...r, name: 'My shop / v2' })[0].name, 'My-shop-v2.dsl');
+  assert.equal(cliFiles({ ...r, name: 'My shop / v2' })[0].name, 'My shop - v2.dsl');
+  for (const [name, file] of [['Über Straße', 'Über Straße'], ['注文', '注文'], ['..', 'project'], ['con', 'con_']]) assert.equal(projectFile({ ...r, name }).name, `${file}.productline.json`);
 });
 
 test('US5.5 and FR-035: shop.dsl and shop.arch together are one project; a .arch alone is refused', () => {

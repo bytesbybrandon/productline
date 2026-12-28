@@ -17,7 +17,7 @@ const READ_MS = 10_000;
  * - Tier: P2 (one press)
  * - Complexity: O(T) where T = the project's texts and positions
  * - Cyclomatic Complexity (CC): 6 in copy, measured with ESLint's complexity rule; target <= 15
- * - Branch Coverage: not measured by node --test; e2e links-out.spec.ts reaches each branch but the failed chunk; target >= 70%
+ * - Branch Coverage: not measured by node --test; e2e share-links.spec.ts reaches each branch but the failed chunk; target >= 70%
  * - CRAP Score: 6.0 at full coverage; threshold <= 25
  * - Caching: none
  */
@@ -39,7 +39,7 @@ export function useCopyLink(p: ProjectTab, v: ModelView) {
     if (!link.ok) return setDialog({ kind: "too-large" });
     const url = window.location.origin + window.location.pathname + link.hash;
     const left = !p.on && p.record.project?.architecture ? ` Architecture ${p.unreadable ? "cannot be read" : "is hidden"}, so the link leaves it out.` : "";
-    const cut = link.long ? ` It is ${url.length.toLocaleString("en")} characters long, and some apps cut long links; the project file is safer.` : "";
+    const cut = link.long ? ` The link is ${url.length.toLocaleString("en")} characters long, and some apps cut long links; the project file is safer.` : "";
     const about = `Anyone with the link can read this project.${left}${cut}`;
     try {
       await navigator.clipboard.writeText(url);

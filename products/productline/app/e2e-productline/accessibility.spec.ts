@@ -1,3 +1,4 @@
+import { DEFAULT_ARCH } from "archline-axi";
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
 import fs from "node:fs";
@@ -132,6 +133,29 @@ for (const mode of ["dark", "light"]) {
         expect(found).toEqual([]);
       });
     }
+
+    test("a project from a link, its line, its menu and its dialog have no axe violation", async ({ page }) => {
+      const link = `#share=${Buffer.from(JSON.stringify({ v: 1, name: "a", text: billing, architecture: { text: DEFAULT_ARCH, positions: {} } })).toString("base64url")}`;
+      await page.addInitScript(() => (navigator.clipboard.writeText = () => Promise.reject(new DOMException("no", "NotAllowedError"))));
+      await seed(page, [record("a", billing)]);
+      for (const side of ["model", "architecture"]) {
+        await page.goto("about:blank");
+        await page.goto(`./${link}&side=${side}`);
+        await expect(page.getByTestId("from-link").filter({ visible: true }).last()).toContainText("already here");
+        await page.evaluate(() => (location.hash = "#play=!!"));
+        await expect(page.getByTestId("link-refused").filter({ visible: true }).last()).toBeVisible();
+        expect(await violations(page, `${side}: the lines`)).toEqual([]);
+        await page.getByTestId("projects-menu").click();
+        await page.getByRole("menuitem", { name: "Copy link" }).click();
+        await expect(page.getByTestId("link-dialog")).toBeVisible();
+        await page.getByTestId("link-dialog").evaluate((e) => Promise.all(e.getAnimations().map((x) => x.finished))); // it fades in
+        expect(await violations(page, `${side}: the dialog`)).toEqual([]);
+      }
+      await seed(page, [record("a", "")], "#project=a");
+      await page.getByTestId("projects-menu").click();
+      await expect(page.getByRole("menuitem", { name: /^Copy link: / })).toBeVisible();
+      expect((await violations(page, "the menu of an empty model")).filter((v) => !v.includes(": aria-hidden-focus at "))).toEqual([]);
+    });
 
     test("a button that is on can be read under the pointer", async ({ page }) => {
       await withArchitecture(page);

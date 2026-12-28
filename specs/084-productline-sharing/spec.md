@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-27
 
-**Status**: Draft, waiting for the team lead's answers under [Open decisions](#open-decisions); no plan and no code yet
+**Status**: Approved on 2026-12-27, with the recommendations under [Decisions that were open](#decisions-that-were-open), apart from number 6
 
 **Input**: Slice 3 of the Model aspect, as listed in the Slices table of [spec 074](../074-productline-model-aspect/spec.md): share links, files and "Export all".
 
@@ -56,8 +56,8 @@ Settled by spec 069 and not opened again here: S1 to S7.
 
 | # | Decision | From |
 |---|---|---|
-| S1 | A project with only the Model is shared as `#play=<text>`, which eventline's app opens too | FR-027, SC-007 |
-| S2 | Any other project is shared as `#share=<payload>`: its name, the model, and Architecture's text and box positions | FR-028 |
+| S1 | A project with only the Model, whose name is the one its text gives, is shared as `#play=<text>`, which eventline's app opens too | FR-027, SC-007, and question 6 |
+| S2 | Any other project, a renamed one included, is shared as `#share=<payload>`: its name, the model, and Architecture's text and box positions while it is on | FR-028 |
 | S3 | A link never holds the timeline or a hidden aspect | D8, FR-028 |
 | S4 | Opening a link saves nothing until the person changes something, and replaces nothing | FR-030, User Story 5 |
 | S5 | A link over 6,000 characters can be copied, with a warning that points to the file | FR-031 |
@@ -81,7 +81,8 @@ Someone sends a project to a colleague, who opens it without an account or a fil
 
 **Independent Test**: copy the link of a project with Architecture, open it in a second browser profile, and compare both sides.
 
-1. **Given** a project with only the Model, **When** "Copy link" is pressed, **Then** the clipboard holds a `#play=` link that opens the same model in productline and in eventline's app, and a message says that anyone with the link can read the project.
+1. **Given** a project with only the Model, **When** "Copy link" is pressed, **Then** the clipboard holds a link that opens the same model under the same name, and a message says that anyone with the link can read the project.
+   While the project has the name its text gives, the link is a `#play=` one, which eventline's app opens too; a renamed project gets a `#share=` one, which only productline opens.
 2. **Given** a project with Architecture, **When** its link is opened elsewhere, **Then** the name, the model, the `.arch` text and the moved boxes are the same.
 3. **Given** a project whose Architecture is hidden, **When** its link is copied, **Then** the link holds only the Model, and the message says that Architecture is left out.
 4. **Given** a link over 6,000 characters, **When** it is copied, **Then** the message gives its length, says that some apps cut long links, and offers the project file.
@@ -136,7 +137,8 @@ Someone sends a project to a colleague, who opens it without an account or a fil
 - **FR-002**: The message after a copy MUST say that anyone with the link can read the project, and MUST name an aspect that is hidden and so left out.
 - **FR-003**: Over `LONG_LINK`, counted as in the store, the message MUST give the length and offer the project file; the link is still copied.
 - **FR-004**: A link that `readLink` would refuse for its size MUST NOT be copied; `shareLink` gives the reason, so the limit is in one place.
-- **FR-005**: A link MUST carry the view after the project, in eventline's own form (`&d=`, `&n=`, `&links=1`, `&p=`), and `&side=` when Architecture is on screen; a value this version does not know MUST be ignored.
+- **FR-005**: A link MUST carry the view after the project, in eventline's own form (`&d=`, `&n=`, `&links=1`, `&p=`), and `&side=` when Architecture is on screen; a value this version does not know MUST be ignored, and nothing in a link MAY change the reader's own mode or display choices.
+  A box or the links it asks for MUST be drawn, also where the model would open on its overview.
 - **FR-006**: The page MUST read a link when it loads and when one is followed in an open tab, before it looks for the last project.
 - **FR-007**: A project from a link MUST be a draft: no stored record, index or `last` changes until its first change or "Save".
 - **FR-008**: The link MUST stay in the address while the draft is unsaved; the first save MUST replace it with `#project=<id>`.
@@ -171,6 +173,7 @@ Someone sends a project to a colleague, who opens it without an account or a fil
 - **FR-042**: productline MUST NOT write any key that archline's app reads.
 - **FR-043**: `/` MUST stay under its 285 kB.
   It is 272.49 kB today, and 273.86 kB with the store's link and file code in it; `zip.js` adds about 1.6 kB, and the controls and messages come on top.
+  The code for files and zips MUST load only when a file is asked for or dropped.
 
 ## What the mock shows, and what is left out
 
@@ -196,7 +199,7 @@ What it says about links and files is in three places: its home page, its docs p
 
 ## Success Criteria *(mandatory)*
 
-- **SC-001**: A project sent as a link opens in another browser with the same name, model, `.arch` text and positions; a Model-only link takes its name from the model's `system` line (question 6).
+- **SC-001**: A project sent as a link opens in another browser with the same name, model, `.arch` text and positions, a renamed project with only the Model included.
 - **SC-002**: Opening any link, good or bad, leaves every stored record byte for byte as it was, until the person saves.
 - **SC-003**: A project file opened again is the same project in every part.
 - **SC-004**: "Export all", an empty browser, and "Open files" bring every project back, except a practice attempt's history.
@@ -219,7 +222,9 @@ A's warnings offer the project file, so its download comes with A.
 - A server, accounts, short links, or editing one project together.
 - Sharing a picture: the drawing's "Download SVG" is there already.
 
-## Open decisions
+## Decisions that were open
+
+The team lead settled them on 2026-12-27: as recommended, apart from number 6.
 
 1. **Where are the controls?**
    In the projects menu, or as a "Share" button in the bar?
@@ -243,7 +248,11 @@ A's warnings offer the project file, so its download comes with A.
    To bring a backup back, one unpacks it and picks the files in `projects/`; productline does not open the zip itself.
 6. **Is it right that a Model-only link loses a name the person gave the project?**
    `#play=` holds only the text, so the project opens under the model's `system` name.
-   Recommended: yes, as spec 069 has it, because the link then opens in eventline too.
+   Recommended was yes, because the link then opens in eventline too.
+   Decided: no.
+   `#play=` is used only when the project's name is the one such a link gives anyway.
+   People open these links in productline, a name that goes without a word is a surprise, and FR-009 would miss the sender's own saved project and add a second one.
+   The price is that eventline's app cannot open a renamed project's link; that app will be retired.
 7. **Do "Bring in archline's design" and "Reset" belong here?**
    Spec 074 put both in this slice.
    Recommended: no.

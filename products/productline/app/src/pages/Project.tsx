@@ -125,7 +125,7 @@ const Project = () => {
       wordmark={WORDMARK}
       canvasNotice={
         <>
-          <div className="px-4 pt-3">
+          <div className="space-y-2 px-4 pt-3">
             <LinkNotice p={p} />
             <SideSwitch v={v} />
           </div>
@@ -136,7 +136,8 @@ const Project = () => {
       modelPanel={
         <div className="flex grow flex-col space-y-4">
           {/* Below 1024 px this panel lies over the drawing and the switch above it. */}
-          <div className="lg:hidden">
+          <div className="space-y-2 lg:hidden">
+            <LinkNotice p={p} />
             <SideSwitch v={v} />
           </div>
           <ProjectNotices p={p} />
