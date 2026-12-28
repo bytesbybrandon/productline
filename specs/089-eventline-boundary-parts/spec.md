@@ -32,7 +32,7 @@ Every version below keeps the rules of spec 087: no arrow runs backward, and the
 
 - **A. Split only.** The order stays as it is.
 - **B. Gentle order.** The boundary's next card moves up to the ones before it when nothing between them comes from those cards.
-  What a command causes stays right beside it.
+  What a command causes is not moved away from it.
 - **C. Full order.** The next card moves up whenever it does not need what lies between.
   The read models and processors of the first card then come after the boundary's last card.
 
@@ -54,7 +54,7 @@ Every version below keeps the rules of spec 087: no arrow runs backward, and the
 
 **What C gives up.**
 Three tests in `test/diagram.test.js` state that a read model comes between the command that feeds it and the next command, and that a processor comes in the column after its event.
-C breaks both statements, for example in `twitter-pure`, where `notification-worker` moves two columns away from `tweet-liked`.
+C breaks both statements, for example in `twitter-pure`, where `notification-worker` goes from one column after `tweet-liked` to three.
 In frontline's `flows` fixture, C makes one box of three, and its arrows cross 77 columns instead of 37.
 
 ### Pictures
@@ -92,7 +92,7 @@ The budget is 50 ms at 30 kB and 250 ms at 130 kB; 130 kB was not measured.
 
 ## Requirements
 
-- **FR-001**: No boundary box MUST hold a box that is not its own. A test MUST check this over every model in the repository, on the drawn rectangles.
+- **FR-001**: No boundary box MUST hold a box that is neither its own nor a repeat of its own. A test MUST check this over every model in the repository, on the drawn rectangles.
 - **FR-002**: Each part MUST carry the boundary's name, and its number when there is more than one.
 - **FR-003**: The parts MUST share the boundary's `data-id`. The element's `id` and its link badges MUST be on the first part only, so that an `id` stays unique and a link is shown once.
 - **FR-004**: A link or a name that leads to a boundary MUST scroll to its first part and flash every part, on eventline's site and in productline's app. Both flash only the first today.
@@ -105,7 +105,7 @@ The budget is 50 ms at 30 kB and 250 ms at 130 kB; 130 kB was not measured.
 
 - **Q1. Which order: A, B or C?**
   **Recommendation**: B.
-  It solves the issue's example, and what a command causes stays beside it, which is how an event model is read.
+  It solves the issue's example, and what a command causes is not moved away from it, which is how an event model is read.
   It saves little elsewhere: 2 of the 64 extra parts.
   C is the calmer picture and saves 51 of them; choosing it means giving up the rule that the three tests state.
 - **Q2. How do the parts show that they are one?**
