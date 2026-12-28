@@ -22,6 +22,7 @@ test("the event model beside the text has the boxes the command-line tool draws"
 test("a new command is drawn, and the zoom and the scroll stay", async ({ page }) => {
   await seed(page, [record("a", billing)], "#project=a");
   await expect(box(page, "cmd:openInvoice")).toBeVisible();
+  await page.getByRole("button", { name: "Fit height" }).click(); // to 100%
   await page.getByRole("button", { name: "Zoom in" }).click();
   await page.getByRole("button", { name: "Zoom in" }).click();
   await board(page).evaluate((el) => el.scrollTo(300, 40));

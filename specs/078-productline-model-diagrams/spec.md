@@ -45,7 +45,7 @@ This spec settles A to C and names D; the plan details A and outlines the rest, 
 | D11 | A project whose address names no side opens on Model | The mock does; spec 071 opened it on Architecture |
 | D12 | The app keeps its own navigation and layout: the header, the project's name and menu, undo, redo and Hide text stay where they are, and each side keeps its product's controls. The mock's large project heading and its header over the text are left out | The owner prefers the app's navigation to the mock's (2026-12-25) |
 | D13 | One file of theme values covers every side, and its menus, dialogs and messages. A drawn screen is the exception: when the Screens side comes, the project's token file alone sets how a screen looks | The owner wants each side to feel like its own product in productline's theme (2026-12-25) |
-| D14 | The page has a dark and a light mode, and opens dark. Dark: the header and the text are navy on both sides, and so is the Model; Architecture's drawing and the panel beside it are ink on paper, close to archline's own colours. Light: everything is light, the Model's drawing included | The owner chose the mock's Architecture, and a light mode in which everything is light (2026-12-25) |
+| D14 | The page has a dark and a light mode, and opens light until the reader chooses dark, whatever the device prefers. Dark: the header and the text are navy on both sides, and so is the Model; Architecture's drawing and the panel beside it are ink on paper, close to archline's own colours. Light: everything is light, the Model's drawing included | The owner chose the mock's Architecture, and a light mode in which everything is light (2026-12-25), and then made light the first one (2026-12-27) |
 
 ## Wanted, each in its own spec after pull request D
 
@@ -112,7 +112,7 @@ The engineer switches between the event model, the context diagram, the context 
 
 1. **Given** a model with contexts and flows, **When** a diagram is chosen, **Then** it is drawn, and Left and Right move between the four choices.
 2. **Given** a model with no contexts or no flows, **Then** that diagram cannot be chosen and says what to write to get it; **When** an edit removes the last one while it is shown, **Then** the event model is shown.
-3. **Given** a drawing, **Then** it opens at full size with the selected box in view; "Fit" shows all of it and goes back when pressed again; "Fit width", "Fit height", minus, plus, Ctrl with the wheel, and the keys `+`, `-`, `0` and `9` change the zoom between 20% and 300%, the point under the pointer stays put, and the zoom is written in words and percent.
+3. **Given** a drawing, **Then** it opens at Fit height, which shows as pressed, with the selected box in view; "Fit" shows all of it; a pressed one of the three goes to 100% when pressed again; "Fit width", "Fit height", minus, plus, Ctrl with the wheel, and the keys `+`, `-`, `0` and `9` change the zoom between 20% and 300%, the point under the pointer stays put, and the zoom is written in words and percent.
 4. **Given** a small drawing, **When** it is fitted, **Then** it is not enlarged beyond 125%.
 5. **Given** a zoomed drawing, **When** it is dragged with a mouse, **Then** it moves, and letting go selects nothing.
 6. **Given** "Show loose ends", **When** it is turned on, **Then** what nothing uses is drawn too, and the choice is kept in this browser.
@@ -227,8 +227,9 @@ The engineer reads what eventline's checks say about the model, beside the lines
 - **FR-010**: The drawing MUST follow the text at spec 069 FR-012's pause of 140 ms, and at once for undo, redo, another project and another tab.
 - **FR-011**: While the text does not parse, the pane MUST keep the last good drawing of the project open in this tab, with a status message holding the parser's first error; it MUST hold nothing of a project that is no longer open.
 - **FR-012**: The four diagrams MUST be a tab list with eventline's names, in its order, with an unavailable one disabled and its reason available to assistive technology and on hover.
-- **FR-013**: Fit height, Fit width, zoom out, zoom in, the percent, wheel, keys and drag MUST act as `playground.js` does, apart from opening at full size and from Fit, which shows the whole drawing and never enlarges it beyond 125%.
+- **FR-013**: Fit height, Fit width, zoom out, zoom in, the percent, wheel, keys and drag MUST act as `playground.js` does, apart from Fit, which shows the whole drawing and never enlarges it beyond 125%.
   Fit width and Fit height MUST start at the drawing's top left corner and MUST NOT draw smaller than 55%, the minimum of eventline's Fit width; a drawing larger than its pane scrolls inside it.
+  Every diagram of a new, opened or switched project MUST open at Fit height, and so MUST another context or everything; when the pane or the text changes the size of a fitted drawing, what is at the pane's corner MUST stay there.
   Fit, minus and the wheel MAY go smaller.
 - **FR-014**: The drawing MUST be a focusable region that says its keys; its keys MUST NOT act while focus is in the text.
 - **FR-015**: The SVG MUST be parsed as an SVG document and imported; `href` values MUST pass eventline's `safeHref` rule.
@@ -281,6 +282,7 @@ The engineer reads what eventline's checks say about the model, beside the lines
 - **FR-065**: With the theme, the text MUST show at least as many lines as before at 1280 by 844, archline's own app MUST look as it did, and axe MUST find no violation in any panel, menu, dialog or message of either side in either mode.
 - **FR-066**: One button in the header MUST switch between the dark and the light mode, on both sides, by keyboard too; where the header has no room for it, the projects menu MUST hold it instead.
   The choice MUST apply at once, be kept in this browser, and be on the page before its first paint; when storage is blocked it MUST last for the visit.
+  With nothing or an unknown value stored the page and the drawing MUST be light, also when no script runs, and MUST NOT follow the device's setting.
   A switch MUST bring the Model's drawing along, whatever "Light drawing" said before; pressed after that, "Light drawing" MUST hold until the next switch, a reload included.
 
 ## Key Entities
