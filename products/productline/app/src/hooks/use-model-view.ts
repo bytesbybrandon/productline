@@ -31,10 +31,10 @@ export type ModelView = ReturnType<typeof useModelView>;
 
 /** The selected name and the shown side, in one place that needs no drawing, so another aspect can share them (spec 078 FR-024). */
 export function useModelView(p: ProjectTab) {
-  const [held, setHeld] = useState({ serial: p.serial, view: START });
-  const view = held.serial === p.serial ? held.view : START;
+  const [held, setHeld] = useState({ serial: p.serial, view: { ...START, ...p.opensAt } });
+  const view = held.serial === p.serial ? held.view : { ...START, ...p.opensAt };
   const change = (patch: Partial<View>) =>
-    setHeld((h) => ({ serial: p.serial, view: { ...(h.serial === p.serial ? h.view : START), ...patch } }));
+    setHeld((h) => ({ serial: p.serial, view: { ...(h.serial === p.serial ? h.view : { ...START, ...p.opensAt }), ...patch } }));
   return { ...view, change, side: sideOf(p.side, p.on), showSide: p.showSide };
 }
 

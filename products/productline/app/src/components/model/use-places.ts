@@ -24,7 +24,9 @@ const NO_ROWS: ContextRow[] = [];
 export function usePlaces(engine: DrawingEngine | null, model: Drawable | null, v: ModelView) {
   const rows = useMemo(() => (engine && model ? engine.contexts(model) : NO_ROWS), [engine, model]);
   const names = useMemo(() => (model ? statementNames(model) : []), [model]);
-  const shown = shownIn(rows, names, v.context);
+  // A link that names a box or asks for links means the drawing, also where the model would open on its overview (spec 084 FR-005).
+  const linked = !v.context && (v.selected || v.links);
+  const shown = linked ? EVERYTHING : shownIn(rows, names, v.context);
   // One line about the last thing asked for, until the next.
   const [told, setTold] = useState("");
   const among = contextsIn(rows).join("\n");

@@ -9,7 +9,7 @@ import { Workspace, type DocumentController } from "@/components/archline/Worksp
 import { AppToaster } from "@/components/AppToaster";
 import { ModelPanel } from "@/components/productline/ModelPanel";
 import { ProjectBar } from "@/components/productline/ProjectBar";
-import { CanvasNotices, ProjectNotices } from "@/components/productline/ProjectNotices";
+import { CanvasNotices, LinkNotice, ProjectNotices } from "@/components/productline/ProjectNotices";
 import { ModelPage } from "@/components/model/ModelPage";
 import { SideSwitch } from "@/components/productline/SideSwitch";
 import { useChoice, useModelView, type ModelView } from "@/hooks/use-model-view";
@@ -63,7 +63,7 @@ function ModelSide({ p, v }: { p: ProjectTab; v: ModelView }) {
         <Link to="/" aria-label={HOME} className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <Logo name={WORDMARK} />
         </Link>
-        <ProjectBar p={p} />
+        <ProjectBar p={p} v={v} />
         <div className="ml-auto flex shrink-0 items-center gap-1">
           <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl" aria-label="Undo (Ctrl+Z)" onClick={undo} disabled={!p.canUndo}>
             <Undo2 className="h-4 w-4" />
@@ -76,6 +76,7 @@ function ModelSide({ p, v }: { p: ProjectTab; v: ModelView }) {
       <AppToaster />
       <main>
         <div className="notices">
+          <LinkNotice p={p} />
           <ProjectNotices p={p} />
         </div>
         <ModelPage key={p.serial} p={p} v={v} textless={textHidden === "on"} onHide={(hide) => setTextHidden(hide ? "on" : "off")} />
@@ -125,12 +126,13 @@ const Project = () => {
       canvasNotice={
         <>
           <div className="px-4 pt-3">
+            <LinkNotice p={p} />
             <SideSwitch v={v} />
           </div>
           <CanvasNotices p={p} />
         </>
       }
-      projectBar={<ProjectBar p={p} tight="sm" />}
+      projectBar={<ProjectBar p={p} v={v} tight="sm" />}
       modelPanel={
         <div className="flex grow flex-col space-y-4">
           {/* Below 1024 px this panel lies over the drawing and the switch above it. */}
