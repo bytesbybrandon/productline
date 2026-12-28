@@ -49,3 +49,19 @@ test('the parser entry exposes parse only and loads neither the rules nor the di
   const loaded = Object.keys(require.cache).filter((k) => k.startsWith(lib)).map((k) => path.relative(lib, k));
   assert.deepEqual(loaded.filter((f) => /^(rules|diagram)[\\/]/.test(f)), []);
 });
+
+test('the check entry exposes parse and check, finds what the main entry finds and loads no drawing or export (#420)', () => {
+  const lib = path.join(__dirname, '..', 'lib');
+  for (const key of Object.keys(require.cache)) if (key.startsWith(lib)) delete require.cache[key];
+  const entry = require('eventline-axi/check');
+  assert.deepEqual(Object.keys(entry), ['parse', 'check']);
+  // A flow and an @link to each diagram, so that what the rules require only when they run is loaded too.
+  const text = `user -> go() ${['eventmodel', 'context', 'contextmap', 'flow'].map((d) => `@link(to="${d}", node="nowhere")`).join(' ')}\n  --[default]--> [a-b]\nflow Buy { go, a-b }\n`;
+  const found = entry.check(entry.parse(text));
+  assert.equal(found.filter((f) => f.rule.startsWith('link-')).length, 4);
+  const loaded = Object.keys(require.cache).filter((k) => k.startsWith(lib)).map((k) => path.relative(lib, k));
+  assert.deepEqual(loaded.filter((f) => /^diagram[\\/]/.test(f)).map((f) => path.basename(f)).sort(), ['board.js', 'flow.js', 'kinds.js', 'links.js', 'system.js']);
+  assert.deepEqual(loaded.filter((f) => ['explanations.js', 'format.js', 'folder.js'].includes(f)), []);
+  const main = require('eventline-axi');
+  assert.deepEqual(found, main.check(main.parse(text)));
+});
