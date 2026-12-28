@@ -1,6 +1,6 @@
 // A flow of the model as the page plays it (spec 085): the engine's own stops, with each screen under its name in the address.
 // Type-strippable with no @/ import, so node --test runs it. Apart from frontline.ts, so the landing page does not load it.
-import { human } from "frontline-axi/design";
+import { human } from "./frontline-design.ts";
 import { idOf, type Level } from "./frontline-view.ts";
 import { walk, type Part, type Shown } from "./frontline.ts";
 
