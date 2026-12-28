@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { billing, box, litLines, modelText, nodeNamed, selected, withArchitecture } from "./helpers";
+import fs from "node:fs";
+import { billing, box, litLines, modelText, nodeNamed, record, seed, selected, withArchitecture } from "./helpers";
 
 // Spec 091 User Story 3: one chosen name on the Model's side, Architecture and Screens, and billing.dsl beside billing.arch, by the project's name.
 
@@ -136,4 +137,32 @@ test("a name retyped on Architecture stays chosen, and one with no part there ma
   await expect(traced(page)).toHaveText("policy");
   await side(page, "Model");
   await expect.poll(() => selected(page)).toEqual(["pol:reminder-sender"]);
+});
+
+test("a name chosen elsewhere is shown in its own context when the Model side draws another", async ({ page }) => {
+  await withArchitecture(page);
+  await side(page, "Model");
+  await page.getByRole("combobox", { name: "Context" }).selectOption("Notifications");
+  await expect(box(page, "view:OverdueInvoices")).toHaveCount(0);
+  await side(page, "Architecture");
+  await clickWord(page, modelText(page), "OverdueInvoices");
+  await side(page, "Model");
+  await expect.poll(() => selected(page)).toEqual(["view:OverdueInvoices"]);
+  await expect(page.getByRole("combobox", { name: "Context" })).toHaveValue("in:Billing");
+  expect(await litLines(page)).toContain(lineOf(billing, "readmodel OverdueInvoices"));
+});
+
+test("while a flow plays, a press on a part chooses nothing", async ({ page }) => {
+  const library = fs.readFileSync(new URL("../src/examples/frontline/tool-library.dsl", import.meta.url), "utf8");
+  await seed(page, [record("a", library, { project: { v: 1, screens: { on: true } } })], "#project=a&side=screens");
+  await page.locator("#play").click();
+  await expect(page.locator(".cue")).toBeVisible();
+  const part = page.locator(".board .one .g-part[data-line]").first();
+  await part.click({ position: { x: 4, y: 4 } });
+  await expect(chosenPart(page)).toHaveCount(0);
+  await page.getByRole("button", { name: "Exit", exact: true }).click();
+  await expect(page.locator(".cue")).toHaveCount(0);
+  await expect(chosenPart(page)).toHaveCount(0);
+  await page.locator(".board .one .g-part[data-line]").first().click({ position: { x: 4, y: 4 } });
+  await expect(chosenPart(page)).toHaveCount(1);
 });
