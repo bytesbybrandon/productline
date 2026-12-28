@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
-import { billing, modelText, openProjects, projectId, record, seed, stored } from "./helpers";
+import { addArchitecture, billing, modelText, openProjects, projectId, record, seed, stored } from "./helpers";
 
 // productline's docs, one page beside the landing page (spec 094). room.spec.ts checks that nothing on it moves while it loads.
 const pages = JSON.parse(fs.readFileSync(new URL("../../../../pages.json", import.meta.url), "utf8"));
@@ -23,10 +23,15 @@ test("the docs name the app's buttons as the app does (FR-011)", async ({ page }
   expect(names).toContain("Bring in … from archline"); // bring-in.spec.ts has it in the app
   await seed(page, [record("a", billing)], "#project=a");
   await openProjects(page);
-  for (const name of new Set(names.filter((n) => !n.includes("…")))) {
+  for (const name of new Set(names.filter((n) => !n.includes("…") && n !== "Arch"))) {
     const words = new RegExp(`^${name}`);
     await expect(page.getByRole(name.startsWith("Add ") ? "button" : "menuitem", { name: words, includeHidden: true }).first(), name).toBeVisible();
   }
+  await page.keyboard.press("Escape");
+  await addArchitecture(page).click();
+  await page.getByRole("tab", { name: "Arch", exact: true }).click();
+  await page.getByTestId("arch-text").fill("cache Nothing\nhalf a li"); // saved as typed, as the docs say
+  await expect.poll(async () => (await stored(page, "a")).project.architecture.text).toContain("half a li");
 });
 
 test("Docs in the projects menu leads here, and what was typed just before is saved (FR-013)", async ({ page }) => {
