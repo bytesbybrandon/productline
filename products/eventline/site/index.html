@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>eventline · Design systems as events</title>
-<meta name="description" content="A text notation for Event Modeling and Dynamic Consistency Boundaries (DCB): describe a system as commands, events and read models, then check and draw it.">
+<meta name="description" content="A text notation for describing a system as commands, events and read models. It draws on Event Modeling, event storming and Dynamic Consistency Boundaries.">
 <link rel="canonical" href="https://bytesbybrandon.github.io/productline/eventline/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="eventline">
@@ -17,7 +17,7 @@
 <meta property="og:image:alt" content="eventline, with a line of events streaming left to right">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0a0e1a">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"eventline","description":"A system design notation based on Event Modeling and Dynamic Consistency Boundaries, with a CLI that inspects and validates models.","applicationCategory":"DeveloperApplication","url":"https://bytesbybrandon.github.io/productline/eventline/","license":"https://opensource.org/licenses/MIT"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"eventline","description":"A text notation for describing a system as commands, events and read models. It draws on Event Modeling, event storming and Dynamic Consistency Boundaries.","applicationCategory":"DeveloperApplication","url":"https://bytesbybrandon.github.io/productline/eventline/","license":"https://opensource.org/licenses/MIT"}</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/bricolage-grotesque.woff2" crossorigin>
 <link rel="stylesheet" href="frontstage.css">
@@ -134,16 +134,16 @@
     </div>
   </section>
 
-  <!-- 3 · MODEL: pan. The Event Modeling board, derived from twitter-pure.dsl by eventline itself. -->
+  <!-- 3 · MODEL: pan. The event model board, derived from twitter-pure.dsl by eventline itself. -->
   <section id="model" class="scene scene--dark" data-scene="model" data-sc-act="pan" data-sc-span="2.2" aria-labelledby="model-h">
     <div data-sc-stage class="pf-board">
       <div class="pf-board__rail" data-sc-pan="0.04">
         <div class="pf-board__lead sc-stack">
-          <h2 id="model-h" class="sc-display sc-display--md">Four slices, one timeline.</h2>
-          <p class="sc-body">eventline maps one to one onto the four slice patterns of Event Modeling. Nobody drew this board, and it is not a picture: point at a box and the board traces its lineage. <code>eventline-axi diagram eventmodel</code> derived it from the 75 lines you are about to read.</p>
+          <h2 id="model-h" class="sc-display sc-display--md">One model, one timeline.</h2>
+          <p class="sc-body">Commands, events and read models, in the order one leads to the next. Nobody drew this board, and it is not a picture: point at a box and the board traces its lineage. <code>eventline-axi diagram eventmodel</code> derived it from the 75 lines you are about to read.</p>
         </div>
         <figure class="pf-board__fig">
-          <img src="assets/eventmodel.svg" width="2747" height="510" alt="Event Modeling board derived from twitter-pure.dsl, in three rows: actors and processors on top, commands and read models in the middle, events at the bottom. Five commands each have their actor above and their events beneath, grouped into three consistency boundaries: UserTimeline, UserFollows and TweetFeed. The read models UserTimeline, TweetDetails and UserProfile sit right of the events that feed them. The trending-analyzer and notification-worker processors sit in the top row, each started by an arrow straight from the event that starts it, and notification-worker sends sendLikeNotification.">
+          <img src="assets/eventmodel.svg" width="2747" height="510" alt="Event model board derived from twitter-pure.dsl, in three rows: actors and processors on top, commands and read models in the middle, events at the bottom. Five commands each have their actor above and their events beneath, grouped into three consistency boundaries: UserTimeline, UserFollows and TweetFeed. The read models UserTimeline, TweetDetails and UserProfile sit right of the events that feed them. The trending-analyzer and notification-worker processors sit in the top row, each started by an arrow straight from the event that starts it, and notification-worker sends sendLikeNotification.">
         </figure>
       </div>
       <p class="pf-trace" id="trace" role="status" aria-live="polite">Point at any box to trace what feeds it and what reads it.</p>
@@ -253,7 +253,7 @@
           <span class="pg__checks-label">Checks</span>
           <button type="button" class="pg__check" data-profile="core" aria-pressed="true" title="The language itself: what cannot mean what it says">Language</button>
           <button type="button" class="pg__check" data-profile="workshop" aria-pressed="false" title="The guidelines, every one as a hint: for exploring">Workshop</button>
-          <button type="button" class="pg__check" data-profile="eventmodeling" aria-pressed="false" title="Event Modeling guidelines: information completeness, loops, slices">Event Modeling</button>
+          <button type="button" class="pg__check" data-profile="eventmodeling" aria-pressed="false" title="eventline's guidelines, some drawn from Event Modeling: information completeness, loops, slices">Guidelines</button>
           <button type="button" class="pg__check" data-profile="slicerm" aria-pressed="false" title="Stricter: a slice is one unit of delivery">Stricter</button>
           <a class="pg__checks-more" href="docs/rules/">What each one checks</a>
         </div>
@@ -281,7 +281,7 @@
         </details>
         <details name="faq">
           <summary>Do I need to know Event Modeling first?</summary>
-          <p>No. If you do, the mapping is direct: state change, state view, automation, and translation slices each have a line shape in eventline. If you do not, start with a command, the events it can produce, and a read model that reads them.</p>
+          <p>No. If you do, you can write its four patterns in eventline, and <a href="docs/event-modeling/#how-eventline-differs-from-event-modeling">some things differ</a>. If you do not, start with a command, the events it can produce, and a read model that reads them.</p>
         </details>
         <details name="faq">
           <summary>Is a read model a screen?</summary>
@@ -289,7 +289,7 @@
         </details>
         <details name="faq">
           <summary>How is this related to event storming?</summary>
-          <p>Event storming is a workshop for finding out what happens in a domain. Event Modeling continues from there and turns the events into a design you can build from. eventline writes that design as text, so it can be reviewed and checked. <a href="docs/event-modeling/">Read how the three fit together.</a></p>
+          <p>Event storming is a workshop for finding out what happens in a domain. Event Modeling continues from there and turns the events into a design you can build from. eventline draws on both: the model is text, so it can be reviewed and checked. <a href="docs/event-modeling/">Read how the three fit together.</a></p>
         </details>
         <details name="faq">
           <summary>What is a Dynamic Consistency Boundary?</summary>
@@ -343,6 +343,7 @@ system:
     </div>
     <footer class="pf-foot">
       <p>eventline is MIT licensed. The live demos on this page run sample data in your browser.</p>
+      <p>Event Modeling was developed by Adam Dymitruk, and <a href="https://eventmodeling.org">eventmodeling.org</a> is the place to learn it. eventline borrows from it with thanks, and is not affiliated with it or endorsed by it.</p>
       <p><a href="docs/">Read the docs</a> · <a href="#play">Write one</a> · <a href="app/">App</a> · <a href="https://www.npmjs.com/package/eventline-axi">npm</a> · <a href="https://github.com/bytesbybrandon/productline">Source on GitHub</a> · <a href="https://github.com/bytesbybrandon/productline/tree/main/products/eventline#license">License</a></p>
       <nav class="pf-family" aria-label="Products">
         <ul>

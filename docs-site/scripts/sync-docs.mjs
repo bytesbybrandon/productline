@@ -105,9 +105,9 @@ export const LABELS = {
 
 /* The search snippet for each page: 70 to 160 characters, unique, in plain words. A test enforces it. */
 export const DESCRIPTIONS = {
-  index: 'Guides to eventline, a text notation for Event Modeling and DCB: learn the language, model a system and use the CLI.',
+  index: 'Guides to eventline, a text notation for describing a system as commands, events and read models: learn the language, then check and draw a model.',
   language: 'The eventline language reference: commands, events, views, policies and Dynamic Consistency Boundaries, with the full grammar.',
-  'event-modeling': 'How event storming, Event Modeling and Dynamic Consistency Boundaries (DCB) fit together, and where eventline writes the design as text.',
+  'event-modeling': 'How event storming, Event Modeling and Dynamic Consistency Boundaries (DCB) fit together, and how eventline differs.',
   examples: 'Worked eventline models for system design, a rate limiter and a payment webhook, with the commands, events and boundaries explained.',
   'thinking-guide': 'A guide to thinking in events for system design: how to find the commands, events, boundaries and views before drawing boxes.',
   glossary: 'Definitions for every eventline term: facts, events, views, commands, boundaries (DCB), policies, guards and freshness.',
@@ -115,8 +115,8 @@ export const DESCRIPTIONS = {
   'system-context': 'Describe a system\u2019s context in eventline: its external dependencies, data classification and constraints, and how diagrams show them.',
   'twitter-translation': 'Design Twitter with an event model: how an eventline description of tweets, likes and timelines translates into an architecture.',
   consistency: 'How an eventline decision stays consistent: what it reads, how tags and append conditions guard the write, and what the caller sees.',
-  rules: 'Every eventline validation rule: what it checks, why it matters and how to fix it, in the core, Event Modeling and stricter profiles.',
-  'eventline-axi': 'The eventline-axi command line tool: parse, validate and trace a model, and draw Event Modeling boards and system diagrams.',
+  rules: 'Every eventline validation rule: what it checks, why it matters and how to fix it, in the core, guideline and stricter profiles.',
+  'eventline-axi': 'The eventline-axi command line tool: parse, validate and trace a model, and draw event model boards and system diagrams.',
   'interview-simulation': 'A system design interview walkthrough for a rate limiter, using an event model with Dynamic Consistency Boundaries.',
   architecture: 'How eventline is built: the parser, the model, the diagram builders and the public library API for parsing, checking and drawing.',
   contributing: 'How to contribute to eventline: the workflow, the standards for examples and docs, and where everything lives in the repo.',

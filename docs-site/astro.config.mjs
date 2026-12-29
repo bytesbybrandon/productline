@@ -13,7 +13,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'eventline',
-      description: 'A small notation for event-driven systems: commands, events, views and policies.',
+      description: 'A text notation for describing a system as commands, events and read models. It draws on Event Modeling, event storming and Dynamic Consistency Boundaries.',
       logo: { src: './src/assets/logo.svg', alt: '' },
       favicon: '/favicon.svg',
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/bytesbybrandon/productline' }],
