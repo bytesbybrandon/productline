@@ -44,17 +44,18 @@ export function ScreensHead({ v, out = false, inert, row, children }: Pick<SideP
 }
 
 /** The panes: the text with the edge to drag, and beside it whatever the side shows. `out` puts the text away without forgetting the choice. */
-export function ScreensPanes({ textless, out = false, inert, className = "", text, children }: { textless: boolean; out?: boolean; inert?: boolean; className?: string; text: React.ReactNode; children: React.ReactNode }) {
+export function ScreensPanes({ textless, out = false, inert, className = "", text, instead, children }: { textless: boolean; out?: boolean; inert?: boolean; className?: string; text: React.ReactNode; /** Stands where the text stands, and puts it out of sight. */ instead?: React.ReactNode; children: React.ReactNode }) {
   const [split, saveSplit] = useChoice("splitScreens");
   const percent = splitOf(split === null ? NaN : Number(split), SCREENS_SPLIT);
   const away = textless || out;
   return (
     <div className="fl">
       <div className={`model-page sc ${className}`} data-text={away ? "hidden" : "shown"} style={{ "--mp-text": `${percent}%` } as React.CSSProperties}>
-        <section id="model" tabIndex={-1} aria-label="The model's text" className="mp-text" hidden={away} inert={inert}>
-          <div id="model-pane" className="mp-fill">
+        <section id="model" tabIndex={-1} aria-label={instead ? undefined : "The model's text"} className="mp-text" hidden={away} inert={inert}>
+          <div id="model-pane" className="mp-fill" hidden={!!instead}>
             {text}
           </div>
+          {instead}
         </section>
         {!away && !inert && <Edge value={percent} onChange={(n) => saveSplit(String(n))} controls="model" range={SCREENS_SPLIT} />}
         {children}

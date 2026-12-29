@@ -58,7 +58,7 @@ function TextSide({ p, v, files }: { p: ProjectTab; v: ModelView; files: Project
         <Button variant="ghost" size="icon" className={cn("pane-toggle h-9 w-9 shrink-0 rounded-xl max-xs:h-8 max-xs:w-8", !textless && "bg-accent text-accent-foreground")} aria-label={toggle} title={toggle} onClick={() => onHide(!textless)}>
           <PanelLeft className="h-4 w-4" />
         </Button>
-        <Link to="/" aria-label={HOME} className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <Link to="/" aria-label={HOME} onClick={(e) => { if (!p.sure()) e.preventDefault(); }} className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <Logo name={WORDMARK} />
         </Link>
         <ProjectBar p={p} v={v} files={files} />
