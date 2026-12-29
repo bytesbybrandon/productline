@@ -58,6 +58,9 @@ for (const mode of ["dark", "light"]) {
       await page.goto("./");
       await expect(board(page)).toBeVisible();
       expect(await violations(page, "Model alone")).toEqual([]);
+      await page.getByRole("button", { name: "Hide text" }).click();
+      expect(await violations(page, "Text hidden")).toEqual([]);
+      await page.getByRole("button", { name: "Show text" }).click();
       // With a box selected, so its lines are marked and the rest is dimmed, on the light board too, and while the text is behind.
       await box(page, "cmd:addItem").click();
       await expect(page.getByTestId("lit-line").first()).toBeVisible();

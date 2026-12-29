@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "react-router-dom";
+import { PanelLeft } from "lucide-react";
 import type { EditorHandle } from "@/components/model/ModelEditor";
 import { useFixes } from "@/hooks/use-fixes";
 import { useBack } from "@/hooks/use-back";
@@ -39,10 +40,15 @@ const MODELS = Object.keys(EXAMPLES);
 const TOKENS: Record<string, string> = { billing: billingTokens, "tool-library": toolLibraryTokens };
 /** The page's header: the way home and to the docs, the models, the model pane's switch, and the level of detail. */
 function Top({ models, full, pane, level, look, play, off, onSay, onLevel, onLeave, onPick, onFiles, onDelete }: { play: Play; off: boolean; onSay: (why: string) => void; models: Models; full: boolean; pane: ReturnType<typeof useModelPane>; level: Level; look: Look; onLevel: (l: Level) => void; onLeave: (e: React.MouseEvent) => void; onPick: (at: string) => void; onFiles: (files: File[]) => void; onDelete: (id: string) => void }) {
+  const toggle = pane.hidden ? "Show model" : "Hide model";
   return (
     <>
       <a className="skip" href="#stage">Skip to the screens</a>
       <header className="top" inert={full}>
+        {/* While a flow plays it is away but keeps its place, so nothing beside it moves. */}
+        <button type="button" className={`btn pane-toggle${pane.hidden ? "" : " is-on"}`} style={play.stop === null ? undefined : { visibility: "hidden" }} aria-controls="model-pane" aria-label={toggle} title={toggle} onClick={() => pane.hide(!pane.hidden)}>
+          <PanelLeft size={18} aria-hidden="true" />
+        </button>
         <Link className="mark" to="/" onClick={onLeave}>
           <MarkIcon />
           frontline
@@ -50,7 +56,6 @@ function Top({ models, full, pane, level, look, play, off, onSay, onLevel, onLea
         <Link className="top__docs" to="/docs/" onClick={onLeave}>Docs</Link>
         <h1 className="sr">frontline: the screens an eventline model states</h1>
         <ModelsMenu models={models} examples={MODELS} onPick={onPick} onFiles={onFiles} onDelete={onDelete} />
-        <button type="button" className="btn" hidden={play.stop !== null} aria-controls="model-pane" onClick={() => pane.hide(!pane.hidden)}>{pane.hidden ? "Show model" : "Hide model"}</button>
         <LevelPick level={level} look={look} tokens={models.view.tokens} saveAs={fileName(models.view.name, "tokens.json")} onLevel={onLevel} onFiles={onFiles} onRemove={() => models.setTokens(null)} />
         {play.stop === null && <PlayButton play={play} off={off} onSay={onSay} />}
       </header>
