@@ -115,9 +115,9 @@ function useTokens(p: SideProps["p"], tokens: string | null, go: (to: Partial<Ad
  * - CRAP Score: 8.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-function useName({ p, v, textless }: SideProps, { editor, found, shown, pending, ui, playing, show }: { /** How often a name was found. */ found: number; editor: React.RefObject<EditorHandle | null>; shown: Result | null; pending: boolean; ui: Address; playing: boolean; show: (screen: string, state: string, at: Target) => void }) {
+function useName({ p, v, textless }: SideProps, { editor, starts, found, shown, pending, ui, playing, show }: { /** Where the shown context starts in the text. */ starts: () => number | undefined; /** How often a name was found. */ found: number; editor: React.RefObject<EditorHandle | null>; shown: Result | null; pending: boolean; ui: Address; playing: boolean; show: (screen: string, state: string, at: Target) => void }) {
   const chosen = useChosen(p, v);
-  useShowsName(chosen, editor, textless);
+  useShowsName(chosen, editor, starts, textless);
   const line = /^(cmd|view):/.test(chosen.id ?? "") ? chosen.boxes.find((b) => b.id === chosen.id)?.lines[0]?.[0] : undefined;
   const part = shown && line ? elementAt(shown.drawn, line) : undefined;
   const brought = useRef(v.switched && chosen.id !== null);
@@ -229,7 +229,7 @@ function useScreens(side: SideProps) {
   const where = useWhere(p, v, editor, () => setFound((n) => n + 1));
   // Before the name, whose own screen wins over the one that this closes.
   const only = useOnly(where, chosen, { shown, pending, ui, playing: play.stop !== null, go });
-  const name = useName(side, { editor, found, shown, pending, ui, playing: play.stop !== null, show });
+  const name = useName(side, { editor, starts: where.starts, found, shown, pending, ui, playing: play.stop !== null, show });
   const mine = useRef(text);
   const fixes = useFixes({
     text,

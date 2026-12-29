@@ -94,6 +94,24 @@ test("the text can be hidden and shown, keeps its width and caret, and a reload 
   await expect(modelText(page)).toBeHidden();
 });
 
+for (const width of [1280, 390]) {
+  test(`at ${width} px "Hide text" is first in the header and stays there when pressed`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await threeSides(page);
+    for (const name of ["Model", "Screens"]) {
+      await side(page, name).click();
+      const toggle = (now: string) => page.getByRole("banner").getByRole("button").first().and(page.getByRole("button", { name: now, exact: true }));
+      const place = await toggle("Hide text").boundingBox();
+      await toggle("Hide text").press("Enter");
+      await expect(toggle("Show text")).toBeFocused();
+      await expect(modelText(page)).toBeHidden();
+      expect(await toggle("Show text").boundingBox()).toEqual(place);
+      await toggle("Show text").press("Enter");
+      await expect(modelText(page)).toBeVisible();
+    }
+  });
+}
+
 test("the skip link goes to the text, and shows it when it is hidden", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "Hide text" }).click();

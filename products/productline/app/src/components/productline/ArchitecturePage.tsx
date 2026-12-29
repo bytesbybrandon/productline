@@ -37,9 +37,9 @@ export const TopRow = ({ p, v, row }: Omit<ArchitectureProps, "files"> & { row?:
 );
 
 /** The Model tab. */
-export const ModelTab = ({ p, panel }: { p: ProjectTab; panel: ReactNode }) => (
+export const ModelTab = ({ p, files, panel }: Omit<ArchitectureProps, "v"> & { panel: ReactNode }) => (
   <div className="flex grow flex-col space-y-4">
-    <ProjectNotices p={p} />
+    <ProjectNotices p={p} files={files} />
     {panel}
   </div>
 );
@@ -107,7 +107,7 @@ function Waiting({ p, v, files, held, failed, onRetry }: ArchitectureProps & { h
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
             <div className="flex min-h-full flex-col p-4">
-              <ModelTab p={p} panel={<ModelPanel p={p} className="model-panel-fill" />} />
+              <ModelTab p={p} files={files} panel={<ModelPanel p={p} className="model-panel-fill" />} />
             </div>
           </div>
         </aside>

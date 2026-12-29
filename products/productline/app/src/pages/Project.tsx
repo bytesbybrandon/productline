@@ -74,7 +74,7 @@ function TextSide({ p, v, files }: { p: ProjectTab; v: ModelView; files: Project
       <main>
         <div className="notices">
           <LinkNotice p={p} />
-          <ProjectNotices p={p} />
+          <ProjectNotices p={p} files={files} />
         </div>
         {v.side === "screens" ? <ScreensPage key={p.serial} p={p} v={v} textless={textless} onHide={onHide} takeTokens={files.takeTokens} full={full} onFull={setFull} /> : <ModelPage key={p.serial} p={p} v={v} textless={textless} />}
       </main>

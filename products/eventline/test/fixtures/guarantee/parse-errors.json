@@ -11,7 +11,7 @@
  },
  {
   "text": "policy P = user -> go(id)\n  -[default]-> [x-done { id }]",
-  "error": "policy P = needs an event, timer or from [ReadModel] trigger with a rule (line 1)",
+  "error": "policy P = needs what starts it and what it does. Write it as in policy P = item-bought -> mailer -> sendMail(itemId) (line 1)",
   "line": 1
  },
  {
@@ -36,7 +36,7 @@
  },
  {
   "text": "foo bar",
-  "error": "Unexpected \"foo\". A statement starts with system, context, actor, service, worker, boundary, view or readmodel, \"actor -> command(...)\", \"event { ... }\", \"from [ReadModel] -> worker -> command()\", \"every 5 minutes\", \"policy Name = ...\", \"event name { fields }\", or \"flow Name { step, step }\" (line 1)",
+  "error": "Unexpected \"foo\". Write who does what, as in Customer -> buy(itemId), or start with one of system, context, actor, service, worker, boundary, view, readmodel, event, policy, flow, scenario, every, cron, from (line 1)",
   "line": 1
  },
  {
@@ -51,12 +51,12 @@
  },
  {
   "text": "every 5 fortnights -> w -> go()",
-  "error": "Unexpected \"every\". A statement starts with system, context, actor, service, worker, boundary, view or readmodel, \"actor -> command(...)\", \"event { ... }\", \"from [ReadModel] -> worker -> command()\", \"every 5 minutes\", \"policy Name = ...\", \"event name { fields }\", or \"flow Name { step, step }\" (line 1)",
+  "error": "\"every\" needs something else after it. Write it as in every 5 minutes -> mailer -> sendMail() (line 1)",
   "line": 1
  },
  {
   "text": "user -> go(id\n",
-  "error": "Unclosed \"(\", found \"(id\" (line 1)",
+  "error": "The \"(\" is never closed. Add \")\" after the arguments, as in buy(itemId) (line 1)",
   "line": 1
  },
  {
@@ -68,5 +68,265 @@
   "text": "view from [X] -> w -> go()",
   "error": "\"view from [...]\" is not a statement; view declares a read model, as in view Name(id) = [event*(id)] => { ... }. To read read models in a policy, write \"from [ItemCount(listId)] -> worker -> command()\" to act whenever they change, \"item-added from [ItemCount(listId)] -> ...\" to act on an event, or \"every 1 hours from [ItemCount(listId)] -> ...\" to act on a schedule (line 1)",
   "line": 1
+ },
+ {
+  "text": "actor Customer\nCustomer -> buy(",
+  "error": "The \"(\" is never closed. Add \")\" after the arguments, as in buy(itemId) (line 2)",
+  "line": 2
+ },
+ {
+  "text": "actor A { x",
+  "error": "The \"{\" is never closed. Add \"}\" after what belongs in it, as in { itemId } (line 1)",
+  "line": 1
+ },
+ {
+  "text": "U -> go() on [a",
+  "error": "The \"[\" is never closed. Add \"]\" after the last name, as in [item-bought], or after a condition, as in --[in stock]--> (line 1)",
+  "line": 1
+ },
+ {
+  "text": "U -> go() @note(\"a)",
+  "error": "The \"(\" is never closed, because a text in it has no closing quotation mark. Add the mark, as in @note(\"text\") (line 1)",
+  "line": 1
+ },
+ {
+  "text": "context C {",
+  "error": "The \"{\" of context C is never closed. Add \"}\" on a line of its own after its last statement (line 1)",
+  "line": 1
+ },
+ {
+  "text": "U -> go()\n  --[default]--> [b]\nscenario \"x\" {\n  a",
+  "error": "The \"{\" of scenario \"x\" is never closed. Add \"}\" on a line of its own after its last step (line 3)",
+  "line": 3
+ },
+ {
+  "text": "\n/* a",
+  "error": "The comment is never closed. Add */ where it ends (line 2)",
+  "line": 2
+ },
+ {
+  "text": "U -> go() @fresh<10s",
+  "error": "The \"<\" is never closed. Add \">\" after the value, as in @fresh<10s> (line 1)",
+  "line": 1
+ },
+ {
+  "text": "flow F \"a { b }",
+  "error": "The description of the flow is never closed. Add the second quotation mark, as in flow Checkout \"from cart to payment\" { pay, ship } (line 1)",
+  "line": 1
+ },
+ {
+  "text": ")",
+  "error": "Expected a statement, found \")\". A statement starts with a word, as in Customer -> buy(itemId) (line 1)",
+  "line": 1
+ },
+ {
+  "text": "Customer buys",
+  "error": "Unexpected \"Customer\". Write who does what, as in Customer -> buy(itemId), or start with one of system, context, actor, service, worker, boundary, view, readmodel, event, policy, flow, scenario, every, cron, from (line 1)",
+  "line": 1
+ },
+ {
+  "text": "system",
+  "error": "\"system\" needs more after it. Write it as in system Shop { } (line 1)",
+  "line": 1
+ },
+ {
+  "text": "context",
+  "error": "\"context\" needs more after it. Write it as in context Billing { } (line 1)",
+  "line": 1
+ },
+ {
+  "text": "actor",
+  "error": "\"actor\" needs more after it. Write it as in actor Customer (line 1)",
+  "line": 1
+ },
+ {
+  "text": "service",
+  "error": "\"service\" needs more after it. Write it as in service Payments (line 1)",
+  "line": 1
+ },
+ {
+  "text": "worker",
+  "error": "\"worker\" needs more after it. Write it as in worker mailer (line 1)",
+  "line": 1
+ },
+ {
+  "text": "boundary",
+  "error": "\"boundary\" needs more after it. Write it as in boundary Order(orderId) (line 1)",
+  "line": 1
+ },
+ {
+  "text": "view",
+  "error": "\"view\" needs more after it. Write it as in view Cart(cartId) = [item-added] => { items } (line 1)",
+  "line": 1
+ },
+ {
+  "text": "readmodel",
+  "error": "\"readmodel\" needs more after it. Write it as in readmodel Cart(cartId) = [item-added] => { items } (line 1)",
+  "line": 1
+ },
+ {
+  "text": "event",
+  "error": "\"event\" needs more after it. Write it as in event item-added { itemId } (line 1)",
+  "line": 1
+ },
+ {
+  "text": "policy",
+  "error": "\"policy\" needs more after it. Write it as in policy Restock = item-bought -> mailer -> sendMail(itemId) (line 1)",
+  "line": 1
+ },
+ {
+  "text": "flow",
+  "error": "\"flow\" needs more after it. Write it as in flow Checkout { pay, ship } (line 1)",
+  "line": 1
+ },
+ {
+  "text": "scenario",
+  "error": "\"scenario\" needs more after it. Write it as in scenario \"sold out\" { (line 1)",
+  "line": 1
+ },
+ {
+  "text": "every",
+  "error": "\"every\" needs more after it. Write it as in every 5 minutes -> mailer -> sendMail() (line 1)",
+  "line": 1
+ },
+ {
+  "text": "cron",
+  "error": "\"cron\" needs more after it. Write it as in cron \"0 * * * *\" -> mailer -> sendMail() (line 1)",
+  "line": 1
+ },
+ {
+  "text": "U ->",
+  "error": "Expected a name after \"->\", found end of input. Write a command, as in Customer -> buy(itemId), or a worker and its command, as in item-bought -> mailer -> sendMail(itemId) (line 1)",
+  "line": 1
+ },
+ {
+  "text": "U -> buy",
+  "error": "Expected \"->\" after \"buy\", found end of input. A command needs parentheses, as in buy(itemId); a worker needs \"->\" and its command, as in mailer -> sendMail(itemId) (line 1)",
+  "line": 1
+ },
+ {
+  "text": "a-b -> w -> go",
+  "error": "Expected \"(\" after the command name, found end of input. Write the arguments in parentheses, as in sendMail(itemId), or sendMail() when there are none (line 1)",
+  "line": 1
+ },
+ {
+  "text": "U -> go()\n  --[a]--> [2]",
+  "error": "Expected an event name, found \"2]\". A name starts with a letter or _, then has letters, digits, _ or - (line 2)",
+  "line": 2
+ },
+ {
+  "text": "U -> go() @",
+  "error": "Expected an annotation name, found end of input. A name starts with a letter or _, then has letters, digits, _ or - (line 1)",
+  "line": 1
+ },
+ {
+  "text": "U -> go() @x.",
+  "error": "Expected an annotation name after the namespace, found end of input. A name starts with a letter or _, then has letters, digits, _ or - (line 1)",
+  "line": 1
+ },
+ {
+  "text": "boundary B",
+  "error": "Expected \"(\" after the boundary name, found end of input. Write what identifies it, as in boundary Order(orderId) (line 1)",
+  "line": 1
+ },
+ {
+  "text": "view V",
+  "error": "Expected \"(\" after the read model name, found end of input. Write a read model as view Cart(cartId) = [item-added] => { items } (line 1)",
+  "line": 1
+ },
+ {
+  "text": "view V(id)",
+  "error": "Expected \"=\" after the read model name, found end of input. Write a read model as view Cart(cartId) = [item-added] => { items } (line 1)",
+  "line": 1
+ },
+ {
+  "text": "view V(id) = a",
+  "error": "Expected \"[\" after \"=\", found \"a\". Write a read model as view Cart(cartId) = [item-added] => { items } (line 1)",
+  "line": 1
+ },
+ {
+  "text": "view V(id) = [a]",
+  "error": "Expected \"=>\" before the read model shape, found end of input. Write a read model as view Cart(cartId) = [item-added] => { items } (line 1)",
+  "line": 1
+ },
+ {
+  "text": "view V(id) = [a] => b",
+  "error": "Expected \"{\" after \"=>\", found \"b\". Write a read model as view Cart(cartId) = [item-added] => { items } (line 1)",
+  "line": 1
+ },
+ {
+  "text": "system S",
+  "error": "Expected \"{\" after the system name, found end of input. Write system Shop { } (line 1)",
+  "line": 1
+ },
+ {
+  "text": "view V(id) = [a b] => { c }",
+  "error": "Expected \",\" or \"]\" after \"a\", found \"b\". Write a comma between two names, as in [item-added, item-removed] (line 1)",
+  "line": 1
+ },
+ {
+  "text": "view V(id) = [a as] => { c }",
+  "error": "Expected another name after \"as\", found end of input. Write it as in [item-added as added] (line 1)",
+  "line": 1
+ },
+ {
+  "text": "context C",
+  "error": "Expected \"{\" after the context name, found end of input. Write context Billing { and, after its statements, } (line 1)",
+  "line": 1
+ },
+ {
+  "text": "flow F",
+  "error": "Expected \"{\" after the flow name, found end of input. Write the steps between { and }, with commas, as in flow Checkout { pay, ship } (line 1)",
+  "line": 1
+ },
+ {
+  "text": "flow F { , a }",
+  "error": "Expected a step name, found \"a }\". Write the steps between { and }, with commas, as in flow Checkout { pay, ship } (line 1)",
+  "line": 1
+ },
+ {
+  "text": "flow F { a b }",
+  "error": "Expected \",\" or \"}\" after a flow step, found \"b }\". Write the steps between { and }, with commas, as in flow Checkout { pay, ship } (line 1)",
+  "line": 1
+ },
+ {
+  "text": "U -> go()",
+  "error": "Command \"go\" needs at least one outcome, found end of input. Write what happens on the next line, as in --[default]--> [item-bought { itemId }], or a refusal, as in --[sold out]--> reject SOLD_OUT (line 1)",
+  "line": 1
+ },
+ {
+  "text": "U -> go() on a",
+  "error": "Command \"go\" needs at least one outcome, found \"on a\". \"on\" needs a list in brackets, as in on [item-added] (line 1)",
+  "line": 1
+ },
+ {
+  "text": "U -> go() from V",
+  "error": "Command \"go\" needs at least one outcome, found \"from V\". \"from\" needs a list in brackets, as in from [Cart] (line 1)",
+  "line": 1
+ },
+ {
+  "text": "U -> go() in B",
+  "error": "Command \"go\" needs at least one outcome, found \"in B\". \"in\" goes right after the command and needs a boundary with parentheses, as in buy(itemId) in Order(orderId) (line 1)",
+  "line": 1
+ },
+ {
+  "text": "U -> go()\n  --[a]--> b",
+  "error": "Expected \"[\" or reject after the arrow, found \"b\". Write events in brackets, as in [item-bought], or a refusal, as in reject SOLD_OUT (line 2)",
+  "line": 2
+ },
+ {
+  "text": "U -> go()\n  --[always]--> b",
+  "error": "Expected \"[\", found \"b\". Write events in brackets, as in [item-bought] (line 2)",
+  "line": 2
+ },
+ {
+  "text": "U -> go()\n  --[a]--> [b c]",
+  "error": "Expected \",\" or \"]\" after \"b\", found \"c]\". Write a comma between two names, as in [item-added, item-removed] (line 2)",
+  "line": 2
+ },
+ {
+  "text": "U -> go()\n  --[a]--> [b @id(x)]",
+  "error": "An event's id goes on its declaration: event b { ... } @id(...) (line 2)",
+  "line": 2
  }
 ]
