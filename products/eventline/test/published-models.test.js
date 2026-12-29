@@ -14,6 +14,8 @@ const read = (...at) => fs.readFileSync(path.join(__dirname, ...at), 'utf8');
 const model = (name) => read('fixtures', 'method', `${name}.dsl`);
 const findings = (text, profile) => check(parse(text), { profile }).map((f) => `${f.severity} ${f.rule} ${f.line}`);
 
+/* Two choices in specifications.dsl are ours and not in the picture: the fourth example, whose Then shows Notification Sent and Notification Failed together,
+ * is two scenarios here, because one outcome cannot be both, and the picture does not say which events fill Stay Notifications To Send. */
 test('the published models have no finding under the language and the method, hints included', () => {
   for (const name of ['appointments', 'hotel', 'hotel-lanes', 'specifications']) for (const profile of ['core', 'eventmodeling']) assert.deepEqual(findings(model(name), profile), [], `${name} ${profile}`);
 });
