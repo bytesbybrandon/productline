@@ -18,6 +18,8 @@ interface Options {
   editor: React.RefObject<EditorHandle | null>;
   setText: (text: string, typed: boolean) => void;
   onShow: (screen: string | null, state?: string, at?: Target) => void;
+  /** Takes the engine's result for a text that a correction has just written, so that it is not read again. */
+  take?: (text: string, shown: Shown) => void;
   /** The page's own undo list, when it has one: the text before each correction still on top of it, and its undo (spec 086 FR-014). */
   steps?: { before: string[]; undo: () => void };
 }
@@ -45,12 +47,12 @@ function insertLarge({ from, to, insert }: ReturnType<typeof changeBetween>, nex
  * # Performance & Risk Budget
  * - Tier: P1 (runs once per press; spec 081 FR-027 is 300 ms on the 10x model)
  * - Complexity: O(1) per render, settle's per press
- * - Cyclomatic Complexity (CC): 3 measured by ESLint's complexity rule, its hold effect 5, write 4, act 7, undo 3 and type 2; target <= 12
+ * - Cyclomatic Complexity (CC): 3 measured by ESLint's complexity rule, its hold effect 5, write 4, act 8, undo 3 and type 2; target <= 12
  * - Branch Coverage: e2e-frontline only; the decisions are in frontline-fix.ts, under node --test; target >= 80%
- * - CRAP Score: 7.0 at full coverage; threshold <= 15
+ * - CRAP Score: 8.0 at full coverage; threshold <= 15
  * - Caching: none
  */
-export function useFixes({ text, shown, editor, setText, onShow, steps }: Options) {
+export function useFixes({ text, shown, editor, setText, onShow, take, steps }: Options) {
   // The text before each action, for Undo.
   const [own, setBefore] = useState<string[]>([]);
   const before = steps?.before ?? own;
@@ -97,6 +99,7 @@ export function useFixes({ text, shown, editor, setText, onShow, steps }: Option
     const at = placeOf(shown, gap);
     hold();
     write(r.text);
+    take?.(r.text, r.seen);
     editor.current!.reveal(r.line);
     setBefore((b) => [...b, text]);
     setNote({ says: wordsAfter(r, ask) });

@@ -14,6 +14,19 @@ const open = async (page: Page, example: string, gaps: string) => {
   await expect(count(page)).toHaveText(gaps);
 };
 
+test("a press shows the engine's new result at once, never the old one first, and Undo still has the text read again", async ({ page }) => {
+  await open(page, "tool-library", "5 gaps");
+  // Before any timer or frame: the result comes from the check that the press itself made.
+  const now = await page.evaluate(async () => {
+    [...document.querySelectorAll<HTMLElement>("li.gap button")].find((b) => b.textContent === "No one reads it")!.click();
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    return document.querySelector("#cover-h")!.textContent;
+  });
+  expect(now).toBe("4 gaps");
+  await page.locator(".did").getByRole("button", { name: "Undo" }).click();
+  await expect(count(page)).toHaveText("5 gaps");
+});
+
 test("the tool library's five gaps close from the panel, and Undo and Ctrl+Z take each back", async ({ page }) => {
   await open(page, "tool-library", "5 gaps");
   const texts = [await model(page).inputValue()];
