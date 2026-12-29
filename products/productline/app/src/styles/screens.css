@@ -29,8 +29,9 @@ html[data-mode="dark"] .fl .sc {
   --lit: rgb(124 198 228 / 0.28);
 }
 
-/* White with ink in both modes, as productline's own buttons and fields are. */
-.sc :is(.btn, .pick, .bar .state, .cover :is(input, select), .identity select) {
+/* White with ink on paper, and the page's own colour with a thin line on navy, as productline's own buttons, fields and groups of choices are. */
+:where(html[data-mode="dark"]) .sc :is(.btn, .pick, .bar .state, .cover :is(input, select), .identity select) { border-color: hsl(var(--input)); color: var(--ink); }
+:where(html:not([data-mode="dark"])) .sc :is(.btn, .pick, .bar .state, .cover :is(input, select), .identity select) {
   --sheet: #fff;
   --ink: #15171c;
   --soft: #545a66;
@@ -41,12 +42,20 @@ html[data-mode="dark"] .fl .sc {
   background: #fff;
   color: var(--ink);
 }
-.sc .pick { border-color: var(--on-edge); }
+:where(html:not([data-mode="dark"])) .sc .pick { border-color: var(--on-edge); }
 .sc .btn:hover:not(:disabled, [aria-disabled]) { background: var(--hover); }
-.sc :is(.btn--ink, .bar .state[aria-pressed="true"]) { background: var(--ink); color: #fff; box-shadow: 0 0 0 1px var(--on-edge); }
+:where(html:not([data-mode="dark"])) .sc :is(.btn--ink, .bar .state[aria-pressed="true"]) { background: var(--ink); color: #fff; box-shadow: 0 0 0 1px var(--on-edge); }
 .sc .btn--ink:hover:not([aria-disabled]) { background: hsl(223 14% 22%); }
 .sc :is(.btn:disabled, .play .btn[aria-disabled]) { background: hsl(216 23% 92%); color: var(--soft); box-shadow: none; }
-.sc .bar .state.is-gap:not([aria-pressed="true"]) { border-color: #c8152f; color: #c8152f; }
+/* On navy the main button is white, and the chosen one of a group is a button that is on. */
+html[data-mode="dark"] .sc .btn--ink { background: var(--ink); border-color: var(--ink); color: hsl(var(--primary-foreground)); }
+html[data-mode="dark"] .sc .btn--ink:hover:not([aria-disabled]) { background: hsl(var(--primary) / 0.9); }
+html[data-mode="dark"] .sc :is(.bar .state[aria-pressed="true"], .pick label:has(:checked)) { background: hsl(var(--pl-ink)); border-color: var(--on-edge); color: var(--ink); box-shadow: inset 0 0 0 1px var(--on-edge); }
+html[data-mode="dark"] .sc .pick label:has(:checked) { box-shadow: 0 0 0 1px var(--on-edge), inset 0 0 0 1px var(--on-edge); z-index: 1; }
+html[data-mode="dark"] .sc :is(.btn:disabled, .play .btn[aria-disabled]) { background: hsl(var(--muted)); border-color: var(--rule); color: var(--soft); }
+.sc .bar .state.is-gap:not([aria-pressed="true"]) { border-color: var(--film); color: var(--film); }
+/* Its words alone say so on navy: a pink line is too close to the white one of the state that is open. */
+html[data-mode="dark"] .sc .bar .state.is-gap:not([aria-pressed="true"]) { border-color: hsl(var(--input)); }
 .sc .tabs sup { color: var(--on-film); }
 .sc :is(.stage, .cover, .key, .show) { font-family: var(--sans); }
 .sc :is(.tabs button, .find, .open, summary):focus-visible, .sc :is(.btn, input, select, .state, .cue, h2):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
@@ -77,6 +86,9 @@ html[data-mode="dark"] .fl .sc {
 /* The tokens menu hangs from the line that its button is on. */
 .sc .sc-head { position: relative; }
 /* The Context row has its height from the start, so nothing moves when it comes. */
+.sc .sc-tools { display: contents; }
+/* While a flow plays the text is away whatever was chosen, so its button steps aside. */
+.model-alone:has(.is-playing) .pane-toggle { visibility: hidden; }
 .sc .sc-where { flex: 1 1 100%; min-width: 0; min-height: 2rem; }
 .sc .identity { font-size: 0.8125rem; }
 .sc .kept .btn { border-color: var(--ink); }
@@ -97,6 +109,9 @@ html[data-mode="dark"] .fl .sc {
   .sc[data-text="hidden"] .sc-main { grid-column: 1 / -1; }
   .sc .sc-head { grid-area: head; padding: 1rem 1rem 0.5rem 0; }
   .sc[data-text="hidden"] .sc-head { padding-left: 1rem; }
+  /* The controls wrap on their own, so the switch keeps its place. */
+  .sc .sc-head { align-items: flex-start; }
+  .sc .sc-tools { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-width: 0; }
   .sc .stage { grid-area: stage; overflow: auto; padding-inline: 2px 1rem; }
   .sc[data-text="hidden"] .stage { padding-left: 1rem; }
   .sc .cover-wrap { grid-area: cover; min-height: 0; border: 0; border-left: 1px solid hsl(var(--border)); }

@@ -91,6 +91,22 @@ function Notices({ behind, drawn, told }: { behind?: string | null; drawn: boole
   );
 }
 
+/** What stands in place of the drawing: why there is none, or how to start. */
+function NoDrawing({ none, onStart }: { none?: string; onStart?: () => void }) {
+  if (none || !onStart) return <p className="mp-note text-sm text-muted-foreground">{none ?? "The drawing appears here."}</p>;
+  return (
+    <div className="mp-note max-w-md space-y-3 text-sm">
+      <p className="text-base font-semibold">Start with one thing a person can do.</p>
+      <p className="text-muted-foreground">Write who does it, what they do, and what the record says afterwards:</p>
+      <pre className="overflow-x-auto border bg-muted p-3 font-mono text-xs leading-relaxed" tabIndex={0} role="group" aria-label="A first model">
+        {"Customer -> openInvoice(invoiceId)\n  --[default]--> [invoice-opened { invoiceId }]"}
+      </pre>
+      <p className="text-muted-foreground">The drawing appears here.</p>
+      <Button size="sm" className="rounded-xl" onClick={onStart}>Start from an example</Button>
+    </div>
+  );
+}
+
 interface Asked {
   engine: DrawingEngine;
   model: Drawable | null;
@@ -134,6 +150,8 @@ interface Props {
   onFind: (name: string) => void;
   onDrawn: (boxes: Box[]) => void;
   onPress: (id: string | null) => void;
+  /** Writes an example model, while the text is empty and can be changed. */
+  onStart?: () => void;
 }
 
 /**
@@ -147,7 +165,7 @@ interface Props {
  * - CRAP Score: 12.0 at full coverage; threshold <= 25
  * - Caching: the drawing, on the model and the choices
  */
-export function ModelBoard({ engine, model, error, v, places, badges, onOpen, onFind, onDrawn, onPress }: Props) {
+export function ModelBoard({ engine, model, error, v, places, badges, onOpen, onFind, onDrawn, onPress, onStart }: Props) {
   const { rows, shown } = places;
   const [loose, setLoose] = useChoice("looseEnds");
   const { mode } = useMode();
@@ -226,7 +244,7 @@ export function ModelBoard({ engine, model, error, v, places, badges, onOpen, on
               badges={badges}
             />
           ) : (
-            !behind && <p className="mp-note text-sm text-muted-foreground">{none ?? "The drawing appears here."}</p>
+            !behind && <NoDrawing none={none} onStart={onStart} />
           )}
         </TabsContent>
       )}

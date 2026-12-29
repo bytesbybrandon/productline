@@ -63,6 +63,8 @@ code, pre { font-family: var(--mono); font-size: 0.9em; }
 
 .top { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.75rem; padding: 0.55rem 1.1rem; background: var(--sheet); border-bottom: 1px solid var(--ink); }
 .top .mark { margin-right: 0.5rem; }
+.pane-toggle { width: 2.75rem; padding: 0; border-color: transparent; }
+.pane-toggle.is-on:not(:hover) { background: var(--hover); }
 .top__docs { display: inline-flex; align-items: center; min-height: 2.75rem; margin-right: 0.5rem; }
 /* The models menu (spec 082). */
 /* Narrower in a narrower window, so that the full design's controls stay on one row and the screens in their place. */
@@ -117,8 +119,31 @@ code, pre { font-family: var(--mono); font-size: 0.9em; }
 .resize:is(:hover, :active, :focus-visible)::after { top: 0; height: 100%; transform: none; background: var(--focus); }
 .resize:focus-visible { outline-offset: -3px; }
 .no-model { --model-width: 0px !important; }
-:is(.no-model, .is-playing) .model { grid-area: stage; place-self: start; overflow: hidden; width: 20rem; height: 20rem; margin: 0 -20rem -20rem 0; clip-path: inset(100%); pointer-events: none; }
-.model .note { font-size: 0.875rem; color: var(--soft); }
+:is(.no-model, .is-playing, .work:has(> .tokens-pane)) > .model { grid-area: stage; place-self: start; overflow: hidden; width: 20rem; height: 20rem; margin: 0 -20rem -20rem 0; clip-path: inset(100%); pointer-events: none; }
+:is(.model, .tokens-pane) .note { font-size: 0.875rem; color: var(--soft); }
+/* The tokens file's editor stands in the model's place, and the model is put away as when it is hidden. */
+:is(.no-model, .is-playing) > .tokens-pane { display: none; }
+.tokens-pane { grid-area: model; display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; overflow: auto; padding: 1rem; background: var(--sheet); border-right: 1px solid var(--rule); }
+.tokens-pane__top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.tokens-pane h2 { flex: 1 1 100%; font: 600 1.0625rem/1.4 var(--mono); }
+.tokens-pane .btn { min-height: 2.25rem; padding: 0 0.8rem; font-size: 0.875rem; }
+.tokens-pane > label, .swatches legend { font-size: 0.875rem; font-weight: 600; }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 0.2rem 0.6rem; }
+.swatches label { display: flex; align-items: center; gap: 0.5rem; min-height: 2.25rem; font: 400 0.8125rem/1.2 var(--mono); cursor: pointer; }
+.swatches input { flex: none; width: 2rem; height: 1.75rem; padding: 0; border: 1px solid var(--soft); border-radius: 2px; background: none; cursor: pointer; }
+.tokens-pane textarea { flex: 1 0 16rem; width: 100%; padding: 0.75rem; border: 1px solid var(--soft); border-radius: 2px; background: var(--field); color: var(--ink); font: 400 0.8125rem/1.6 var(--mono); resize: none; tab-size: 2; }
+.tokens-pane textarea[aria-invalid="true"] { border: 2px solid var(--film); }
+.tokens-pane__state { font-size: 0.875rem; overflow-wrap: anywhere; }
+.tokens-pane__state ul { margin-top: 0.4rem; padding-left: 1.1rem; }
+@media (max-width: 1150px) {
+  .tokens-pane { border-right: 0; border-top: 1px solid var(--ink); }
+  .tokens-pane textarea { flex-basis: 60vh; }
+}
 .fl-missing { max-width: 36rem; margin: 6rem auto; padding: 0 1.5rem; display: grid; gap: 1rem; justify-items: start; }
 .fl-missing h1 { font-size: 2rem; font-weight: 750; }
 .mark__film { fill: var(--film); }
+/* The end of the landing page and the docs. */
+.foot__links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; }
+.family { flex: 1 1 100%; margin-top: 1.2rem; padding-top: 1.4rem; border-top: 1px solid var(--rule); }
+.family ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 1rem 2rem; list-style: none; }
+.family a { font-weight: 700; }

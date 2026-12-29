@@ -18,7 +18,7 @@ export default defineConfig({
       favicon: '/favicon.svg',
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/bytesbybrandon/productline' }],
       customCss: ['./src/styles/theme.css'],
-      components: { Header: './src/components/Header.astro', PageTitle: './src/components/PageTitle.astro' },
+      components: { Footer: './src/components/Footer.astro', Header: './src/components/Header.astro', PageTitle: './src/components/PageTitle.astro' },
       head: [
         // The landing page is dark, so the docs open dark. A visitor's own choice, once made, wins.
         { tag: 'script', content: "try{if(!localStorage.getItem('starlight-theme'))localStorage.setItem('starlight-theme','dark')}catch(e){}" },

@@ -258,7 +258,7 @@ test("a text the browser can't keep says so, downloads, and asks before it is le
   await model(page).fill("system Precious { }");
   await expect(notice(page)).toContainText("This browser could not keep this model.");
   const saved = page.waitForEvent("download");
-  await notice(page).getByRole("button", { name: "Download" }).click();
+  await notice(page).getByRole("button", { name: "Download", exact: true }).click();
   expect(fs.readFileSync(await (await saved).path(), "utf8")).toBe("system Precious { }");
   const asked: string[] = [];
   page.once("dialog", (d) => { asked.push(d.type()); void d.dismiss(); });

@@ -196,6 +196,8 @@ test("the side's code is asked for only when it opens, and again after a failure
 test("a flow plays to its end with the keyboard, the header stays, and an undo key takes nothing back", async ({ page }) => {
   await open(page);
   await write(page);
+  const home = page.getByRole("banner").getByRole("link").first();
+  const place = await home.boundingBox();
   await page.locator("#play").focus();
   await page.keyboard.press("Enter");
   const cue = page.locator(".cue");
@@ -204,6 +206,7 @@ test("a flow plays to its end with the keyboard, the header stays, and an undo k
   await expect(modelText(page)).toBeHidden();
   await expect(cover(page)).toBeHidden();
   await expect(button(page, "Hide text")).toHaveCount(0);
+  expect(await home.boundingBox()).toEqual(place); // the button is away, its place is not
   await expect(page.getByRole("banner")).toBeVisible();
   await page.keyboard.press("ControlOrMeta+z");
   await expect(cue).toBeVisible();

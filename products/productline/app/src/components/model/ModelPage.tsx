@@ -16,11 +16,15 @@ import type { Drawable } from "@/lib/model/board-view";
 import { foundIn, marksOf, type Finding } from "@/lib/model/findings";
 import { contextAt, EVERYTHING, lineOfContext, type Shown } from "@/lib/model/contexts-view";
 import { SPLIT, splitKey, splitOf, type Range } from "@/lib/model/split";
+import { STARTER } from "@/lib/model/starter";
 import "./model-page.css";
 
 // The drawing and eventline's engine, once per page and after it (spec 078 FR-003); after a failure, again when asked.
 const fetchDrawing = () => Promise.all([import("@/components/model/ModelBoard"), import("@/components/model/Findings"), loadEngine()]).then(([m, f, engine]) => ({ Board: m.ModelBoard, Findings: f.Findings, engine }));
 const useDrawing = later(fetchDrawing, "the drawing couldn't be loaded");
+
+/** An example never takes the place of something written, and is written where it can be seen. */
+const canStart = (p: ProjectTab, textless: boolean) => !textless && !p.readOnly && p.record.text.trim() === "";
 
 /**
  * The edge between the text and the drawing (spec 078 FR-031): dragged, moved by key, or put back with a double click.
@@ -74,12 +78,12 @@ export function Edge({ value, onChange, controls, range = SPLIT }: { value: numb
  * # Performance & Risk Budget
  * - Tier: P2 (app view)
  * - Complexity: O(T) per key while a box is selected, where T = text length: its lines are followed to where they are now
- * - Cyclomatic Complexity (CC): 13 measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 14 measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e contexts.spec.ts, drawing.spec.ts, drawing-lines.spec.ts, findings.spec.ts and layout.spec.ts reach each branch; target >= 70%
- * - CRAP Score: 13.0 at full coverage; threshold <= 25
+ * - CRAP Score: 14.0 at full coverage; threshold <= 25
  * - Caching: the selected box's lines, on the drawing and the text
  */
-export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelView; textless: boolean; onHide: (hide: boolean) => void }) {
+export function ModelPage({ p, v, textless }: { p: ProjectTab; v: ModelView; textless: boolean }) {
   const textId = useId();
   const editor = useRef<EditorHandle>(null);
   const [split, saveSplit] = useChoice("split");
@@ -165,6 +169,12 @@ export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelV
     showLine(linesOf(lines as Box, p.namesText, blockSpans(p.namesText))[0]?.[0]);
   };
 
+  // The button goes away with its press, so the focus goes to the text it wrote.
+  const start = () => {
+    p.type(STARTER);
+    document.querySelector<HTMLTextAreaElement>("#model textarea")?.focus();
+  };
+
   return (
     <div className="model-page" data-text={textless ? "hidden" : "shown"} style={{ "--mp-text": `${percent}%` } as React.CSSProperties}>
       <section id="model" tabIndex={-1} aria-label="The model's text" className="mp-text" hidden={textless}>
@@ -186,9 +196,6 @@ export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelV
           <p className="mp-asks text-xs text-muted-foreground">What does it do?</p>
           <div className="mp-does">
             <SideSwitch v={v} />
-            <Button variant="outline" size="sm" className="h-8 rounded-xl text-xs" onClick={() => onHide(!textless)}>
-              {textless ? "Show text" : "Hide text"}
-            </Button>
           </div>
         </div>
         {drawing === "waiting" && (
@@ -215,6 +222,7 @@ export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelV
             onOpen={open}
             onFind={find}
             onDrawn={drawn}
+            onStart={canStart(p, textless) ? start : undefined}
             onPress={(id) => {
               places.select(id);
               setAsked((n) => n + 1);

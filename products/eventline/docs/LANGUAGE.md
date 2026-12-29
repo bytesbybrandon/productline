@@ -1017,7 +1017,7 @@ eventline only finds where the block ends: at the `}` that matches its `{`, coun
 - A `(`, `)`, `[` or `]` in the text never ends the block, so `note see 1) here` is safe; the tool reports brackets its own syntax needs balanced.
 - A `{` or `}` inside a quoted string, a `//` comment or a block comment does not count.
 - Comments open as they do inside any brackets: at the start of a line or after a space, `(`, `{`, `[` or `,`, so in `link http://x/}` the `}` closes the block.
-- An odd `"` starts a string that runs on, so the block is reported as `Unclosed "{"` at its opening line.
+- An odd `"` starts a string that runs on, so the block is reported as never closed, at its opening line.
 
 `parse -f json` lists the blocks in written order, with the text between the braces exactly as written, comments and spacing included:
 
@@ -1234,7 +1234,7 @@ With `--profile eventmodeling` or `workshop`, an open hotspot is reported as a h
 - Inside a block comment, quotes are plain text, so the first `*/` closes it even inside quotes: switching off `cron "*/5 * * * *"` or a value such as `src/**/*.dsl` with a block closes the block early; use `//` on those lines.
 - Scenario prose is kept as written, comments included; inside a typed step's brackets a block comment closes on its own line.
 - An extension block reads comments as brackets do, but only `{` and `}` count toward its end, so a stray `)` in its text neither ends it nor hides a comment (see [Extension blocks](#extension-blocks)).
-- A block comment that is never closed stops the parse with `Unclosed "/*"` at the line where it opened.
+- A block comment that is never closed stops the parse with "The comment is never closed" at the line where it opened.
 - A read model, boundary or named policy is defined once in its scope; a second definition is a parse error (see [Names in a context](#names-in-a-context)).
 - A command written twice with the same actor and name is one command with more branches and facts.
   Each block keeps its own annotations, such as its own `@slice`, and the board draws one command.
