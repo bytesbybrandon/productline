@@ -53,7 +53,7 @@ test('the copy leaves out the .vite folder, so the Vite manifest stays in the bu
 const script = path.join(__dirname, '..', 'scripts', 'build-pages.js');
 
 // A repository tree with pages.json and one file in each source, so main runs without the real builds.
-function tree(json = pages) {
+function tree(json = { ...pages, visits: { ...pages.visits, website: '' } }) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'build-pages-main-'));
   fs.writeFileSync(path.join(tmp, 'pages.json'), JSON.stringify(json));
   for (const src of ['products/productline/app/dist-landing', 'products/eventline/site', 'docs-site/dist', 'products/productline/app/dist', 'products/productline/app/dist-productline', 'products/productline/app/dist-frontline']) {
