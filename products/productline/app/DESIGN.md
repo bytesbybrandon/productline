@@ -6,7 +6,7 @@ The values live in [src/styles/theme.css](src/styles/theme.css) (colours, fonts,
 
 ## Colour
 
-- **Light only.** The page declares `color-scheme: light`, so form controls stay light when the system prefers dark.
+- **archline and frontline are light only.** Their pages declare `color-scheme: light`, so form controls stay light when the system prefers dark.
 - **Workspace:** ink on paper, with one blue for actions, selection and focus.
 - **Status:** amber (`trace`) marks what an eventline name stands for and warnings, green (`added`) marks what a change did, and red (`destructive`) marks errors.
   Each comes with text or an icon, never colour alone.

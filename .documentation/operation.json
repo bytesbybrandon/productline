@@ -1,16 +1,72 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "f94a305129e11d4dd3bc262cd6aa92b2be5c1263c3d91a4ccb7dd725af62a31d",
-  "source_fingerprint": "d3fb103d38679d64b26ae04955585f06a23ac2ce5463ebce59470e13544766b5",
-  "checkpoint_hash": "d21178171ad3987cba772e4e74a9ed03647b4057863744c9a7dba45f92262d5f",
+  "plan_hash": "965f28eebbc78bb9c3f4b040eb537d607a4de004a3e2141544cc05edb8fbd5ed",
+  "source_fingerprint": "00044a7f7dea859776bca1f48c629193c1dfc923a085b7042ee1aa409831f3c1",
+  "checkpoint_hash": "568714a6f3a402e8b5c23c612f07dc3b25c6669fcbff8c21de1faa9f6693df58",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
+      "path": "products/frontline/README.md",
       "status": "completed",
-      "output_hash": "4a301776484b56c4ea3e27da7c48511661841e7c48dc9e2c86d6b6bd43b5f028"
+      "output_hash": "ea6b0f018f9d21dc7c6a3d3096808d581f46f2dbdc3c99fd11e761256c8efcbe"
+    },
+    {
+      "id": "OP-002",
+      "type": "edit",
+      "path": "products/eventline/README.md",
+      "status": "completed",
+      "output_hash": "5a92e28a676663ca5aa7e759cee6fd94889dd565b4ffb9fceb43b02bb3ed2f0b"
+    },
+    {
+      "id": "OP-003",
+      "type": "edit",
+      "path": "products/productline/README.md",
+      "status": "completed",
+      "output_hash": "0fa218d383283f5d50febdc118650d1a3c80d3686adaf2cc3641a3b11250bec1"
+    },
+    {
+      "id": "OP-004",
+      "type": "edit",
+      "path": "README.md",
+      "status": "completed",
+      "output_hash": "b5d0a54c1bd56cb22c8871c27f7c617ea53d4a5bf8f238f91e64eb9a14cbd5bf"
+    },
+    {
+      "id": "OP-005",
+      "type": "edit",
+      "path": "AGENTS.md",
+      "status": "completed",
+      "output_hash": "b904045d2cc0a367c41b82c3684216debab9ef7700c951dcdf56c851b14782e5"
+    },
+    {
+      "id": "OP-006",
+      "type": "edit",
+      "path": "CONTRIBUTING.md",
+      "status": "completed",
+      "output_hash": "63884985a75a2edaf9304122205746ddb8cafe014a9007af0da209971916ac36"
+    },
+    {
+      "id": "OP-007",
+      "type": "edit",
+      "path": "products/eventline/docs/ARCHITECTURE.md",
+      "status": "completed",
+      "output_hash": "3d37f815e7564df81dd2be1fd9d3e26003e6de811cb95898ce483a73b0d66e05"
+    },
+    {
+      "id": "OP-008",
+      "type": "edit",
+      "path": "products/productline/app/PRODUCT.md",
+      "status": "completed",
+      "output_hash": "74647dc89aede0ebc3b0c0b42363c1b126d5b75f1543eaffbcf3f1fd33670e9b"
+    },
+    {
+      "id": "OP-009",
+      "type": "edit",
+      "path": "products/productline/app/DESIGN.md",
+      "status": "completed",
+      "output_hash": "6583995f7a7428246102a6e3a2b5be665563ab5d0c3b0f6a8796d145bc191267"
     }
   ]
 }

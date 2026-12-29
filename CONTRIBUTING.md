@@ -1,10 +1,11 @@
 # Contributing
 
-Thanks for helping improve eventline.
+Thanks for helping improve eventline and the products built on it.
 
 ## Scope
 
 eventline is a notation for event models, a CLI that checks and draws them, and the documentation that teaches both.
+archline turns a model into an architecture, frontline draws its screens, and productline is one app for the model, its architecture and its screens.
 Contributions should stay focused on clarity, correctness and examples.
 
 ## Workflow
@@ -21,7 +22,7 @@ Contributions should stay focused on clarity, correctness and examples.
 - Keep the examples in `products/eventline/examples/` valid: `npx eventline-axi validate products/eventline/examples/<file>` should report no errors.
 - Keep the README, `docs/LANGUAGE.md` and `docs/EXAMPLES.md` in `products/eventline/` consistent with the examples they quote.
 - After changing an example, the diagram code or anything in `products/eventline/lib/`, run `node products/eventline/scripts/build-site.js`. The site tests fail if you forget.
-- To see productline's landing page, eventline and archline together with live reload, run `npm run dev` at the root and open the address it prints; the docs site is not included.
+- To see productline's landing page and app, eventline, archline and frontline together with live reload, run `npm run dev` at the root and open the address it prints; the docs site is not included.
 - To work on the site with live reload, run `npm run dev` in `products/eventline/` and open the address it prints; a change in `site/` reloads the page, and a change in `lib/` rebuilds the browser bundles first.
 - A new statement keyword goes in `products/eventline/lib/keywords.js` only, with its parser support. `node products/eventline/scripts/build-site.js` writes it into the editor highlighter in `products/eventline/site/playground.js`, and the docs grammar and editor completion read the list directly. It also needs a sentence in `products/eventline/lib/explanations.js`; then run `node products/eventline/scripts/build-words-doc.js`.
 - A new annotation goes in the table in `products/eventline/lib/keywords.js`, with a sentence and the same command.

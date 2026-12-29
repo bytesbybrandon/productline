@@ -1,7 +1,8 @@
 # productline
 
-productline is one app for an event model and the aspects built on it: the Model (eventline), Architecture (archline) and Screens (frontline).
-This folder holds the project store, and `app/` holds the app, published at `/productline/app/`.
+[productline](https://bytesbybrandon.github.io/productline/) is one app for the model, its architecture and its screens.
+The model is written in eventline, archline draws the architecture and frontline draws the screens.
+This folder holds the project store, and `app/` holds the app, published at `/productline/app/`, its landing page, published at `/productline/`, and its docs, published at `/productline/docs/`.
 
 ## The project store
 
