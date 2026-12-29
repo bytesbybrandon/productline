@@ -111,12 +111,12 @@ for (const why of ["full", "blocked"] as const) {
     await expect(page.getByTestId("notice-storage")).toContainText("Download the project file to keep it.");
 
     await page.getByRole("button", { name: "Add Architecture" }).click();
-    await expect(said(page, `Architecture was not added: ${FULL}`)).toBeVisible();
+    await expect(said(page, `The Architecture side was not added: ${FULL}`)).toBeVisible();
     // A second press is answered too.
     await page.getByRole("button", { name: "Add Architecture" }).click();
-    await expect(said(page, `Architecture was not added: ${FULL}`)).toHaveCount(2);
+    await expect(said(page, `The Architecture side was not added: ${FULL}`)).toHaveCount(2);
     await page.getByRole("button", { name: "Add Screens" }).click();
-    await expect(said(page, `Screens was not added: ${FULL}`)).toBeVisible();
+    await expect(said(page, `The Screens side was not added: ${FULL}`)).toBeVisible();
 
     await (await openProjects(page)).getByRole("menuitem", { name: "New project" }).click();
     await expect(said(page, `No new project was started: ${LOST}`)).toBeVisible();

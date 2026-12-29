@@ -146,6 +146,7 @@ starlight-toc ul, mobile-starlight-toc ul { position: relative; }
 .starlight-aside .starlight-aside__title { color: var(--sl-color-gray-2); }
 
 /* code */
+code, pre, kbd { font-variant-ligatures: none; } /* the font joins -> and --> into one arrow */
 .expressive-code { margin-block: 1.5rem; }
 .expressive-code .frame pre { border-color: var(--sl-color-hairline); }
 .expressive-code .copy button { border-radius: 6px; }
