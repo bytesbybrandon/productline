@@ -5,7 +5,7 @@ const isTyping = (t: EventTarget | null) =>
   t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
 
 /**
- * Ctrl+Z outside a text field is the project's undo; inside the text box it is the browser's (spec 069 FR-021). While a flow is
+ * Ctrl+Z outside a text field is the page's undo: the project's, or in frontline's app the model text's; inside the text box it is the browser's (spec 069 FR-021). While a flow is
  * played or a screen is full, the Screens side takes the key.
  *
  * # Performance & Risk Budget

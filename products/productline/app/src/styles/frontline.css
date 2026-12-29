@@ -125,13 +125,13 @@ code, pre { font-family: var(--mono); font-size: 0.9em; }
 .model .model-editor { --me-pad: inherit; --me-line: inherit; --me-gutter: inherit; flex: 1; min-width: 0; border: 0; border-radius: 0; background: none; font: inherit; }
 .model .model-editor:focus-within { box-shadow: none; }
 .model .model-editor textarea { height: 100%; min-height: 0; resize: none; }
-/* The mock's handle and hidden pane. Clipped and still laid out, and not a scroller, which Tab would reach: display none or inert loses an edit or damages the browser's undo. */
+/* The mock's handle and hidden pane. Clipped and still laid out, and not a scroller, which Tab would reach: display none or inert loses an edit or damages the browser's undo, and so does another position in Firefox, so its margins take its size back. */
 .resize { grid-area: stage; justify-self: start; position: relative; z-index: 4; width: 0.75rem; margin-left: -1px; cursor: col-resize; touch-action: none; user-select: none; }
 .resize::after { content: ""; position: absolute; top: 50%; left: 0; width: 4px; height: 2.75rem; transform: translateY(-50%); background: var(--soft); }
 .resize:is(:hover, :active, :focus-visible)::after { top: 0; height: 100%; transform: none; background: var(--focus); }
 .resize:focus-visible { outline-offset: -3px; }
 .no-model { --model-width: 0px !important; }
-:is(.no-model, .is-playing) .model { position: absolute; overflow: hidden; width: 20rem; height: 20rem; clip-path: inset(100%); pointer-events: none; }
+:is(.no-model, .is-playing) .model { grid-area: stage; place-self: start; overflow: hidden; width: 20rem; height: 20rem; margin: 0 -20rem -20rem 0; clip-path: inset(100%); pointer-events: none; }
 .model .note { font-size: 0.875rem; color: var(--soft); }
 .fl-missing { max-width: 36rem; margin: 6rem auto; padding: 0 1.5rem; display: grid; gap: 1rem; justify-items: start; }
 .fl-missing h1 { font-size: 2rem; font-weight: 750; }
