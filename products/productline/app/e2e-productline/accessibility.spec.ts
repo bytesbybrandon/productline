@@ -242,7 +242,7 @@ for (const mode of ["dark", "light"]) {
     // #438: in dark, "Delete" and "Cancel" looked the same.
     test("the main button, the second one and one that is on can be told apart, also with focus and pointer", async ({ page }) => {
       await seed(page, [record("a", billing)], "#project=a");
-      await page.getByRole("button", { name: "Add Screens" }).click();
+      await page.getByRole("button", { name: "Add Screens" }).click(); // the switch between the sides comes with it
       await page.getByTestId("side-switch").getByRole("button", { name: "Model", exact: true }).click();
       const looks = async (button: Locator) => {
         const rest = await look(button);
@@ -261,12 +261,15 @@ for (const mode of ["dark", "light"]) {
         expect(focus.shadow).not.toBe(rest.shadow);
         return rest;
       };
-      const main = await looks(page.getByRole("button", { name: "Add Architecture" }));
-      const second = await looks(page.getByRole("button", { name: "Hide Screens" }));
+      const second = await looks(page.getByRole("button", { name: "Format", exact: true }));
       const on = await looks(page.getByTestId("side-switch").getByRole("button", { name: "Model", exact: true }));
-      expect(contrast(main.fill, second.fill)).toBeGreaterThanOrEqual(3);
       // The fills of these two are close in dark, so the line tells them apart.
       expect(Math.max(contrast(on.fill, second.fill), contrast(on.line, second.line))).toBeGreaterThanOrEqual(3);
+      await page.getByTestId("projects-menu").click();
+      await page.getByRole("menuitem", { name: /^Rename/ }).click();
+      const main = await looks(page.getByRole("dialog").getByRole("button", { name: "Rename", exact: true }));
+      expect(contrast(main.fill, second.fill)).toBeGreaterThanOrEqual(3);
+      await page.keyboard.press("Escape");
       await page.getByTestId("projects-menu").click();
       await page.getByRole("menuitem", { name: /^Delete / }).click();
       const dialog = page.getByRole("alertdialog");
