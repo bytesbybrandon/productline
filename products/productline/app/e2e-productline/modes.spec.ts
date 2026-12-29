@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { addArchitecture, board, nodes, openProjects, withArchitecture } from "./helpers";
+import { addArchitecture, board, nodes, openProjects, withArchitecture, pressOption, expectOption } from "./helpers";
 
 // The dark and light mode (spec 078 FR-066).
 const paper = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
@@ -13,7 +13,7 @@ test("a first visit is light, whatever the device prefers, and the keyboard swit
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("./");
   await expect.poll(() => paper(page)).toBe(PAPER);
-  await expect(page.getByRole("button", { name: "Light drawing" })).toHaveAttribute("aria-pressed", "true");
+  await expectOption(page, "Light drawing", true);
   await toDark(page).focus();
   await page.keyboard.press("Enter");
   await expect(toLight(page)).toBeFocused();
@@ -84,9 +84,8 @@ for (const old of [null, "on", "off", "", "other"]) {
     await page.goto("./");
     await page.evaluate((v) => (v === null ? localStorage.clear() : localStorage.setItem("productline.v1.ui.lightBoard", v)), old);
     await page.reload();
-    const light = page.getByRole("button", { name: "Light drawing" });
     const is = async (on: boolean) => {
-      await expect(light).toHaveAttribute("aria-pressed", String(on));
+      await expectOption(page, "Light drawing", on);
       await expect.poll(() => drawn(page)).toBe(on ? "#ffffff" : "#0a0e1a");
     };
     await is(!old || old === "on");
@@ -94,12 +93,12 @@ for (const old of [null, "on", "off", "", "other"]) {
     await is(false);
     await toLight(page).click();
     await is(true);
-    await light.click();
+    await pressOption(page, "Light drawing");
     await page.reload();
     await is(false);
     await toDark(page).click();
     await is(false);
-    await light.click();
+    await pressOption(page, "Light drawing");
     await is(true);
     await toLight(page).click();
     await is(true);
@@ -108,7 +107,7 @@ for (const old of [null, "on", "off", "", "other"]) {
 
 test("a switch on Architecture brings the Model's drawing along", async ({ page }) => {
   await page.goto("./");
-  await page.getByRole("button", { name: "Light drawing" }).click();
+  await pressOption(page, "Light drawing");
   await addArchitecture(page).click();
   await toDark(page).click();
   await toLight(page).click();

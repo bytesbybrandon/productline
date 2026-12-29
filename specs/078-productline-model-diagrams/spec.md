@@ -70,9 +70,9 @@ An engineer types in the Model and the event model beside the text follows.
 
 1. **Given** a model that parses, **When** the page opens, **Then** its event model is drawn beside the text, with the same boxes as the command-line tool draws without loose ends.
 2. **Given** the drawing on screen, **When** the engineer adds a command and pauses, **Then** the drawing shows it, and the zoom and scroll position stay.
-3. **Given** a half-typed line, **When** the text does not parse, **Then** the last good drawing stays, a message above it says it is behind and gives the parser's error, and the message goes when the text parses again.
+3. **Given** a half-typed line, **When** the text does not parse, **Then** the last good drawing stays, a message above it says it is behind and which line stops it, with the parser's own words under the text, and the message goes when the text parses again.
 4. **Given** that half-typed text, **When** another project is opened, **Then** nothing of the first project's drawing is on the page.
-5. **Given** an empty model, **Then** the pane says that writing a command makes the drawing appear.
+5. **Given** an empty model and the text shown, **Then** the pane has no drawing tools and says "Start with one thing a person can do.", with a few lines to start from: "Use these lines" writes exactly those, "Open the billing example" writes that example, and one undo takes either back.
 6. **Given** the drawing's chunk does not load, **Then** the pane says so with a "Try again" button, and the editor, completion, Format, status line and saving work as before.
 7. **Given** a browser with no saved project and no project in the address, **When** the page opens, **Then** it shows eventline's small starter model with its drawing, as a draft that is not saved until it is changed.
 
@@ -225,9 +225,11 @@ The engineer reads what eventline's checks say about the model, beside the lines
 ### The drawing (PR A)
 
 - **FR-010**: The drawing MUST follow the text at spec 069 FR-012's pause of 140 ms, and at once for undo, redo, another project and another tab.
-- **FR-011**: While the text does not parse, the pane MUST keep the last good drawing of the project open in this tab, with a status message holding the parser's first error; it MUST hold nothing of a project that is no longer open.
+- **FR-011**: While the text does not parse, the pane MUST keep the last good drawing of the project open in this tab, with a status message naming the line of the parser's first error; the error itself MUST stand once, under the text, or in that message while the text is hidden; it MUST hold nothing of a project that is no longer open.
 - **FR-012**: The four diagrams MUST be a tab list with eventline's names, in its order, with an unavailable one disabled and its reason available to assistive technology and on hover.
 - **FR-013**: Fit height, Fit width, zoom out, zoom in, the percent, wheel, keys and drag MUST act as `playground.js` does, apart from Fit, which shows the whole drawing and never enlarges it beyond 125%.
+  Zoom out, the percent, zoom in and the three fits MUST stand in one bar over the bottom of the drawing, as on Architecture, and what is under the bar MUST scroll clear of it.
+  Below 640 px the fits, and over a drawing at most 140 px high the whole bar, MUST be in the "Options" menu at the end of the diagrams' row, which always holds loose ends, links, the light drawing and the SVG download.
   Fit width and Fit height MUST start at the drawing's top left corner and MUST NOT draw smaller than 55%, the minimum of eventline's Fit width; a drawing larger than its pane scrolls inside it.
   Every diagram of a new, opened or switched project MUST open at Fit height, and so MUST another context or everything; when the pane or the text changes the size of a fitted drawing, what is at the pane's corner MUST stay there.
   Fit, minus and the wheel MAY go smaller.

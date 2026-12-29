@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import fs from "node:fs";
 
 // Shared steps of productline's suite (spec 071 data-model.md Tests). Records are read through localStorage only to check
@@ -47,6 +47,24 @@ export async function blank(page: Page) {
 
 // The drawing beside the text (spec 078).
 export const board = (page: Page) => page.getByTestId("board");
+/** The menu beside the diagrams, open: what is seldom changed, and the zoom that has no room over the drawing (spec 078 FR-013). */
+export async function options(page: Page) {
+  const menu = page.getByRole("menu", { name: "Options of the drawing" });
+  if (!(await menu.isVisible())) await page.getByRole("button", { name: "Options of the drawing" }).click();
+  await expect(menu).toBeVisible();
+  return menu;
+}
+/** A choice in it by its whole name, or by its name and the reason that it is off. */
+export const option = (menu: Locator, name: string) => menu.locator("[role^=menuitem]").filter({ hasText: new RegExp(`^${name}(Only|$)`) });
+export async function pressOption(page: Page, name: string) {
+  await option(await options(page), name).click();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+}
+export async function expectOption(page: Page, name: string, on: boolean) {
+  await expect(option(await options(page), name)).toHaveAttribute("aria-checked", String(on));
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+}
 export const box = (page: Page, id: string) => board(page).locator(`.nd[data-id="${id}"]`);
 export const selected = (page: Page) => board(page).locator(".nd.is-sel").evaluateAll((els) => els.map((e) => (e as SVGGElement).dataset.id));
 export const litLines = (page: Page) => page.getByTestId("lit-line").evaluateAll((els) => els.map((e) => Number((e as HTMLElement).dataset.line)));
