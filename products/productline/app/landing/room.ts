@@ -71,7 +71,7 @@ const DISPLAY = '"Archivo", system-ui, sans-serif';
 const SANS = '"IBM Plex Sans", system-ui, sans-serif';
 
 const VIEWS = { Corner: [45, -32], Model: [0, 0], Architecture: [90, 0], Screens: [0, -90] } as const;
-type View = keyof typeof VIEWS;
+export type View = keyof typeof VIEWS;
 /** Where the room is looked at from: its turn and tilt in degrees, the scale, and the point in the middle of the canvas. */
 interface Camera { turn: number; tilt: number; scale: number; x: number; y: number }
 
@@ -82,22 +82,21 @@ function axes(turn: number, tilt: number) {
   return { ct, st, cl, sl, x: [ct, st * sl], y: [0, cl], z: [st, -ct * sl] };
 }
 
-/** The camera that shows the whole room, or one close to the chosen block. */
-function look(view: View, width: number, height: number, close: boolean): Camera {
+/** The camera that shows the whole room in a place of this size. A strip is too low for that, so it shows the names on the walls and lets the bottom go. */
+function look(view: View, width: number, height: number, below: number, strip: boolean): Camera {
   const [turn, tilt] = VIEWS[view];
   const a = axes(turn, tilt);
   const at = (x: number, y: number, z: number): Point => [x * a.x[0] + z * a.z[0], x * a.x[1] + y * a.y[1] + z * a.z[1]];
-  if (view === "Corner" && close) {
-    const [x, y] = at(CHOSEN.x, CHOSEN.y, CHOSEN.z);
-    return { turn, tilt, scale: 0.5, x: x + 30, y: y + 95 };
-  }
   const points: Point[] = [at(-440, -TALL, -HALF), at(HALF, -TALL, -440), at(-440, TALL, 305)];
   for (const b of BLOCKS) for (const i of [-1, 1]) for (const j of [-1, 1]) for (const k of [-1, 1]) points.push(at(b.x + (i * W) / 2, b.y + (j * H) / 2, b.z + (k * D) / 2));
   if (view === "Model" || view === "Architecture") points.push(at(440, 372, -HALF), at(HALF, 0, 440));
   if (view === "Screens") points.push(at(0, 0, -450));
   const [xs, ys] = [points.map((p) => p[0]), points.map((p) => p[1])];
   const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const below = view === "Corner" ? 0 : 72; // the buttons stand under a flat wall
+  if (strip) {
+    const scale = Math.min((width * 0.96) / (right - left), height / 600);
+    return { turn, tilt, scale, x: (left + right) / 2, y: top + (height / 2 - 6) / scale };
+  }
   const scale = Math.min((width * 0.96) / (right - left), ((height - below) * 0.94) / (bottom - top), 0.95);
   return { turn, tilt, scale, x: (left + right) / 2, y: (top + bottom) / 2 + below / 2 / scale };
 }
@@ -310,10 +309,12 @@ function draw(canvas: HTMLCanvasElement, g: CanvasRenderingContext2D, camera: Ca
 
 const TIME = 700;
 
-/** Puts the room into `box`, and returns what renames its command. `cut` shortens a name for a block, and `human` writes it as frontline does on a screen. */
+/** Puts the room into `box`, and returns what renames its command and what turns it. A turn that nobody asked for says how long it takes, and starts slowly too. `cut` shortens a name for a block, and `human` writes it as frontline does on a screen. */
 export async function show(box: HTMLElement, name: string, cut: (name: string) => string, human: (name: string) => string) {
   const canvas = box.querySelector("canvas")!;
   const buttons = [...box.querySelectorAll("button")];
+  // Where the room stands, when the canvas goes on behind the page's own words.
+  const stand = box.parentElement!.querySelector(".stand");
   const g = canvas.getContext("2d");
   if (!g) throw new Error("this browser draws no canvas");
   const phone = matchMedia("(max-width: 899px)");
@@ -325,11 +326,18 @@ export async function show(box: HTMLElement, name: string, cut: (name: string) =
   let color = colors();
   let camera: Camera | undefined;
   let frame = 0;
+  let late = false; // this device was slow in a turn before
   const paint = (ratio?: number) => { if (camera) draw(canvas, g, camera, color, cut(name), human, ratio); };
-  const target = () => look(view, canvas.clientWidth, canvas.clientHeight, phone.matches);
+  const target = () => {
+    if (!stand) return look(view, canvas.clientWidth, canvas.clientHeight, view === "Corner" || phone.matches ? 0 : 72, phone.matches); // the buttons stand under a flat wall
+    const [all, own] = [canvas.getBoundingClientRect(), stand.getBoundingClientRect()];
+    const to = look(view, own.width, own.height, 0, false);
+    const off = (from: number, size: number, ownFrom: number, ownSize: number) => (ownFrom + ownSize / 2 - from - size / 2) / to.scale;
+    return { ...to, x: to.x - off(all.left, all.width, own.left, own.width), y: to.y - off(all.top, all.height, own.top, own.height) };
+  };
   const stay = () => { cancelAnimationFrame(frame); camera = target(); paint(); };
   const tell = () => canvas.setAttribute("aria-label", `The billing example as a room of blocks. ${name} records a fact on the Model wall, is part of the API Server on the Architecture wall, and is a form on the Screens floor.`);
-  function turn(to: View) {
+  function turn(to: View, time?: number) {
     view = to;
     for (const button of buttons) button.setAttribute("aria-pressed", String(button.textContent === to));
     if (calm.matches || !camera) return stay();
@@ -337,11 +345,10 @@ export async function show(box: HTMLElement, name: string, cut: (name: string) =
     const [from, end] = [camera, target()];
     let start: number | undefined;
     let last = Infinity;
-    let late = false;
     const step = (now: number) => {
       start ??= now;
-      const part = Math.min(1, (now - start) / TIME);
-      const eased = 1 - (1 - part) ** 3;
+      const part = Math.min(1, (now - start) / (time ?? TIME));
+      const eased = time ? part * part * (3 - 2 * part) : 1 - (1 - part) ** 3;
       const between = (key: keyof Camera) => from[key] + (end[key] - from[key]) * eased;
       camera = { turn: between("turn"), tilt: between("tilt"), scale: between("scale"), x: between("x"), y: between("y") };
       // Filling the pixels takes most of a frame, so a slow phone turns with fewer; the last frame is always sharp.
@@ -366,5 +373,5 @@ export async function show(box: HTMLElement, name: string, cut: (name: string) =
   tell();
   new ResizeObserver(stay).observe(canvas);
   new MutationObserver(() => { color = colors(); paint(); }).observe(document.documentElement, { attributeFilter: ["data-mode"] });
-  return (to: string) => { name = to; tell(); paint(); };
+  return { turn, rename: (to: string) => { name = to; tell(); paint(); } };
 }

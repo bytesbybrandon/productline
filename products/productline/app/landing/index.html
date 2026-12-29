@@ -34,28 +34,28 @@
     </header>
 
     <main id="content" tabindex="-1">
-      <section class="hero">
-        <h1 class="big">Describe your system once.</h1>
-        <div>
+      <section class="hero picture">
+        <div class="hero__say">
+          <h1 class="big">Describe your system once.</h1>
           <p>Write what it does as text. How it runs and what people see are drawn from the same words.</p>
           <p class="do"><a class="go go--ink" href="#start">Write your first sentence</a></p>
         </div>
-      </section>
-
-      <section class="stage" aria-label="One name on three sides">
+        <div class="stand"></div>
+        {{room}}
+        <button class="pause needs-js" type="button"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path class="is-play" d="M3 1l11 7-11 7z" /><path class="is-pause" d="M2 1h4v14H2zM10 1h4v14h-4z" /></svg></button>
         <div class="name needs-js">
           <label for="rename">Rename this command</label>
           <input id="rename" value="openInvoice" maxlength="60" spellcheck="false" autocomplete="off" autocapitalize="off" />
           <p>and it changes on every side.</p>
         </div>
-        <div class="picture">
+      </section>
+
+      <section class="stage" aria-label="One name on three sides">
         <div class="three">
           <div class="face f-model"><h2>Model</h2><p>What does it do? <code data-name>openInvoice</code> records a fact.</p><div class="art">{{model-near}}</div></div>
           <div class="face f-arch"><h2>Architecture</h2><p>How does it run? <code data-name>openInvoice</code> is part of the API Server.</p><div class="art">{{arch-near}}</div></div>
           <div class="face f-screens"><h2>Screens</h2><p>What do people see? <code data-name>openInvoice</code> is a form.</p><div class="art">{{screen}}</div></div>
           <svg class="line needs-js" aria-hidden="true"><path class="under" /><path /><circle r="6" /><circle r="6" /><circle r="6" /><circle r="6" /></svg>
-        </div>
-        {{room}}
         </div>
       </section>
 

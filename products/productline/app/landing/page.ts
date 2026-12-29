@@ -1,5 +1,6 @@
 // The landing page's script (spec 094): the rename, the line through the name, and the sentence. shared.ts has what the docs page does too.
 import { modelOf, playLink } from "./sentence";
+import type { View } from "./room";
 import { all, cut, get, human, NAME, roomInPlace } from "./shared";
 
 /* ---------- one name on three sides ---------- */
@@ -11,7 +12,7 @@ const texts = all("[data-name], svg :is(text, title), .gen h3, .gen button").fla
   if (text.includes(NAME)) return [[el, (name) => text.replace(NAME, () => name)]];
   return text === LABEL ? [[el, human]] : [];
 });
-const inRoom = roomInPlace();
+const inRoom = roomInPlace(tour);
 const rename = get<HTMLInputElement>("#rename");
 function write() {
   const name = rename.value.replace(/\W/g, "").replace(/^[\d_]+/, "");
@@ -22,6 +23,49 @@ function write() {
 }
 rename.addEventListener("input", write);
 write(); // a browser can fill the field again after a reload
+
+/* ---------- the Room turns once round by itself ---------- */
+
+// In seconds. For the trial the address can say other times: ?stay=3&turn=1.5
+const asked = new URLSearchParams(location.search);
+const STAY = Number(asked.get("stay")) || 4;
+const TURN = Number(asked.get("turn")) || 1;
+
+/** Turns the Room to each side and back to the corner. Whoever touches it stops it, and only the button starts it again. */
+function tour(turn: (to: View, time?: number) => void) {
+  const hero = get<HTMLElement>(".hero");
+  const button = get<HTMLButtonElement>(".pause");
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  let left: View[] = [];
+  let seen = false;
+  let timer = 0;
+  /** Waits for the next turn, but only while somebody can see it. */
+  const wait = (seconds: number) => {
+    clearTimeout(timer);
+    if (left.length && seen && !document.hidden) timer = window.setTimeout(next, seconds * 1000);
+  };
+  const play = (views: View[]) => {
+    left = views;
+    button.setAttribute("aria-label", (button.title = left.length ? "Pause the turning" : "Turn the room once round"));
+    button.classList.toggle("is-playing", left.length > 0);
+  };
+  function next() {
+    turn(left[0], TURN * 1000);
+    play(left.slice(1));
+    wait(TURN + STAY);
+  }
+  const stop = () => { play([]); wait(0); };
+  const start = () => play(["Model", "Architecture", "Screens", "Corner"]);
+  button.addEventListener("click", () => { if (left.length) return stop(); start(); next(); });
+  for (const what of ["pointerdown", "keydown", "focusin", "input"]) hero.addEventListener(what, (e) => {
+    if ((e.target as Element).closest(".room, .stand, .name")) stop();
+  });
+  calm.addEventListener("change", stop);
+  document.addEventListener("visibilitychange", () => wait(STAY));
+  new IntersectionObserver(([place]) => { seen = place.isIntersecting; wait(STAY); }, { threshold: 0.5 }).observe(get(".stand"));
+  // Somebody can be in the field already, before the Room is there.
+  if (calm.matches || get(".name").contains(document.activeElement)) stop(); else start();
+}
 
 /* ---------- the line through the name (FR-008, FR-009) ---------- */
 
@@ -39,7 +83,7 @@ const line = get<SVGElement>(".line");
  * - Caching: none
  */
 function draw() {
-  if (three.hidden || getComputedStyle(line).display === "none") return;
+  if (!three.clientHeight || getComputedStyle(line).display === "none") return;
   const from = three.getBoundingClientRect();
   const box = (el: Element) => {
     const r = el.getBoundingClientRect();
