@@ -115,13 +115,16 @@ Every finding is a hint, because a model may still be on its way, and a model wi
 | A translation reads the events of one system | [Translation Pattern](https://eventmodeling.org/posts/event-modeling-cheatsheet/#translation-pattern) | [`translation-many-systems`](./RULES.md#translation-many-systems) |
 | A slice is one pattern, so it holds at most one command and one view | [Slicing](https://eventmodeling.org/posts/event-modeling-cheatsheet/#slicing) | [`slice-multiple-commands`](./RULES.md#slice-multiple-commands), [`slice-multiple-views`](./RULES.md#slice-multiple-views) |
 
+Under every rule set, eventline also hints at a loop: steps that wait on each other while nothing in the model starts them ([`dependency-cycle`](./RULES.md#dependency-cycle)).
+Often a first step is missing, or one of the events comes from outside.
+A to-do view that the outcome of its own automation ticks off is no such loop.
+
 ### What eventline adds as its own opinion
 
-`--profile opinionated` includes the rules above, raises five of them to a warning, and adds eventline's own view of a good model.
+`--profile opinionated` includes the rules above, raises five of them and the hint on loops to a warning, and adds eventline's own view of a good model.
 Event Modeling asks for none of what it adds, such as:
 
 - **Consistency**: each command says what its decision depends on, and each read of a read model says how current it must be.
-- **Loops**: steps that wait on each other, so that none can start.
 - **Outside facts**: the field that tells a repeated delivery from a new one.
 - **Contexts**: a context reads published events, and not another context's read model.
 - **Scenarios**: every command and read model has one.
