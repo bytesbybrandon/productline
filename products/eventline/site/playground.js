@@ -398,9 +398,12 @@
       '  items: count(item-added*(cartId))',
       '}',
       '',
-      '// A policy works through a to-do list, one more read model, and issues the next command.',
-      'readmodel OrdersToShip = [order-placed] => { cartId }',
+      '// A policy works through a to-do list, one more read model: an order is on it until it is shipped.',
+      'readmodel OrdersToShip = [order-placed*, order-shipped*] => { cartId }',
       'from [OrdersToShip] -> fulfilment-worker -> shipOrder(cartId)',
+      '',
+      'fulfilment-worker -> shipOrder(cartId)',
+      '  --> [order-shipped { cartId }]',
       '',
     ].join('\n');
     const pgEl = {
