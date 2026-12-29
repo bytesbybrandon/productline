@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 import { DEFAULT_ARCH, encodeShare, importEventlineDsl, decodeDocument, DOC_VERSION } from "archline-axi";
 import eventline from "eventline-axi/parser";
-import { MODEL_KEY, billing, board, box, modelText, nodeNamed, nodes, openProjects, projectId, record, savedState, seed, selected, storage, stored, withArchitecture } from "./helpers";
+import { MODEL_KEY, billing, board, box, modelText, nodeNamed, nodes, openProjects, projectId, record, savedState, seed, selected, storage, stored, withArchitecture, pressOption, expectOption } from "./helpers";
 
 // Spec 084 User Stories 1 and 2: a project's link, out and in.
 test.use({ permissions: ["clipboard-read", "clipboard-write"] });
@@ -180,13 +180,13 @@ test("decision 6: a renamed Model-only project keeps its name, and its link find
 test("FR-005: a link shows the same diagram, box and checks", async ({ page }) => {
   await seed(page, [record("a", billing, { name: "Bills" })], "#project=a");
   await box(page, "cmd:refundInvoice").click();
-  await page.getByRole("button", { name: "Links", exact: true }).click();
+  await pressOption(page, "Links");
   const link = await copied(page);
   expect(link.hash).toMatch(/&n=cmd%3ArefundInvoice&links=1$/);
   await page.evaluate(() => localStorage.clear());
   await visit(page, link.hash);
   await expect.poll(() => selected(page)).toEqual(["cmd:refundInvoice"]);
-  await expect(page.getByRole("button", { name: "Links", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expectOption(page, "Links", true);
   await visit(page, play(billing, "&d=contextmap&p=workshop"));
   await expect(page.getByRole("tab", { name: "Context map" })).toHaveAttribute("aria-selected", "true");
 });
@@ -207,7 +207,7 @@ for (const mode of ["light", "dark"]) {
       await visit(page, play(billing, view));
       await expect(board(page).locator("svg")).toBeVisible();
       await expect(page.locator("body")).toHaveCSS("background-color", paper);
-      await expect(page.getByRole("button", { name: "Light drawing" })).toHaveAttribute("aria-pressed", String(mine.lightBoard === "on"));
+      await expectOption(page, "Light drawing", mine.lightBoard === "on");
       expect(await storage(page)).toEqual(before);
     }
   });

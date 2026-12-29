@@ -15,8 +15,8 @@ import { boxAt, linesOf, litLines, type Box } from "@/lib/model/board-lines";
 import type { Drawable } from "@/lib/model/board-view";
 import { foundIn, marksOf, type Finding } from "@/lib/model/findings";
 import { contextAt, EVERYTHING, lineOfContext, type Shown } from "@/lib/model/contexts-view";
+import type { Status } from "@/lib/model/status";
 import { SPLIT, splitKey, splitOf, type Range } from "@/lib/model/split";
-import { STARTER } from "@/lib/model/starter";
 import "./model-page.css";
 
 // The drawing and eventline's engine, once per page and after it (spec 078 FR-003); after a failure, again when asked.
@@ -72,15 +72,18 @@ export function Edge({ value, onChange, controls, range = SPLIT }: { value: numb
   );
 }
 
+/** Why the drawing is behind. The parser's own words stand under the text, so they are said here only while that is hidden. */
+const stopped = ({ line, message }: Status, textless: boolean) => (textless || !line ? message : `Line ${line} cannot be read: see under the text.`);
+
 /**
  * The Model page (spec 078 User Stories 1, 2, 4, 5 and 7): the text, the edge and the drawing, and what goes between the two.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (app view)
  * - Complexity: O(T) per key while a box is selected, where T = text length: its lines are followed to where they are now
- * - Cyclomatic Complexity (CC): 14 measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 13 measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e contexts.spec.ts, drawing.spec.ts, drawing-lines.spec.ts, findings.spec.ts and layout.spec.ts reach each branch; target >= 70%
- * - CRAP Score: 14.0 at full coverage; threshold <= 25
+ * - CRAP Score: 13.0 at full coverage; threshold <= 25
  * - Caching: the selected box's lines, on the drawing and the text
  */
 export function ModelPage({ p, v, textless }: { p: ProjectTab; v: ModelView; textless: boolean }) {
@@ -169,11 +172,7 @@ export function ModelPage({ p, v, textless }: { p: ProjectTab; v: ModelView; tex
     showLine(linesOf(lines as Box, p.namesText, blockSpans(p.namesText))[0]?.[0]);
   };
 
-  // The button goes away with its press, so the focus goes to the text it wrote.
-  const start = () => {
-    p.type(STARTER);
-    document.querySelector<HTMLTextAreaElement>("#model textarea")?.focus();
-  };
+  const start = (first: string) => editor.current!.apply({ from: 0, to: text.length, insert: first, selStart: first.length, selEnd: first.length });
 
   return (
     <div className="model-page" data-text={textless ? "hidden" : "shown"} style={{ "--mp-text": `${percent}%` } as React.CSSProperties}>
@@ -215,7 +214,7 @@ export function ModelPage({ p, v, textless }: { p: ProjectTab; v: ModelView; tex
           <drawing.Board
             engine={drawing.engine}
             model={model}
-            error={p.status.kind === "error" ? p.status.message : null}
+            error={waits ? stopped(p.status, textless) : null}
             v={v}
             places={places}
             badges={badges}
