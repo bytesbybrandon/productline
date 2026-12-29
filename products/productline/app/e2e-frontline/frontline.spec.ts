@@ -59,7 +59,7 @@ test("a parse error says where, keeps the last screens, and clears when fixed", 
   await expect(page.locator(".thumb")).toHaveCount(3);
   const text = await model(page).inputValue();
   await model(page).fill(`${text}\nsystem {`);
-  await expect(page.locator(".say")).toContainText("parse failed: model.dsl:");
+  await expect(page.locator(".say")).toHaveText(/^(?!parse failed).+ \(line \d+\)\. The screens are from the last version that parsed\.$/);
   await expect(page.locator(".thumb")).toHaveCount(3);
   await model(page).fill(text);
   await expect(page.locator(".say")).toBeEmpty();

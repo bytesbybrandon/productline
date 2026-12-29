@@ -127,7 +127,8 @@ for (const width of [1280, 390]) {
     await page.locator("#play").click();
     await expect(page.locator(".is-playing")).toBeVisible();
     await expect(page.getByRole("button", { name: /^(Hide|Show) model$/ })).toHaveCount(0);
-    expect(await mark()).toEqual(beside);
+    const now = await mark();
+    for (const i of [0, 1]) expect(Math.abs(now[i] - beside[i])).toBeLessThanOrEqual(0.5); // Firefox rounds a box by parts of a pixel
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
 }

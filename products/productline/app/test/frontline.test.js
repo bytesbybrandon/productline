@@ -51,7 +51,9 @@ test('billing.dsl: the frontline-axi binary prints the same counts and draws the
   assert.equal(fs.readFileSync(path.join(dir, 'out.html'), 'utf8'), got.html);
   const broken = 'system A {\n  actor\n';
   fs.writeFileSync(path.join(dir, FILE), broken);
-  assert.equal(`error: ${runFrontline(broken).message}\n`, run(FILE).stderr);
+  const { message, line } = runFrontline(broken);
+  assert.match(message, /\(line \d+\)$/); // it names the line itself, and the page has no file to name
+  assert.equal(`error: parse failed: ${FILE}:${line}: ${message}\n`, run(FILE).stderr);
 });
 
 test('an error that is not a parse error is worded as the CLI words its exit 70', () => {

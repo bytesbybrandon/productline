@@ -1,30 +1,16 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "afda786c334253b0546293a1448a0f8e4577f736060d3d1ec096b63e3a06df35",
-  "source_fingerprint": "0784da7d2e704febc5a29534a5b4722a6dea81f64416ee370c18928a35753b27",
-  "checkpoint_hash": "2e1b67c10b60a3f84f0437e60135719222a10a10a419000460d54dcbe32fb1d7",
+  "plan_hash": "60b5dd287d41d478a5b4c5d70ac2398864b55df4d77812e98e8419e39e810d09",
+  "source_fingerprint": "85268bb6b0932c28c83a51e42954345cc984ac7e27da55e56698be002f109198",
+  "checkpoint_hash": "362f1eae29338bd1627a49e177f3d6c38e4489dcc12aff4be800f9556b1c0874",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/productline/README.md",
-      "status": "completed",
-      "output_hash": "0a6ed7cdb25d3fcefee9f8e3357c86ffe015a163d2a67f34bcb259a0048f3265"
-    },
-    {
-      "id": "OP-002",
-      "type": "edit",
-      "path": "specs/086-productline-screens/spec.md",
-      "status": "completed",
-      "output_hash": "5c2d5e2bb44e8948bfca9c8c4879f794c24e45b7acd1eae92cc0e5d7a5596d28"
-    },
-    {
-      "id": "OP-003",
-      "type": "edit",
       "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
       "status": "completed",
-      "output_hash": "3fc25a13cc9a4ea5310e70d75e2e1f2a1fb97acb7eda7d1bbb7099579b7ac464"
+      "output_hash": "68722cf974f51c8c57fa323fde82676f536697d2bd730d957fceef56ee9f383e"
     }
   ]
 }
