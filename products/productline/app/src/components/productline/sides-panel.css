@@ -18,8 +18,11 @@
 .sp[data-open] .sp-parts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-height: min(40vh, 13rem); overflow: auto; }
 @media (max-width: 899px) {
   .sp[data-open] { flex-direction: column; }
-  .sp[data-open] .sp-parts { width: 100%; flex: none; }
-  .sp[data-open] .sp-parts { grid-template-columns: minmax(0, 1fr); max-height: 8rem; }
+  /* All of it, without a scroll of its own: the page scrolls, and on Architecture, which fills the window, its column does. */
+  .sp[data-open] .sp-parts { width: 100%; flex: none; grid-template-columns: minmax(0, 1fr); max-height: none; overflow: visible; }
+  #diagram-region:has(.sp[data-open]) { overflow-y: auto; }
+  #diagram-region:has(.sp[data-open]) > * { flex-shrink: 0; }
+  #diagram-region:has(.sp[data-open]) > :has(.canvas-tools) { min-height: 16rem; }
 }
 
 /* Messages stand in the middle of the panel; app-toaster.css says how high. */

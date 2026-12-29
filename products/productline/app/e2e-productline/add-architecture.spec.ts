@@ -13,20 +13,17 @@ for (const width of [1280, 390]) {
 
     // US1 scenario 2: the diagram with archline's default text, the text box still there in the Model tab.
     await expect(nodes(page).first()).toBeVisible();
+    // Below 1024 px the panel lies over the canvas, so it waits for its button.
+    if (width < 1024) {
+      await expect(modelText(page)).toHaveCount(0);
+      await page.getByRole("button", { name: "Show design panel" }).click();
+    }
     await expect(modelText(page)).toBeVisible();
     await expect(page.getByRole("tab", { name: "Model" })).toHaveAttribute("aria-selected", "true");
     const id = await projectId(page);
     const r = await stored(page, id);
     expect(r.project.architecture).toMatchObject({ on: true, rev: 1 });
     expect(r.project.architecture.text).toMatch(/^arch 1\n/);
-
-    // Below 1024 px the panel is over the canvas; closing it shows the diagram.
-    if (width < 1024) {
-      await page.getByRole("button", { name: "Close Model and design" }).click();
-      await expect(modelText(page)).toBeHidden();
-      await page.getByRole("button", { name: "Show design panel" }).click();
-      await expect(modelText(page)).toBeVisible();
-    }
 
     // US1 scenario 3: Hide changes only `on`, and Add brings back the same part.
     const before = (await stored(page, id)).project.architecture;

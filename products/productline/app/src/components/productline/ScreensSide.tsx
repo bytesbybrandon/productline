@@ -30,6 +30,8 @@ import { screensOf } from "@/lib/model/one-context";
 import { writeAddress as projectAddress } from "@/lib/model/side";
 import { fileBase } from "@/lib/project";
 import "@/styles/frontline-parts.css";
+import { TokensEditor } from "@/components/frontline/TokensEditor";
+import { useTokensEditor } from "@/hooks/use-tokens-editor";
 import "@/styles/screens.css";
 
 const OPEN = ".board .one";
@@ -67,7 +69,7 @@ function NoScreens({ text, error, line, drawn, onLine }: { text: string; error: 
 }
 
 /** The project's tokens file (spec 086 User Story 3): the look it gives, and choosing and removing it, each one step of the project's undo. */
-function useTokens(p: SideProps["p"], tokens: string | null, go: (to: Partial<Address>) => void, setSaid: (said: string) => void) {
+function useTokens(p: SideProps["p"], tokens: string | null, level: Address["level"], go: (to: Partial<Address>) => void, setSaid: (said: string) => void, edit: ReturnType<typeof useTokensEditor>) {
   const look = useLook(tokens);
   const [wrong, setWrong] = useState<{ file: string; problems: string[] } | null>(null);
   // The open project, and none once the side is gone: a file that is read slowly must not land in another one.
@@ -84,13 +86,42 @@ function useTokens(p: SideProps["p"], tokens: string | null, go: (to: Partial<Ad
     setSaid("");
   }, [tokens, setSaid]);
   const set = (to: string | null, said: string) => {
-    if (to !== mine.current && !p.setTokens(to)) return;
+    if (to !== mine.current) {
+      if (!edit.sure() || !p.setTokens(to)) return;
+      edit.unapplied.current = false;
+    }
     mine.current = to;
     setWrong(null);
     look.setPlain(false);
     go({ level: "design" });
     setSaid(said);
   };
+  const design = () => {
+    look.setPlain(false);
+    if (level !== "design") go({ level: "design" });
+  };
+  const type = (to: string | null) => {
+    mine.current = to;
+    setWrong(null);
+    setSaid("");
+    p.typeTokens(to);
+    design();
+  };
+  // Undo and Redo show what they changed: the file in the full design, and the model's text in the editor's place.
+  useEffect(() => {
+    const changed = p.takeStep();
+    if (changed === "screens") design();
+    else if (changed === "model" && edit.open) {
+      if (document.activeElement?.closest(".tokens-pane")) document.getElementById("tokens-button")?.focus();
+      edit.leave();
+    }
+  });
+  const { waits } = p;
+  useEffect(() => {
+    if (!edit.open) return;
+    waits.current = { sure: edit.sure, drop: () => { edit.unapplied.current = false; } };
+    return () => { waits.current = null; };
+  });
   const onFiles = async ([file]: File[]) => {
     const { serial } = p;
     const bytes = new Uint8Array(await file.slice(0, MOST + 1).arrayBuffer().catch(() => new ArrayBuffer(0)));
@@ -100,7 +131,7 @@ function useTokens(p: SideProps["p"], tokens: string | null, go: (to: Partial<Ad
     else setWrong({ file: file.name, problems: r.problems });
   };
   const onRemove = () => set(null, "Removed the tokens file. Undo at the top brings it back.");
-  return { look, wrong, close: () => setWrong(null), menu: { tokens, look, onFiles, onRemove } };
+  return { look, wrong, type, close: () => setWrong(null), menu: { tokens, look, onFiles, onRemove, onEdit: p.readOnly ? undefined : edit.show } };
 }
 
 /**
@@ -194,13 +225,14 @@ function useOnly(where: Where, chosen: boolean, { shown, pending, ui, playing, g
  * - Caching: none
  */
 function useScreens(side: SideProps) {
-  const { p, v, onHide, takeTokens, full, onFull } = side;
+  const { p, v, textless, onHide, takeTokens, full, onFull } = side;
   const text = p.record.text;
   const tokens = p.record.project?.screens?.tokens ?? null;
   const { ui, go, write } = usePlace(p, tokens);
   const [page, setPage] = useState(false);
   const [said, setSaid] = useState("");
-  const file = useTokens(p, tokens, go, setSaid);
+  const edit = useTokensEditor(p.serial, { hidden: textless, hide: onHide }, false);
+  const file = useTokens(p, tokens, ui.level, go, setSaid, edit);
   const { onFiles } = file.menu;
   useEffect(() => {
     takeTokens.current = p.readOnly ? null : onFiles;
@@ -211,7 +243,7 @@ function useScreens(side: SideProps) {
   const typed = useRef(false);
   const editor = useRef<EditorHandle>(null);
   const size = useSize(ui.size);
-  const { shown, from, error, line, pending } = useRun(text, typed, { pause: REDRAW_MS, parse: p.parse });
+  const { shown, from, error, line, pending } = useRun(text, typed, { pause: REDRAW_MS, parse: p.parse, last: p.namesText });
   const leave = useRef(() => onFull(false)).current;
   useFull(full, leave);
   // Another side, by Back or by the switch, has the header back.
@@ -243,7 +275,7 @@ function useScreens(side: SideProps) {
       else p.correct(next);
     },
     onShow: show,
-    steps: { before: p.fixed, undo: () => { mine.current = p.fixed.at(-1)!; p.undo(); } },
+    steps: { before: p.fixed, undo: () => { if (!edit.sure()) return false; edit.unapplied.current = false; mine.current = p.fixed.at(-1)!; p.undo(); return true; } },
   });
   // A text that came from elsewhere, such as the header's Undo: what the panel said of the last correction is over.
   const { clear } = fixes;
@@ -254,6 +286,8 @@ function useScreens(side: SideProps) {
   }, [text, clear]);
   const light = useLight({ text, shown, from, pending, target, editor });
   const toLine = (at: number) => {
+    if (!edit.sure()) return;
+    edit.leave();
     onHide(false);
     requestAnimationFrame(() => {
       document.querySelector<HTMLTextAreaElement>("#model-pane textarea")!.focus();
@@ -263,7 +297,7 @@ function useScreens(side: SideProps) {
   // In the words of the line under the text; the engine's own name a file that a project does not have.
   const why = error && p.status.kind === "error" ? p.status.message.replace(/\.$/, "") : error;
   const base = projectAddress(p.record.id ?? "", "screens", write({ ...ui, screen: null, state: "normal" }));
-  return { text, ui, go, look, file, page, setPage, said, setSaid, editor, size, shown, error, why, line, leave, open, show, off, play, playing: play.stop !== null, where, only, name, fixes, light, toLine, base };
+  return { text, tokens, ui, go, look, file, edit, page, setPage, said, setSaid, editor, size, shown, error, why, line, leave, open, show, off, play, playing: play.stop !== null, where, only, name, fixes, light, toLine, base };
 }
 type Screens = ReturnType<typeof useScreens>;
 
@@ -300,9 +334,9 @@ function Stage({ s, full, onFull }: { s: Screens; full: boolean; onFull: SidePro
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(1) per render apart from its parts
- * - Cyclomatic Complexity (CC): 8 measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 11 measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e screens.spec.ts reaches each branch; target >= 70%
- * - CRAP Score: 8.0 at full coverage; threshold <= 25
+ * - CRAP Score: 11.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 export function ScreensSide({ held, ...props }: SideProps & { held: React.RefObject<[number, number] | null> }) {
@@ -330,6 +364,7 @@ export function ScreensSide({ held, ...props }: SideProps & { held: React.RefObj
       inert={full}
       className={`${full ? " is-full" : ""}${playing ? " is-playing" : ""}`}
       text={<><TextFiles p={p} v={v} /><ModelPanel p={p} editor={s.editor} lit={light.lit} soft={s.name.lit.filter((n) => !light.lit.includes(n))} onType={fixes.type} drawn frame={frame} /></>}
+      instead={s.edit.open && !p.readOnly && <TokensEditor home="project" tokens={s.tokens} off={full} unapplied={s.edit.unapplied} onChange={s.file.type} onClose={() => { p.flush(); s.edit.close(); }} />}
     >
       <ScreensHead v={v} out={playing} inert={full} row={s.where.row}>
         <LevelPick level={s.ui.level} onLevel={(level) => s.go({ level })} off={p.readOnly} saveAs={`${fileBase(p.record.name)}.tokens.json`} {...s.file.menu} />

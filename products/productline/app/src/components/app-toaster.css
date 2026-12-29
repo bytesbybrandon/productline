@@ -1,6 +1,8 @@
-/* Messages stand in the middle of the drawing, just above the zoom bar, where they cover no button. In productline they stand above the
+/* Messages stand in the middle of the drawing, just above the zoom bar, or an empty project's start buttons, where they cover no button. In productline they stand above the
    panel of the sides where a page has no zoom bar (sides-panel.css). Without either in view, or in a browser without anchors, they stand at the bottom. */
 .canvas-tools { anchor-name: --canvas-tools; }
+/* Where these are just above the panel; elsewhere there is room between them. */
+@media (max-width: 899px), (max-height: 600px) { .mb-start-go { anchor-name: --canvas-tools; } }
 @supports (bottom: anchor(top)) {
   html .toaster[data-sonner-toaster] {
     position-anchor: --canvas-tools;

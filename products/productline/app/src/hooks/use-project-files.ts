@@ -115,6 +115,7 @@ export function useProjectFiles(p: ProjectTab) {
         }),
       );
       const { opened, refused, tokens } = readFiles(read.flatMap((r) => (r.ok ? [{ name: r.file, text: r.text }] : [])), { parse: storeDeps.parse });
+      if (opened.length && !p.sure()) return;
       // Opening can change the side, and each side has its own messages: the new one is there before the message is.
       const kept = opened.length ? flushSync(() => p.addProjects(opened.map((o) => o.record))) : [];
       if (!kept) return setReport({ title: "The files were not opened", about: "What is on screen is not saved, and it would be lost. Download it first, then open them again.", lines: [], download: projectFile });

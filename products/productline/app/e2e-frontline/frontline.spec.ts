@@ -54,6 +54,20 @@ test("full screen leaves with Esc and with its button", async ({ page }) => {
   await expect(page.locator(".work")).not.toHaveClass(/is-full/);
 });
 
+test("full screen stays when the browser says late that an earlier one has ended", async ({ page }) => {
+  await page.addInitScript(() => { Element.prototype.requestFullscreen = () => new Promise(() => {}); });
+  await page.goto("./app/?model=billing&screen=InvoicesPage");
+  await page.getByRole("button", { name: "Full screen" }).click();
+  await expect(page.locator(".work")).toHaveClass(/is-full/);
+  await page.evaluate(() => new Promise((done) => {
+    document.dispatchEvent(new Event("fullscreenchange"));
+    requestAnimationFrame(() => requestAnimationFrame(done));
+  }));
+  await expect(page.locator(".work")).toHaveClass(/is-full/);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".work")).not.toHaveClass(/is-full/);
+});
+
 test("a parse error says where, keeps the last screens, and clears when fixed", async ({ page }) => {
   await page.goto("./app/?model=billing");
   await expect(page.locator(".thumb")).toHaveCount(3);

@@ -4,7 +4,7 @@ import { CSS, PLAIN, TOKENS, drawPage, drawScreen, human, readTokens, writeToken
 import type { Theme, Tokens } from "frontline-axi/design";
 import type { Part } from "./frontline.ts";
 
-export { CSS, drawPage, drawScreen, human, readTokens };
+export { CSS, TOKENS, drawPage, drawScreen, human, readTokens };
 export type { Theme, Tokens };
 const NAMES = TOKENS.length;
 /** The plain theme as a file to start from. */

@@ -154,6 +154,7 @@ The library exports `drawPage(result)`, `drawScreen(result, { screen, state })`,
 ```
 
 - `frontline-axi tokens` lists the 29 names a file can set: colours, fonts, sizes, spacing, corners, borders and a card's shadow. A name the file leaves out keeps its plain value.
+  The [docs](https://bytesbybrandon.github.io/productline/frontline/docs/#tokens-file) show what each name changes on a screen.
 - `frontline-axi tokens -o tokens.json` writes all 29 as a file to change.
 - A value can be an alias, such as `{brand.green}`, so tokens with other names can be pointed at frontline's.
 - When all of frontline's names sit in one group at the top of the file, that group is read as the file.

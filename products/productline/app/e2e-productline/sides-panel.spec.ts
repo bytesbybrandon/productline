@@ -192,7 +192,6 @@ for (const mode of ["light", "dark"]) {
       await details(page).click();
       for (const side of ["model", "architecture", "screens"] as const) {
         if (side !== "model") await toSide(page, side);
-        if (side === "architecture" && width < 1024) await page.getByRole("button", { name: "Close Model and design" }).click();
         await expect(part(page, "screens").getByRole("heading")).toHaveText("Screens1 to check");
         await expect(page.getByTestId("lost-line")).toHaveCount(2);
         const found = await new AxeBuilder({ page }).withTags(TAGS).include(".sp").analyze();
@@ -215,7 +214,6 @@ for (const width of [390, 320]) {
     for (const side of ["model", "architecture", "screens"] as const) {
       if (side !== "model") await toSide(page, side);
       await expect(drawn(page, side)).toBeAttached();
-      if (side === "architecture") await page.getByRole("button", { name: "Close Model and design" }).click();
       for (const _ of ["folded", "open"]) {
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), side).toBe(0);
         const right = await page.locator('[data-testid="side-switch"] button:visible, .mp-does button:visible, .sp :is(button, h2, p):visible').evaluateAll((els) => Math.max(...els.map((el) => el.getBoundingClientRect().right)));
@@ -231,7 +229,6 @@ for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 800 });
     await seed(page, [record("a", billing, on("", false)), record("b", billing)], "#project=a&side=architecture");
     await expect(nodes(page).first()).toBeVisible();
-    if (width < 1024) await page.getByRole("button", { name: "Close Model and design" }).click();
     await details(page).click();
     await page.getByTestId("projects-menu").click();
     await page.getByRole("menuitem", { name: "Delete b" }).click();

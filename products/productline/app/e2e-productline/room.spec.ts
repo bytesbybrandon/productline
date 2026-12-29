@@ -24,7 +24,7 @@ const errors: string[] = [];
 test.beforeEach(({ page }) => { errors.length = 0; page.on("pageerror", (e) => errors.push(e.message)); });
 test.afterEach(() => expect(errors).toEqual([]));
 
-for (const at of ["", "docs/"]) for (const width of [390, 768, 1280, 1920]) {
+for (const at of ["", "docs/"]) for (const width of [320, 390, 430, 768, 1280, 1920]) {
   test(`nothing moves on /${at} from the first frame at ${width} px, with the fonts and the Room late (FR-018)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.addInitScript(() => {
@@ -32,16 +32,20 @@ for (const at of ["", "docs/"]) for (const width of [390, 768, 1280, 1920]) {
       w.moved = 0;
       new PerformanceObserver((list) => { for (const e of list.getEntries()) w.moved += (e as unknown as { value: number }).value; }).observe({ type: "layout-shift", buffered: true });
     });
-    let letIn = () => {};
-    const wait = new Promise<void>((done) => (letIn = done));
-    await page.route(/\.woff2$/, async (route) => { await wait; await route.continue(); });
+    // Archivo first and the others after it: together they can hide a line that breaks in another place.
+    let letIn = () => {}, letOthersIn = () => {};
+    const wait = new Promise<void>((done) => (letIn = done)), others = new Promise<void>((done) => (letOthersIn = done));
+    await page.route(/\.woff2$/, async (route) => { await (route.request().url().includes("archivo") ? wait : others); await route.continue(); });
     await page.goto(site + at, { waitUntil: "commit" });
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.waitForTimeout(500); // the page as it is without its fonts
     expect(await page.evaluate(() => document.fonts.check("700 20px Archivo"))).toBe(false);
     letIn();
     await page.evaluate(() => document.fonts.load("700 20px Archivo"));
+    await page.waitForTimeout(100); // drawn with Archivo alone
+    letOthersIn();
     await expect(room(page)).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(300);
     expect(await page.evaluate(() => (window as unknown as { moved: number }).moved)).toBeLessThan(0.02);
   });

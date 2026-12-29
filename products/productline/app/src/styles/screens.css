@@ -67,6 +67,12 @@ html[data-mode="dark"] .sc .bar .state.is-gap:not([aria-pressed="true"]) { borde
 .sc .numbered .model-editor { --me-pad: inherit; --me-line: inherit; --me-gutter: inherit; flex: 1; min-width: 0; border: 0; background: none; font: inherit; }
 .sc .numbered .model-editor:focus-within { box-shadow: none; }
 
+/* The tokens file's editor where the text stands. */
+.sc .tokens-pane { min-height: 100%; font-family: var(--sans); }
+.sc .tokens-pane textarea { flex-basis: 60vh; border: 1px solid hsl(var(--input)); border-radius: var(--radius); }
+.sc .tokens-pane textarea[aria-invalid="true"] { border: 2px solid var(--film); }
+.sc .tokens-pane textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
 /* The panes stack: the screens, the text, the panel. */
 .sc .mp-head { flex-wrap: wrap; gap: 0.5rem 0.75rem; padding: 0.75rem 1rem 0; }
 .sc .mp-text { order: 2; scroll-margin-top: 0; border-top: 1px solid hsl(var(--border)); }
@@ -102,6 +108,9 @@ html[data-mode="dark"] .sc .bar .state.is-gap:not([aria-pressed="true"]) { borde
   .model-page.sc[data-text="hidden"] { grid-template-columns: minmax(0, 1fr) clamp(14rem, 19vw, 20rem); grid-template-areas: "head head" "stage cover" "sides sides"; }
   .model-page.sc.is-playing { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "stage"; }
   .sc .mp-text { grid-area: text; width: auto; min-height: 0; border: 0; }
+  /* Room for the focus line, which the pane would cut off. */
+  .sc .tokens-pane { padding-right: 5px; }
+  .sc .tokens-pane textarea { flex-basis: 16rem; }
   .sc .mp-edge { grid-area: edge; }
   .sc .sc-main { display: flex; flex-direction: column; grid-column: 3 / -1; grid-row: 1 / -1; }
   .sc > .sp { grid-area: sides; padding-left: 0; }
