@@ -1,6 +1,6 @@
 import { DEFAULT_ARCH } from "archline-axi";
 import AxeBuilder from "@axe-core/playwright";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import { settled } from "../e2e/settled";
 import fs from "node:fs";
 import { details, billing, board, box, modelText, record, seed, withArchitecture } from "./helpers";
@@ -15,6 +15,29 @@ async function violations(page: Page, where: string) {
   const all = await new AxeBuilder({ page }).withTags(TAGS).disableRules([NAME_RULE]).analyze();
   const names = await new AxeBuilder({ page }).withRules([NAME_RULE]).exclude(".al-node").analyze();
   return [...all.violations, ...names.violations].flatMap((v) => v.nodes.map((n) => `${where}: ${v.id} at ${n.target.join(" ")}: ${n.any[0]?.message ?? v.help}`));
+}
+
+type Color = number[];
+const contrast = (a: Color, b: Color) => {
+  const light = (c: Color) => c.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const [high, low] = [light(a), light(b)].sort((x, y) => y - x);
+  return (high + 0.05) / (low + 0.05);
+};
+/** A button's fill and line, what stands around it, and how well its words and its edge can be seen. */
+async function look(button: Locator) {
+  const { back, fill, line, words, shadow } = await button.evaluate((el) => {
+    const canvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+    const over = (colors: string[]) => {
+      for (const c of ["#fff", ...colors]) { canvas.fillStyle = c; canvas.fillRect(0, 0, 1, 1); }
+      return [...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    };
+    const around: string[] = [];
+    for (let e = el.parentElement; e; e = e.parentElement) around.unshift(getComputedStyle(e).backgroundColor);
+    const css = getComputedStyle(el);
+    const own = [...around, css.backgroundColor];
+    return { back: over(around), fill: over(own), line: over([...own, css.borderTopColor]), words: over([...own, css.color]), shadow: css.boxShadow };
+  });
+  return { fill, line, shadow, words: contrast(words, fill), edge: Math.max(contrast(line, back), contrast(fill, back)) };
 }
 
 test("the saved state is heard once, at each width", async ({ page }) => {
@@ -203,6 +226,55 @@ for (const mode of ["dark", "light"]) {
         expect(text, name).toBe("rgb(255, 255, 255)");
         expect(back, name).toMatch(/^rgb\(2\d, 2\d, 2\d\)$/);
       }
+    });
+
+    test("a button that is on shows the focus of the keyboard", async ({ page }) => {
+      await page.goto("./");
+      const button = page.getByRole("button", { name: "Fit height", pressed: true });
+      const shadow = () => button.evaluate((el) => getComputedStyle(el).boxShadow);
+      const rest = await shadow();
+      await page.keyboard.press("Shift"); // from here on the focus is a keyboard's
+      await button.focus();
+      await expect.poll(shadow).toMatch(/0px 0px 0px 4px/);
+      expect(rest).not.toMatch(/0px 0px 0px 4px/);
+    });
+
+    // #438: in dark, "Delete" and "Cancel" looked the same.
+    test("the main button, the second one and one that is on can be told apart, also with focus and pointer", async ({ page }) => {
+      await seed(page, [record("a", billing)], "#project=a");
+      await page.getByRole("button", { name: "Add Screens" }).click(); // the switch between the sides comes with it
+      await page.getByTestId("side-switch").getByRole("button", { name: "Model", exact: true }).click();
+      const looks = async (button: Locator) => {
+        const rest = await look(button);
+        await button.hover();
+        await page.waitForTimeout(300); // the button changes colour
+        const pointer = await look(button);
+        await page.mouse.move(0, 0);
+        await page.keyboard.press("Shift"); // the focus of a keyboard shows its ring
+        await button.focus();
+        await page.waitForTimeout(300);
+        const focus = await look(button);
+        for (const l of [rest, pointer, focus]) {
+          expect(l.words).toBeGreaterThanOrEqual(4.5);
+          expect(l.edge).toBeGreaterThanOrEqual(3);
+        }
+        expect(focus.shadow).not.toBe(rest.shadow);
+        return rest;
+      };
+      const second = await looks(page.getByRole("button", { name: "Format", exact: true }));
+      const on = await looks(page.getByTestId("side-switch").getByRole("button", { name: "Model", exact: true }));
+      // The fills of these two are close in dark, so the line tells them apart.
+      expect(Math.max(contrast(on.fill, second.fill), contrast(on.line, second.line))).toBeGreaterThanOrEqual(3);
+      await page.getByTestId("projects-menu").click();
+      await page.getByRole("menuitem", { name: /^Rename/ }).click();
+      const main = await looks(page.getByRole("dialog").getByRole("button", { name: "Rename", exact: true }));
+      expect(contrast(main.fill, second.fill)).toBeGreaterThanOrEqual(3);
+      await page.keyboard.press("Escape");
+      await page.getByTestId("projects-menu").click();
+      await page.getByRole("menuitem", { name: /^Delete / }).click();
+      const dialog = page.getByRole("alertdialog");
+      const [remove, cancel] = [await looks(dialog.getByRole("button", { name: "Delete" })), await looks(dialog.getByRole("button", { name: "Cancel" }))];
+      expect(contrast(remove.fill, cancel.fill)).toBeGreaterThanOrEqual(3);
     });
   });
 }
