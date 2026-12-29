@@ -1,6 +1,6 @@
 # Feature Specification: a faithful Event Modeling base, with eventline's opinions as a layer on top
 
-**Branch**: `feat/eventline-method-base` | **Created**: 2026-12-29 | **Status**: Draft, waiting for the answers under Questions
+**Branch**: `feat/eventline-method-base` | **Created**: 2026-12-29 | **Status**: Approved on 2026-12-29, except questions 3, 4 and 5, which wait for the owner
 
 **Input**: [Issue 479](https://github.com/bytesbybrandon/productline/issues/479), first in the order of [issue 486](https://github.com/bytesbybrandon/productline/issues/486).
 [Issue 478](https://github.com/bytesbybrandon/productline/issues/478), the optional board view with slices as columns, stays its own work.
@@ -50,9 +50,14 @@ Four causes:
 | `eventmodeling` | The method, every finding a hint | | 8, and 1 new |
 | `opinionated` | How we think a good model looks | `eventmodeling` | 16 |
 | `slicerm` | A slice is one unit of delivery | `opinionated` | 2 |
-| `workshop` | Everything in `opinionated`, as hints | `opinionated` | 0 |
 
 `core` still runs under every set.
+
+**The set `workshop` is removed.**
+It holds the same rules as `eventmodeling` today and differs only in showing them all as hints, for a group that explores.
+After this change `eventmodeling` is all hints itself, so it does that job.
+What would be left of `workshop` is our opinions as hints, and a group that explores needs those least.
+
 Today there are 93 rules: 75 in `core`, 16 in `eventmodeling` and 2 in `slicerm`.
 One is removed, one is new, and 20 move.
 
@@ -81,12 +86,12 @@ The site has no separate article on slices or on translation: both are sections 
 | 8 | Automation: events, view, processor, command, events. The view is a to-do list, and the new event ticks the row off | CS, WI | `automation-reads-event` asks for the view, and `dependency-cycle` warns about the tick | **Gap.** The warning goes, see [Loops](#loops) |
 | 9 | There is no business logic in the processor | CS | `policy-guard` asks for a condition in it | **Contradiction.** `policy-guard` is removed |
 | 10 | Translation: another system's events become ours, or ours go to it | CS, WI | An outside actor and a command, or a processor that starts from an outside event | **Gap.** `automation-reads-event` no longer reports a start from an outside event |
-| 11 | The read side of a translation reads the events of one system | CS | Not checked, and `@source` on an `event` line is accepted and then dropped | **Gap.** New rule `translation-many-systems`, and `event` keeps its `@source`, see [question 8](#6-questions-for-the-owner) |
+| 11 | The read side of a translation reads the events of one system | CS | `event name @source(system="...")` keeps the system, and nothing checks it | **Gap.** New rule `translation-many-systems` |
 | 12 | All information has an origin | WI, completeness check | `unsourced-event-field`, `unsourced-view-field`, `assumed-events` | **Gap.** The two field rules stay silent where the source states no fields |
-| 13 | All information has a destination | WI, completeness check | Not checked | Left out, see [question 6](#6-questions-for-the-owner) |
+| 13 | All information has a destination | WI, completeness check | Not checked | Left out, see [Questions](#6-questions-for-the-owner) |
 | 14 | Commands are specified with given, when, then | WI step 7 | Checked | None |
-| 15 | Views are specified with given, then | WI step 7 | A step scenario on a read model gets a warning | **Gap.** `given [...]` and `then ReadModel` are accepted |
-| 16 | An automation is specified as given a view, when a command, then events | WI, its picture | `given [ReadModel]` gets a warning about an unknown event | **Gap.** `given` accepts a read model |
+| 15 | Views are specified with given, then | WI step 7 | A step scenario on a read model gets a warning | **Gap.** Accepted, see [Specifications](#specifications) |
+| 16 | An automation is specified as given a view, when a command, then events | WI, its picture | `given [ReadModel]` gets a warning about an unknown event | **Gap.** Accepted, see [Specifications](#specifications) |
 | 17 | Each specification belongs to exactly one command or view | WI step 7 | The grammar ensures it, and `slice-no-scenario` reports the missing ones | A first draft has none, so `slice-no-scenario` moves to `opinionated`, see [question 1](#6-questions-for-the-owner) |
 | 18 | Each pattern on the board can be seen as a slice, the smallest work to hand over | CS | Each command and read model counts as one, `@slice` names it, and `slice-multiple-commands` and `slice-multiple-views` check the names | None |
 | 19 | Events stand in lanes for the parts that teams own | WI step 6 | `context` blocks, not drawn as lanes. Reading an event across them warns that it is not in `publishes` | **Gap.** `unpublished-event` reports only a context that has a `publishes` list. Lanes on the board belong to issue 478 |
@@ -235,7 +240,44 @@ Today: a warning that no event carries `total` and `day`.
 After: silent, because `payment-made` states no fields.
 With `[payment-made { amount }]` the finding returns, as a hint in the base and as a warning in `opinionated`.
 
+### Specifications
+
+A view, given and then:
+
+```text
+readmodel SalesReport() = [payment-succeeded*] => { total }
+  scenario "two payments" {
+    given [payment-succeeded { amount: 10 }, payment-succeeded { amount: 20 }]
+    then [SalesReport { total: 30 }]
+  }
+```
+
+Today: a warning that a read model does not take steps yet.
+After: checked.
+There is no `when`, and `then` names the read model above the scenario.
+
+An automation, given the view that the processor works from:
+
+```text
+paymentProcessor -> processPayment()
+  --[default]--> [payment-succeeded]
+  scenario "a waiting payment is processed" {
+    given [PaymentsToProcess { paymentId: 7 }]
+    when processPayment()
+    then [payment-succeeded]
+  }
+```
+
+Today: a warning that no command or policy records or reads `PaymentsToProcess`.
+After: checked, because `given` may name a read model of the model.
+
+Both already parse, so the grammar does not change, only what the names may stand for.
+A name in `given [...]` means the event of that name, and a read model only when there is no such event.
+The names and fields are checked, and the tools do not calculate that 10 and 20 make 30.
+
 ### Shorter writing
+
+This part waits for [question 4](#6-questions-for-the-owner).
 
 | Today | Also accepted after |
 |---|---|
@@ -245,6 +287,35 @@ With `[payment-made { amount }]` the finding returns, as a hint in the base and 
 
 The short and the long form mean the same.
 A command still needs an outcome, because the command pattern ends in an event.
+A command that a processor sends can lose its `()` too: `from [GuestRoster] -> checkoutProcessor -> checkOut`.
+
+**Can a short form be read as something else?**
+Every short form is a parse error today, so no model that works changes its meaning.
+I tried it in a throwaway copy of the parser: the 59 models of the repository parse to the same result, and both published models give the same result in short and in long form.
+
+After `a -> b`, the next sign decides:
+
+| What follows `a -> b` | Read as |
+|---|---|
+| `(` | A command with arguments, as today |
+| `->` | A processor `b` that the event `a` starts, as today |
+| `in`, `on [...]`, `from [...]`, an annotation, `--[cond]-->` or `-->` | A command |
+| An empty line or a comment | Neither ends the command. The next sign after it decides |
+| Another statement, or the end | An error: the outcome is missing |
+
+- `-->` cannot be taken for `--[cond]-->`, because the third sign is `>` in one and `[` in the other.
+  It means `--[default]-->`, also for the rules, so two of them are two defaults.
+- After the `]` of a read model comes `=>` for a shape, `@` for an annotation, or the next statement.
+  A `{` without `=>` stays the error of today.
+
+One slip changes from an error to a hint.
+Somebody who writes `room-added -> mailer` and then `--> [mail-sent]` means a processor, and gets a command `mailer` whose actor is `room-added`.
+`unknown-actor` reports that name, and when it is an event of the model its message says how to write the processor.
+
+`guest -> addRoom` without an outcome gives:
+
+- Today: `Expected "->" after "addRoom", found end of input. A command needs parentheses, as in buy(itemId); a worker needs "->" and its command, as in mailer -> sendMail(itemId)`
+- After: `Command "addRoom" needs at least one outcome, found end of input. Write what happens on the next line, as in --> [item-bought], or a refusal, as in --[sold out]--> reject SOLD_OUT. If "addRoom" is a processor, write its command after it, as in item-bought -> mailer -> sendMail`
 
 ### The examples we ship
 
@@ -261,15 +332,47 @@ A command still needs an outcome, because the command pattern ends in an event.
 "Today" is measured, and "after" is the same filter as above.
 None of the seven has a scenario, so each keeps the `slice-no-scenario` hint in `opinionated`.
 
+### The set that a person starts with
+
+This part waits for [question 3](#6-questions-for-the-owner).
+Everything starts with `core` today, and six of the opinions and three of the method's rules leave it.
+What a person sees before choosing a set:
+
+| Example | `core` today | Gone from `core` | `core` after | `eventmodeling` after |
+|---|---|---|---|---|
+| `billing` | 3 | `command-inputs`, `command-trigger`, `policy-guard` | 0 | 3 |
+| `payment-webhook` | 1 | `assumed-events` | 0 | 2 |
+| `rate-limiter` | 2 | `command-boundary`, `assumed-events` | 0 | 3 |
+| `swipe-right-pair-stream` | 0 | | 0 | 0 |
+| `swipe-right` | 1 | | 1 | 1 |
+| `twitter-pure` | 7 | `rejection-as-event` five times, `policy-guard`, `assumed-events` | 0 | 4 |
+| `username` | 0 | | 0 | 0 |
+
+With `core` as the start, 14 findings become 1, and nothing on the first screen says that eventline knows the method.
+
+Is a chosen set kept?
+I chose one in a browser, then reloaded and opened the shared link:
+
+| Where | After a reload | In a shared link | Otherwise |
+|---|---|---|---|
+| Playground | Kept, in the address | Kept | A new visit starts with `core` |
+| eventline's app, a saved model | Kept, in the address | Kept | The same model opened without that address starts with `core` |
+| eventline's app, the untouched first draft | Lost | Not tried | |
+| productline | **Lost** | Kept, also after a reload of that link | |
+| archline | It has no choice of sets | | |
+
+A link names the set only when it is not `core`.
+With another start, a link without a set opens with that start, and a link names `core` when it is chosen.
+
 ### What else the change reaches
 
 - **eventline**: the list of rule sets in the command line, the playground and the app.
 - **eventline's docs**: `EVENT-MODELING.md`, `LANGUAGE.md`, the generated `RULES.md` and the docs site.
 - **eventline's board**: a processor that starts from an outside event no longer gets an implied read model.
 - **productline**: the list of rule sets in `findings.ts`, with their names and descriptions.
-- **archline**: its set `arch:design` includes `eventline:eventmodeling`, and has to include `eventline:opinionated` to keep what it reports today.
+- **archline**: no code. Its design document plans a set `arch:design` on `eventline:eventmodeling`, and the text changes to `eventline:opinionated`.
 - **frontline**: its recorded reports hold `policy-guard` and other findings of `core`, and get shorter.
-- **The kernel**: its README, example and tests name `eventline:eventmodeling`, which still exists.
+- **The kernel**: its README, example and tests name `eventline:eventmodeling`, which still exists. Its own tests define a `workshop` and keep it, because a set that shows everything as hints stays possible for an extension.
 
 ## 4. How we prove the base
 
@@ -405,32 +508,27 @@ The docs say each of these next to what the method asks for.
 
 ## 6. Questions for the owner
 
-1. **Does a hint count as a finding in "the published example passes with no finding"?**
-   Recommendation: yes.
-   The published boards have few specifications or none, so `slice-no-scenario` can then not be in the base, and moves to `opinionated`.
-   If hints do not count, it stays in the base, and both published models get one hint.
-2. **Is `opinionated` the right name, and does `slicerm` include it?**
-   Recommendation: yes to both.
-   The apps would then offer Language, Event Modeling, Opinionated and Stricter, and Workshop as today.
-3. **Which set do the command line and the apps start with?**
-   Recommendation: `core`, as today.
-   With `eventmodeling` as the start, boards would also draw implied read models by default.
-4. **Do we add the shorter writing?**
-   Recommendation: yes.
-   Without it a names-only model needs `()` and `=> {}` everywhere, and that is detail the owner did not want to require.
-   It reaches the parser, completion and the language docs.
-5. **Is a processor drawn once?**
-   Recommendation: yes, as the last pull request of issue 479.
-   It is the most visible difference from the method's pictures, but it changes every board with an automation.
-6. **Do we check that all information has a destination?**
-   Recommendation: no.
-   A rough count finds 40 of the 66 event fields in our seven examples that nothing in the model reads, such as the time of a tweet.
-   Most are there for good reason, so the hint would be noise.
-   The docs would name it as a check we do not make.
-7. **Do we remove `policy-guard`, or keep it in `opinionated`?**
-   Recommendation: remove it.
-   It asks for a condition in the processor, and the method says that the processor has none, so our layer would call the method wrong.
-8. **Do we add the rule `translation-many-systems`?**
-   Recommendation: yes.
-   The cheat sheet states it as a limit, and it is the only such limit that we do not check.
-   It reports only on events with `@source(system="...")`, so a light model never meets it.
+Answered on 2026-12-29:
+
+- **1. Does a hint count as a finding in "the published example passes with no finding"?** Yes, so `slice-no-scenario` moves to `opinionated`.
+- **2. The names.** The set is called `opinionated`, and `slicerm` includes it.
+- **6. Do we check that all information has a destination?** No, and the docs name it as a check we do not make.
+  A rough count finds 40 of the 66 event fields in our seven examples that nothing in the model reads, most for good reason.
+- **7. `policy-guard`.** It is removed.
+- **8. `translation-many-systems`.** It is added.
+
+Open:
+
+- **3. Which set do the command line and the apps start with?**
+  Recommendation: `eventmodeling` in the playground, eventline's app and productline, and `core` on the command line.
+  This changes my first recommendation, which was `core` everywhere, because the count above shows how little `core` then says.
+  The base gives hints only, so it does not scold a beginner.
+  The cost: under `eventmodeling` the board draws the implied read model of a processor that starts straight from one of our events, so the first board of some models changes.
+- **4. Do we add the shorter writing?**
+  Recommendation: yes.
+  Without it a names-only model needs `()` and `=> {}` everywhere, and that is detail the owner did not want to require.
+  It reaches the parser, completion and the language docs.
+- **5. Is a processor drawn once?**
+  Recommendation: yes, right above its command, with the read model's arrow up to it and one arrow down.
+  It is the most visible difference from the method's pictures.
+  The hotel's board gets narrower, from 4,123 to 3,477 units, but every board with such an automation changes.
