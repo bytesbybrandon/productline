@@ -34,28 +34,28 @@
     </header>
 
     <main id="content" tabindex="-1">
-      <section class="hero">
-        <h1 class="big">Describe your system once.</h1>
-        <div>
+      <section class="hero picture">
+        <div class="hero__say">
+          <h1 class="big">Describe your system once.</h1>
           <p>Write what it does as text. How it runs and what people see are drawn from the same words.</p>
           <p class="do"><a class="go go--ink" href="#start">Write your first sentence</a></p>
         </div>
-      </section>
-
-      <section class="stage" aria-label="One name on three sides">
+        <div class="stand"></div>
+        {{room}}
+        <button class="pause needs-js" type="button"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path class="is-play" d="M3 1l11 7-11 7z" /><path class="is-pause" d="M2 1h4v14H2zM10 1h4v14h-4z" /></svg></button>
         <div class="name needs-js">
           <label for="rename">Rename this command</label>
           <input id="rename" value="openInvoice" maxlength="60" spellcheck="false" autocomplete="off" autocapitalize="off" />
           <p>and it changes on every side.</p>
         </div>
-        <div class="picture">
+      </section>
+
+      <section class="stage" aria-label="One name on three sides">
         <div class="three">
           <div class="face f-model"><h2>Model</h2><p>What does it do? <code data-name>openInvoice</code> records a fact.</p><div class="art">{{model-near}}</div></div>
           <div class="face f-arch"><h2>Architecture</h2><p>How does it run? <code data-name>openInvoice</code> is part of the API Server.</p><div class="art">{{arch-near}}</div></div>
           <div class="face f-screens"><h2>Screens</h2><p>What do people see? <code data-name>openInvoice</code> is a form.</p><div class="art">{{screen}}</div></div>
           <svg class="line needs-js" aria-hidden="true"><path class="under" /><path /><circle r="6" /><circle r="6" /><circle r="6" /><circle r="6" /></svg>
-        </div>
-        {{room}}
         </div>
       </section>
 
@@ -110,16 +110,22 @@
       </section>
 
       <section class="tools">
-        <h2 class="big">Each side also works alone.</h2>
+        <h2 class="big">Need only one side? Each works alone.</h2>
+        <p class="tools__lede">Use productline to see all three together. Pick one of these for one job, or to check a file in your terminal.</p>
         <ul>
-          <li><a href="{{eventline}}">eventline</a><p>A text notation for event models, with a command-line tool and an app that check and draw them.</p><p><a href="{{eventline}}docs/">eventline docs</a></p></li>
-          <li><a href="{{archline}}">archline</a><p>Turns a model, its loads and promises into an architecture you can trace.</p><p><a href="{{archline}}docs/">archline docs</a></p></li>
-          <li><a href="{{frontline}}">frontline</a><p>Reads the screens a model states and marks in red what no line covers.</p><p><a href="{{frontline}}docs/">frontline docs</a></p></li>
+          <li class="t-eventline"><a href="{{eventline}}">eventline</a><p><b>To write down what a system does.</b> A text notation for event models, with a command-line tool and an app that check and draw them.</p><code>npx -y eventline-axi billing.dsl</code><p><a href="{{eventline}}docs/">eventline docs</a></p></li>
+          <li class="t-archline"><a href="{{archline}}">archline</a><p><b>To decide how it should run.</b> Turns a model, its loads and promises into an architecture you can trace.</p><code>npx -y archline-axi billing.dsl</code><p><a href="{{archline}}docs/">archline docs</a></p></li>
+          <li class="t-frontline"><a href="{{frontline}}">frontline</a><p><b>To find what the screens leave out.</b> Reads the screens a model states and marks in red what no line covers.</p><code>npx -y frontline-axi check billing.dsl</code><p><a href="{{frontline}}docs/">frontline docs</a></p></li>
         </ul>
+        <dl class="terms">
+          <div><dt>Price</dt><dd>Free, with no account.</dd></div>
+          <div><dt>License</dt><dd>The command-line tools are MIT. The apps are FSL-1.1-MIT: use them for anything but a competing product, and each version becomes MIT after two years. <a href="https://github.com/bytesbybrandon/productline#license">Read the licenses</a></dd></div>
+          <div><dt>In your repository</dt><dd>Keep the <code>.dsl</code> file beside your code. The apps and the command-line tools read the same text.</dd></div>
+        </dl>
       </section>
     </main>
 
-    <footer class="foot"><p>The billing system is an example.</p><p><a href="{{site}}docs/">Docs</a><a href="https://github.com/bytesbybrandon/productline">Source on GitHub</a></p></footer>
+    <footer class="foot"><p>The billing system is an example.</p><p><a href="{{app}}">App</a><a href="{{site}}docs/">Docs</a><a href="https://github.com/bytesbybrandon/productline">Source on GitHub</a><a href="https://github.com/bytesbybrandon/productline#license">License</a></p>{{family}}</footer>
     <script type="module" src="./page.ts"></script>
   </body>
 </html>

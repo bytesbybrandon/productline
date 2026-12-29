@@ -7,3 +7,5 @@ test-results-productline/
 playwright-report-productline/
 test-results-frontline/
 playwright-report-frontline/
+test-results-firefox-webkit/
+playwright-report-firefox-webkit/

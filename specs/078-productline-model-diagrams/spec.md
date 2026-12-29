@@ -43,7 +43,7 @@ This spec settles A to C and names D; the plan details A and outlines the rest, 
 | D9 | Links between diagrams are off while one context is drawn | The engine refuses the two together (`CONTEXT_LINKS`, spec 072 FR-010) |
 | D10 | The side is in the address, as `&side=model` or `&side=architecture` after `#project=<id>` | A reload and Back return to it, and Screens can join as a third value |
 | D11 | A project whose address names no side opens on Model | The mock does; spec 071 opened it on Architecture |
-| D12 | The app keeps its own navigation and layout: the header, the project's name and menu, undo, redo and Hide text stay where they are, and each side keeps its product's controls. The mock's large project heading and its header over the text are left out | The owner prefers the app's navigation to the mock's (2026-12-25) |
+| D12 | The app keeps its own navigation and layout: the header, the project's name and menu, undo and redo stay where they are, and each side keeps its product's controls. The mock's large project heading and its header over the text are left out. "Hide text" is an icon button, the first in the header, over the text it hides | The owner prefers the app's navigation to the mock's (2026-12-25), and chose the place of "Hide text" (2026-12-28) |
 | D13 | One file of theme values covers every side, and its menus, dialogs and messages. A drawn screen is the exception: when the Screens side comes, the project's token file alone sets how a screen looks | The owner wants each side to feel like its own product in productline's theme (2026-12-25) |
 | D14 | The page has a dark and a light mode, and opens light until the reader chooses dark, whatever the device prefers. Dark: everything is navy, Architecture's drawing and the panel beside it included, with archline's colours for the parts made lighter. Light: everything is light, the Model's drawing included | The owner chose a light mode in which everything is light (2026-12-25), and then made light the first one and Architecture fully dark in the dark mode, in place of the mock's paper (2026-12-27) |
 
@@ -70,9 +70,9 @@ An engineer types in the Model and the event model beside the text follows.
 
 1. **Given** a model that parses, **When** the page opens, **Then** its event model is drawn beside the text, with the same boxes as the command-line tool draws without loose ends.
 2. **Given** the drawing on screen, **When** the engineer adds a command and pauses, **Then** the drawing shows it, and the zoom and scroll position stay.
-3. **Given** a half-typed line, **When** the text does not parse, **Then** the last good drawing stays, a message above it says it is behind and gives the parser's error, and the message goes when the text parses again.
+3. **Given** a half-typed line, **When** the text does not parse, **Then** the last good drawing stays, a message above it says it is behind and which line stops it, with the parser's own words under the text, and the message goes when the text parses again.
 4. **Given** that half-typed text, **When** another project is opened, **Then** nothing of the first project's drawing is on the page.
-5. **Given** an empty model, **Then** the pane says that writing a command makes the drawing appear.
+5. **Given** an empty model and the text shown, **Then** the pane has no drawing tools and says "Start with one thing a person can do.", with a few lines to start from: "Use these lines" writes exactly those, "Open the billing example" writes that example, and one undo takes either back.
 6. **Given** the drawing's chunk does not load, **Then** the pane says so with a "Try again" button, and the editor, completion, Format, status line and saving work as before.
 7. **Given** a browser with no saved project and no project in the address, **When** the page opens, **Then** it shows eventline's small starter model with its drawing, as a draft that is not saved until it is changed.
 
@@ -133,8 +133,8 @@ The engineer drags the edge between the two, hides the text, and switches to Arc
 
 1. **Given** a window at least 900 px wide, **Then** text and drawing are side by side and each scrolls on its own; the edge moves by dragging, by arrow keys, and by Home and End, a double click resets it, and its place survives a reload.
 2. **Given** a narrower window, **Then** the drawing is above the text at 46% of the window's height and stays there while the text scrolls, the text is in view without scrolling, and there is no edge to drag. On a touch screen it scrolls away while the text has the focus, so at least four lines stay above the phone's keyboard.
-3. **Given** the text shown, **When** "Hide text" is pressed, **Then** the drawing has the whole width and the button says "Show text"; showing it again brings back its width and scrolls to the selected lines; a reload keeps it hidden or shown.
-4. **Given** a project with Architecture, **Then** a "Model" and "Architecture" switch is above the drawing; Model is the page above, Architecture is archline's workspace as it is today, and the text, every saved choice and the saved state are the same in both.
+3. **Given** the text shown, **When** "Hide text" is pressed, **Then** the drawing has the whole width and the button is named "Show text" and stands where it stood; showing it again brings back its width and scrolls to the selected lines; a reload keeps it hidden or shown.
+4. **Given** a project with Architecture, **Then** a "Model" and "Architecture" switch is above the drawing, at the right, and does not move when the side changes; Model is the page above, Architecture is archline's workspace as it is today, and the text, every saved choice and the saved state are the same in both.
 5. **Given** "Add Architecture" is pressed, **Then** Architecture is shown; **When** it is hidden, **Then** the Model page is shown and there is no switch.
 6. **Given** a side was chosen, **When** the page is reloaded or Back is pressed after another choice, **Then** that side is shown; an address without a side, or with one the project does not have, shows Model.
 7. **Given** text typed on one side, **When** the engineer switches and presses Undo in the header, **Then** that typing is undone.
@@ -225,9 +225,11 @@ The engineer reads what eventline's checks say about the model, beside the lines
 ### The drawing (PR A)
 
 - **FR-010**: The drawing MUST follow the text at spec 069 FR-012's pause of 140 ms, and at once for undo, redo, another project and another tab.
-- **FR-011**: While the text does not parse, the pane MUST keep the last good drawing of the project open in this tab, with a status message holding the parser's first error; it MUST hold nothing of a project that is no longer open.
+- **FR-011**: While the text does not parse, the pane MUST keep the last good drawing of the project open in this tab, with a status message naming the line of the parser's first error; the error itself MUST stand once, under the text, or in that message while the text is hidden; it MUST hold nothing of a project that is no longer open.
 - **FR-012**: The four diagrams MUST be a tab list with eventline's names, in its order, with an unavailable one disabled and its reason available to assistive technology and on hover.
 - **FR-013**: Fit height, Fit width, zoom out, zoom in, the percent, wheel, keys and drag MUST act as `playground.js` does, apart from Fit, which shows the whole drawing and never enlarges it beyond 125%.
+  Zoom out, the percent, zoom in and the three fits MUST stand in one bar over the bottom of the drawing, as on Architecture, and what is under the bar MUST scroll clear of it.
+  Below 640 px the fits, and over a drawing at most 140 px high the whole bar, MUST be in the "Options" menu at the end of the diagrams' row, which always holds loose ends, links, the light drawing and the SVG download.
   Fit width and Fit height MUST start at the drawing's top left corner and MUST NOT draw smaller than 55%, the minimum of eventline's Fit width; a drawing larger than its pane scrolls inside it.
   Every diagram of a new, opened or switched project MUST open at Fit height, and so MUST another context or everything; when the pane or the text changes the size of a fitted drawing, what is at the pane's corner MUST stay there.
   Fit, minus and the wheel MAY go smaller.
@@ -250,8 +252,8 @@ The engineer reads what eventline's checks say about the model, beside the lines
 - **FR-030**: From 900 px the page MUST be two panes that fill the window, the text 38% wide at first and 20% to 70% by choice; below that, the drawing above the text.
 - **FR-031**: The edge MUST be a separator with a value, a label and the keys of User Story 4.
 - **FR-032**: Hiding the text MUST NOT unmount the editor, so its caret and the browser's undo stay.
-- **FR-033**: With Architecture on, the switch MUST be above the drawing on both sides; archline's `Workspace.tsx` and everything it imports MUST NOT change.
-  It goes in the `canvasNotice` place spec 071 gave productline, which archline's focus mode hides with the rest of the page's controls until Escape.
+- **FR-033**: With more than one side, the switch MUST be above the drawing, at the right, and from 1024 px in the same place on every side; choosing a side MUST leave the focus on it.
+  On Architecture it goes in the `underHeader` place of archline's workspace, which archline's own app leaves empty and archline's focus mode hides with the rest of the page's controls until Escape.
 - **FR-034**: Every control MUST fit 320, 390, 768, 1024 and 1440 px with no page overflow, and be at least 24 px square.
 - **FR-035**: The chosen side MUST be in the address after the project; choosing a side MUST add a history entry, and a value the page does not know MUST show Model.
 - **FR-036**: Switching sides MUST end the typing burst first, so no text and no saved choice is lost.

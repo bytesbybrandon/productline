@@ -88,6 +88,7 @@ test("undo keys do nothing in full screen, and undo still works after it", async
   await page.keyboard.press("Control+z");
   await page.keyboard.press("Escape");
   await expect(model(page)).toHaveValue(after);
+  await expect(page.locator("#model-pane")).not.toHaveAttribute("inert"); // full screen ends a moment after the key
   await model(page).focus();
   await page.keyboard.press("Control+z");
   await expect(model(page)).toHaveValue(text);
@@ -108,3 +109,25 @@ test("with storage blocked the pane still resizes and hides", async ({ page }) =
   await page.getByRole("button", { name: "Hide model" }).click();
   await expect(page.getByRole("button", { name: "Show model" })).toBeVisible();
 });
+
+for (const width of [1280, 390]) {
+  test(`at ${width} px "Hide model" is first in the header, stays there when pressed, and keeps its place while a flow plays`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("./app/?model=tool-library");
+    await expect(page.locator(".thumb").first()).toBeVisible();
+    const toggle = (now: string) => page.getByRole("banner").getByRole("button").first().and(page.getByRole("button", { name: now, exact: true }));
+    // On the page, because Play scrolls a phone to the screen.
+    const mark = () => page.locator(".top .mark").evaluate((el) => { const b = el.getBoundingClientRect(); return [b.x + scrollX, b.y + scrollY]; });
+    const [place, beside] = [await toggle("Hide model").boundingBox(), await mark()];
+    await toggle("Hide model").press("Enter");
+    await expect(toggle("Show model")).toBeFocused();
+    expect(await toggle("Show model").boundingBox()).toEqual(place);
+    await toggle("Show model").press("Enter");
+    await expect(model(page)).toBeVisible();
+    await page.locator("#play").click();
+    await expect(page.locator(".is-playing")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^(Hide|Show) model$/ })).toHaveCount(0);
+    expect(await mark()).toEqual(beside);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  });
+}

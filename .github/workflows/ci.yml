@@ -190,6 +190,7 @@ jobs:
         working-directory: products/productline/app
         env:
           CI: true
+          HOME: /root # Firefox starts only when the home folder belongs to the user, who is root in the container
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

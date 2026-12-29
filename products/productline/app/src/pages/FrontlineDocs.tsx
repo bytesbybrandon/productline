@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
+import { Family } from "@/components/frontline/Family";
 import { MarkIcon } from "@/components/frontline/MarkIcon";
 import { Example, Prose, Shell } from "@/components/frontline/docs/Example";
 import toolLibrary from "@/examples/frontline/tool-library.dsl?raw";
@@ -85,6 +86,7 @@ const FrontlineDocs = () => {
 
           <h2 id="first-screens">Your first screens</h2>
           <p>Open your <code>.dsl</code> file in <Link to="/app/">the app</Link>, or paste its text. The screens and the list of gaps change as you type. Choose Full design to see the screens as people would, in your own look when you open a tokens file. Press Play to walk a flow of the model screen by screen. The app keeps your models in this browser only, so press Download to get a file.</p>
+          <p>To change that look in the app, open <strong>Tokens file</strong> in the full design and press <strong>Edit here</strong>, or <strong>Write one here</strong> when the model has none. Pick a color or change the text, and the screens follow. A mistake is named under the text and applied only once it is fixed.</p>
           <p>Or run frontline on a file. The first command counts what it found, the second lists every gap with its line, and the third writes a page you can open in any browser.</p>
           <Shell label="Commands to run frontline on a file">{FIRST.join("\n")}</Shell>
           <p>No model yet? Press New model in the app for a small one to change, open <Link to="/app/?model=tool-library">the example</Link>, or start with <a href={__EVENTLINE_BASE__}>eventline</a>.</p>
@@ -104,7 +106,7 @@ const FrontlineDocs = () => {
           <p>The README lists <a href={`${README}#exit-codes`}>the exit codes</a> and <a href={`${README}#what-it-draws`}>how each part of a model is drawn</a>.</p>
         </main>
       </div>
-      <footer className="foot"><p><Link to="/">frontline</Link> <Link to="/app/">App</Link> <a href={__EVENTLINE_BASE__}>eventline</a></p></footer>
+      <footer className="foot"><Family /></footer>
     </div>
   );
 };

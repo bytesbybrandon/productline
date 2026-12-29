@@ -41,7 +41,7 @@ test("a half-typed line keeps the last drawing and says it is behind, until the 
   const before = await drawnIds(page);
   await modelText(page).fill(`${billing}\nUser -> \n`);
   await expect(behind(page)).toHaveRole("status");
-  await expect(behind(page)).toContainText(/^Behind: .*line \d+/);
+  await expect(behind(page)).toHaveText(/^Behind: .* Line \d+ cannot be read: see under the text\.$/);
   expect(await drawnIds(page)).toEqual(before);
   await modelText(page).fill(billing);
   await expect(behind(page)).toBeEmpty();
@@ -60,8 +60,41 @@ test("nothing of a project stays when another one opens, even one that cannot be
 
 test("an empty model says how to start", async ({ page }) => {
   await blank(page);
-  await expect(page.getByText("The drawing appears here.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Download SVG" })).toBeDisabled();
+  await expect(page.getByText("Start with one thing a person can do.")).toBeVisible();
+  // No tools over nothing.
+  await expect(page.getByRole("button", { name: /^(Zoom|Fit|Options)/ })).toHaveCount(0);
+});
+
+for (const [width, height] of [[1280, 800], [390, 844], [320, 640]]) {
+  test(`a start is one press and one undo, and writes the lines it shows, at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await blank(page);
+    const lines = await page.getByRole("group", { name: "A first model" }).textContent();
+    for (const [name, text, drawn] of [["Use these lines", `${lines}\n`, "cmd:placeOrder"], ["Open the billing example", billing, "cmd:refundInvoice"]]) {
+      const start = page.getByRole("button", { name });
+      await expect(start).toBeInViewport({ ratio: 1 });
+      // Where it stands, without the scrolling that click() does, so nothing may lie over it.
+      const at = (await start.boundingBox())!;
+      await page.mouse.click(at.x + at.width / 2, at.y + at.height - 2);
+      await expect(modelText(page)).toHaveValue(text);
+      await expect(modelText(page)).toBeFocused();
+      await expect(box(page, drawn)).toBeVisible();
+      await expect(start).toHaveCount(0);
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(modelText(page)).toHaveValue("");
+    }
+  });
+}
+
+test("the parser's words stand once: under the text, and over the drawing while the text is hidden", async ({ page }) => {
+  await blank(page);
+  await modelText(page).fill("User -> \n");
+  await expect(behind(page)).toHaveText("Nothing is drawn yet. Line 2 cannot be read: see under the text.");
+  const words = await page.getByTestId("model-status").innerText();
+  expect(words).toContain("(line 2)");
+  await page.getByRole("button", { name: "Hide text" }).click();
+  await expect(behind(page)).toHaveText(`Nothing is drawn yet. ${words}`);
+  await expect(page.getByRole("button", { name: "Use these lines" })).toHaveCount(0);
 });
 
 test("without the drawing's chunk the text works, and Try again loads it", async ({ page }) => {

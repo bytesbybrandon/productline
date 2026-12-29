@@ -21,3 +21,7 @@
   .sp[data-open] .sp-parts { width: 100%; flex: none; }
   .sp[data-open] .sp-parts { grid-template-columns: minmax(0, 1fr); max-height: 8rem; }
 }
+
+/* Messages stand in the middle of the panel; app-toaster.css says how high. */
+.sp { anchor-name: --sides-panel; }
+html:has(.sp) .toaster[data-sonner-toaster] { position-anchor: --sides-panel; }

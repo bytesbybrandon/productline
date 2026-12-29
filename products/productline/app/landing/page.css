@@ -51,21 +51,36 @@ code, pre { font-family: var(--font-mono); font-size: 0.92em; }
 .mode .sun, [data-mode="dark"] .mode .moon { display: none; }
 [data-mode="dark"] .mode .sun { display: inline; }
 
-.hero { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); align-items: end; gap: 1.2rem 4rem; padding: clamp(0.8rem, 3vh, 2.4rem) var(--pad) clamp(1.4rem, 3.5vh, 2.4rem); }
-.hero h1 { font-size: clamp(3.4rem, 9vw, 9.5rem); }
-.hero p { max-width: 26rem; font-size: 1.1875rem; line-height: 1.45; }
-.hero .do { margin-top: 1.1rem; }
+/* The Room is the whole first view (spec 094): its canvas goes on behind the words, and the room itself stands in .stand. Every place is there before the Room is, so nothing moves. */
+.hero { position: relative; display: grid; grid-template: "say stand stand" minmax(0, 1fr) "name pause turn" auto / 36% minmax(0, 1fr) auto; gap: 1rem 0; min-height: min(100svh, 70rem); padding: 5.2rem var(--pad) 1.4rem; background: var(--night); border-bottom: 1px solid var(--rule); }
+.head:has(+ main > .hero) { position: absolute; inset: 0 0 auto; z-index: 3; }
+.head:has(+ main > .hero) .go:not(:hover) { background: var(--page); }
+.hero > :not(.room), .hero .turn { position: relative; z-index: 1; }
+.hero__say { grid-area: say; align-self: center; }
+.hero h1 { font-size: min(8.3vw, 17svh); line-height: 0.86; }
+.hero__say p { max-width: 26rem; margin-top: 1.2rem; font-size: 1.1875rem; line-height: 1.45; }
+.stand { grid-area: stand; min-height: 18rem; }
+.hero .room { display: contents; }
+.hero .room[hidden] { display: none; }
+.room canvas[role] { animation: appear 300ms; }
+@keyframes appear { from { opacity: 0; } }
+.hero .turn { grid-area: turn; left: 0; bottom: 0; align-self: end; }
+.pause { grid-area: pause; place-self: end; display: grid; place-items: center; width: 3rem; height: 3rem; margin-right: -2px; border: 2px solid var(--ink); background: var(--page); cursor: pointer; }
+.pause:hover { background: var(--tint); }
+.pause:not(.is-playing) .is-pause, .pause.is-playing .is-play { display: none; }
+.room[hidden] ~ .pause { visibility: hidden; }
+.no-room .hero, :root:not(.js) .hero { min-height: 0; }
+.no-room .stand, :root:not(.js) .stand { min-height: 0; }
 
 /* The same name on the three sides, with one line through it, as in the mark. */
-.stage { border-block: 1px solid var(--rule); }
-.name { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0.8rem var(--pad); }
-.name label { font-weight: 680; }
+.js:not(.no-room) :is(.stage, .three) { display: none; }
+.stage { border-bottom: 1px solid var(--rule); }
+.name { grid-area: name; align-self: end; }
+.name label { display: block; margin-bottom: 0.4rem; font-weight: 680; }
 .name input { width: 15rem; max-width: 100%; padding: 0.55rem 0.8rem; border: 0; border-radius: 0; background: #86b3ff; color: #0b0f1c; font: 600 1.125rem/1.2 var(--font-mono); }
-.name p { color: var(--soft); }
-/* The Room takes the place of the drawings when it has loaded, so both have one height and nothing moves (FR-018). It grows with the page, so a wide one shows no more of a drawing than a narrow one. */
-.picture > * { height: max(43rem, 33vw); }
-.picture > [hidden] { display: none; }
-.three { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.name p { margin-top: 0.3rem; color: var(--soft); }
+/* The drawings, where the Room cannot load. They grow with the page, so a wide one shows no more of a drawing than a narrow one. */
+.three { position: relative; display: grid; height: max(43rem, 33vw); grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .face { display: flex; flex-direction: column; min-width: 0; padding-top: 1.1rem; }
 .face + .face { border-left: 1px solid var(--rule); }
 .face > :is(h2, p) { padding-inline: 1.6rem; }
@@ -75,9 +90,9 @@ code, pre { font-family: var(--font-mono); font-size: 0.92em; }
 .face code { font-weight: 600; }
 .art { flex: 1; min-height: 0; margin-top: 0.8rem; overflow: hidden; }
 .art > svg { display: block; width: 100%; height: 100%; }
-.f-model { background: var(--night); }
-.f-arch { background: var(--al-paper); color: var(--al-ink); }
-.f-screens { background: var(--board); }
+.f-model { background: var(--night); box-shadow: inset 0 5px #ffd400; }
+.f-arch { background: var(--al-paper); color: var(--al-ink); box-shadow: inset 0 5px var(--chosen); }
+.f-screens { background: var(--board); box-shadow: inset 0 5px #7cc6e4; }
 .f-screens .art { padding: 0 1.6rem; }
 .f-screens .art .gen { zoom: 0.82; }
 .line { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
@@ -86,7 +101,7 @@ code, pre { font-family: var(--font-mono); font-size: 0.92em; }
 .line circle { fill: var(--event); stroke: #15171c; stroke-width: 2.5; }
 
 .room { position: relative; }
-.room canvas { display: block; width: 100%; height: 100%; }
+.room canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .turn { position: absolute; left: var(--pad); bottom: 1rem; display: flex; border: 2px solid var(--ink); background: var(--page); }
 .turn button { min-height: 2.75rem; padding: 0 1rem; border: 0; background: none; font-weight: 650; cursor: pointer; }
 .turn button:hover { background: var(--tint); }
@@ -134,26 +149,37 @@ code, pre { font-family: var(--font-mono); font-size: 0.92em; }
 .tools { padding: clamp(3rem, 7vw, 6rem) var(--pad); }
 .tools h2 { font-size: clamp(2.2rem, 4vw, 4rem); }
 .tools ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.6rem 3rem; margin-top: 2rem; }
-.tools li { padding-top: 1rem; border-top: 2px solid var(--ink); }
+.tools__lede { max-width: 38rem; margin-top: 1rem; font-size: 1.1875rem; line-height: 1.45; }
+.tools li { padding-top: 1rem; border-top: 6px solid var(--ink); }
+/* Each tool in its own color: eventline's events, archline's blueprint, frontline's guides. */
+.tools .t-eventline { border-color: #ffd400; }
+.tools .t-archline { border-color: var(--chosen); }
+.tools .t-frontline { border-color: #7cc6e4; }
+.tools li > code { display: block; margin-top: 0.8rem; padding: 0.7rem 0.9rem; background: var(--tint); overflow-wrap: anywhere; user-select: all; }
+.terms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.6rem 3rem; margin-top: clamp(2rem, 4vw, 3.4rem); padding-top: 1.6rem; border-top: 1px solid var(--rule); }
+.terms dt { font-weight: 720; }
 .tools li > a { font-size: 1.5rem; font-weight: 720; }
 .tools li p { margin-top: 0.4rem; }
 
 .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.6rem 2rem; padding: 1.6rem var(--pad); border-top: 1px solid var(--rule); font-size: 0.9375rem; color: var(--soft); }
 .foot a + a { margin-left: 1.2rem; }
+.family { flex: 1 1 100%; margin-top: 0.8rem; padding-top: 1.4rem; border-top: 1px solid var(--rule); }
+.family ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 1rem 2rem; }
+.family a { color: var(--ink); font-weight: 700; }
 
 @media (max-width: 899px) {
   .head { gap: 0.2rem 0.8rem; }
   .head nav, .line { display: none; } /* the tools are at the end of the page; the line would cross the texts of drawings that stand under each other */
-  .hero, .three, .side, .keep__say, .keep dl > div, .start__out, .tools ul { grid-template-columns: minmax(0, 1fr); }
+  .three, .side, .keep__say, .keep dl > div, .start__out, .tools ul, .terms { grid-template-columns: minmax(0, 1fr); }
   .face + .face { border-left: 0; border-top: 1px solid var(--rule); }
   .face > :is(h2, p), .f-screens .art { padding-inline: var(--pad); }
-  .picture > .three { height: auto; }
+  .three { height: auto; }
   .art { flex: none; height: 17rem; }
-  /* Until the Room is there, only the first drawing, in the Room's height; all three when it cannot load. */
-  .js:not(.no-room) .picture > * { height: 28rem; }
-  .js:not(.no-room) .face:first-child { height: 100%; }
-  .js:not(.no-room) .face:first-child .art { flex: 1; height: auto; }
-  .js:not(.no-room) .face + .face { display: none; }
+  .hero { grid-template: "say say" auto "stand stand" minmax(0, 1fr) "pause turn" auto "name name" auto / auto minmax(0, 1fr); gap: 0.8rem 0; padding-top: 4.6rem; }
+  .stand { min-height: 16rem; }
+  .hero h1 { font-size: min(14.5vw, 5rem); }
+  .hero__say p { margin-top: 0.7rem; font-size: 1.0625rem; line-height: 1.4; }
+  .hero .turn { border-width: 2px; }
   .turn { left: 0; right: 0; bottom: 0; border-width: 2px 0 0; }
   .turn button { flex: 1 1 auto; padding: 0 0.3rem; font-size: 0.9375rem; }
   .f-screens .art { height: auto; padding-bottom: 1.4rem; }
@@ -165,4 +191,11 @@ code, pre { font-family: var(--font-mono); font-size: 0.92em; }
 @media (max-width: 480px) {
   .mark svg { display: none; }
   .head .go { padding: 0 0.8rem; }
+}
+/* The narrowest phones: the header and the Room's buttons still fit in one line. */
+@media (max-width: 359.98px) {
+  .head { gap: 0.2rem 0.4rem; }
+  .head .go { padding: 0 0.4rem; }
+  .hero .turn button { padding: 0 0.2rem; font-size: 0.8125rem; }
+  .pause { width: 2.75rem; }
 }

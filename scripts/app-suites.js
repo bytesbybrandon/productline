@@ -14,6 +14,8 @@ const JOBS = [
   ...[1, 2, 3].map((n) => ({ suite: 'archline', name: `archline-${n}`, run: `npm run e2e -- --fully-parallel --shard=${n}/3` })),
   { suite: 'productline', name: 'productline', run: 'npm run e2e:productline' },
   { suite: 'frontline', name: 'frontline', run: 'npm run e2e:frontline' },
+  // Undo, focus and saving, where the browsers differ.
+  ...['productline', 'frontline'].map((suite) => ({ suite, name: `${suite}-firefox-webkit`, run: `npm run e2e:firefox-webkit -- --project='${suite}-*'` })),
 ];
 
 // What only one app's build holds: FORBIDDEN in the app's vite.config.ts keeps each path out of the other two builds,

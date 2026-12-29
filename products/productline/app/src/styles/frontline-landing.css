@@ -108,7 +108,8 @@
   .last__go .btn { min-height: 3.5rem; padding: 0 1.8rem; font-size: 1.125rem; }
   .btn--film { border-color: var(--film); background: var(--film); color: #fff; }
   .btn--film:hover { border-color: #97091f; background: #97091f; }
-  .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem clamp(1.5rem, 4vw, 4rem); padding: 2.5rem var(--pad) 4rem; }
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem clamp(1.5rem, 3vw, 3rem); padding: 2.5rem var(--pad) 4rem; }
+  .facts code { overflow-wrap: anywhere; }
   .facts dt { font-weight: 700; }
 
   .tally { position: fixed; right: 1rem; bottom: 1rem; z-index: 8; min-height: 3rem; padding: 0 1.2rem; border: 2px solid #fff; background: var(--film); color: #fff; font-weight: 650; cursor: pointer; }
@@ -165,7 +166,7 @@
     .easel__screen .g-part:not(:has(.g-form)) { display: none; } /* the form is what the question is about */
     .wall__say, .dress__say, .facts { grid-template-columns: minmax(0, 1fr); }
   }
-  @media (max-width: 35rem) {
+  @media (max-width: 48rem) {
     .head nav { display: none; } /* the same links are in the footer */
     .head .btn { margin-left: auto; }
   }
@@ -177,6 +178,5 @@
   .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem 2rem; padding: 2rem var(--pad); border-top: 1px solid var(--ink); font-size: 0.9375rem; }
   .foot p { max-width: 44rem; }
   .foot a { text-decoration: underline; }
-  .foot__links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; }
 }
 @keyframes dressed { from { opacity: 0; } }

@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json",
     "e2e": "playwright test",
     "e2e:productline": "playwright test -c playwright.productline.config.ts",
-    "e2e:frontline": "playwright test -c playwright.frontline.config.ts"
+    "e2e:frontline": "playwright test -c playwright.frontline.config.ts",
+    "e2e:firefox-webkit": "playwright test -c playwright.firefox-webkit.config.ts"
   },
   "dependencies": {
     "@radix-ui/react-alert-dialog": "^1.2.6",
@@ -32,11 +33,11 @@
     "@radix-ui/react-toggle": "^1.2.5",
     "@radix-ui/react-toggle-group": "^1.2.6",
     "@radix-ui/react-tooltip": "^1.1.4",
-    "archline-axi": "0.1.2",
+    "archline-axi": "0.1.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "eventline-axi": "https://registry.npmjs.org/eventline-axi/-/eventline-axi-1.32.0.tgz",
-    "frontline-axi": "0.5.1",
+    "eventline-axi": "https://registry.npmjs.org/eventline-axi/-/eventline-axi-1.33.0.tgz",
+    "frontline-axi": "0.5.0",
     "lucide-react": "^0.462.0",
     "productline-project": "0.0.1",
     "react": "^19.2.3",

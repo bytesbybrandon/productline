@@ -8,7 +8,10 @@ export function ContextOverview({ rows, onOpen }: { rows: ContextRow[]; onOpen: 
     <section aria-label="Overview of the contexts" className="mb-cards" data-testid="overview">
       <p className="text-xs text-muted-foreground">{count(contextsIn(rows).length, "context")}. Open one, or find a name.</p>
       {rows.map((r) => (
-        <button key={r.name} type="button" className="mb-card text-sm" onClick={() => onOpen(r.name)}>
+        <button key={r.name} type="button" className="mb-card text-sm" onClick={() => {
+          onOpen(r.name);
+          document.querySelector<HTMLElement>("[data-testid=context]")?.focus(); // the card goes away
+        }}>
           <b className="text-base">{titleOf(r.name, rows)}</b>
           {r.description && <span>{r.description}</span>}
           {!r.role && <span>Opens everything: eventline has no drawing of this part alone.</span>}

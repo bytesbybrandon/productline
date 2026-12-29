@@ -14,13 +14,17 @@ import { blockSpans, loadEngine } from "@/lib/eventline-app";
 import { boxAt, linesOf, litLines, type Box } from "@/lib/model/board-lines";
 import type { Drawable } from "@/lib/model/board-view";
 import { foundIn, marksOf, type Finding } from "@/lib/model/findings";
-import { contextAt, EVERYTHING, type Shown } from "@/lib/model/contexts-view";
+import { contextAt, EVERYTHING, lineOfContext, type Shown } from "@/lib/model/contexts-view";
+import type { Status } from "@/lib/model/status";
 import { SPLIT, splitKey, splitOf, type Range } from "@/lib/model/split";
 import "./model-page.css";
 
 // The drawing and eventline's engine, once per page and after it (spec 078 FR-003); after a failure, again when asked.
 const fetchDrawing = () => Promise.all([import("@/components/model/ModelBoard"), import("@/components/model/Findings"), loadEngine()]).then(([m, f, engine]) => ({ Board: m.ModelBoard, Findings: f.Findings, engine }));
 const useDrawing = later(fetchDrawing, "the drawing couldn't be loaded");
+
+/** An example never takes the place of something written, and is written where it can be seen. */
+const canStart = (p: ProjectTab, textless: boolean) => !textless && !p.readOnly && p.record.text.trim() === "";
 
 /**
  * The edge between the text and the drawing (spec 078 FR-031): dragged, moved by key, or put back with a double click.
@@ -68,6 +72,9 @@ export function Edge({ value, onChange, controls, range = SPLIT }: { value: numb
   );
 }
 
+/** Why the drawing is behind. The parser's own words stand under the text, so they are said here only while that is hidden. */
+const stopped = ({ line, message }: Status, textless: boolean) => (textless || !line ? message : `Line ${line} cannot be read: see under the text.`);
+
 /**
  * The Model page (spec 078 User Stories 1, 2, 4, 5 and 7): the text, the edge and the drawing, and what goes between the two.
  *
@@ -79,7 +86,7 @@ export function Edge({ value, onChange, controls, range = SPLIT }: { value: numb
  * - CRAP Score: 13.0 at full coverage; threshold <= 25
  * - Caching: the selected box's lines, on the drawing and the text
  */
-export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelView; textless: boolean; onHide: (hide: boolean) => void }) {
+export function ModelPage({ p, v, textless }: { p: ProjectTab; v: ModelView; textless: boolean }) {
   const textId = useId();
   const editor = useRef<EditorHandle>(null);
   const [split, saveSplit] = useChoice("split");
@@ -135,6 +142,15 @@ export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelV
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asked, textless]);
 
+  // With no name chosen, the text opens at the context that is shown, on every side.
+  useEffect(() => {
+    // The drawing's code may still be on its way, so the choice itself is asked.
+    const line = textless || v.selected ? undefined : lineOfContext(model, v.context?.shown, text, p.namesText);
+    if (line && editor.current?.caret() === null) editor.current.reveal(line);
+    // Only for a text that appears.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [textless]);
+
   // A line of the text that was drawn, wherever it is now.
   const showLine = (line?: number) => {
     const now = line && litLines([[line, line]], text, p.namesText)[0];
@@ -147,13 +163,16 @@ export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelV
   };
   const open = (context: Shown) => {
     places.open(context);
-    showLine(model?.contexts.find((c) => c.name === context)?.line);
+    const now = lineOfContext(model, context, text, p.namesText);
+    if (now) editor.current?.reveal(now);
   };
   const find = (name: string) => {
     const { box: found, line } = places.find(name);
     const lines = found ?? { id: "", kind: "event", label: name, lines: line ? [[line, line]] : [] };
     showLine(linesOf(lines as Box, p.namesText, blockSpans(p.namesText))[0]?.[0]);
   };
+
+  const start = (first: string) => editor.current!.apply({ from: 0, to: text.length, insert: first, selStart: first.length, selEnd: first.length });
 
   return (
     <div className="model-page" data-text={textless ? "hidden" : "shown"} style={{ "--mp-text": `${percent}%` } as React.CSSProperties}>
@@ -176,9 +195,6 @@ export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelV
           <p className="mp-asks text-xs text-muted-foreground">What does it do?</p>
           <div className="mp-does">
             <SideSwitch v={v} />
-            <Button variant="outline" size="sm" className="h-8 rounded-xl text-xs" onClick={() => onHide(!textless)}>
-              {textless ? "Show text" : "Hide text"}
-            </Button>
           </div>
         </div>
         {drawing === "waiting" && (
@@ -198,13 +214,14 @@ export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelV
           <drawing.Board
             engine={drawing.engine}
             model={model}
-            error={p.status.kind === "error" ? p.status.message : null}
+            error={waits ? stopped(p.status, textless) : null}
             v={v}
             places={places}
             badges={badges}
             onOpen={open}
             onFind={find}
             onDrawn={drawn}
+            onStart={canStart(p, textless) ? start : undefined}
             onPress={(id) => {
               places.select(id);
               setAsked((n) => n + 1);

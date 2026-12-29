@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Redo2, Undo2 } from "lucide-react";
-import { AppToaster } from "@/components/AppToaster";
 import { SkipLink } from "@/components/SkipLink";
 import { Logo } from "@/components/productline/Logo";
 import { ModelPanel } from "@/components/productline/ModelPanel";
@@ -23,25 +22,24 @@ import { HOME, WORDMARK } from "@/lib/wordmark";
 export interface ArchitectureProps { p: ProjectTab; v: ModelView; files: ProjectFiles }
 export type Held = React.RefObject<[number, number] | null>;
 
-/** Over the drawing: what a link brought, the switch and the project's notices. */
-export const CanvasTop = ({ p, v }: Omit<ArchitectureProps, "files">) => (
-  <>
-    <div className="space-y-2 px-4 pt-3">
-      <LinkNotice p={p} />
-      <SideSwitch v={v} />
+/** Under the header, over the full width: what a link brought, the Context row, and the switch where the other sides have it. No panel lies over it. */
+export const TopRow = ({ p, v, row }: Omit<ArchitectureProps, "files"> & { row?: ReactNode }) => (
+  <div className="shrink-0 space-y-2 border-b px-4 pb-2 pt-2 lg:pt-4">
+    <LinkNotice p={p} />
+    <div className="flex flex-col-reverse gap-2 md:flex-row md:gap-4">
+      {/* The row's height from the start, so nothing moves when it comes. */}
+      <div className="min-h-8 min-w-0 flex-1">{row}</div>
+      <div className="self-end md:self-start">
+        <SideSwitch v={v} />
+      </div>
     </div>
-    <CanvasNotices p={p} />
-  </>
+  </div>
 );
 
-/** The Model tab. Below 1024 px its panel lies over the drawing and the switch above it. */
-export const ModelTab = ({ p, v, panel }: Omit<ArchitectureProps, "files"> & { panel: ReactNode }) => (
+/** The Model tab. */
+export const ModelTab = ({ p, files, panel }: Omit<ArchitectureProps, "v"> & { panel: ReactNode }) => (
   <div className="flex grow flex-col space-y-4">
-    <div className="space-y-2 lg:hidden">
-      <LinkNotice p={p} />
-      <SideSwitch v={v} />
-    </div>
-    <ProjectNotices p={p} />
+    <ProjectNotices p={p} files={files} />
     {panel}
   </div>
 );
@@ -96,6 +94,7 @@ function Waiting({ p, v, files, held, failed, onRetry }: ArchitectureProps & { h
           <span className={ICON} />
         </div>
       </header>
+      <TopRow p={p} v={v} />
       <main className="relative flex min-h-0 flex-1">
         <aside
           aria-label="Model and design"
@@ -108,12 +107,12 @@ function Waiting({ p, v, files, held, failed, onRetry }: ArchitectureProps & { h
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
             <div className="flex min-h-full flex-col p-4">
-              <ModelTab p={p} v={v} panel={<ModelPanel p={p} className="model-panel-fill" />} />
+              <ModelTab p={p} files={files} panel={<ModelPanel p={p} className="model-panel-fill" />} />
             </div>
           </div>
         </aside>
         <section id="diagram-region" aria-label="Architecture" className="flex min-w-0 flex-1 flex-col outline-none" tabIndex={-1}>
-          <CanvasTop p={p} v={v} />
+          <CanvasNotices p={p} />
           <div className="hidden p-4 lg:block">{says}</div>
           <Under p={p} v={v} />
         </section>
@@ -125,7 +124,6 @@ function Waiting({ p, v, files, held, failed, onRetry }: ArchitectureProps & { h
 
 /**
  * The Architecture side: archline's workspace once its code is here, else the page's frame with the text (spec 091 FR-033).
- * The messages stand outside both, so that one with an Undo outlives the change.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (app view)
@@ -139,10 +137,6 @@ export function ArchitecturePage(props: ArchitectureProps) {
   const [side, retry] = useArchitecture();
   const held: Held = useRef(null);
   const framed = useRef(typeof side !== "object").current;
-  return (
-    <>
-      <AppToaster />
-      {typeof side === "object" ? <side.ArchitectureSide {...props} held={held} framed={framed} /> : <Waiting {...props} held={held} failed={side === "failed"} onRetry={retry} />}
-    </>
-  );
+  if (typeof side === "object") return <side.ArchitectureSide {...props} held={held} framed={framed} />;
+  return <Waiting {...props} held={held} failed={side === "failed"} onRetry={retry} />;
 }

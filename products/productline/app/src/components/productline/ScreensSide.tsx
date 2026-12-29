@@ -11,6 +11,7 @@ import { SidesPanel } from "@/components/productline/SidesPanel";
 import { NameButtons } from "@/hooks/use-name-buttons";
 import { TextFiles } from "@/components/productline/TextFiles";
 import { useChosen, useShowsName } from "@/hooks/use-chosen";
+import { useWhere, type Where } from "@/hooks/use-where";
 import { useFixes } from "@/hooks/use-fixes";
 import { useFull } from "@/hooks/use-full";
 import { useLight, type Target } from "@/hooks/use-light";
@@ -23,6 +24,9 @@ import { readTokens, setBy } from "@/lib/frontline-design";
 import type { Shown as Result } from "@/lib/frontline";
 import { elementAt, placeOn } from "@/lib/frontline-lines";
 import { MOST, idOf, openTokens, readAddress, wouldRecord, writeAddress, type Address } from "@/lib/frontline-view";
+import type { Drawable } from "@/lib/model/board-view";
+import { contextAt, EVERYTHING, OVERVIEW, type Shown as Place } from "@/lib/model/contexts-view";
+import { screensOf } from "@/lib/model/one-context";
 import { writeAddress as projectAddress } from "@/lib/model/side";
 import { fileBase } from "@/lib/project";
 import "@/styles/frontline-parts.css";
@@ -111,9 +115,9 @@ function useTokens(p: SideProps["p"], tokens: string | null, go: (to: Partial<Ad
  * - CRAP Score: 8.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-function useName({ p, v, textless }: SideProps, { editor, shown, pending, ui, playing, show }: { editor: React.RefObject<EditorHandle | null>; shown: Result | null; pending: boolean; ui: Address; playing: boolean; show: (screen: string, state: string, at: Target) => void }) {
+function useName({ p, v, textless }: SideProps, { editor, starts, found, shown, pending, ui, playing, show }: { /** Where the shown context starts in the text. */ starts: () => number | undefined; /** How often a name was found. */ found: number; editor: React.RefObject<EditorHandle | null>; shown: Result | null; pending: boolean; ui: Address; playing: boolean; show: (screen: string, state: string, at: Target) => void }) {
   const chosen = useChosen(p, v);
-  useShowsName(chosen, editor, textless);
+  useShowsName(chosen, editor, starts, textless);
   const line = /^(cmd|view):/.test(chosen.id ?? "") ? chosen.boxes.find((b) => b.id === chosen.id)?.lines[0]?.[0] : undefined;
   const part = shown && line ? elementAt(shown.drawn, line) : undefined;
   const brought = useRef(v.switched && chosen.id !== null);
@@ -123,6 +127,8 @@ function useName({ p, v, textless }: SideProps, { editor, shown, pending, ui, pl
     const on = part && placeOn(shown, part, ui.screen);
     if (on) show(on, on === ui.screen ? ui.state : "normal", { line: part.line });
   });
+  // A name that was found opens its screen, also when it was chosen already.
+  useEffect(() => { if (found) brought.current = true; }, [found]);
   // After every render, since the board may have drawn other parts.
   useLayoutEffect(() => {
     document.querySelectorAll("[data-chosen]").forEach((el) => el.removeAttribute("data-chosen"));
@@ -141,6 +147,42 @@ function useName({ p, v, textless }: SideProps, { editor, shown, pending, ui, pl
 }
 
 /**
+ * The screens of the shown context (spec 091 FR-031). A screen of another context that is asked for, from a line, a link or the panel, goes to
+ * its context; another context that is asked for closes a screen that is not in it.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (app view hook)
+ * - Complexity: O(p * S) per engine run and context where p, S = parts of the screens and statements
+ * - Cyclomatic Complexity (CC): at most 5, and 12 in the effect, measured with ESLint's complexity rule; target <= 15
+ * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e one-context.spec.ts reaches each branch; target >= 70%
+ * - CRAP Score: 12.0 at full coverage; threshold <= 25
+ * - Caching: the screens, on the engine's result
+ */
+function useOnly(where: Where, chosen: boolean, { shown, pending, ui, playing, go }: { shown: Result | null; pending: boolean; ui: Address; playing: boolean; go: (to: Partial<Address>) => void }) {
+  const context = where.shown;
+  const only = useMemo(() => {
+    if (!shown || context === EVERYTHING) return undefined;
+    const model = shown.model as Drawable;
+    const screens = context === OVERVIEW ? [] : screensOf(model, shown.drawn, context);
+    return { name: context ?? "", screens: new Set(screens.map((s) => idOf(shown.drawn, s))), holds: (line: number) => contextAt(model, line) === context };
+  }, [shown, context]);
+  // Undefined while no context was chosen yet: then a link to a screen decides.
+  const last = useRef<Place | undefined>(undefined);
+  const first = useRef(chosen);
+  useEffect(() => {
+    if (!where.ready || !shown || pending || playing) return;
+    const moved = first.current || (last.current !== undefined && last.current !== context);
+    first.current = false;
+    last.current = context;
+    const open = shown.drawn.find((s) => idOf(shown.drawn, s) === ui.screen);
+    if (!only || !open || only.screens.has(ui.screen!)) return;
+    if (moved) go({ screen: null, state: "normal" });
+    else where.open(open.parts.map((p) => contextAt(shown.model as Drawable, p.line)).find(Boolean) ?? EVERYTHING);
+  });
+  return playing ? undefined : only;
+}
+
+/**
  * What the side knows and does: the run of the engine on the project's text, the open place, the corrections, Play and the light.
  *
  * # Performance & Risk Budget
@@ -152,7 +194,7 @@ function useName({ p, v, textless }: SideProps, { editor, shown, pending, ui, pl
  * - Caching: none
  */
 function useScreens(side: SideProps) {
-  const { p, onHide, takeTokens, full, onFull } = side;
+  const { p, v, onHide, takeTokens, full, onFull } = side;
   const text = p.record.text;
   const tokens = p.record.project?.screens?.tokens ?? null;
   const { ui, go, write } = usePlace(p, tokens);
@@ -182,7 +224,12 @@ function useScreens(side: SideProps) {
     shown, text, model: p.serial, drawnBy: [ui.level, look.theme, size],
     onOpen: (screen, first) => { show(screen); if (first) go({ level: "design" }); },
   });
-  const name = useName(side, { editor, shown, pending, ui, playing: play.stop !== null, show });
+  const chosen = useRef(v.context !== undefined).current;
+  const [found, setFound] = useState(0);
+  const where = useWhere(p, v, editor, () => setFound((n) => n + 1));
+  // Before the name, whose own screen wins over the one that this closes.
+  const only = useOnly(where, chosen, { shown, pending, ui, playing: play.stop !== null, go });
+  const name = useName(side, { editor, starts: where.starts, found, shown, pending, ui, playing: play.stop !== null, show });
   const mine = useRef(text);
   const fixes = useFixes({
     text,
@@ -216,7 +263,7 @@ function useScreens(side: SideProps) {
   // In the words of the line under the text; the engine's own name a file that a project does not have.
   const why = error && p.status.kind === "error" ? p.status.message.replace(/\.$/, "") : error;
   const base = projectAddress(p.record.id ?? "", "screens", write({ ...ui, screen: null, state: "normal" }));
-  return { text, ui, go, look, file, page, setPage, said, setSaid, editor, size, shown, error, why, line, leave, open, show, off, play, playing: play.stop !== null, name, fixes, light, toLine, base };
+  return { text, ui, go, look, file, page, setPage, said, setSaid, editor, size, shown, error, why, line, leave, open, show, off, play, playing: play.stop !== null, where, only, name, fixes, light, toLine, base };
 }
 type Screens = ReturnType<typeof useScreens>;
 
@@ -224,17 +271,20 @@ type Screens = ReturnType<typeof useScreens>;
 function Stage({ s, full, onFull }: { s: Screens; full: boolean; onFull: SideProps["onFull"] }) {
   const { shown, ui, go, show, play, playing, error, size } = s;
   const some = shown !== null && shown.drawn.length > 0;
+  const only = s.only?.screens;
+  const overview = !playing && s.where.overview;
   return (
     <section className="stage" id="stage" tabIndex={-1} aria-label="Screens" data-stacks="899" onClick={s.name.onClick}>
-      {some && (
+      {overview || (some && (
         <>
-          <StageTop shown={shown} open={s.open} page={s.page} ui={ui} size={size} full={full} playing={playing} onShow={show} onPage={() => s.setPage(true)} onSize={(size) => go({ size })} onFull={() => onFull(true)} />
-          <StateBar shown={shown} open={s.page ? null : s.open} play={play} ui={ui} look={s.look} full={full} error={error} onShow={show} />
+          <StageTop shown={shown} only={only} open={s.open} page={s.page} ui={ui} size={size} full={full} playing={playing} onShow={show} onPage={() => s.setPage(true)} onSize={(size) => go({ size })} onFull={() => onFull(true)} />
+          <StateBar shown={shown} only={only} open={s.page ? null : s.open} play={play} ui={ui} look={s.look} full={full} error={error} onShow={show} />
           <NameButtons value={!playing}>
-            <Shown shown={shown} open={s.open} page={s.page} ui={ui} size={size} look={s.look} base={s.base} full={full} error={error} play={play} onShow={(to) => (playing ? s.setSaid("Exit opens the other screens.") : show(to))} onPress={(part) => { if (!play.pressed(part)) s.setSaid(wouldRecord(shown.model, part)); }} onLeave={s.leave} />
+            <Shown shown={shown} only={only} open={s.open} page={s.page} ui={ui} size={size} look={s.look} base={s.base} full={full} error={error} play={play} onShow={(to) => (playing ? s.setSaid("Exit opens the other screens.") : show(to))} onPress={(part) => { if (!play.pressed(part)) s.setSaid(wouldRecord(shown.model, part)); }} onLeave={s.leave} />
           </NameButtons>
+          {only?.size === 0 && !s.page && <p className="blank">No screen shows anything of {s.only!.name}.</p>}
         </>
-      )}
+      ))}
       <NoScreens text={s.text} error={s.why} line={s.line} drawn={shown && shown.drawn.length} onLine={s.toLine} />
       <div className="says">
         <div className="kept" role="status">{s.file.wrong && <Refused wrong={s.file.wrong} onClose={s.file.close} />}</div>
@@ -256,7 +306,7 @@ function Stage({ s, full, onFull }: { s: Screens; full: boolean; onFull: SidePro
  * - Caching: none
  */
 export function ScreensSide({ held, ...props }: SideProps & { held: React.RefObject<[number, number] | null> }) {
-  const { p, v, textless, onHide, full, onFull } = props;
+  const { p, v, textless, full, onFull } = props;
   const s = useScreens(props);
   const { shown, play, playing, off, light, fixes } = s;
   // Who typed while this code was on its way types on.
@@ -281,13 +331,13 @@ export function ScreensSide({ held, ...props }: SideProps & { held: React.RefObj
       className={`${full ? " is-full" : ""}${playing ? " is-playing" : ""}`}
       text={<><TextFiles p={p} v={v} /><ModelPanel p={p} editor={s.editor} lit={light.lit} soft={s.name.lit.filter((n) => !light.lit.includes(n))} onType={fixes.type} drawn frame={frame} /></>}
     >
-      <ScreensHead v={v} textless={textless} onHide={onHide} out={playing} inert={full}>
+      <ScreensHead v={v} out={playing} inert={full} row={s.where.row}>
         <LevelPick level={s.ui.level} onLevel={(level) => s.go({ level })} off={p.readOnly} saveAs={`${fileBase(p.record.name)}.tokens.json`} {...s.file.menu} />
         {!playing && <PlayButton play={play} off={off} onSay={s.setSaid} />}
       </ScreensHead>
       <Stage s={s} full={full} onFull={onFull} />
       {!playing && !full && <SidesPanel p={p} v={v} stage={{ shown, show: s.show }} />}
-      {shown && <div inert={full} className="cover-wrap"><Coverage shown={shown} fixes={fixes} off={off || p.readOnly} error={s.error !== ""} errorLine={s.line} onFind={s.show} /></div>}
+      {shown && <div inert={full} className="cover-wrap"><Coverage shown={shown} fixes={fixes} only={s.where.shown ? s.only : undefined} off={off || p.readOnly} error={s.error !== ""} errorLine={s.line} onFind={s.show} /></div>}
     </ScreensPanes>
   );
 }

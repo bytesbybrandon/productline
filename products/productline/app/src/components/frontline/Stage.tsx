@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { Look } from "@/hooks/use-look";
 import type { Play } from "@/hooks/use-play";
 import type { Part, Screen, Shown as Result } from "@/lib/frontline";
@@ -18,7 +18,12 @@ interface Bar {
   size: Size;
   full: boolean;
   onShow: (screen: string | null, state?: string) => void;
+  /** The ids of the only screens to show; every screen without it (spec 091 FR-031). */
+  only?: Set<string>;
 }
+
+/** The screens to show, each with its id among all of them. */
+const screensIn = (shown: Result | null, only?: Set<string>) => (shown?.drawn ?? []).filter((s) => !only || only.has(idOf(shown!.drawn, s)));
 
 /**
  * The stage's tabs (All screens, one per screen with its gap count, the engine's page), the size pick and Full screen.
@@ -31,13 +36,19 @@ interface Bar {
  * - CRAP Score: 8.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-export function StageTop({ shown, open, page, ui, size, full, playing, onShow, onPage, onSize, onFull }: Bar & { open: Screen | null; page: boolean; playing: boolean; onPage: () => void; onSize: (s: Size) => void; onFull: () => void }) {
+export function StageTop({ shown, only, open, page, ui, size, full, playing, onShow, onPage, onSize, onFull }: Bar & { open: Screen | null; page: boolean; playing: boolean; onPage: () => void; onSize: (s: Size) => void; onFull: () => void }) {
   const counts = shown ? gapsByScreen(shown) : new Map<string, number>();
+  // On a phone the tabs are one row that scrolls sideways; the chosen one is always in it.
+  const tabs = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = tabs.current, tab = row?.querySelector<HTMLElement>("[aria-pressed=true]");
+    if (row && tab) row.scrollLeft = tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
+  }, [open, page, playing]);
   return (
           <div className="stage__top" inert={full}>
-            {!playing && <div className="tabs">
+            {!playing && <div className="tabs" ref={tabs} onFocus={(e) => { if (e.target.matches(":focus-visible")) e.target.scrollIntoView({ block: "nearest", inline: "center" }); }}>
               <button type="button" aria-pressed={!page && !open} onClick={() => onShow(null)}>All screens</button>
-              {shown?.drawn.map((s) => {
+              {shown && screensIn(shown, only).map((s) => {
                 const n = counts.get(idOf(shown.drawn, s)) ?? 0;
                 return (
                   <button type="button" key={idOf(shown.drawn, s)} aria-pressed={!page && open === s} onClick={() => onShow(idOf(shown.drawn, s))}>
@@ -62,13 +73,14 @@ export function StageTop({ shown, open, page, ui, size, full, playing, onShow, o
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(s) per render where s = screens
- * - Cyclomatic Complexity (CC): 11 measured by ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 9 measured by ESLint's complexity rule; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 11.0 at full coverage; threshold <= 25
+ * - CRAP Score: 9.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-export function StateBar({ shown, open, ui, look, full, error, play, onShow }: Omit<Bar, "size"> & { open: Screen | null; look: Look; error: string; play: Play }) {
-  const people = new Set(shown?.drawn.flatMap((s) => s.actors.map((a) => a.name)) ?? []).size;
+export function StateBar({ shown, only, open, ui, look, full, error, play, onShow }: Omit<Bar, "size"> & { open: Screen | null; look: Look; error: string; play: Play }) {
+  const screens = screensIn(shown, only);
+  const people = new Set(screens.flatMap((s) => s.actors.map((a) => a.name))).size;
   if (play.stop !== null) return <PlayBar play={play} level={ui.level} />;
   return (
           <div className="bar" inert={full}>
@@ -80,7 +92,7 @@ export function StateBar({ shown, open, ui, look, full, error, play, onShow }: O
                 ))}
               </>
             ) : (
-              <span>{shown ? `${shown.drawn.length} ${shown.drawn.length === 1 ? "screen" : "screens"} for ${people} ${people === 1 ? "kind" : "kinds"} of people. Open one to see its states.${ui.level === "design" && !look.theme ? " This is frontline's plain theme." : ""}` : error ? "No screens to show." : "Reading the model."}</span>
+              <span>{shown ? `${screens.length} ${screens.length === 1 ? "screen" : "screens"} for ${people} ${people === 1 ? "kind" : "kinds"} of people. Open one to see its states.${ui.level === "design" && !look.theme ? " This is frontline's plain theme." : ""}` : error ? "No screens to show." : "Reading the model."}</span>
             )}
           </div>
   );
@@ -97,7 +109,7 @@ export function StateBar({ shown, open, ui, look, full, error, play, onShow }: O
  * - CRAP Score: 11.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-export function Shown({ shown, open, page, ui, size, look, base, full, error, play, onShow, onPress, onLeave }: Bar & { play: Play; shown: Result; open: Screen | null; page: boolean; look: Look; base: string; error: string; onPress: (p: Part) => void; onLeave: () => void }) {
+export function Shown({ shown, only, open, page, ui, size, look, base, full, error, play, onShow, onPress, onLeave }: Bar & { play: Play; shown: Result; open: Screen | null; page: boolean; look: Look; base: string; error: string; onPress: (p: Part) => void; onLeave: () => void }) {
   const drawn = ui.level === "design";
   const design = useMemo(() => (drawn ? { theme: look.theme, base } : null), [drawn, look.theme, base]);
   const { stop, press } = play;
@@ -111,7 +123,7 @@ export function Shown({ shown, open, page, ui, size, look, base, full, error, pl
         {page ? (
           <WholePage shown={shown} design={drawn} theme={look.theme} />
         ) : (
-          <Board key={stop} shown={shown} screen={open && ui.screen} state={ui.state} size={size} full={full} design={design} playing={playing} onOpen={(n) => onShow(n)} onPress={onPress} onLeave={onLeave} />
+          <Board key={stop} shown={shown} only={only} screen={open && ui.screen} state={ui.state} size={size} full={full} design={design} playing={playing} onOpen={(n) => onShow(n)} onPress={onPress} onLeave={onLeave} />
         )}
     </div>
   );

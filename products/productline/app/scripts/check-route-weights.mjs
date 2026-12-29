@@ -18,6 +18,8 @@ const SCREENS_CEILING = 55_000;
 // archline's workspace on a project, which the page asks for after itself (spec 091 FR-033).
 const ARCHITECTURE = "src/components/productline/ArchitectureSide.tsx";
 const ARCHITECTURE_CEILING = 65_000;
+// The Context row of Architecture and Screens, which those sides ask for: it counts with the drawing, whose code it uses (spec 091 FR-034).
+const WHERE = "src/components/productline/Where.tsx";
 // frontline's engine without the Screens side, with which the panel under the drawing finds a name's screen (spec 091 FR-035).
 const ON_SCREENS = "src/components/productline/OnScreens.tsx";
 const ON_SCREENS_CEILING = 25_000;
@@ -99,7 +101,7 @@ for (const { name, dist: folder, entry: page, routes, later, room } of BUILDS) {
     const asked = [...first].flatMap((key) => manifest[key].dynamicImports ?? []).filter((key) => ![SCREENS, ARCHITECTURE, FILES].includes(key));
     if (!asked.length) throw new Error(`${name} loads nothing later; ${later.name} is in the page's own script`);
     const completion = [...chunksOf(manifest, [COMPLETION])].filter((key) => !first.has(key));
-    const drawing = [...chunksOf(manifest, asked)].filter((key) => !first.has(key) && !completion.includes(key));
+    const drawing = [...chunksOf(manifest, [...asked, WHERE])].filter((key) => !first.has(key) && !completion.includes(key));
     const screens = [...chunksOf(manifest, [SCREENS])].filter((key) => ![...first, ...completion, ...drawing].includes(key));
     const architecture = [...chunksOf(manifest, [ARCHITECTURE])].filter((key) => ![...first, ...completion, ...drawing].includes(key));
     const files = [...chunksOf(manifest, [FILES])].filter((key) => ![...first, ...completion, ...drawing].includes(key));

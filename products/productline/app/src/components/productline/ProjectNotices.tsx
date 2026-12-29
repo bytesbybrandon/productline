@@ -11,6 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import type { ProjectFiles } from "@/hooks/use-project-files";
 import type { ProjectTab, Refusal } from "@/hooks/use-project";
 
 const PART_NAMES = { model: "the model", architecture: "the architecture text", screens: "the tokens file", positions: "the positions" };
@@ -35,7 +36,7 @@ export function CanvasNotices({ p }: { p: ProjectTab }) {
   if (!o) return null;
   const unplaced = o.ok ? o.unplaced : [];
   return (
-    <div className="space-y-2 px-4 pt-3" data-testid="canvas-notices">
+    <div className="space-y-2 px-4 pt-3 empty:hidden" data-testid="canvas-notices">
       {p.behind && (
         <p role="status" className={infoBox} data-testid="behind">
           Behind the model{p.shown ? ": the diagram shows the last text that drew." : "."}
@@ -98,16 +99,19 @@ export function LinkNotice({ p }: { p: ProjectTab }) {
  * - CRAP Score: 9.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-export function ProjectNotices({ p }: { p: ProjectTab }) {
+export function ProjectNotices({ p, files }: { p: ProjectTab; files: ProjectFiles }) {
   const n = p.notice;
   const [discarding, setDiscarding] = useState(false);
   const keep = useRef<HTMLButtonElement>(null);
   return (
     <div className="space-y-2" data-testid="project-notices">
       {n?.kind === "storage" && (
-        <p role="alert" className={errorBox} data-testid="notice-storage">
-          Couldn't save to browser storage (full or unavailable). Your work stays in this tab until it can be saved.
-        </p>
+        <div role="alert" className={errorBox} data-testid="notice-storage">
+          <p>Browser storage is full or blocked, so nothing can be saved. Your text is only in this tab. Download the project file to keep it.</p>
+          <Button size="sm" className="mt-2 rounded-xl" onClick={files.projectFile}>
+            Download project file
+          </Button>
+        </div>
       )}
       {n?.kind === "deleted" && (
         <div role="alert" className={errorBox} data-testid="notice-deleted">

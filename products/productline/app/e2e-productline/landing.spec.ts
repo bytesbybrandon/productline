@@ -41,15 +41,22 @@ for (const width of [1280, 390]) {
   });
 }
 
-
-
-test("the headline, the field and one name on three sides are on the first screen", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await drawn(page);
-  await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
-  await expect(rename(page)).toBeInViewport({ ratio: 1 });
-  for (const name of ["Model", "Architecture", "Screens"]) await expect(side(page, name).locator("p code")).toBeInViewport({ ratio: 1 });
-});
+// room.spec.ts has the first view with the Room.
+for (const width of [1280, 390]) {
+  test(`where the Room cannot load, the three drawings stand right under the headline and the field at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await drawn(page);
+    await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
+    await expect(rename(page)).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(".pause, .turn")).toHaveCount(2);
+    for (const button of await page.locator(".pause, .turn").all()) await expect(button).toBeHidden();
+    await expect(page.locator(".three [role=img]:visible")).toHaveCount(3);
+    for (const name of ["Model", "Architecture", "Screens"]) await expect(side(page, name).locator("p code")).toBeVisible();
+    const [hero, stage] = await Promise.all([".hero", ".stage"].map(async (q) => (await page.locator(q).boundingBox())!));
+    expect(stage.y).toBeCloseTo(hero.y + hero.height, 0);
+    expect(stage.y).toBeLessThan(800);
+  });
+}
 
 test("the line crosses no label and no other box, at any width and with any name (FR-009)", async ({ page }) => {
   await drawn(page);

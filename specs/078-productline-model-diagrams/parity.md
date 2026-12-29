@@ -17,7 +17,7 @@ Its colours, type and controls come in pull request **D** (spec D7); its header 
 |---|---|---|---|
 | M01 | Text left, drawing right, both the height of the window | A | Same |
 | M02 | The edge: drag, Left and Right by 2%, Home, End, double click to reset; starts at 38% | A | Same, with eventline's limits of 20% and 70% and Shift for steps of 10%; the width survives a reload |
-| M03 | "Hide DSL" and "Show DSL"; showing it scrolls to the selected lines | A | Same, as "Hide text" and "Show text"; the choice survives a reload |
+| M03 | "Hide DSL" and "Show DSL"; showing it scrolls to the selected lines | A | Same, as one icon button named "Hide text" or "Show text", first in the header; the choice survives a reload |
 | M04 | On a phone, the drawing above the text at 46% of the window's height, pinned while the text scrolls | A | Same; the text starts right under it, in view without scrolling |
 | M05 | "Skip to the model" goes to the text and shows it when hidden | A | Same |
 | M06 | The project's name as a heading; "Not saved" | Today, and D | The header's project menu and saved state; the heading comes with pull request D |
@@ -69,7 +69,7 @@ Its colours, type and controls come in pull request **D** (spec D7); its header 
 
 | # | In the mock | When | On the page, and why where it differs |
 |---|---|---|---|
-| M35 | Model, Architecture and Screens to press, one drawn at a time | A | A Model and Architecture switch above the drawing, not under it: `canvasNotice`, above the canvas, is the only place the workspace gives productline; Screens joins with C4 |
+| M35 | Model, Architecture and Screens to press, one drawn at a time | A | A Model and Architecture switch above the drawing, not under it, at the right and in one place on every side: on Architecture in `underHeader`, the workspace's place under its header; Screens joined with C4 |
 | M36 | A project opens on Model | A | Same; until now it opened on Architecture when that was on |
 | M37 | The panel under the drawing that folds down to its headings | B | Same, with the Model's part; the sides' own spec adds Architecture's |
 | M38 | The Model's part: its line, what it records, refuses, is built from, and what follows | B | Same facts; after a command it names what uses its events, because "Records" already names the events |

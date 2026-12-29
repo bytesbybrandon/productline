@@ -32,11 +32,12 @@
     </header>
 
     <div class="doc">
+      <div class="picture">{{room}}</div>
       <main class="text" id="content" tabindex="-1">
         <h1 class="big">How the sides fit</h1>
         <p class="lede">A project has one model. Architecture and Screens are both built from it, and neither one needs the other.</p>
 
-        <section id="first" tabindex="-1">
+        <section id="first" data-view="Model" tabindex="-1">
           <h2 class="big">Your first project</h2>
           <ol class="list">
             <li><a href="{{billing}}">Open the billing example</a>, or start with an empty project.</li>
@@ -46,16 +47,13 @@
           <p>The project is saved in this browser as you type.</p>
         </section>
 
-        <section id="sides" tabindex="-1">
+        <section id="sides" data-view="Corner" tabindex="-1">
           <h2 class="big">Three sides, one model</h2>
-          <div class="picture">
             <div class="three">
               <div class="face f-model"><h3>Model</h3><p>What does it do?</p><div class="art">{{model-near}}</div></div>
               <div class="face f-arch"><h3>Architecture</h3><p>How does it run?</p><div class="art">{{arch-near}}</div></div>
               <div class="face f-screens"><h3>Screens</h3><p>What do people see?</p><div class="art">{{screen}}</div></div>
             </div>
-            {{room}}
-          </div>
           <ul class="list">
             <li><b>Model</b>: you write it, in <code>billing.dsl</code>.</li>
             <li><b>Architecture</b>: built from the model and your choices in <code>billing.arch</code>.</li>
@@ -69,13 +67,13 @@
           </ul>
         </section>
 
-        <section id="add" tabindex="-1">
+        <section id="add" data-view="Corner" tabindex="-1">
           <h2 class="big">Add or hide a side</h2>
           <p>A new project has only the model. The panel under the drawing has a part for each side: press <strong>Add Architecture</strong> or <strong>Add Screens</strong> there to add one. To put one away, open <strong>Details</strong> and press <strong>Hide from project</strong> in its part.</p>
           <p>Hiding deletes nothing: what you chose is there when you add the side again. Until then it gives no warnings, and it is left out of links and text files. The project file keeps it.</p>
         </section>
 
-        <section id="follow" tabindex="-1">
+        <section id="follow" data-view="Architecture" tabindex="-1">
           <h2 class="big">When the model changes</h2>
           <p>Each side follows the text when you pause. Here <code>OverdueInvoices</code> has a cache, chosen in Architecture. See what happens to that choice:</p>
           <div class="try">
@@ -106,14 +104,14 @@
           <p>The architecture's own text works in the same way: change it in the <strong>Arch</strong> tab, and the drawing follows when you pause. It is saved as you typed it, even with a mistake in it.</p>
         </section>
 
-        <section id="names" tabindex="-1">
+        <section id="names" data-view="Model" tabindex="-1">
           <h2 class="big">Rename without losing a choice</h2>
           <p>A choice finds its element by name, so a retyped name looks like a new element. Give the element an id first, and the choice still finds it:</p>
           <pre class="code"><code>{{line-id}}</code></pre>
           <pre class="code code--arch"><code>{{choice-id}}</code></pre>
         </section>
 
-        <section id="files" tabindex="-1">
+        <section id="files" data-view="Corner" tabindex="-1">
           <h2 class="big">Files and links</h2>
           <p>Your projects are in this browser only. The projects menu, under the project's name, has every way to take one with you:</p>
           <table class="sum">
@@ -128,7 +126,7 @@
           <p>Clearing this site's data in the browser deletes your projects, so download the ones you want to keep.</p>
         </section>
 
-        <section id="saved" tabindex="-1">
+        <section id="saved" data-view="Screens" tabindex="-1">
           <h2 class="big">Bring in saved work</h2>
           <p>Models saved in eventline's app are already in the projects menu. A design saved in archline's app is offered there too, as <strong>Bring in … from archline</strong>, and archline's own copy stays as it is.</p>
           <p>frontline keeps its models apart. To take one over, press <strong>Download</strong> in frontline's app, and open the file here with <strong>Open files</strong>. A look you set there is a file of its own: download it from <b>Tokens file</b>, and open it here alone, with Screens open.</p>
@@ -141,7 +139,7 @@
       </div>
     </div>
 
-    <footer class="foot"><p>The billing system is an example.</p><p><a href="{{site}}">productline</a><a href="{{app}}">App</a><a href="https://github.com/bytesbybrandon/productline">Source on GitHub</a></p></footer>
+    <footer class="foot"><p>The billing system is an example.</p><p><a href="{{app}}">App</a><a href="https://github.com/bytesbybrandon/productline">Source on GitHub</a><a href="https://github.com/bytesbybrandon/productline#license">License</a></p>{{family}}</footer>
     <script type="module" src="./docs.ts"></script>
   </body>
 </html>
