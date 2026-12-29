@@ -21,7 +21,7 @@ export type Profile = "core" | "workshop" | "eventmodeling" | "slicerm";
 export const PROFILES: { id: Profile; name: string; about: string }[] = [
   { id: "core", name: "Language", about: "The language itself: what cannot mean what it says" },
   { id: "workshop", name: "Workshop", about: "The guidelines, every one as a hint: for exploring" },
-  { id: "eventmodeling", name: "Event Modeling", about: "Event Modeling guidelines: information completeness, loops, slices" },
+  { id: "eventmodeling", name: "Guidelines", about: "eventline's guidelines, some drawn from Event Modeling: information completeness, loops, slices" },
   { id: "slicerm", name: "Stricter", about: "Stricter: a slice is one unit of delivery" },
 ];
 

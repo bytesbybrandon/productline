@@ -5,7 +5,7 @@ const { boardGeometry, nodeSize, textW } = require('./geometry');
 
 /*
  * Dependency-free SVG output. Two renderers:
- *   renderBoard  the Event Modeling swimlane board
+ *   renderBoard  the event model board
  *   renderGraph  a layered left-to-right graph, for the system diagrams, in graph.js
  * Text is monospace so box widths can be computed without a browser.
  */
@@ -229,7 +229,7 @@ function renderBoard(board, opts = {}) {
   const plural = (k, one, many = `${one}s`) => `${k} ${k === 1 ? one : many}`;
   const count = (f, one) => plural(board.nodes.filter((n) => !n.repeatOf && f(n)).length, one); // a repeat is not a new element
   const counts = [count((n) => n.kind === 'command', 'command'), count((n) => n.kind === 'event', 'event'), count((n) => n.kind === 'view', 'read model'), count((n) => n.kind === 'policy', 'processor')].join(', ');
-  return wrap(Math.max(width, lx + 330), height, `${board.title} event model${ofContext(board)}`, `Event Modeling board with rows for actor, command and read model, and event. ${counts}; ${plural(board.edges.length, 'link')}, ${plural(board.groups.length, 'consistency boundary', 'consistency boundaries')}.`, t, inner);
+  return wrap(Math.max(width, lx + 330), height, `${board.title} event model${ofContext(board)}`, `Event model board with rows for actor, command and read model, and event. ${counts}; ${plural(board.edges.length, 'link')}, ${plural(board.groups.length, 'consistency boundary', 'consistency boundaries')}.`, t, inner);
 }
 
 /* graph.js draws the system diagrams with these; it is split from this file so the site can load it on demand (#196). */

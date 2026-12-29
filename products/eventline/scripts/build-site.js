@@ -2,7 +2,7 @@
 
 /* Rebuilds the parts of site/ that come from the model, so the page never drifts from the DSL:
  *   site/twitter-pure.dsl          the file the page tells visitors to download
- *   site/assets/eventmodel.svg     the Event Modeling board, derived by eventline itself
+ *   site/assets/eventmodel.svg     the event model board, derived by eventline itself
  *   site/examples/*.dsl            the models the playground starts from
  *   site/eventline.js              lib/index.js bundled for the browser and minified with terser, so the playground runs the real parser;
  *                                  its rule catalogue leaves out each rule's why, fix and example, which only docs/RULES.md and the CLI show (#213)

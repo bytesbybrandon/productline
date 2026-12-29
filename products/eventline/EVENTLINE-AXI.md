@@ -3,7 +3,7 @@
 Agent-ergonomic CLI for the System Design DSL (`eventline`).
 
 Reads `.dsl` files and exposes actors, commands, read models, boundaries, policies, and events as structured TOON output optimized for LLM agents.
-It also derives Event Modeling and system diagrams from a model.
+It also draws an event model board and system diagrams from a model.
 
 ## Install
 
@@ -35,7 +35,7 @@ npx eventline-axi contexts <file>    # one row per context: name,role,descriptio
 # Its context follows its kind: where it is defined, or for an event where it is first recorded; blank with no contexts
 npx eventline-axi deps <file> <entity>
 
-# Validate against checklist (core), or the Event Modeling guidelines, or the stricter set
+# Validate against checklist (core), or eventline's guidelines, or the stricter set
 npx eventline-axi validate <file>
 npx eventline-axi validate <file> --profile eventmodeling
 npx eventline-axi validate <file> --profile slicerm
@@ -177,7 +177,7 @@ npx eventline-axi diagrams examples/twitter-pure.dsl -o diagrams
 
 | Diagram | Shows | Comes from |
 | :--- | :--- | :--- |
-| `eventmodel` | The Event Modeling board: an actor row (with processors), a command and read model row, and an event row, with consistency boundaries bracketed | commands, events, read models, policies, `in Boundary(key)` |
+| `eventmodel` | The event model board: an actor row (with processors), a command and read model row, and an event row, with consistency boundaries bracketed | commands, events, read models, policies, `in Boundary(key)` |
 | `context` | The system, who uses it, and what it depends on | `actor`, `system { external }`, commands per actor |
 | `contextmap` | Contexts as boxes and the events that cross between them; dashed means the sender does not publish the event | `context` blocks, `publishes` |
 | `flow` | Each flow as a row: its steps in order with their contexts, and an arrow labelled with the events or policies that connect two steps; no arrow where nothing does | `flow` blocks |
