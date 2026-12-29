@@ -122,22 +122,24 @@ function viewScenario(view, sc, out) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(v + q·c + g) where v = read models, q = step scenarios, c = commands (each scenario of a command filters all commands), g = given and then steps; budget O(q + c + g) (derived by reading the code)
- * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 4 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 3.0 measured; threshold <= 10
- * - Largest nested function: CC 18 measured (branch cov 100%, CRAP 18.0), `const check = (owner, kind) =>`
+ * - CRAP Score: 4.0 measured; threshold <= 10
+ * - Largest nested function: CC 13 measured (branch cov 100%, CRAP 13.0), `const check = (owner) =>`
  * - Caching: none
  */
 function scenarioStepIssues(model) {
   const out = [];
   const known = (e) => model.events.has(e);
   const views = new Set(model.views.map((v) => v.name)); // a given step may name a read model; an event of that name comes first
-  const check = (owner, kind) => {
-    for (const sc of owner.scenarios) {
+  const stepped = (owner) => owner.scenarios.filter((sc) => sc.steps);
+  const given = (sc) => {
+    for (const g of sc.steps.given) if (!known(g.event) && !views.has(g.event)) out.push(issue('scenario-unknown-event', `Scenario "${sc.name}" gives "${g.event}", which no command or policy records or reads`, g.line));
+  };
+  const check = (owner) => {
+    for (const sc of stepped(owner)) {
       const st = sc.steps;
-      if (!st) continue;
-      for (const g of st.given) if (!known(g.event) && !views.has(g.event)) out.push(issue('scenario-unknown-event', `Scenario "${sc.name}" gives "${g.event}", which no command or policy records or reads`, g.line));
-      if (kind === 'view') { viewScenario(owner, sc, out); continue; }
+      given(sc);
       if (!st.when) out.push(issue('scenario-steps', `Scenario "${sc.name}" has no when step`, sc.line));
       else if (st.when.name !== owner.name) out.push(issue('scenario-steps', `Scenario "${sc.name}" sits under "${owner.name}" but its when step runs "${st.when.name}"`, st.when.line));
       if (!st.then) out.push(issue('scenario-steps', `Scenario "${sc.name}" has no then step`, sc.line));
@@ -153,8 +155,8 @@ function scenarioStepIssues(model) {
       }
     }
   };
-  for (const c of model.commands) check(c, 'command');
-  for (const v of model.views) check(v, 'view');
+  for (const c of model.commands) check(c);
+  for (const v of model.views) for (const sc of stepped(v)) { given(sc); viewScenario(v, sc, out); }
   return out;
 }
 
