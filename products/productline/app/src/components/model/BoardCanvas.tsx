@@ -10,8 +10,8 @@ const KEYS = "Drawing. Ctrl and scroll zoom, plus and minus zoom, zero fits widt
 // A wheel's turns closer together than this are one gesture, which keeps to one axis.
 const GESTURE_MS = 150;
 const DRAG_PX = 3;
-// The zoom bar's room over the bottom of the pane, as in board.css: what is fitted or brought into view stays above it.
-const BAR = 52;
+/** The room board.css keeps for the zoom bar over the bottom of the pane; on a very low pane at most half of it. */
+const barRoom = (pane: HTMLElement) => Math.min(parseFloat(getComputedStyle(pane).paddingBottom), pane.offsetHeight / 2);
 const FLASH_MS = 1400;
 
 const boxOf = (t: EventTarget) => (t as Element).closest<SVGGElement>(".nd");
@@ -167,7 +167,7 @@ export function BoardCanvas(props: Props) {
   });
 
   // A chosen size does not ask for the pane's, which would lay the page out.
-  const scaleNow = () => (typeof zoom === "number" ? zoom : scaleFor(zoom, { w: size.width, h: size.height }, { w: pane.current!.offsetWidth, h: pane.current!.offsetHeight - BAR }));
+  const scaleNow = () => (typeof zoom === "number" ? zoom : scaleFor(zoom, { w: size.width, h: size.height }, { w: pane.current!.offsetWidth, h: pane.current!.offsetHeight - barRoom(pane.current!) }));
   const resize = () => {
     const next = scaleNow();
     drawn.svg.style.width = `${size.width * next}px`;
@@ -261,7 +261,7 @@ export function BoardCanvas(props: Props) {
     if (!box || pressed) return;
     const [r, b] = [box.getBoundingClientRect(), el.getBoundingClientRect()];
     if (r.left < b.left || r.right > b.right) el.scrollLeft += r.left - b.left - (b.width - r.width) / 2;
-    if (r.top < b.top || r.bottom > b.bottom - BAR) el.scrollTop += r.top - b.top - (b.height - r.height) / 2;
+    if (r.top < b.top || r.bottom > b.bottom - barRoom(el)) el.scrollTop += r.top - b.top - (b.height - r.height) / 2;
     // Not for a new drawing: its scroll stays.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected, fitted]);
