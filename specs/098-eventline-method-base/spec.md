@@ -47,14 +47,14 @@ Four causes:
 | Set | Holds | Includes | Rules of its own |
 |---|---|---|---|
 | `core` | What makes the text contradict itself, or a part of our layer that is written wrongly | | 66 |
-| `eventmodeling` | The method, every finding a hint | | 9, and 1 new |
-| `opinionated` | How we think a good model looks | `eventmodeling` | 15 |
+| `eventmodeling` | The method, every finding a hint | | 8, and 1 new |
+| `opinionated` | How we think a good model looks | `eventmodeling` | 16 |
 | `slicerm` | A slice is one unit of delivery | `opinionated` | 2 |
 | `workshop` | Everything in `opinionated`, as hints | `opinionated` | 0 |
 
 `core` still runs under every set.
 Today there are 93 rules: 75 in `core`, 16 in `eventmodeling` and 2 in `slicerm`.
-One is removed, one is new, and 19 move.
+One is removed, one is new, and 20 move.
 
 The method's rules are hints in `eventmodeling`.
 From `opinionated` on, those that are warnings today are warnings again.
@@ -81,13 +81,13 @@ The site has no separate article on slices or on translation: both are sections 
 | 8 | Automation: events, view, processor, command, events. The view is a to-do list, and the new event ticks the row off | CS, WI | `automation-reads-event` asks for the view, and `dependency-cycle` warns about the tick | **Gap.** The warning goes, see [Loops](#loops) |
 | 9 | There is no business logic in the processor | CS | `policy-guard` asks for a condition in it | **Contradiction.** `policy-guard` is removed |
 | 10 | Translation: another system's events become ours, or ours go to it | CS, WI | An outside actor and a command, or a processor that starts from an outside event | **Gap.** `automation-reads-event` no longer reports a start from an outside event |
-| 11 | The read side of a translation reads the events of one system | CS | Not checked, and `@source` on an `event` line is accepted and then dropped | **Gap.** New rule `translation-many-systems`, and `event` keeps its `@source` |
+| 11 | The read side of a translation reads the events of one system | CS | Not checked, and `@source` on an `event` line is accepted and then dropped | **Gap.** New rule `translation-many-systems`, and `event` keeps its `@source`, see [question 8](#6-questions-for-the-owner) |
 | 12 | All information has an origin | WI, completeness check | `unsourced-event-field`, `unsourced-view-field`, `assumed-events` | **Gap.** The two field rules stay silent where the source states no fields |
 | 13 | All information has a destination | WI, completeness check | Not checked | Left out, see [question 6](#6-questions-for-the-owner) |
 | 14 | Commands are specified with given, when, then | WI step 7 | Checked | None |
 | 15 | Views are specified with given, then | WI step 7 | A step scenario on a read model gets a warning | **Gap.** `given [...]` and `then ReadModel` are accepted |
 | 16 | An automation is specified as given a view, when a command, then events | WI, its picture | `given [ReadModel]` gets a warning about an unknown event | **Gap.** `given` accepts a read model |
-| 17 | Each specification belongs to exactly one command or view | WI step 7 | The grammar ensures it, and `slice-no-scenario` reports the missing ones | A names-only model gets no hint, see [question 1](#6-questions-for-the-owner) |
+| 17 | Each specification belongs to exactly one command or view | WI step 7 | The grammar ensures it, and `slice-no-scenario` reports the missing ones | A first draft has none, so `slice-no-scenario` moves to `opinionated`, see [question 1](#6-questions-for-the-owner) |
 | 18 | Each pattern on the board can be seen as a slice, the smallest work to hand over | CS | Each command and read model counts as one, `@slice` names it, and `slice-multiple-commands` and `slice-multiple-views` check the names | None |
 | 19 | Events stand in lanes for the parts that teams own | WI step 6 | `context` blocks, not drawn as lanes. Reading an event across them warns that it is not in `publishes` | **Gap.** `unpublished-event` reports only a context that has a `publishes` list. Lanes on the board belong to issue 478 |
 | 20 | One timeline from start to finish, without branches | WI | The board has one order. Guards and refusals are our layer | None |
@@ -116,7 +116,6 @@ The base accepts both, and also our short form with an outside actor.
 | `unsourced-event-field` | 12 | here | A hint. Silent when the command, or a fact it needs, states no fields |
 | `unsourced-view-field` | 12 | here | A hint. Silent when an event it reads states no fields |
 | `automation-reads-event` | 8, 10 | here | Silent when the event comes from outside |
-| `slice-no-scenario` | 17 | here | Silent until the model has a scenario |
 | `slice-multiple-commands` | 18 | here | A hint |
 | `slice-multiple-views` | 18 | here | None |
 | `translation-many-systems` | 11 | new | A hint when one read model or processor of a translation reads events of two outside systems |
@@ -138,6 +137,7 @@ The base accepts both, and also our short form with an outside actor.
 | `view-many-sources` | `eventmodeling` | The method sets no limit |
 | `cross-context-read` | `eventmodeling` | The method draws such arrows freely |
 | `worker-undeclared` | `eventmodeling` | A name is enough for a processor |
+| `slice-no-scenario` | `eventmodeling` | Specifications are the method's last step. Asking for them in every model is ours |
 | `id-coverage` | `eventmodeling` | Ids are for tools |
 
 The set `slicerm` keeps its own two, both opinions: `rejection-uncovered` and `route-duplicate`.
@@ -193,17 +193,20 @@ paymentProcessor -> processPayment()
 | `unknown-actor` on `paymentProcessor` | Hint | | |
 | `command-inputs`, on both commands | Hint | | Hint |
 | `boundaries` | Hint | | Hint |
-| `slice-no-scenario` | Hint | | |
+| `slice-no-scenario` | Hint | | Hint |
 
 ### Loops
 
 Today every loop is reported.
 After the change, `dependency-cycle` reports a loop only when nothing in it can ever start:
 
-- A command can start when every plain fact in its `on [...]` can happen.
+- A command that a processor sends can start only when such a processor can.
+- Every command also needs each plain fact in its `on [...]` to be possible.
   A fact with `*` may read none, so it is no reason to wait.
 - A processor can start when its event can happen, or an event of its read model.
 - An event can happen when something that records it can start, or when nothing in the model records it.
+
+A command that needs only its own event is not reported, as today, because a loop has at least two members.
 
 | Loop | Today | After |
 |---|---|---|
@@ -223,14 +226,14 @@ Four of those 61 models get the warning today, and in all four the loop can star
 actor guest
 
 guest -> pay(amount)
-  --[default]--> [paid]
+  --[default]--> [payment-made]
 
-readmodel Sales() = [paid*] => { total, day }
+readmodel Sales() = [payment-made*] => { total, day }
 ```
 
 Today: a warning that no event carries `total` and `day`.
-After: silent, because `paid` states no fields.
-With `[paid { amount }]` the finding returns, as a hint in the base and as a warning in `opinionated`.
+After: silent, because `payment-made` states no fields.
+With `[payment-made { amount }]` the finding returns, as a hint in the base and as a warning in `opinionated`.
 
 ### Shorter writing
 
@@ -247,20 +250,21 @@ A command still needs an outcome, because the command pattern ends in an event.
 
 | Example | `eventmodeling` today | `eventmodeling` after | `opinionated` after |
 |---|---|---|---|
-| `billing` | 7 | 3 | 5 |
-| `payment-webhook` | 4 | 2 | 3 |
-| `rate-limiter` | 6 | 3 | 4 |
-| `swipe-right-pair-stream` | 1 | 0 | 0 |
-| `swipe-right` | 2 | 1 | 1 |
-| `twitter-pure` | 11 | 4 | 9 |
-| `username` | 1 | 0 | 0 |
+| `billing` | 7 | 3 | 6 |
+| `payment-webhook` | 4 | 2 | 4 |
+| `rate-limiter` | 6 | 3 | 5 |
+| `swipe-right-pair-stream` | 1 | 0 | 1 |
+| `swipe-right` | 2 | 1 | 2 |
+| `twitter-pure` | 11 | 4 | 10 |
+| `username` | 1 | 0 | 1 |
 
 "Today" is measured, and "after" is the same filter as above.
-None of the seven has a scenario, so all of them lose the `slice-no-scenario` hint.
+None of the seven has a scenario, so each keeps the `slice-no-scenario` hint in `opinionated`.
 
 ### What else the change reaches
 
-- **eventline**: the list of rule sets in the command line, the playground, the app and the generated `RULES.md`. `EVENT-MODELING.md`, `LANGUAGE.md` and the docs site.
+- **eventline**: the list of rule sets in the command line, the playground and the app.
+- **eventline's docs**: `EVENT-MODELING.md`, `LANGUAGE.md`, the generated `RULES.md` and the docs site.
 - **eventline's board**: a processor that starts from an outside event no longer gets an implied read model.
 - **productline**: the list of rule sets in `findings.ts`, with their names and descriptions.
 - **archline**: its set `arch:design` includes `eventline:eventmodeling`, and has to include `eventline:opinionated` to keep what it reports today.
@@ -272,8 +276,9 @@ None of the seven has a scenario, so all of them lose the `slice-no-scenario` hi
 1. **The two published models are test files.**
    Each passes with no finding, hints included, under `core` and under `eventmodeling`, in the short and the long form.
 2. **They are complete.**
-   They also hold what the method publishes beside the boxes: the hotel's lanes as contexts, and its four example specifications as step scenarios.
-   With scenarios in it, the hotel gets the hint of `slice-no-scenario` for the rest, so the four go in a file of their own that holds only their commands and views.
+   The hotel also has its lanes as contexts.
+   The four example specifications beside it are step scenarios in a third file, because they use names that are not on its board, such as `Paid` and `Entered Hotel`.
+   That file passes with no finding too.
 3. **Each pattern has a pair of tests.**
    One model follows it and gets no finding, and one breaks it and gets exactly the hint of its rule.
 4. **Detail is never asked for.**
@@ -375,18 +380,26 @@ paymentProcessor -> processPayment()
 readmodel SalesReport() = [payment-succeeded*] => {}
 ```
 
-The four GPS events of the picture are one event here, and the event names follow our spelling.
+The four GPS cards of the picture are four occurrences of one event, which its example specification calls `GPS Update`.
+The event names follow our spelling.
 
 ## 5. Left out on purpose
 
-- **Screens.** A trigger is a name. Screens belong to frontline, and to the optional view of issue 478.
-- **Required fields.** The method checks every field before the work is done.
+- **Screens.** A trigger is a name.
+  Screens belong to frontline, and to the optional view of issue 478.
+- **Required fields.**
+  The method checks every field before the work is done.
   It also describes a variation that skips this last check and accepts the rework, and that is our default: agreement on the requirements comes first.
   Whoever writes fields gets the check.
-- **Table schemas.** They are not part of a model.
-- **The workshop.** eventline writes down what comes out of the seven steps, and does not lead a group through them.
-- **A new concept for slices.** Each command and each read model already counts as one, and `@slice` names it.
-- **A model of commands without outcomes.** The method allows a box that is only a name. In eventline, the first draft of a command names its event too.
+- **Table schemas.**
+  They are not part of a model.
+- **The workshop.**
+  eventline writes down what comes out of the seven steps, and does not lead a group through them.
+- **A new concept for slices.**
+  Each command and each read model already counts as one, and `@slice` names it.
+- **Commands without outcomes.**
+  The method allows a box that is only a name.
+  In eventline, the first draft of a command names its event too.
 
 The docs say each of these next to what the method asks for.
 
@@ -394,8 +407,8 @@ The docs say each of these next to what the method asks for.
 
 1. **Does a hint count as a finding in "the published example passes with no finding"?**
    Recommendation: yes.
-   A names-only model is a finished first draft, so `slice-no-scenario` waits until the model has its first scenario.
-   The cost: `slicerm` no longer reports a model that has no scenario at all.
+   The published boards have few specifications or none, so `slice-no-scenario` can then not be in the base, and moves to `opinionated`.
+   If hints do not count, it stays in the base, and both published models get one hint.
 2. **Is `opinionated` the right name, and does `slicerm` include it?**
    Recommendation: yes to both.
    The apps would then offer Language, Event Modeling, Opinionated and Stricter, and Workshop as today.
@@ -414,3 +427,10 @@ The docs say each of these next to what the method asks for.
    A rough count finds 40 of the 66 event fields in our seven examples that nothing in the model reads, such as the time of a tweet.
    Most are there for good reason, so the hint would be noise.
    The docs would name it as a check we do not make.
+7. **Do we remove `policy-guard`, or keep it in `opinionated`?**
+   Recommendation: remove it.
+   It asks for a condition in the processor, and the method says that the processor has none, so our layer would call the method wrong.
+8. **Do we add the rule `translation-many-systems`?**
+   Recommendation: yes.
+   The cheat sheet states it as a limit, and it is the only such limit that we do not check.
+   It reports only on events with `@source(system="...")`, so a light model never meets it.
