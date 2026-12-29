@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "e6ff112943385085fefb79eb78deccd782e74568bd50a6c3dad4472443e82b3b",
-  "source_fingerprint": "ce75483f71e76411a03832998ed7b9660408f8fb6a0ce732b8a8e177eb96565d",
-  "checkpoint_hash": "766549f6fccd9953394f64a5d610a0f0fe5ca8b4009eb8dfb4b46f27397067d4",
+  "plan_hash": "541e758cc22b6847c1b9fb7b9aafc4a3b8a4e556d30acd5c57b4899bbf5ee20e",
+  "source_fingerprint": "63f2b4cde2ccf0718839a4bef9854c32b669a58d5e4385ac310453cd9a34772e",
+  "checkpoint_hash": "ee2ac88620c4bb3935673c15272431be324a1faea006cf3c1d0a637172111d45",
   "status": "verified",
   "operations": [
     {
@@ -31,7 +31,7 @@
       "type": "edit",
       "path": "products/eventline/docs/ARCHITECTURE.md",
       "status": "completed",
-      "output_hash": "143330ccfe4bca5cc0a682c57690d83825ee1ebbd1b8021eb2ae04781bbcf17e"
+      "output_hash": "91fb653fc4f83dce92526cf9730f08a4934c3922574aaa6673dfa27303c28469"
     }
   ]
 }

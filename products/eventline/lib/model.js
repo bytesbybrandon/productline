@@ -314,10 +314,17 @@ Model.callerIds = (box, actors) => {
 /* The actor box of a processor above the command it sends, or undefined when the command names no such actor. */
 function senderBox(rule) {
   const target = rule.command && rule.command.target;
-  if (!target || !target.els.some((c) => c.actor === rule.worker)) return undefined;
-  const actors = [...new Set(target.els.map((c) => c.actor.toLowerCase()))];
-  return Model.callerIds(target.box, actors)[actors.indexOf(rule.worker.toLowerCase())];
+  return target && target.els.some((c) => c.actor === rule.worker) ? actorBox(target, rule.worker) : undefined;
 }
+
+/* The box of one actor of a command, from the command's element in the name index. */
+function actorBox({ box, els }, actor) {
+  const actors = [...new Set(els.map((c) => c.actor.toLowerCase()))];
+  return Model.callerIds(box, actors)[actors.indexOf(actor.toLowerCase())];
+}
+
+/* The board box of the actor that sends a command of model.commands, public as senderBoxId of the parser entry (#502). */
+Model.senderBoxId = (model, cmd) => actorBox(scopes.entryOf(model.scopes, 'command', cmd), cmd.actor);
 
 /* The board box of rule i of a policy, public as ruleBoxId of the parser entry: one box for every rule of a named policy; an unnamed rule gets the box above the command its worker sends (spec 098), else its worker's box, or its own. */
 Model.ruleBoxId = (model, pol, i) => {

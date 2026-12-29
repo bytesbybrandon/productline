@@ -21,7 +21,7 @@ A short map of the code, for people changing it.
 | Renderers | `lib/diagram/svg.js`, `export.js` | SVG with no dependencies. Mermaid and DOT from the same graph. |
 | Folder models | `lib/folder.js` | Reads a file or a folder of `.dsl` files as one model, with the sidecars of loaded extensions and a source map back to each file. Node only. |
 | Node entry | `lib/node.js` | `eventline-axi/node`: exports `load`, so file reading stays out of the pure entry. |
-| Parser entry | `lib/parse.js` | `eventline-axi/parser`: exports `parse` and `ruleBoxId`, so a parse-only bundle leaves out the rules and the diagram (#282). |
+| Parser entry | `lib/parse.js` | `eventline-axi/parser`: exports `parse`, `ruleBoxId` and `senderBoxId`, so a parse-only bundle leaves out the rules and the diagram (#282). |
 | Check entry | `lib/check.js` | `eventline-axi/check`: exports `parse` and `check` without the SVG drawing and the Mermaid and DOT exports, so a bundle that shows no diagram stays smaller (#420). |
 | Flows | `lib/flows.js` | What each step of a `flow` names, model-wide, and what connects one step to the next; the model, the check, the flow diagram, its links and the playground highlight all read it. |
 | Flow checks | `lib/rules/flows.js` | `flow-step` and `flow-gap`. |
@@ -59,7 +59,7 @@ After changing the catalogue, run `node scripts/build-rules-doc.js` to write `do
 After changing the keywords or explanations, run `node scripts/build-words-doc.js` to write the two tables in `docs/LANGUAGE.md`.
 Tests fail when a page is stale, a rule is not in the catalogue, or an example does not behave as it says.
 
-The editor shows findings beside the lines, on the boxes and in a list, and keeps the profile in the address as `&p=`.
+The editor shows findings beside the lines, on the boxes and in a list, opens with the `eventmodeling` profile, and keeps any other in the address as `&p=`.
 
 ## The board
 

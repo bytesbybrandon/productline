@@ -174,6 +174,8 @@ export function convert(source, from, titles = {}) {
   return `${lines.join('\n')}\n${body}`;
 }
 
+const DRAWN = { profile: 'eventmodeling' }; // as the app draws a model that a page's link opens
+
 function diagrams() {
   const { parse, render } = require(path.join(product, 'lib', 'index.js'));
   const model = parse(fs.readFileSync(path.join(product, 'examples', 'billing.dsl'), 'utf8'));
@@ -183,7 +185,7 @@ function diagrams() {
   for (const kind of ['eventmodel', 'contextmap']) {
     for (const theme of ['light', 'dark']) {
       const name = `billing-${kind}-${theme}.svg`;
-      fs.writeFileSync(path.join(dir, name), render(model, kind, 'svg', theme));
+      fs.writeFileSync(path.join(dir, name), render(model, kind, 'svg', theme, DRAWN));
       written.push(name);
     }
   }
@@ -237,7 +239,7 @@ function boards(names) {
   fs.mkdirSync(dir, { recursive: true });
   for (const name of names) {
     const model = parse(fs.readFileSync(path.join(product, 'examples', `${name}.dsl`), 'utf8'));
-    for (const theme of ['light', 'dark']) fs.writeFileSync(path.join(dir, `${name}-eventmodel-${theme}.svg`), render(model, 'eventmodel', 'svg', theme));
+    for (const theme of ['light', 'dark']) fs.writeFileSync(path.join(dir, `${name}-eventmodel-${theme}.svg`), render(model, 'eventmodel', 'svg', theme, DRAWN));
   }
   return names.length * 2;
 }

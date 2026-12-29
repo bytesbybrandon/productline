@@ -311,7 +311,7 @@ rate-limit-reached { userId }
 A policy can read a read model before it acts, in two ways:
 
 ```text
-readmodel OrdersToShip(cartId) = [order-placed*(cartId)] => { cartId }
+readmodel OrdersToShip(cartId) = [order-placed*(cartId), order-shipped*(cartId)] => { cartId }
 order-placed from [OrdersToShip] -> fulfilment-worker -> shipOrder(cartId)
 from [OrdersToShip] -> fulfilment-worker -> shipOrder(cartId)
 ```
@@ -406,7 +406,7 @@ Each of them can be written in eventline, and the board labels the box with the 
 | Pattern | Written as | Label on the board |
 | :--- | :--- | :--- |
 | Command | `customer -> placeOrder(orderId)`, then `--[default]--> [order-placed]` | `state change` |
-| View | `readmodel OrdersToShip(orderId) = [order-placed*] => { orderId }` | `state view` |
+| View | `readmodel OrdersToShip(orderId) = [order-placed*, shipment-requested*] => { orderId }` | `state view` |
 | Automation | `from [OrdersToShip] -> shipper -> requestShipment(orderId)` | `automation` |
 | Translation, from another system into this one | `carrier -> recordDelivery(orderId)`, with `system { external: carrier (translator) }` | `translation` |
 
@@ -656,7 +656,7 @@ policy NotifyLiker = tweet-liked { tweetId, userId }
   -[userId != ownerId]-> notification-worker -> sendLikeNotification(tweetId, userId)
   -[default]-> audit-worker -> recordLike(tweetId)
 
-readmodel OrdersToShip(cartId) = [order-placed*(cartId)] => { cartId }
+readmodel OrdersToShip(cartId) = [order-placed*(cartId), order-shipped*(cartId)] => { cartId }
 policy ShipOrders = from [OrdersToShip] -> fulfilment-worker -> shipOrder(cartId)
 policy NightlyReport = every 1 days -> reporter -> buildReport()
 ```
@@ -680,7 +680,7 @@ context Shop {
   Customer -> checkout(cartId)
     --[default]--> [order-placed { cartId }]
 
-  readmodel OrdersToCharge(cartId) = [order-placed*(cartId)] => { cartId }
+  readmodel OrdersToCharge(cartId) = [order-placed*(cartId), card-charged*(cartId)] => { cartId }
 }
 
 context Billing {
@@ -933,7 +933,7 @@ service Stripe @id(stripe)
 
 event invoice-paid { invoiceId, amount } @id(invoice-paid)
 
-view OpenInvoices(accountId) = [invoice-paid] => { invoiceId } @id(open-invoices)
+view OpenInvoices(accountId) = [invoice-opened*, invoice-paid*] => { invoiceId } @id(open-invoices)
 
 policy NotifyOnPayment = invoice-paid @id(notify-on-payment)
   -> notification-worker -> sendReceipt(invoiceId)
