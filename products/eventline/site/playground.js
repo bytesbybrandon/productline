@@ -131,7 +131,39 @@
     }
     return { nodes, copies, orig };
   }
-  /* wires tracing onto a board svg; readout is the element that says what is lit */
+  /* What an arrow of the board says at its start and at its end, by the kinds of its two boxes (#500). */
+  const SENDS = ['Sends', 'Sent by']; const RECORDS = ['Records', 'Recorded by']; const READS = ['Read by', 'Reads']; const STARTS = ['Starts', 'Starts on'];
+  const ARROW_WORDS = {
+    'actor>command': SENDS, 'external>command': SENDS, 'policy>command': SENDS,
+    'command>event': RECORDS, 'policy>event': RECORDS,
+    'event>view': ['Feeds', 'Fed by'], 'view>command': READS, 'view>policy': READS,
+    'event>command': ['Checked by', 'Checks'], 'event>policy': STARTS, 'timer>policy': STARTS,
+  };
+  const LINKS = ['Links to', 'Linked from']; // the arrows of the other diagrams mean several things
+  /**
+   * The sentences about the arrows into and out of a box, one per word: " Sent by shipper. Records shipped."
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(a) where a = the arrows of the box (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 3 measured, and at most 5 in the nested functions; target <= 8
+   * - Branch Coverage: not measured (tests run this file through node:vm, which c8 cannot see); target >= 90%
+   * - CRAP Score: target <= 10 (not measured: needs branch coverage)
+   * - Caching: none
+   */
+  function arrowText(into, out, nodes, board) {
+    const said = new Map();
+    const say = (e, end, other) => {
+      const kind = (id) => nodes.get(id) && nodes.get(id).dataset.kind;
+      const word = ((board && ARROW_WORDS[`${kind(e.from)}>${kind(e.to)}`]) || LINKS)[end];
+      if (!said.has(word)) said.set(word, new Set());
+      said.get(word).add(nodes.has(other) ? nodes.get(other).dataset.label : other);
+    };
+    for (const e of into) say(e, 1, e.from);
+    for (const e of out) say(e, 0, e.to);
+    return [...said].map(([word, names]) => ` ${word} ${[...names].join(', ')}.`).join('');
+  }
+  /* wires tracing onto a board svg; readout is the element that says what is lit; opts.kind is the diagram, the board when not given */
   /**
    * Wires lineage tracing onto a board SVG.
    *
@@ -141,7 +173,7 @@
    * - Cyclomatic Complexity (CC): 8 measured; target <= 8
    * - Branch Coverage: not measured (tests run this file through node:vm, which c8 cannot see); target >= 90%
    * - CRAP Score: target <= 10 (not measured: needs branch coverage)
-   * - Largest nested function: CC 15 measured (branch coverage not reported), `function show(id, repeat = false)`
+   * - Largest nested function: CC 13 measured (branch coverage not reported), `function show(id, repeat = false)`
    * - Caching: none
    */
   function traceBoard(svg, readout, idle, opts = {}) {
@@ -153,7 +185,6 @@
       (down.get(e.from) || down.set(e.from, []).get(e.from)).push(e);
       (up.get(e.to) || up.set(e.to, []).get(e.to)).push(e);
     }
-    const label = (id) => (nodes.get(id) ? nodes.get(id).dataset.label : id);
     const walk = (start, next, key) => {
       const seen = new Set([start]); const used = new Set(); const q = [start];
       while (q.length) for (const e of next.get(q.shift()) || []) { used.add(e); if (!seen.has(e[key])) { seen.add(e[key]); q.push(e[key]); } }
@@ -170,16 +201,12 @@
       svg.classList.add('is-tracing');
       for (const el of boxes) el.classList.toggle('is-on', u.seen.has(idOf(el)) || d.seen.has(idOf(el)));
       for (const e of edges) e.el.classList.toggle('is-on', u.used.has(e) || d.used.has(e));
-      const names = (list, key) => [...new Set(list.map((e) => label(e[key])))];
-      const by = names(up.get(id) || [], 'from'); const to = names(down.get(id) || [], 'to');
       const node = nodes.get(id);
       readout.replaceChildren();
       const strong = document.createElement('b'); strong.textContent = node.dataset.label;
       const kind = node.dataset.kind === 'view' ? 'read model' : node.dataset.kind; // data-kind is library output and keeps its name
       readout.append(strong, ` is ${/^[aeiou]/.test(kind) ? 'an' : 'a'} ${kind}${repeat ? ' (repeat)' : ''}.`);
-      if (by.length) readout.append(` Fed by ${by.join(', ')}.`);
-      if (to.length) readout.append(` Read by ${to.join(', ')}.`);
-      if (!by.length && !to.length) readout.append(' Nothing links to it in this model.');
+      readout.append(arrowText(up.get(id) || [], down.get(id) || [], nodes, (opts.kind || 'eventmodel') === 'eventmodel') || ' Nothing links to it in this model.');
     }
     function clear() {
       svg.classList.remove('is-tracing');
@@ -290,7 +317,7 @@
       box.className = 'pg__board is-fit'; // the tracing styles apply inside a board
       box.append(svg);
       host.replaceChildren(box, readout);
-      traceBoard(svg, readout, idle);
+      traceBoard(svg, readout, idle, { kind });
       return true;
     } catch { return false; }
   }
@@ -538,7 +565,7 @@
       pgEl.board.replaceChildren(svg);
       pgEl.grid.dataset.state = 'ok';
       paintFlows(model);
-      pgBoard = { svg, kind: pgKind, tracer: traceBoard(svg, pgEl.trace, IDLE, { focusable: true, onSelect: onBoardSelect, suppressClick: () => panMoved, lit: () => pgFlowLit }) };
+      pgBoard = { svg, kind: pgKind, tracer: traceBoard(svg, pgEl.trace, IDLE, { kind: pgKind, focusable: true, onSelect: onBoardSelect, suppressClick: () => panMoved, lit: () => pgFlowLit }) };
       pgBoard.tracer.repaint();
       applyZoom();
       const same = was.kind === pgKind;
