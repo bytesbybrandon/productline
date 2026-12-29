@@ -157,14 +157,12 @@ user -> makeRequest(resourceId)
 > *(pauses)*
 > "Oh.
 > Then all 10k of their requests hit the same shard, and that shard becomes a bottleneck.
-> That's a problem.
 >
 > I could add a second dimension to the partition: maybe `userId` + `IP` + `window`?
-> But then I'm partitioning by IP, which users can spoof or rotate through proxies.
+> But users can spoof their IP or rotate it through proxies.
 >
-> Or...
-> I could just accept that a single power user hits a single shard and that shard needs to be fast.
-> The shard handles 10k RPS locally.
+> Or I accept that a single power user hits a single shard, and that shard needs to be fast.
+> It handles 10k RPS locally.
 > Can it?"
 
 ### Interviewer
@@ -199,15 +197,12 @@ user -> makeRequest(resourceId)
 
 > *(thinks)*
 >
-> "Hmm.
-> If I replicate synchronously (wait for US + EU to confirm), I add latency, which probably violates the 2ms SLA.
+> "If I replicate synchronously (wait for US + EU to confirm), I add latency, which probably violates the 2ms SLA.
 >
-> If I replicate asynchronously, then a user in EU might get stale count data and slip more requests through than they should.
+> If I replicate asynchronously, a user in EU might get stale count data and slip more requests through than they should.
 >
-> Or...
-> I could let each region maintain its own independent quota.
-> User A in EU gets 100/min EU-local, plus 100/min US.
-> So 200/min total across regions.
+> Or each region keeps its own independent quota.
+> User A gets 100/min in EU plus 100/min in US, so 200/min in total.
 > But that's confusing and breaks the SLA model."
 
 ### Interviewer
@@ -259,23 +254,20 @@ user -> makeRequest(resourceId)
 ### Interviewee
 
 > "A sliding-window counter in memory.
-> For each user+minute, keep a counter.
-> Increment on each request.
-> When the window rolls, reset.
+> One counter per user and minute, incremented on each request and reset when the window rolls.
 >
 > Actually, wait.
-> If I'm partitioning by userId, then each shard stores its own counter.
-> So shard-1 has all counters for user-1 across all their windows.
+> If I'm partitioning by userId, then each shard stores its own users' counters.
 >
 > On each request, I:
 >
 > 1) Hash userId to shard
-> 2) Look up the counter for (userId, currentMinute) in that shard (O(1) dict lookup)
+> 2) Look up the counter for (userId, currentMinute) in that shard (O(1))
 > 3) Increment it
 > 4) Return the new count
 >
 > All in RAM, no I/O.
-> Should be sub-millisecond."
+> Sub-millisecond."
 
 ### Interviewer
 
@@ -316,11 +308,10 @@ user -> makeRequest(resourceId)
 >   @time(window="fixed:1m", source="clock.wall")
 > ```
 >
-> "Each (user, minute) pair gets its own cache entry.
-> Entries expire after 60s (one window duration).
+> "Each (user, minute) pair gets its own cache entry, which expires after 60s, one window.
 > So 10:00's entry expires at 10:01:00, and 10:01's entry is fresh.
 >
-> This read model is what we read in the `from [...]` clause of the command.
+> The command reads this read model in its `from [...]` clause.
 > It's derived from events, not an event itself."
 
 ### Interviewer
@@ -331,10 +322,8 @@ user -> makeRequest(resourceId)
 
 > "Each entry is ~200 bytes.
 > 50k RPS × 60s = 3M requests per window.
-> If each request adds a new (userId, minute) entry...
 >
-> Actually, no.
-> Multiple requests from the same user in the same minute reuse the same read model entry.
+> But requests from the same user in the same minute reuse the same read model entry.
 > So unique (userId, minute) pairs = unique users × # of windows we keep.
 >
 > 10k concurrent users × (maybe 2-3 windows in flight, since requests span windows) = ~30k entries.
