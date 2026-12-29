@@ -253,6 +253,38 @@ test('the board without links never asks for the diagram file, and an edit keeps
   assert.equal(h.scripts.length, 0);
 });
 
+test('a model without a stated set opens with Event Modeling, and only another set is in the address (spec 098 part 10)', async () => {
+  const lib = require('../lib');
+  const text = 'buyer -> order\n  --> [ordered]\nordered -> shipper -> ship\nshipper -> ship\n  --> [shipped]\n';
+  const drawn = (profile) => lib.render(lib.parse(text), 'eventmodel', 'svg', 'dark', { showUnused: false, profile });
+  assert.notEqual(drawn('core'), drawn('eventmodeling'));
+  const h = fakePage();
+  const pg = h.api.mount(h.root, { text });
+  await settle();
+  assert.equal(h.api.START_SET, 'eventmodeling');
+  assert.equal(svgOf(h), drawn('eventmodeling'));
+  assert.doesNotMatch(pg.shareHash(), /&p=/);
+  pg.setView({ profile: 'core' });
+  assert.equal(svgOf(h), drawn('core'));
+  assert.match(pg.shareHash(), /&p=core$/);
+  pg.setView({ links: false });
+  assert.equal(pg.getView().profile, 'core', 'a view that says nothing of the set keeps it');
+  for (const none of [null, 'nope', 'workshop']) {
+    pg.setView({ profile: 'core' });
+    pg.setView({ profile: none });
+    assert.equal(pg.getView().profile, 'eventmodeling', String(none));
+  }
+  for (const page of [html, read('site/app/index.html')]) assert.deepEqual([...page.matchAll(/data-profile="(\w+)" aria-pressed="true"/g)].map((m) => m[1]), ['eventmodeling']);
+});
+
+test('a practice attempt and its reference open with the set that the review draws with', () => {
+  const app = read('site/app/app.js');
+  assert.match(app, /PRACTICE_SET = 'core'/);
+  assert.match(app, /openModel\(id\) \{ return openOther\(\(\) => session\.openModel\(id\), PRACTICE_SET\); \}/);
+  assert.match(app, /resumed \? PRACTICE_SET : START_SET/);
+  assert.match(read('site/playground.js'), /lib\.render\(lib\.parse\(text\), kind, 'svg', theme\)/, 'drawStatic, which draws the review, names no set');
+});
+
 test('another tab shows that it is loading, then draws what lib/ draws (#196)', async () => {
   const lib = require('../lib');
   const h = fakePage();
@@ -263,7 +295,7 @@ test('another tab shows that it is loading, then draws what lib/ draws (#196)', 
   assert.equal(h.scripts.length, 1);
   h.load();
   await settle();
-  assert.equal(svgOf(h), lib.render(lib.parse(pg.getText()), 'context', 'svg', 'dark', { showUnused: false, profile: 'core' }));
+  assert.equal(svgOf(h), lib.render(lib.parse(pg.getText()), 'context', 'svg', 'dark', { showUnused: false, profile: 'eventmodeling' }));
   h.tab('eventmodel').click();
   h.tab('context').click();
   assert.match(svgOf(h), /^<svg/);
@@ -336,7 +368,7 @@ test('an @link to another diagram keeps the board drawn while its checks wait fo
     await settle();
     assert.ok(svgOf(h));
     const lines = h.issues().children.map(h.text);
-    if (arrives) assert.equal(lines.length, Math.min(8, lib.check(lib.parse(LINKED)).length));
+    if (arrives) assert.equal(lines.length, Math.min(8, lib.check(lib.parse(LINKED), { profile: 'eventmodeling' }).length));
     else assert.deepEqual(lines, ["Couldn't load the diagram file; link checks skipped."]);
   }
 });

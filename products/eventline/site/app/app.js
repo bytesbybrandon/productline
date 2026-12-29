@@ -11,6 +11,8 @@
   const LONG_LINK = 6000;
   const LAYOUT_KEY = 'eventline.app.layout';
   const THEME_KEY = 'eventline.app.theme';
+  const { START_SET } = window.EventlinePlayground;
+  const PRACTICE_SET = 'core'; // what the review of an attempt draws with too
   const LAYOUTS = ['editor', 'split', 'board'];
 
   const $ = (s) => document.querySelector(s);
@@ -107,13 +109,13 @@
     const view = playground.getView();
     let head = state.id ? 'm=' + state.id : (playDraft && playDraft.text === state.text ? playDraft.head : '');
     // An untouched draft has no address until a set of checks is chosen; then it gets the one Share gives.
-    if (!head && state.status === 'draft' && state.text && view.profile !== 'core') head = playground.shareHash().slice(1).split('&')[0];
+    if (!head && state.status === 'draft' && state.text && view.profile !== START_SET) head = playground.shareHash().slice(1).split('&')[0];
     if (!head) return '';
     let hash = '#' + head;
     if (view.kind !== 'eventmodel') hash += '&d=' + view.kind;
     if (view.node) hash += '&n=' + encodeURIComponent(view.node);
     if (view.links) hash += '&links=1';
-    if (view.profile !== 'core') hash += '&p=' + view.profile;
+    if (view.profile !== START_SET) hash += '&p=' + view.profile;
     return hash;
   }
   function syncAddress() {
@@ -271,13 +273,13 @@
     dialog.showModal();
     return new Promise((resolve) => dialog.addEventListener('close', () => resolve(dialog.returnValue), { once: true }));
   }
-  /* A chosen set of checks stays with its model: another one opens with the start set. */
-  function openOther(open) {
+  /* A chosen set of checks stays with its model: another one opens with the start set, a practice attempt with the language alone. */
+  function openOther(open, set = START_SET) {
     const before = session.state.id;
     playDraft = null;
     const opened = open();
     const other = opened !== false && (!before || session.state.id !== before);
-    if (other && playground && playground.getView().profile !== 'core') { playground.setView({ profile: 'core' }); syncAddress(); }
+    if (other && playground && playground.getView().profile !== set) { playground.setView({ profile: set }); syncAddress(); }
     return opened;
   }
   function openSaved(id) {
@@ -442,7 +444,7 @@
     if (!canLeave()) { syncAddress(); return; }
     const notice = openAddress(address);
     showWorkspace();
-    playground.setView(address.view || { profile: 'core' }); // a link that could not be read opened a blank model
+    playground.setView(address.view || { profile: START_SET }); // a link that could not be read opened a blank model
     syncAddress();
     if (notice) showNotice(notice);
   });
@@ -455,7 +457,7 @@
     showNotice,
     sync,
     canLeave,
-    openModel(id) { return openOther(() => session.openModel(id)); },
+    openModel(id) { return openOther(() => session.openModel(id), PRACTICE_SET); }, // practice opens its attempts and references here
     setMode(mode) {
       document.body.dataset.mode = mode;
       if (playground && mode === 'workspace') playground.setView({}); // the board refits once it shows again
@@ -493,7 +495,8 @@
   if (startSmall) session.openDraft(playground.getText());
   shown = session.state;
   setReadOnly(shown.readOnly);
-  if (address.view && !ignored) playground.setView(address.view);
+  const view = ignored ? null : address.view;
+  if (view || resumed) playground.setView({ ...view, profile: (view && view.profile) || (resumed ? PRACTICE_SET : START_SET) });
   if (shown.id) store.setMeta({ lastOpenedId: shown.id });
   paintTheme();
   paintLayout();

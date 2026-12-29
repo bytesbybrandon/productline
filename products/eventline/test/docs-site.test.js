@@ -179,6 +179,9 @@ test('sync writes a page per doc, the splash home, the 404 page, the fonts and t
   for (const kind of ['eventmodel', 'contextmap']) for (const theme of ['light', 'dark']) {
     assert.match(fs.readFileSync(path.join(site, 'public', 'diagrams', `billing-${kind}-${theme}.svg`), 'utf8'), /^<svg/);
   }
+  const { parse, render } = require('../lib');
+  const billing = render(parse(fs.readFileSync(path.join(root, 'examples', 'billing.dsl'), 'utf8')), 'eventmodel', 'svg', 'light', { profile: 'eventmodeling' });
+  assert.equal(fs.readFileSync(path.join(site, 'public', 'diagrams', 'billing-eventmodel-light.svg'), 'utf8'), billing, 'the board that the page\'s "Open in the app" link opens');
   assert.deepEqual(fs.readdirSync(path.join(site, 'public', 'fonts')).sort(), fs.readdirSync(path.join(root, 'site', 'assets', 'fonts')).sort());
   const guide = fs.readFileSync(path.join(out, 'consistency.md'), 'utf8');
   assert.doesNotMatch(guide, /<!-- board:/);

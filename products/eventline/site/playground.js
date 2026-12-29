@@ -10,6 +10,8 @@
 
   const REQUIRED_IDS = ['pg', 'pg-text', 'pg-mirror', 'pg-board', 'pg-status', 'pg-trace', 'pg-issues', 'pg-hl', 'pg-marks', 'pg-links', 'pg-show-unused', 'pg-svg', 'pg-summary', 'pg-more', 'pg-fit-width', 'pg-fit-height', 'pg-zv', 'pg-zin', 'pg-zout', 'pg-share', 'pg-dsl'];
   const PROFILES = ['core', 'eventmodeling', 'opinionated', 'slicerm'];
+  const START_SET = 'eventmodeling'; // the set of a model that states none; an address names every other set (spec 098 part 10)
+  const setOf = (name) => (PROFILES.includes(name) ? name : START_SET);
 
   /**
    * Copies text to the clipboard, selecting the field on failure.
@@ -425,7 +427,7 @@
     let lastModel = null;       // the model on the board; null when the text does not parse
     let pgKind = 'eventmodel';  // which diagram of the model is on the board
     let pgLinks = false;        // whether boxes link to the same thing in another diagram
-    let pgProfile = 'core';     // which checks run, one of PROFILES
+    let pgProfile = START_SET;  // which checks run, one of PROFILES
     let pgDirty = false;        // the text was edited or came from a link, so the address must carry it
     const SHOW_UNUSED_KEY = 'eventline.showUnused';
     const readShowUnused = () => { try { return localStorage.getItem(SHOW_UNUSED_KEY) === '1'; } catch { return false; } };
@@ -466,7 +468,7 @@
       let h = (forceText || pgDirty || pgKind !== 'eventmodel' || pgLinks) ? '#play=' + b64.enc(pgEl.text.value) : '#play';
       if (pgKind !== 'eventmodel') h += '&d=' + pgKind;
       if (pgLinks) h += '&links=1';
-      if (pgProfile !== 'core') h += '&p=' + pgProfile;
+      if (pgProfile !== START_SET) h += '&p=' + pgProfile;
       return h;
     }
     function setKind(kind) { pgKind = kind; paintKinds(); }
@@ -1010,11 +1012,11 @@
       const m = HASH.exec(location.hash);
       if (!m) return null;
       const p = new URLSearchParams((m[2] || '').replace(/^&/, ''));
-      return { text: m[1] || null, kind: p.get('d'), node: p.get('n'), links: p.get('links') === '1', profile: ['eventmodeling', 'opinionated', 'slicerm'].includes(p.get('p')) ? p.get('p') : 'core' };
+      return { text: m[1] || null, kind: p.get('d'), node: p.get('n'), links: p.get('links') === '1', profile: setOf(p.get('p')) };
     }
     function applyHash() {
       const h = parseHash();
-      if (!h || (h.text === null && !h.kind && h.profile === 'core')) return false; // a bare #play is just the section
+      if (!h || (h.text === null && !h.kind && h.profile === START_SET)) return false; // a bare #play is just the section
       try {
         if (h.kind && kindTabs.some((t) => t.dataset.kind === h.kind)) pgKind = h.kind; else if (!h.kind) pgKind = 'eventmodel';
         pgLinks = h.links;
@@ -1098,7 +1100,7 @@
       setView(view) {
         if (kindTabs.some((t) => t.dataset.kind === view.kind)) pgKind = view.kind;
         if ('links' in view) pgLinks = !!view.links;
-        if (PROFILES.includes(view.profile)) pgProfile = view.profile;
+        if ('profile' in view) pgProfile = setOf(view.profile);
         if ('node' in view) pgSel = view.node || null;
         paintKinds();
         lastView = JSON.stringify(getView()); // the host asked for this view, so it is not told about it
@@ -1111,5 +1113,5 @@
     };
   }
 
-  window.EventlinePlayground = { mount, drawStatic, loadDiagrams, inlineSvg, traceBoard, copyText, b64, safeHref, paint, fitScale, REQUIRED_IDS };
+  window.EventlinePlayground = { mount, drawStatic, loadDiagrams, inlineSvg, traceBoard, copyText, b64, safeHref, paint, fitScale, REQUIRED_IDS, START_SET };
 })();

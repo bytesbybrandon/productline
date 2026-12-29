@@ -6,7 +6,6 @@
 
   var AUTOSAVE_MS = 500;
   var MAX_IMPORT_BYTES = 1000000;
-  var PROFILES = ['eventmodeling', 'opinionated', 'slicerm'];
 
   /**
    * Reads the address hash: a model id, a play link or nothing.
@@ -14,9 +13,9 @@
    * # Performance & Risk Budget
    * - Tier: P1 (< 300 ms)
    * - Complexity: O(h) where h = hash length (derived by reading the code)
-   * - Cyclomatic Complexity (CC): 10 measured; target <= 12
+   * - Cyclomatic Complexity (CC): 9 measured; target <= 12
    * - Branch Coverage: 100% measured; target >= 80%
-   * - CRAP Score: 10.0 measured; threshold <= 15
+   * - CRAP Score: 9.0 measured; threshold <= 15
    * - Caching: none
    */
   function parseAddress(hash, decode) {
@@ -28,7 +27,7 @@
     var params = new URLSearchParams(parts.slice(1).join('&'));
     var view = {
       links: params.get('links') === '1',
-      profile: PROFILES.indexOf(params.get('p')) >= 0 ? params.get('p') : 'core'
+      profile: params.get('p') // the playground reads it, and gives its start set for none or an unknown one
     };
     if (params.get('d')) view.kind = params.get('d');
     if (params.get('n')) view.node = params.get('n');
