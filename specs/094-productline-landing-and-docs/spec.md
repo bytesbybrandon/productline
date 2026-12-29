@@ -145,7 +145,8 @@ What the build has to change:
   It stands for 2 seconds before the first turn and for 4 at each side and at the corner between two rounds, and a turn takes 1.
   A press, a key, the focus or typing in the Room or its name field MUST stop it, and after that only its button starts it again, with Model. The button MUST pause it too.
   It MUST wait while it is out of view or the tab is hidden, and it MUST NOT start by itself with reduced motion.
-  In the docs the Room turns only when somebody reads on or presses a button. Nothing else on either page may move by itself.
+  In the docs the Room turns only when somebody reads on, follows a link or presses a button. Nothing else on either page may move by itself.
+  There each section MUST have the Room for at least 250 px of scrolling, the last one included, and a link to a section MUST show that section's side (owner, 2026-12-29).
 - **FR-008**: On a phone the drawings MUST stand under each other without the line, because it would cross their text.
 - **FR-009**: The line MUST cross no label and no other element's box, at any width that shows it. It may cross a drawing's own arrows and the frame of the command's boundary. It MUST be hidden from screen readers, and each drawing MUST have a name that says what it shows.
   A part inside a drawing MUST NOT have a label of its own, because it is no button here as it is in the app.
