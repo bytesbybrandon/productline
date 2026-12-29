@@ -89,3 +89,5 @@ ol.list { list-style: decimal; }
   .picture { position: relative; }
   .js:not(.no-room) { --strip: 70svh; scroll-padding-top: 0; }
 }
+/* The narrowest phones: the title fits in one line with either font, so nothing below it moves (FR-018). */
+@media (max-width: 359.98px) { .text h1 { font-size: 3rem; } }
