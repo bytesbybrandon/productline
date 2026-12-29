@@ -87,7 +87,7 @@ test("marks stay with their lines while the text does not parse (FR-023)", async
   const was = await tops();
   const text = await model(page).inputValue();
   await model(page).fill(`}} broken\n${text}`);
-  await expect(page.locator(".say")).toContainText("parse failed");
+  await expect(page.locator(".say")).toContainText("from the last version that parsed");
   const line = await model(page).evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
   const now = await tops();
   expect(now.length).toBe(was.length);

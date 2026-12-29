@@ -48,7 +48,7 @@ export function runFrontline(text: string, run = frontline, parse: (text: string
     return { ok: true, counts: countsOf(r), screens, copy, noScreen, findings: findingRows(r), html: r.html, drawn: plain(r.screens), coverage: plain(r.coverage), system: r.model.system?.name ?? null, model: r.model, result: r };
   } catch (e) {
     const err = e as { line?: unknown; message?: string };
-    if (typeof err?.line === "number") return { ok: false, message: `parse failed: ${FILE}:${err.line}: ${err.message}`, line: err.line };
+    if (typeof err?.line === "number") return { ok: false, message: String(err.message), line: err.line };
     return { ok: false, message: `frontline hit an unexpected error: ${err?.message ?? e}` };
   }
 }

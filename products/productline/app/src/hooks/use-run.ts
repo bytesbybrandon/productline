@@ -4,7 +4,7 @@ import { MOST } from "@/lib/frontline-view";
 
 export const TOO_LARGE = { ok: false, message: "This model is too large to draw", line: undefined } as const;
 
-// The status line: the CLI's error, and that the screens shown are older when there are any; else what a pressed button would record.
+// The status line: the parser's error, and that the screens shown are older when there are any; else what a pressed button would record.
 // ModelNotice says that a model is too large.
 export const say = (error: string, kept: boolean, said: string) => (error === TOO_LARGE.message ? kept && "The screens are from the last version that was drawn." : error && kept ? `${error}. The screens are from the last version that parsed.` : error || said);
 

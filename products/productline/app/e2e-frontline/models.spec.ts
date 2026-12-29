@@ -66,7 +66,7 @@ test("a file opens by the button or a drop anywhere, and downloads with the same
   await expect(page.locator(".dropping")).toHaveCount(0);
   await expect(name(page)).toHaveValue("broken");
   await expect(model(page)).toHaveValue("nonsense here");
-  await expect(page.locator(".say")).toContainText("parse failed");
+  await expect(page.locator(".say")).toContainText("from the last version that parsed");
   await expect(notice(page)).toHaveText("2 models were added.");
   expect((await kept(page)).sort()).toEqual(["broken", "other", "rentals"]);
   await openFiles(page, [file("bad.dsl", Buffer.from([0, 1, 2]))]);
