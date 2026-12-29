@@ -61,6 +61,7 @@ const TEXT_HEIGHT: Mask = {
 // The scenes that differ from Dyad by decision, at the viewport named or at both, and why, as listed in spec 010.
 // archline's own reference still pins all of each.
 const PANEL = "the panel beside the diagram is the Model tab, whose text the diagram follows, where Dyad's has the Import model button";
+const PANEL_AND_PHONE = `${PANEL}; on a phone the diagram goes from the top down, with its legend in a row above it and without Snap and Auto-layout (spec 097)`;
 const TAB_NAME = "the first tab is called Model and has the icon of a text, where Dyad's is called Import model";
 const FAMILY = "the header and the footer lead to productline, eventline and frontline, which Dyad's do not";
 const WITHOUT_DYAD: Record<string, { reason: string; viewport?: Viewport[0] }> = {
@@ -74,11 +75,11 @@ const WITHOUT_DYAD: Record<string, { reason: string; viewport?: Viewport[0] }> =
   "docs-getting-started": { reason: "the page says that the diagram follows the model's text, where Dyad's says to import it" },
   "workspace-tab-arch": { reason: "the Arch tab has no Apply, Discard and Applied, which Dyad's has" },
   "workspace-tab-model": { reason: PANEL },
-  "workspace-baseline": { reason: PANEL, viewport: "desktop" },
-  "workspace-twitter-pure": { reason: PANEL, viewport: "desktop" },
-  "workspace-tab-trace": { reason: PANEL, viewport: "desktop" },
-  "workspace-tab-timeline": { reason: PANEL, viewport: "desktop" },
-  "workspace-tab-metrics": { reason: PANEL, viewport: "desktop" },
+  "workspace-baseline": { reason: PANEL_AND_PHONE },
+  "workspace-twitter-pure": { reason: PANEL_AND_PHONE },
+  "workspace-tab-trace": { reason: PANEL_AND_PHONE },
+  "workspace-tab-timeline": { reason: PANEL_AND_PHONE },
+  "workspace-tab-metrics": { reason: PANEL_AND_PHONE },
   "workspace-tab-load": { reason: TAB_NAME },
   "workspace-tab-services": { reason: TAB_NAME },
   "workspace-tab-data": { reason: TAB_NAME },
