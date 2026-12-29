@@ -7,13 +7,14 @@ import { ContextBar } from "@/components/model/ContextBar";
 import { ContextOverview } from "@/components/model/ContextOverview";
 import type { Places } from "@/components/model/use-places";
 import type { Profile } from "@/lib/model/findings";
+import { useNames } from "@/hooks/use-names";
 import { useMode } from "@/hooks/use-mode";
 import { useChoice, type ModelView } from "@/hooks/use-model-view";
-import { loadCompletion, type DrawingEngine, type NamesFrom } from "@/lib/eventline-app";
+import type { DrawingEngine } from "@/lib/eventline-app";
 import type { Box } from "@/lib/model/board-lines";
 import { diagramsOf, engineOptions, fileName, isEmpty, shownDiagram, type Diagram, type Drawable } from "@/lib/model/board-view";
 import { limit, STEP, zoomWords, type Zoom } from "@/lib/model/board-zoom";
-import { EVERYTHING, namesOf, OVERVIEW, type Shown } from "@/lib/model/contexts-view";
+import { EVERYTHING, OVERVIEW, type Shown } from "@/lib/model/contexts-view";
 
 const tool = "h-8 shrink-0 rounded-xl text-xs";
 const NO_LINKS = "eventline draws links only when everything is drawn. Choose Everything in the Context list first.";
@@ -156,11 +157,7 @@ export function ModelBoard({ engine, model, error, v, places, badges, onOpen, on
   const kind = shownDiagram(v.diagram, model);
   const theme = light ? (light === "on" ? "light" : "dark") : mode;
   const { svg, refused, none } = useRendered({ engine, model, kind, theme, loose: loose === "on", shown, links: v.links, profile: v.profile });
-  // Search reads names with completion's own reader. Where that file did not load, the drawing still works, and focus on it asks again.
-  const [namesFrom, setNamesFrom] = useState<NamesFrom>(() => () => []);
-  const askNames = () => void loadCompletion().then((c) => setNamesFrom(() => c.namesFrom), () => {});
-  useEffect(askNames, []);
-  const names = useMemo(() => (model ? namesOf(model, namesFrom(model)) : []), [model, namesFrom]);
+  const [names, askNames] = useNames(model);
   // With nothing drawn there is no box to select. The canvas reports the rest.
   useEffect(() => {
     if (!svg) onDrawn([]);
@@ -211,13 +208,7 @@ export function ModelBoard({ engine, model, error, v, places, badges, onOpen, on
       </div>
       <Notices behind={behind} drawn={overview || !!svg} told={places.told} />
       {overview ? (
-        <ContextOverview
-          rows={rows}
-          onOpen={(name) => {
-            onOpen(name);
-            document.querySelector<HTMLElement>("[data-testid=context]")?.focus(); // the card goes away
-          }}
-        />
+        <ContextOverview rows={rows} onOpen={onOpen} />
       ) : (
         <TabsContent value={kind} tabIndex={-1} className="mb-panel mt-0">
           {svg ? (

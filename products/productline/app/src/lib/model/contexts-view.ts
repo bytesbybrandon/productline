@@ -26,7 +26,7 @@ export interface Choice {
   names: string[];
 }
 
-const LARGE = 60;
+export const LARGE = 60;
 /** The contexts the engine can draw by themselves. */
 export const contextsIn = (rows: ContextRow[]) => rows.filter((r) => r.role).map((r) => r.name);
 export const titleOf = (name: string, rows: ContextRow[]) => (contextsIn(rows).includes(name) ? name : "Outside any context");

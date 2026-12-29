@@ -28,7 +28,7 @@ export interface Policy extends Statement {
 /** What the page reads of a parsed model. */
 export interface Drawable {
   commands: Command[];
-  events: Map<string, { declared?: Statement | null }>;
+  events: Map<string, { declared?: Statement | null; emittedBy?: { context?: string | null }[]; consumedBy?: { context?: string | null }[] }>;
   views: (Statement & Named & { sources: Named[] })[];
   policies: Policy[];
   contexts: (Statement & Named)[];

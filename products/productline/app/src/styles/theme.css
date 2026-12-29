@@ -418,7 +418,7 @@ button.al-demand:hover { color: #fff; border-color: #fff; }
 }
 
 /* Prototype: on a phone the app arranges the drawing, so Snap and Auto-layout have nothing to do. */
-[data-down] > :is(:has(#snap-toggle), #snap-toggle, button:last-child) { display: none; }
+[data-down] > :is(:has(#snap-toggle), :has(#snap-toggle) ~ button) { display: none; }
 @media (max-width: 23rem) {
   [data-down] > [aria-hidden] { display: none; }
 }
