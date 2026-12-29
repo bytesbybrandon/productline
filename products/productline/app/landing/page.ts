@@ -24,40 +24,43 @@ function write() {
 rename.addEventListener("input", write);
 write(); // a browser can fill the field again after a reload
 
-/* ---------- the Room turns once round by itself ---------- */
+/* ---------- the Room turns by itself ---------- */
 
 // In seconds.
 const FIRST = 2; // short, so people see early that it turns
 const STAY = 4;
 const TURN = 1;
 
-/** Turns the Room to each side and back to the corner. Whoever touches it stops it, and only the button starts it again. */
+/** Turns the Room to each side and back to the corner, over and over. Whoever touches it stops it, and only the button starts it again. */
 function tour({ turn }: Room) {
   const hero = get<HTMLElement>(".hero");
   const button = get<HTMLButtonElement>(".pause");
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const round: View[] = ["Model", "Architecture", "Screens", "Corner"];
-  let left: View[] = [];
+  let playing = false;
+  let next = 0; // in `round`
+  let first = true;
   let seen = false;
   let timer = 0;
   /** Waits for the next turn, but only while somebody can see it. */
-  const wait = (seconds = left.length < round.length ? STAY : FIRST) => {
+  const wait = (seconds = first ? FIRST : STAY) => {
     clearTimeout(timer);
-    if (left.length && seen && !document.hidden) timer = window.setTimeout(next, seconds * 1000);
+    if (playing && seen && !document.hidden) timer = window.setTimeout(go, seconds * 1000);
   };
-  const play = (views: View[]) => {
-    left = views;
-    button.setAttribute("aria-label", (button.title = left.length ? "Pause the turning" : "Turn the room once round"));
-    button.classList.toggle("is-playing", left.length > 0);
+  const play = (on: boolean) => {
+    playing = on;
+    next = 0;
+    button.setAttribute("aria-label", (button.title = on ? "Pause the turning" : "Start the turning"));
+    button.classList.toggle("is-playing", on);
   };
-  function next() {
-    turn(left[0], TURN * 1000);
-    play(left.slice(1));
+  function go() {
+    turn(round[next], TURN * 1000);
+    next = (next + 1) % round.length;
+    first = false;
     wait(TURN + STAY);
   }
-  const stop = () => { play([]); wait(); };
-  const start = () => play(round);
-  button.addEventListener("click", () => { if (left.length) return stop(); start(); next(); });
+  const stop = () => { play(false); wait(); };
+  button.addEventListener("click", () => { if (playing) return stop(); play(true); go(); });
   for (const what of ["pointerdown", "keydown", "focusin", "input"]) hero.addEventListener(what, (e) => {
     if ((e.target as Element).closest(".room, .stand, .name")) stop();
   });
@@ -65,7 +68,7 @@ function tour({ turn }: Room) {
   document.addEventListener("visibilitychange", () => wait());
   new IntersectionObserver(([place]) => { seen = place.isIntersecting; wait(); }, { threshold: 0.5 }).observe(get(".stand"));
   // Somebody can be in the field already, before the Room is there.
-  if (calm.matches || get(".name").contains(document.activeElement)) stop(); else start();
+  if (calm.matches || get(".name").contains(document.activeElement)) stop(); else play(true);
 }
 
 /* ---------- the line through the name (FR-008, FR-009) ---------- */
