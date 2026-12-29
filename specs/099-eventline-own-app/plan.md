@@ -11,7 +11,7 @@ This plan follows its recommendations, and changes with the owner's answers.
 |---|---|
 | Address | A new key `eventlineApp` in `pages.json`: `/productline/eventline/app/` |
 | Output | `dist-eventline/` |
-| Routes | `EVENTLINE_ROUTES` in `routes.ts` with `/`, and `route-tables/eventline.tsx` |
+| Routes | `EVENTLINE_ROUTES` in `routes.ts` with `/`, and `route-tables/eventline.tsx`, which also answers `/index.html` with the app |
 | Entry | `main.tsx`, as productline: the store needs archline's engine ([Weight](#weight)) |
 | Page | `pages/Eventline.tsx` |
 | Title, icon, description, link picture, first mode | Its entry in `SWAPS` |
@@ -56,7 +56,7 @@ The new app's numbers are from a trial build of productline's page with the othe
 | The new app, trial | 224 kB | 73 kB | 11 kB |
 | The same without archline's engine | 179 kB | 73 kB | 11 kB |
 
-So the new app loads more than twice what today's does.
+So the new app loads about 308 kB in all, two and a half times what today's does.
 Most of it is the framework that the four builds share.
 
 archline's engine is 45 kB of it, and it stays at first.
@@ -152,7 +152,7 @@ productline's constant is in the shared code, so the new app has it without a ch
 | # | Pull request | Needs | What people see |
 |---|---|---|---|
 | 1 | This spec and plan | | Nothing |
-| 2 | The pictures, and the owner's choices in the spec | Answers 1 and 2 | Nothing |
+| 2 | The pictures, the owner's choices in the spec, and spec 096 rewritten for eventline's app if practice goes there | Answers 1 and 2 | Nothing |
 | 3 | The shared code is given its sides, its menu's items and its words | 2 | Nothing: productline's suite passes unchanged |
 | 4 | The eventline build with its look, its links, the last model, its suite and its ceilings | 3 | Nothing on the public site; `npm run dev` shows it |
 | 5 | Practice in the shared code, shown in eventline's build | 4, and spec 096's first three questions | The same |
@@ -161,7 +161,8 @@ productline's constant is in the shared code, so the new app has it without a ch
 
 6 changes few files and is taken back by reverting one pull request.
 That is why the deletion is a pull request of its own.
-After a revert, an address of the form `#project=<id>` that was bookmarked in between opens today's app as with no address; the model is in its menu.
+After a revert, an address with `#project=<id>` or `#share=` that was made in between opens today's app as with no address.
+A saved model is in its menu; an unsaved `#share=` link waits until the switch is made again.
 
 If the owner chooses practice's way B, 5 moves behind 6, and 6 also publishes today's page at `app/practice/`.
 The deletion then waits for 5.

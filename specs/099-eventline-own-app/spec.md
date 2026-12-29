@@ -53,6 +53,8 @@ All of them are after `/productline/eventline/app/`.
 |---|---|---|
 | nothing | An empty model with "Continue with *name*"; an attempt under way comes back by itself | The model opened last (FR-011); an attempt under way comes back by itself (FR-020) |
 | nothing, on the first visit | A small example | Same |
+| `index.html`, with or without a hash | The same page | The same page (FR-015) |
+| Any link while an attempt is running or paused | The attempt opens, with "Links cannot be opened during a practice attempt." | The link opens, with a line that leads to the attempt, which is paused. This follows spec 096's second question; if its answer is no, it stays as today |
 | `#m=<id>` of a saved model | Opens it | Same; the address then becomes `#project=<id>` |
 | `#m=<id>` of a finished attempt | Its model, read-only | Its review |
 | `#m=<id>` of an attempt that is running or paused | Goes on with it | Same |
@@ -62,14 +64,20 @@ All of them are after `/productline/eventline/app/`.
 | `#play=` that is damaged | An empty model and a message | Same |
 | `&d=`, `&n=`, `&links=1`, `&p=` | Diagram, box, links between diagrams, checks | Same; `&c=` for a context is new. A set of checks that no longer exists opens as the start set |
 | `#play=` with more than 1 MiB | Opens | **Refused, with a message** (FR-012) |
-| `#draft` with `&c=` or `&p=` | Not known: as with nothing | An unsaved first draft with that context and those checks. It holds no text, so a copied `#draft` address carries no work |
-| `#project=<id>`, `#share=` made by productline | Not known: as with nothing | Opens the model; its other parts are kept |
+| `#draft` with `&c=` or `&p=` | Not known: as with nothing | In a browser where no model was open before, the first example with that context and those checks. Else the last model, as with nothing. It holds no text, so a copied `#draft` address carries no work |
+| `#project=<id>`, made by either app | Not known: as with nothing | Opens the model; its other parts are kept |
+| `#share=`, which productline makes for a project with more sides or a name of its own, and the new app for the latter | Not known: as with nothing | The same, unsaved until the person saves it |
+
+Most of the right column is what productline's app does today, read from its code; spec 095 tried many of these rows in Chromium.
+To be built are: the last model, attempts, the message for a large link, and `index.html`.
 
 - **FR-010**: Every row MUST have a browser test, with records written by today's `store.js`.
 - **FR-011**: While productline's own note of the last project is missing, the app MUST open the one that today's app noted (`lastOpenedId` in `eventline.app.v1.meta`).
   Without this, a person who only ever used today's app would see an example after the switch, and take their models for lost.
 - **FR-012**: The message for a link of more than 1 MiB MUST lead to eventline's landing page with the same `#play=`, whose editor opens it without a limit.
   Raising the limit instead would change productline too, and its limit guards every way in.
+- **FR-015**: `app/index.html` MUST open the app.
+  In productline's build of today that address shows "This page isn't on the map", tried on 2026-12-29, because its router knows only `/`.
 - **The oldest address**, `/eventline/app/...`, is forwarded to the present one by the owner's site, with its hash ([spec 063](../063-productline-paths/spec.md)).
   Nothing changes there.
 - **The landing page's "Open in the app"** and the examples in the docs make `#play=` links.
@@ -189,6 +197,18 @@ Each has a recommendation, which the text above follows.
 4. **Light or dark at the first visit?** Recommended: dark.
    Today's app and eventline's landing page are dark, and it tells the app from productline, which opens light.
    The mode that a person chooses is kept.
+
+5. **Are the smaller losses all right?** Recommended: yes.
+   No layout with the text alone, no Alt+1 to Alt+3, no light board inside a dark app, the drawing above the text on a phone, and the last model at the start instead of an empty one.
+   productline made the same choices.
+6. **Is a heavier first load all right?** Recommended: yes, and look at it again on a phone before the switch.
+   The app loads about 224 kB of compressed script before the first drawing, and today's about 124 kB for everything.
+   The [plan](plan.md#weight) has what would make it 45 kB less.
+7. **May new checks and drawings reach the app only with a release of eventline?** Recommended: yes, as in productline.
+   Today's app has them as soon as they are merged.
+
+If the answer to the first question is A, the draft of spec 096 is rewritten for eventline's app in the same pull request as the pictures.
+Issue 412 then asks for practice in eventline's new app.
 
 ## Success criteria
 
