@@ -104,9 +104,11 @@
   /* ------------------------------------------------------------- address -- */
   function addressHash() {
     const state = session.state;
-    const head = state.id ? 'm=' + state.id : (playDraft && playDraft.text === state.text ? playDraft.head : '');
-    if (!head) return '';
     const view = playground.getView();
+    let head = state.id ? 'm=' + state.id : (playDraft && playDraft.text === state.text ? playDraft.head : '');
+    // An untouched draft has no address until a set of checks is chosen; then it gets the one Share gives.
+    if (!head && state.status === 'draft' && state.text && view.profile !== 'core') head = playground.shareHash().slice(1).split('&')[0];
+    if (!head) return '';
     let hash = '#' + head;
     if (view.kind !== 'eventmodel') hash += '&d=' + view.kind;
     if (view.node) hash += '&n=' + encodeURIComponent(view.node);
@@ -269,16 +271,23 @@
     dialog.showModal();
     return new Promise((resolve) => dialog.addEventListener('close', () => resolve(dialog.returnValue), { once: true }));
   }
+  /* A chosen set of checks stays with its model: another one opens with the start set. */
+  function openOther(open) {
+    const before = session.state.id;
+    playDraft = null;
+    const opened = open();
+    const other = opened !== false && (!before || session.state.id !== before);
+    if (other && playground && playground.getView().profile !== 'core') { playground.setView({ profile: 'core' }); syncAddress(); }
+    return opened;
+  }
   function openSaved(id) {
     if (!canLeave()) return;
-    playDraft = null;
-    if (!session.openModel(id)) { showNotice('That model is no longer saved in this browser.'); return; }
+    if (!openOther(() => session.openModel(id))) { showNotice('That model is no longer saved in this browser.'); return; }
     toEditor();
   }
   function newModel() {
     if (!canLeave()) return;
-    playDraft = null;
-    session.openDraft('');
+    openOther(() => session.openDraft(''));
     toEditor();
   }
   // Not a submit button: Enter in the name field presses the form's first submit button.
@@ -308,7 +317,7 @@
     if (wasOpen && !canLeave()) return;
     const result = store.remove(item.id);
     if (!result.ok) { showNotice('Could not delete ' + item.name + '.'); return; }
-    if (wasOpen) { playDraft = null; session.openDraft(''); }
+    if (wasOpen) openOther(() => session.openDraft(''));
     showNotice('Deleted ' + item.name + '.', {
       action: 'Undo',
       ms: UNDO_MS,
@@ -394,8 +403,7 @@
       else showNotice(file.name + ' was not opened: browser storage is full or blocked.');
     }
     if (!opened) return;
-    playDraft = null;
-    session.openModel(opened.id);
+    openOther(() => session.openModel(opened.id));
     toEditor();
   }
   $('#ap-file').addEventListener('change', (ev) => {
@@ -434,7 +442,7 @@
     if (!canLeave()) { syncAddress(); return; }
     const notice = openAddress(address);
     showWorkspace();
-    if (address.view) playground.setView(address.view);
+    playground.setView(address.view || { profile: 'core' }); // a link that could not be read opened a blank model
     syncAddress();
     if (notice) showNotice(notice);
   });
@@ -447,7 +455,7 @@
     showNotice,
     sync,
     canLeave,
-    openModel(id) { playDraft = null; return session.openModel(id); },
+    openModel(id) { return openOther(() => session.openModel(id)); },
     setMode(mode) {
       document.body.dataset.mode = mode;
       if (playground && mode === 'workspace') playground.setView({}); // the board refits once it shows again
