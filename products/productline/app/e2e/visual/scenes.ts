@@ -59,6 +59,8 @@ const TEXT_HEIGHT: Mask = {
   css: "min-height: 0; display: block",
 };
 const LIVE_DRAWING: Mask = { selector: '[data-testid="live-drawing"]', reason: "the landing drawing (decision 10)" };
+// Without the line the page lays out as Dyad's, whose diagram has one direction (spec 097).
+const ON_A_PHONE: Mask = { selector: "#on-a-phone", reason: "the line on the diagram on a phone, which only archline has", css: "display: none" };
 const DRAWING: Mask = { selector: '[data-testid="doc-drawing"]', reason: "the docs drawings (decision 10)" };
 // Rules archline's engine has and Dyad's lacks (spec 009 B8, B12, B14, B16); without them the page lays out as Dyad's.
 const NEW_RULES: Mask = {
@@ -167,7 +169,7 @@ export const SCENES: Scene[] = [
       await page.goto(`./docs/${slug}`);
       await expect(page.getByTestId("doc-title-block")).toBeVisible();
     },
-    masks: [POINTERS, ...(["reading-the-diagram", "loads"].includes(slug) ? [DRAWING] : slug === "rules" ? [NEW_RULES] : [])],
+    masks: [POINTERS, ...(slug === "reading-the-diagram" ? [DRAWING, ON_A_PHONE] : slug === "loads" ? [DRAWING] : slug === "rules" ? [NEW_RULES] : [])],
   })),
   {
     name: "not-found",

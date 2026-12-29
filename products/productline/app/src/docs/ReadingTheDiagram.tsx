@@ -126,6 +126,10 @@ export default function ReadingTheDiagram() {
           On a touch screen, drag with one finger to pan and pinch to zoom. Double-tap an empty spot to zoom in there, or
           back out to the whole diagram. To move a node, press and hold it, then drag.
         </li>
+        <li id="on-a-phone">
+          On a phone the diagram goes from the top down, and its nodes can't be moved there. If you have moved nodes on a larger
+          screen, it keeps their places, and you can still move them.
+        </li>
         <li>
           When part of the diagram is off screen, a <strong>minimap</strong> shows all of it, with a frame around the part you
           can see. Drag the frame, or click anywhere on the map to go there. It stays hidden where there's little room, such as

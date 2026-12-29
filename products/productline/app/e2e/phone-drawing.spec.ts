@@ -2,6 +2,8 @@ import { test, expect, type Page } from "@playwright/test";
 import { settled } from "./settled";
 
 // Spec 097: on a phone the drawing goes from the top down and fits the width, unless boxes have been moved.
+test.use({ hasTouch: true });
+
 const boxes = (page: Page) => page.locator("[data-node-id] .al-node-box").evaluateAll((all) => all.map((el) => { const { x, y, width, height } = el.getBoundingClientRect(); return { x, y, width, height }; }));
 const scroller = (page: Page) => page.getByTestId("diagram-scroll");
 const sideways = (page: Page) => scroller(page).evaluate((el) => el.scrollWidth - el.clientWidth);
@@ -67,6 +69,16 @@ test("a drawing with a moved box keeps its direction on a phone, and Auto-layout
   const [first, second] = await boxes(page);
   expect(second.x).toBeGreaterThan(first.x + first.width);
   await expect(page.getByTestId("diagram")).toHaveAttribute("aria-label", /arrow keys/);
+  // Its boxes can still be moved: hold one, then drag.
+  await settled(page);
+  const at = (await box.boundingBox())!, cdp = await page.context().newCDPSession(page);
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", dy: number) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: at.x + 30, y: at.y + 20 + dy }] });
+  await touch("touchStart", 0);
+  await expect(box).toHaveClass(/is-dragging/);
+  await touch("touchMove", 60);
+  await touch("touchEnd", 0);
+  await expect(box).not.toHaveClass(/is-dragging/);
+  expect((await boxes(page))[0].y).toBeGreaterThan(first.y + 30);
   await page.getByRole("button", { name: "Auto-layout" }).click();
   await expect.poll(() => sideways(page)).toBeLessThanOrEqual(0);
   const turned = await boxes(page);
