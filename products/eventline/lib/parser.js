@@ -750,14 +750,17 @@ function parseCommand(sc, model, actor, line) {
     cmd.branches.push({ guard: guard === 'default' ? null : guard, default: guard === 'default', emits, reject, line: bline });
   }
   if (!cmd.branches.length && cmd.always) throw new ParseError(`Command "${name}" has only an always edge; always events accompany an outcome, so add at least one --[guard]--> branch`, line);
-  if (!cmd.branches.length) throw new ParseError(noOutcome(sc, name), line);
+  if (!cmd.branches.length) throw new ParseError(noOutcome(sc, cmd), line);
   cmd.endLine = sc.endLine();
   model.commands.push(cmd);
   sc.last = cmd;
 }
 
-/* The message for a command without a branch: a clause the parser could not read is the cause when one stands there. */
-function noOutcome(sc, name) {
+const SECOND_BOUNDARY = /^(?:,\s*(?:in\s+)?|in\s+)[A-Za-z_][\w-]*(?:\.[A-Za-z_][\w-]*)?\s*\(/;
+
+/* The message for a command without a branch: a second boundary, or a clause the parser could not read, is the cause when one stands there. */
+function noOutcome(sc, { name, boundary }) {
+  if (boundary && SECOND_BOUNDARY.test(sc.s.slice(sc.i, sc.i + 120))) return `Command "${name}" can have one boundary, found ${sc.found()}. Keep the first boundary, tag the event with the other id, as in event item-bought { itemId, customerId } @tags(customer: customerId), and read it by that tag, as in on [item-bought*(#customer: customerId)]`;
   const clause = /^(?:on|from|in)(?![\w-])/.exec(sc.s.slice(sc.i, sc.i + 5));
   return `Command "${name}" needs at least one outcome, found ${sc.found()}. ${clause ? CLAUSE_FORMS[clause[0]] : 'Write what happens on the next line, as in --[default]--> [item-bought { itemId }], or a refusal, as in --[sold out]--> reject SOLD_OUT'}`;
 }

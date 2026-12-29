@@ -3,7 +3,7 @@
 /* The examples inside the parser's messages. The messages themselves, with their lines, are pinned in fixtures/guarantee/parse-errors.json. */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { parse } = require('../lib');
+const { parse, check } = require('../lib');
 const PINNED = require('./fixtures/guarantee/parse-errors.json');
 
 const OUTCOME = '\n  --[default]--> [done]';
@@ -22,6 +22,7 @@ const EXAMPLES = new Map([
   ['@fresh<10s>', (e) => clause(`from [Cart ${e}]`)],
   ['on [item-added]', clause],
   ['from [Cart]', clause],
+  ['on [item-bought*(#customer: customerId)]', clause],
   ['--[in stock]-->', (e) => outcome(`${e} [item-bought]`)],
   ['--[default]--> [item-bought { itemId }]', outcome],
   ['--[sold out]--> reject SOLD_OUT', outcome],
@@ -47,6 +48,7 @@ const EXAMPLES = new Map([
   ['view Cart(cartId) = [item-added] => { items }', whole],
   ['readmodel Cart(cartId) = [item-added] => { items }', whole],
   ['event item-added { itemId }', whole],
+  ['event item-bought { itemId, customerId } @tags(customer: customerId)', whole],
   ['flow Checkout { pay, ship }', whole],
   ['flow Checkout "from cart to payment" { pay, ship }', whole],
   ['scenario "sold out" {', (e) => `Customer -> buy()${OUTCOME}\n${e}\n  a customer buys the last item\n}`],
@@ -68,4 +70,21 @@ test('every example in a message is one of these, and every one of these is in a
     assert.doesNotMatch(rest, /\bas in (?!§)|\bas view|Write (system|context)|--\[|[^"]->/, text);
   }
   assert.deepEqual(longest.filter((e) => !seen.has(e)), []);
+});
+
+test('what a second boundary is told to write works as a whole', () => {
+  const issues = check(parse(`system Shop {}
+actor Customer { auth: session }
+boundary Order(itemId)
+event item-bought { itemId, customerId } @tags(customer: customerId, item: itemId)
+Customer -> buy(itemId, customerId) in Order(itemId)
+  on [item-bought*(#customer: customerId) as bought]
+  --[count(bought) > 2]--> reject LIMIT_REACHED
+  --[default]--> [item-bought { itemId, customerId }]
+`));
+  assert.deepEqual(issues, []);
+});
+
+test('only another boundary after a boundary gets that message', () => {
+  for (const rest of ['in A(x), y', 'in A(x)', 'in A(x) on y', ', B(y)', 'in A(x) into(y)']) assert.throws(() => parse(`U -> go() ${rest}`), /needs at least one outcome/, rest);
 });

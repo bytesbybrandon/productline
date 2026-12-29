@@ -310,6 +310,21 @@
   "line": 1
  },
  {
+  "text": "U -> go() in A(x), B(y)",
+  "error": "Command \"go\" can have one boundary, found \", B(y)\". Keep the first boundary, tag the event with the other id, as in event item-bought { itemId, customerId } @tags(customer: customerId), and read it by that tag, as in on [item-bought*(#customer: customerId)] (line 1)",
+  "line": 1
+ },
+ {
+  "text": "U -> go() in A(x) in B(y)",
+  "error": "Command \"go\" can have one boundary, found \"in B(y)\". Keep the first boundary, tag the event with the other id, as in event item-bought { itemId, customerId } @tags(customer: customerId), and read it by that tag, as in on [item-bought*(#customer: customerId)] (line 1)",
+  "line": 1
+ },
+ {
+  "text": "U -> go() in A(x),\n  in C.B(y)\n  --[default]--> [e]",
+  "error": "Command \"go\" can have one boundary, found \",\". Keep the first boundary, tag the event with the other id, as in event item-bought { itemId, customerId } @tags(customer: customerId), and read it by that tag, as in on [item-bought*(#customer: customerId)] (line 1)",
+  "line": 1
+ },
+ {
   "text": "U -> go()\n  --[a]--> b",
   "error": "Expected \"[\" or reject after the arrow, found \"b\". Write events in brackets, as in [item-bought], or a refusal, as in reject SOLD_OUT (line 2)",
   "line": 2
