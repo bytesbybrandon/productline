@@ -44,8 +44,8 @@
     "measure": "node ../../scripts/measure.js . --max-cc 12 --max-crap tier"
   },
   "dependencies": {
-    "@productline/kernel": "https://registry.npmjs.org/@productline/kernel/-/kernel-0.1.2.tgz",
-    "eventline-axi": "https://registry.npmjs.org/eventline-axi/-/eventline-axi-1.33.0.tgz"
+    "@productline/kernel": "https://registry.npmjs.org/@productline/kernel/-/kernel-0.1.3.tgz",
+    "eventline-axi": "https://registry.npmjs.org/eventline-axi/-/eventline-axi-2.0.0.tgz"
   },
   "measure": {
     "paths": [
