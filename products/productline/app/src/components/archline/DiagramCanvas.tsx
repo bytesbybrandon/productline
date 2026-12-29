@@ -21,8 +21,11 @@ interface Props {
   traffic: Traffic | null;
   fitSignal: number;
   controls?: ReactNode;
+  /** A node to bring into view. */
+  reveal?: string;
   onSelectNode: (id: string) => void;
-  onMoveNode: (id: string, p: Point) => void;
+  /** Without it the nodes stay where they are. */
+  onMoveNode?: (id: string, p: Point) => void;
 }
 
 interface DragState {
@@ -53,6 +56,7 @@ export function DiagramCanvas({
   traffic,
   fitSignal,
   controls,
+  reveal,
   onSelectNode,
   onMoveNode,
 }: Props) {
@@ -84,6 +88,10 @@ export function DiagramCanvas({
     setZoom("fit");
     containerRef.current?.scrollTo({ left: 0, top: 0 });
   }, [fitSignal]);
+
+  useEffect(() => {
+    if (reveal) svgRef.current?.querySelector(`[data-node-id="${CSS.escape(reveal)}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [reveal, container]);
 
   const autoPos = useMemo(() => layoutNodes(view.nodes, positions), [view.nodes, positions]);
   const pos = useMemo(() => {
@@ -146,13 +154,13 @@ export function DiagramCanvas({
     const dx = p.x - drag.startSvg.x, dy = p.y - drag.startSvg.y;
     if (!drag.moved && Math.hypot(dx, dy) < 4) return;
     const raw = { x: drag.origin.x + dx, y: drag.origin.y + dy };
-    setDrag({ ...drag, moved: true, pos: snap ? snapPoint(raw) : { x: Math.round(raw.x), y: Math.round(raw.y) } });
+    setDrag({ ...drag, moved: true, pos: !onMoveNode ? drag.pos : snap ? snapPoint(raw) : { x: Math.round(raw.x), y: Math.round(raw.y) } });
   };
 
   const endDrag = (e: React.PointerEvent<SVGSVGElement>, cancelled = false) => {
     if (!drag || e.pointerId !== drag.pointerId) return;
     if (!cancelled) {
-      if (drag.moved) onMoveNode(drag.id, drag.pos);
+      if (drag.moved) onMoveNode?.(drag.id, drag.pos);
       else onSelectNode(drag.id);
     }
     setDrag(null);
@@ -172,7 +180,7 @@ export function DiagramCanvas({
       ArrowDown: { x: 0, y: step },
     };
     const d = delta[e.key];
-    if (!d) return;
+    if (!d || !onMoveNode) return;
     e.preventDefault();
     const p = pos.get(id)!;
     const next = { x: p.x + d.x, y: p.y + d.y };
@@ -195,7 +203,7 @@ export function DiagramCanvas({
           <svg
             ref={svgRef}
             role="group"
-            aria-label={`Architecture diagram with ${view.nodes.length} components. Select a node and use arrow keys to move it. The Trace panel lists the same nodes as text.`}
+            aria-label={`Architecture diagram with ${view.nodes.length} components. ${onMoveNode ? "Select a node and use arrow keys to move it. " : ""}The Trace panel lists the same nodes as text.`}
             viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
             width={box.w * scale}
             height={box.h * scale}
@@ -343,7 +351,7 @@ export function DiagramCanvas({
             onNavigate={stopGlide}
           />
         </div>
-        <div className="pointer-events-auto flex flex-wrap items-center gap-1 rounded-2xl border bg-card/95 p-1.5 shadow-lg shadow-primary/5 backdrop-blur">
+        <div className="canvas-tools pointer-events-auto flex flex-wrap items-center gap-1 rounded-2xl border bg-card/95 p-1.5 shadow-lg shadow-primary/5 backdrop-blur">
           <ZoomButton label="Zoom out" onClick={() => zoomTo(scale - 0.15)}>
             <Minus className="h-4 w-4" />
           </ZoomButton>

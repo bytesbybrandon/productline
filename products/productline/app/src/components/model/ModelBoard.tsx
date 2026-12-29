@@ -5,16 +5,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BoardCanvas } from "@/components/model/BoardCanvas";
 import { ContextBar } from "@/components/model/ContextBar";
 import { ContextOverview } from "@/components/model/ContextOverview";
-import { NamePanel } from "@/components/model/NamePanel";
 import type { Places } from "@/components/model/use-places";
 import type { Profile } from "@/lib/model/findings";
+import { useNames } from "@/hooks/use-names";
 import { useMode } from "@/hooks/use-mode";
 import { useChoice, type ModelView } from "@/hooks/use-model-view";
-import { loadCompletion, type DrawingEngine, type NamesFrom } from "@/lib/eventline-app";
+import type { DrawingEngine } from "@/lib/eventline-app";
 import type { Box } from "@/lib/model/board-lines";
 import { diagramsOf, engineOptions, fileName, isEmpty, shownDiagram, type Diagram, type Drawable } from "@/lib/model/board-view";
 import { limit, STEP, zoomWords, type Zoom } from "@/lib/model/board-zoom";
-import { EVERYTHING, namesOf, OVERVIEW, type Shown } from "@/lib/model/contexts-view";
+import { EVERYTHING, OVERVIEW, type Shown } from "@/lib/model/contexts-view";
 
 const tool = "h-8 shrink-0 rounded-xl text-xs";
 const NO_LINKS = "eventline draws links only when everything is drawn. Choose Everything in the Context list first.";
@@ -130,8 +130,6 @@ interface Props {
   places: Places;
   /** The messages of the findings on each box that has some. */
   badges: Map<string, string[]>;
-  /** The first line of the selected box. */
-  line?: number;
   onOpen: (context: Shown) => void;
   onFind: (name: string) => void;
   onDrawn: (boxes: Box[]) => void;
@@ -144,12 +142,12 @@ interface Props {
  * # Performance & Risk Budget
  * - Tier: P2 (app view)
  * - Complexity: O(M) per new model or choice, where M = its size: the engine's render; O(1) otherwise
- * - Cyclomatic Complexity (CC): 14 measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 12 measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e drawing.spec.ts, drawing-tools.spec.ts and contexts.spec.ts reach each branch; target >= 70%
- * - CRAP Score: 14.0 at full coverage; threshold <= 25
+ * - CRAP Score: 12.0 at full coverage; threshold <= 25
  * - Caching: the drawing, on the model and the choices
  */
-export function ModelBoard({ engine, model, error, v, places, badges, line, onOpen, onFind, onDrawn, onPress }: Props) {
+export function ModelBoard({ engine, model, error, v, places, badges, onOpen, onFind, onDrawn, onPress }: Props) {
   const { rows, shown } = places;
   const [loose, setLoose] = useChoice("looseEnds");
   const { mode } = useMode();
@@ -159,11 +157,7 @@ export function ModelBoard({ engine, model, error, v, places, badges, line, onOp
   const kind = shownDiagram(v.diagram, model);
   const theme = light ? (light === "on" ? "light" : "dark") : mode;
   const { svg, refused, none } = useRendered({ engine, model, kind, theme, loose: loose === "on", shown, links: v.links, profile: v.profile });
-  // Search reads names with completion's own reader. Where that file did not load, the drawing still works, and focus on it asks again.
-  const [namesFrom, setNamesFrom] = useState<NamesFrom>(() => () => []);
-  const askNames = () => void loadCompletion().then((c) => setNamesFrom(() => c.namesFrom), () => {});
-  useEffect(askNames, []);
-  const names = useMemo(() => (model ? namesOf(model, namesFrom(model)) : []), [model, namesFrom]);
+  const [names, askNames] = useNames(model);
   // With nothing drawn there is no box to select. The canvas reports the rest.
   useEffect(() => {
     if (!svg) onDrawn([]);
@@ -214,13 +208,7 @@ export function ModelBoard({ engine, model, error, v, places, badges, line, onOp
       </div>
       <Notices behind={behind} drawn={overview || !!svg} told={places.told} />
       {overview ? (
-        <ContextOverview
-          rows={rows}
-          onOpen={(name) => {
-            onOpen(name);
-            document.querySelector<HTMLElement>("[data-testid=context]")?.focus(); // the card goes away
-          }}
-        />
+        <ContextOverview rows={rows} onOpen={onOpen} />
       ) : (
         <TabsContent value={kind} tabIndex={-1} className="mb-panel mt-0">
           {svg ? (
@@ -242,7 +230,6 @@ export function ModelBoard({ engine, model, error, v, places, badges, line, onOp
           )}
         </TabsContent>
       )}
-      {(svg || overview) && <NamePanel model={model} box={places.boxes.find((b) => b.id === v.selected)} line={line} open={v.unfolded} onFold={(open) => v.change({ unfolded: open })} />}
     </Tabs>
   );
 }

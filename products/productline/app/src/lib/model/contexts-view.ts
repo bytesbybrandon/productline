@@ -26,7 +26,7 @@ export interface Choice {
   names: string[];
 }
 
-const LARGE = 60;
+export const LARGE = 60;
 /** The contexts the engine can draw by themselves. */
 export const contextsIn = (rows: ContextRow[]) => rows.filter((r) => r.role).map((r) => r.name);
 export const titleOf = (name: string, rows: ContextRow[]) => (contextsIn(rows).includes(name) ? name : "Outside any context");
@@ -89,7 +89,7 @@ export interface Place {
 
 type Named = { name: string; line: number; context?: string | null };
 /** The engine writes Context.name in a box's id when two contexts have the name. */
-const boxId = (list: Named[], x: Named) => (new Set(list.filter((y) => y.name === x.name).map((y) => y.context)).size > 1 && x.context ? `${x.context}.${x.name}` : x.name);
+export const boxId = (list: Named[], x: Named) => (new Set(list.filter((y) => y.name === x.name).map((y) => y.context)).size > 1 && x.context ? `${x.context}.${x.name}` : x.name);
 
 /**
  * The place of a name, given the context the engine says it has. An event's line is only known where it is declared.

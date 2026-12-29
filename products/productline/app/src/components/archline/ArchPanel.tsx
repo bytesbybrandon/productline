@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef } from "react";
+import { useEffect, useId, useMemo, useRef, type ReactNode, type RefObject } from "react";
 import { AlertCircle, AlertTriangle, Info } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -8,14 +8,21 @@ import { ArchReference } from "./ArchReference";
 import { UnsavedText } from "./UnsavedText";
 import { archReferences, parseArch, type ArchDocument } from "@/lib/archline";
 
+/** What a page puts around the text box, such as marks under its lines. */
+export type ArchFrame = (box: ReactNode, area: RefObject<HTMLTextAreaElement | null>) => ReactNode;
+
 interface Props {
   doc: ArchDocument;
   /** What is in the box; the document follows it after a pause. */
   text: string;
   /** The text is saved nowhere while it has an error. */
   unsaved?: boolean;
+  frame?: ArchFrame;
   onType: (text: string) => void;
   onLeave: () => void;
+  /** A line to select, and that it was. */
+  selectsLine?: number | null;
+  onSelected?: () => void;
 }
 
 const SEVERITY = {
@@ -30,12 +37,12 @@ const SEVERITY = {
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(L + D) per render where L = .arch lines parsed, D = diagnostics
- * - Cyclomatic Complexity (CC): 4 counted by hand (1, plus the problems list, the unsaved notice and the file's name); its handlers are counted apart; target <= 15
+ * - Cyclomatic Complexity (CC): 6 measured with ESLint's complexity rule; its handlers are counted apart; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e arch-text.spec.ts edits and shows problems, and reflow.spec.ts opens it at 320 px; target >= 70%
- * - CRAP Score: 4.0 at full coverage; threshold <= 25
+ * - CRAP Score: 6.0 at full coverage; threshold <= 25
  * - Caching: archReferences and parseArch through useMemo
  */
-export function ArchPanel({ doc, text, unsaved, onType, onLeave }: Props) {
+export function ArchPanel({ doc, text, unsaved, frame = (box) => box, onType, onLeave, selectsLine, onSelected }: Props) {
   const id = useId();
   const area = useRef<HTMLTextAreaElement>(null);
 
@@ -43,6 +50,14 @@ export function ArchPanel({ doc, text, unsaved, onType, onLeave }: Props) {
   const { services } = refs;
   const diagnostics = useMemo(() => parseArch(text, refs).diagnostics, [text, refs]);
   const errors = diagnostics.filter((d) => d.severity === "error").length;
+
+  useEffect(() => {
+    if (!selectsLine) return;
+    selectLine(area.current, selectsLine);
+    onSelected?.();
+    // Once for each line asked for.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectsLine]);
 
   // Where the line Add put in goes, selected once the flyout has closed.
   const addedRange = useRef<[number, number] | null>(null);
@@ -73,19 +88,22 @@ export function ArchPanel({ doc, text, unsaved, onType, onLeave }: Props) {
             <ArchReference services={services.map((sv) => sv.label)} onAdd={add} onAdded={selectAdded} />
           </div>
         </div>
-        <Textarea
-          id={`${id}-text`}
-          ref={area}
-          value={text}
-          onChange={(e) => onType(e.target.value)}
-          onBlur={onLeave}
-          spellCheck={false}
-          rows={12}
-          aria-invalid={errors > 0}
-          aria-describedby={`${id}-problems`}
-          className="shrink-0 grow rounded-xl bg-card font-mono text-xs leading-relaxed"
-          data-testid="arch-text"
-        />
+        {frame(
+          <Textarea
+            id={`${id}-text`}
+            ref={area}
+            value={text}
+            onChange={(e) => onType(e.target.value)}
+            onBlur={onLeave}
+            spellCheck={false}
+            rows={12}
+            aria-invalid={errors > 0}
+            aria-describedby={`${id}-problems`}
+            className="shrink-0 grow rounded-xl bg-card font-mono text-xs leading-relaxed"
+            data-testid="arch-text"
+          />,
+          area,
+        )}
       </div>
 
       <div id={`${id}-problems`} aria-live="polite">

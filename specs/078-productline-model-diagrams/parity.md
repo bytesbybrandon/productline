@@ -80,7 +80,7 @@ Its colours, type and controls come in pull request **D** (spec D7); its header 
 | M43 | "2 to check" on a folded heading and on `.arch` | Wanted, own spec, after PR D | Counts M41, M42 and M44 |
 | M44 | A cached read model whose screen does not say it can be old | Wanted, own spec, after Screens | Needs Architecture and Screens together |
 | M45 | "Suggested for" a screen | C4 | Needs Screens |
-| M46 | "Hide from project" and "Add Architecture" | Today | Under the text; Hide moves to its side with the sides' own spec |
+| M46 | "Hide from project" and "Add Architecture" | Today | In the panel under the drawing (spec 091) |
 
 ### Architecture and Screens
 
@@ -159,5 +159,5 @@ The same steps were run in both apps on 2026-12-25; "in the code" means read in 
 | S6 | eventline's highlighter | Marks only names the model has | Kept: spec 074 FR-021 is parity with eventline |
 | S9 | A project with Architecture opens on Architecture | Opens on Model | PR A (M36) |
 | S10 | Switching between Model and Architecture is not possible; the text is in archline's drawer | Sides to press | PR A (M35) |
-| S7 | "Hide Architecture" is under the text | "Hide from project" is on the side itself | Kept until the sides' own spec (M46) |
+| S7 | "Hide from project" is in the side's part of the panel under the drawing | "Hide from project" is on the side itself | Moved there by spec 091 (M46) |
 | S8 | A status line with counts, Format, completion, projects menu, saved state, undo | None | Kept: the mock says it has none of them |

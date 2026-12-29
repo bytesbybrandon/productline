@@ -19,8 +19,8 @@ const errorBox = `${box} border-destructive/30 bg-[var(--al-error-bg)] text-dest
 const infoBox = `${box} border-primary/30 bg-accent/50 text-accent-foreground`;
 
 /**
- * What the diagram says about the text: behind the model while the text does not draw, and the positions and lines that
- * name nothing drawn (spec 071 FR-031 to FR-033, research R5). The workspace says when it is behind the `.arch` text.
+ * What the diagram says about the text: behind the model while the text does not draw, and the positions that
+ * name nothing drawn (spec 071 FR-031 to FR-033, research R5); the lines that do stand in the panel (spec 091 FR-027). The workspace says when it is behind the `.arch` text.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
@@ -34,7 +34,6 @@ export function CanvasNotices({ p }: { p: ProjectTab }) {
   const o = p.opened;
   if (!o) return null;
   const unplaced = o.ok ? o.unplaced : [];
-  const unnamed = o.ok ? o.diagnostics.filter((d) => d.severity !== "error") : [];
   return (
     <div className="space-y-2 px-4 pt-3" data-testid="canvas-notices">
       {p.behind && (
@@ -43,9 +42,9 @@ export function CanvasNotices({ p }: { p: ProjectTab }) {
           <span className="mt-1 block font-mono text-xs">{p.behind}</span>
         </p>
       )}
-      {(unplaced.length > 0 || unnamed.length > 0) && (
+      {unplaced.length > 0 && (
         <p role="status" className={infoBox} data-testid="unplaced">
-          Kept, though they name nothing in the diagram: {[...unplaced, ...unnamed.map((d) => d.message)].join("; ")}
+          Kept, though they name nothing in the diagram: {unplaced.join("; ")}
         </p>
       )}
     </div>

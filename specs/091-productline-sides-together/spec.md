@@ -110,6 +110,7 @@ It has not changed since `243b26f`, the version [spec 078's parity list](../078-
 - **An event**: "It is on no screen, and it needs none."
 - **The model does not parse**: each side keeps its last drawing, and a name can still be chosen in it.
 - **frontline's or eventline's code does not load**: the panel's part says so and offers "Try again"; the texts and the other parts work.
+- **A message, such as "Project deleted" with its Undo**: it stands in the middle of the drawing, 8 px above the panel or Architecture's zoom bar, and covers no button of either.
 - **A read-only project**: names, contexts and the panel work; corrections, "Add" and "Hide" are not there.
 - **Another tab changes the `.arch` text while this one types in it**: the run ends first, and the notice for two versions covers it as it covers the model.
 - **Practice attempts and drafts from a link**: as the Model side treats them today.
@@ -138,7 +139,7 @@ It has not changed since `243b26f`, the version [spec 078's parity list](../078-
 - **FR-014**: Architecture MUST mark the parts whose `sourceRefs` hold the name. A press chooses the first model name of the part, or the next one when one of them is chosen already.
 - **FR-015**: The `.arch` text MUST light the lines that hold the name, and a click or a caret key on a model's name there MUST choose it.
 - **FR-016**: Screens MUST open the screen that has the name when the name is chosen or the side is opened from the switch. On a reload, Back and Forward, the address wins.
-- **FR-017**: A press on a part of a screen MUST choose its name, except during Play. Pointing at a part only lights it, as spec 086 has it.
+- **FR-017**: A press on a part of a screen MUST choose its name, except during Play. By keyboard, Tab goes to a command's own button and to a read model's name, which is a button that looks like the heading it was, and Enter or Space chooses it. Pointing at a part only lights it, as spec 086 has it.
 - **FR-018**: Escape on Architecture MUST put the chosen name away, as it clears the selection today.
 - **FR-019**: archline's own app MUST look and work as before: the workspace takes the chosen name from outside only when it is given one.
 
@@ -160,22 +161,30 @@ It has not changed since `243b26f`, the version [spec 078's parity list](../078-
 - **FR-025**: `billing.arch` MUST show the number of errors and warnings in that text.
 - **FR-026**: The coverage panel's gaps MUST NOT be added to a heading's count: a model can have hundreds, and Screens already shows them for each screen.
 - **FR-027**: What the page says today above Architecture about names that are gone MUST move into the panel, so it is said once. Positions that name nothing stay where they are.
+  Other warnings about the `.arch` text name parts that exist, so they stand only in the Arch tab, and in the count on `billing.arch`.
 
 ### One context
 
 - **FR-028**: The chosen context MUST be one for the project on every side, with the Context list, its neighbours, "Find a name" and the overview's cards from the Model side.
-- **FR-029**: Architecture in one context MUST draw the parts that stand for a name of it, and the parts without names that are joined to those. A shared part shows only that context's names.
+- **FR-029**: Architecture in one context MUST draw the parts that stand for a name of it, and the parts without names that are joined to those. A shared part and the words on a line show only that context's names.
+  A worker of another context that uses an event of this one stands for that event, so it is drawn too.
 - **FR-030**: A context's parts MUST be placed by the automatic layout and cannot be moved there, so that a drag in a small drawing never disturbs the large one. A line says to choose "Everything" to move them.
 - **FR-031**: Screens in one context MUST show its screens, in the tabs, on the board and in the coverage panel.
+  The panel's heading counts and its list holds the gaps of that context. The bar of cells is about the whole project (FR-032), so it is left out there, and the line under it starts with "The whole project:".
+  A link to a screen opens it in its context, and another context puts away an open screen that is not in it.
+  While a flow is played, the screens of every context take part.
 - **FR-032**: The texts, the tabs, the metrics and the counts MUST stay about the whole project.
+  Choosing a context also brings its first line into view in the model's text, as on the Model side.
+  The choice lasts as long as the project is open: a reload shows again what the model opens on.
 
 ### Limits
 
-- **FR-033**: `/` MUST stay under 285 kB. It is at 277.44 kB on `main` and at 279.06 kB with Screens (PR 397), so all the pull requests here together MUST add at most 3 kB to it, which gives 282.06 kB.
-- **FR-034**: The panel's texts and corrections, the Context row and the overview MUST load after the page, inside the 80 kB for the drawing, which is at 72.47 kB. Architecture asks for them after its own drawing.
-- **FR-035**: The panel needs frontline's engine to know which screen has a name. It MUST load only while Screens is on, after the page, as a chunk of its own with a line in the weight check. The check that keeps it out of what `/` loads first stays.
+- **FR-033**: `/` MUST stay under 285 kB. Archline's workspace loads after the page, behind a frame that shows at once and does not move (PR 432), which took `/` from 282.18 kB to 226.67 kB. Pull request 3 adds 2.0 kB instead of the 1 kB planned, because the chosen name and the two texts as buttons are on every side. That gives 228.68 kB, to which 4 and 5 together MUST add at most 1.5 kB; they add 0.45 kB and 0.10 kB.
+- **FR-034**: The panel's texts and corrections, the Context row and the overview MUST load after the page, inside the 80 kB for the drawing, which the panel takes from 73.34 kB to 75.5 kB and the row for the other two sides to 76.35 kB. Architecture asks for them after its own drawing.
+- **FR-035**: The panel needs frontline's engine to know which screen has a name. It MUST load only while Screens is on, after the page, as a chunk of its own with a line in the weight check: 20.6 kB, of at most 25 kB.
+  It is asked for at the first chosen name that can be on a screen. The check that keeps it out of what `/` loads first stays.
 - **FR-036**: archline's `/app` MUST stay under its 285 kB, and the build check of spec 071 FR-004 MUST stay as it is.
-- **FR-037**: Every control MUST work by keyboard, axe MUST report no serious or critical finding in light, dark and at 390 pixels, and the page MUST NOT scroll sideways at 390 pixels.
+- **FR-037**: Every control MUST work by keyboard, axe MUST report no serious or critical finding in light, dark and at 390 pixels, and the page MUST NOT scroll sideways on any side at 390 or 320 pixels, with all three sides on.
 
 ## Measured first
 
@@ -228,9 +237,9 @@ Each leaves `main` whole, and each is useful if the next never comes.
 |---|---|---|---|
 | 1 | `.arch` follows as you type, in both apps, with runs: FR-001 to FR-005, FR-011, and FR-010 for that text | Nothing | 0.5 kB |
 | 2 | archline's model text follows: FR-006 to FR-009, and FR-010 for it | 1, for the runs | 0 |
-| 3 | One name on every side, and `billing.dsl` beside `billing.arch`: FR-012 to FR-019, FR-025 | 397 for its Screens part | 1 kB |
-| 4 | The panel, its corrections and counts: FR-020 to FR-024, FR-026, FR-027, FR-035 | 3, and 397 for its Screens part | 1 kB |
-| 5 | One context and "Find a name" on every side: FR-028 to FR-032 | 3, and 397 for its Screens part | 0.5 kB |
+| 3 | One name on every side, and `billing.dsl` beside `billing.arch`: FR-012 to FR-019, FR-025 | 397 for its Screens part | 2 kB, measured |
+| 4 | The panel, its corrections and counts: FR-020 to FR-024, FR-026, FR-027, FR-035 | 3, and 397 for its Screens part | 0.5 kB, measured |
+| 5 | One context and "Find a name" on every side: FR-028 to FR-032 | 3, and 397 for its Screens part | 0.1 kB, measured |
 
 If 397 is late, 3 to 5 merge with Model and Architecture, and one small pull request brings Screens.
 The kilobytes are limits I set, not measurements; each pull request reports its own.
@@ -271,3 +280,4 @@ Answered on 2026-12-27: yes to every recommendation, with what is added below.
 7. **Should a line whose name is gone also offer the names it could point to?** Spec 069 FR-017 asks for that, and the mock has only "change it". Recommended: the mock's now, because archline's own message beside the line already lists the names that exist; the menu needs archline's engine to say which word is wrong. This leaves FR-017 met in part.
    Added: this stays open, and it is the first thing to add when this spec is done.
 8. **Is it right that parts cannot be moved while one context is drawn?** Recommended: yes (FR-030). The other way is to save positions for each context, which changes what a project saves.
+9. **Does a click in the model's text on Screens choose the name there, as on the other sides?** Decided on 2026-12-28: no, it only places the caret. Spec 081 wins over the mock here.

@@ -17,7 +17,7 @@ const frontlineEngine = fs.realpathSync(path.resolve(import.meta.dirname, "../..
 // frontline's parts that the Screens side of productline shows too, and its engine (spec 086 FR-006).
 const FRONTLINE_SHARED = [
   ...["Board", "Coverage", "Design", "Fix", "ModelLines", "Numbered", "Pick", "Play", "Screen", "Stage", "Tokens"].map((name) => src(`components/frontline/${name}.tsx`)),
-  ...["fixes", "full", "light", "look", "menu", "play", "run", "size"].map((name) => src(`hooks/use-${name}.ts`)),
+  ...["fixes", "full", "light", "look", "menu", "name-buttons", "play", "run", "size"].map((name) => src(`hooks/use-${name}.ts`)),
   ...["", "-design", "-fix", "-gaps", "-lines", "-play", "-view"].map((name) => src(`lib/frontline${name}.ts`)),
   src("styles/frontline-parts.css"),
   frontlineEngine,
@@ -274,7 +274,7 @@ export default defineConfig(({ mode }) => {
       port: 8080,
     },
     // ArchReference links to archline's .arch docs from both builds (spec 071 FR-050).
-    define: { __ARCHLINE_BASE__: JSON.stringify(pages.archline), __EVENTLINE_BASE__: JSON.stringify(pages.root), ...(build === "frontline" && { __FRONTLINE_HELP__: cli("help"), __FRONTLINE_VERSION__: cli("--version") }) },
+    define: { __SITE_BASE__: JSON.stringify(pages.site), __ARCHLINE_BASE__: JSON.stringify(pages.archline), __EVENTLINE_BASE__: JSON.stringify(pages.root), ...(build === "frontline" && { __FRONTLINE_HELP__: cli("help"), __FRONTLINE_VERSION__: cli("--version") }) },
     // The manifest lets scripts/check-route-weights.mjs follow each route's chunks (spec 010 SC-007).
     build: { manifest: true, outDir },
     plugins: [pageSwaps(build), react(), routeCopies(routes), moduleGraphCheck(build)],

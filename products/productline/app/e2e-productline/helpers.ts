@@ -12,7 +12,17 @@ export const INDEX_KEY = "eventline.app.v1.index";
 
 export const modelText = (page: Page) => page.getByTestId("model-text");
 export const addArchitecture = (page: Page) => page.getByRole("button", { name: "Add Architecture" });
-export const hideArchitecture = (page: Page) => page.getByRole("button", { name: "Hide Architecture" });
+/** The panel under the drawing (spec 091 User Story 4): its button, a side's part and that part's heading. */
+export const details = (page: Page) => page.getByRole("button", { name: "Details of what each side says" });
+export const part = (page: Page, side: "model" | "architecture" | "screens") => page.getByTestId(`part-${side}`);
+export const architecturePart = (page: Page) => part(page, "architecture").getByRole("heading");
+export async function unfold(page: Page) {
+  if ((await details(page).getAttribute("aria-expanded")) === "false") await details(page).click();
+}
+export async function hideSide(page: Page, name: "Architecture" | "Screens") {
+  await unfold(page);
+  await page.getByRole("button", { name: `Hide from project: ${name}` }).click();
+}
 export const undoButton = (page: Page) => page.getByRole("button", { name: "Undo (Ctrl+Z)" });
 // The header's projects menu and saved state (spec 074 FR-010, FR-017).
 export const savedState = (page: Page) => page.getByTestId("saved-state");

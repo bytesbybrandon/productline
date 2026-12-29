@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Boxes, Database, FileCode2, FileText, Gauge, LayoutGrid, Minimize2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { AppToaster } from "@/components/AppToaster";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppHeader } from "@/components/archline/AppHeader";
-import { ArchPanel } from "@/components/archline/ArchPanel";
+import { ArchPanel, type ArchFrame } from "@/components/archline/ArchPanel";
 import { CanvasHeader } from "@/components/archline/CanvasHeader";
 import { ConfirmDialog, type ConfirmRequest } from "@/components/archline/ConfirmDialog";
 import { DataPanel } from "@/components/archline/DataPanel";
@@ -27,6 +27,7 @@ import { TracePanel } from "@/components/archline/TracePanel";
 import { WorkflowsPanel } from "@/components/archline/WorkflowsPanel";
 import { useAnimatePreference } from "@/hooks/use-animate-preference";
 import { useEngine } from "@/hooks/use-engine";
+import { useTraced, type ChosenName } from "@/hooks/use-traced";
 import {
   changeTitle,
   styleLabel,
@@ -49,6 +50,7 @@ import {
   type View,
 } from "@/lib/archline";
 import type { Notice } from "@/lib/notice";
+import { inShort } from "@/lib/in-short";
 import { reportError } from "@/lib/report-error";
 import { trafficOf } from "@/lib/traffic";
 
@@ -80,8 +82,6 @@ const REDRAWS = ["style", "persistence", "topology"].map((axis) => `architecture
 // Every control that writes in the `.arch` text goes through the engine. While the text has an error the engine works on an
 // older one, so each of them gives the reason instead (spec 091 FR-003). These three write nothing in it, or replace all of it.
 const WRITES_NO_TEXT: PropertyKey[] = ["initialState", "importDraft", "updateModel"];
-/** The line and what is wrong. The advice after the first sentence, such as every statement there is, stands under the text box only. */
-const inShort = (problem: string) => problem.replace(/^((?:"[^"]*"|[^"])*?)\. .*?( \(line \d+\))?$/s, "$1$2");
 const refusing = (engine: Archline, problem: string) =>
   new Proxy(engine, {
     get: (target, key) =>
@@ -148,7 +148,36 @@ export interface WorkspaceProps {
   canvasNotice?: ReactNode;
   /** The header's project name, saved state and projects menu, right after the logo (spec 074 FR-008). */
   projectBar?: ReactNode;
+  /** The chosen name of the page; without it the workspace keeps its own. */
+  chosen?: ChosenName;
+  archFrame?: ArchFrame;
+  /** The left tab in front at first, with the focus. */
+  opensOn?: "arch";
+  /** A line of the `.arch` text to open the Arch tab at and select, and that it was. */
+  selectsLine?: number | null;
+  onSelected?: () => void;
+  /** Shown under the canvas. */
+  underCanvas?: ReactNode;
+  /** The only part of the design to draw, placed by itself and fixed; the tabs and the numbers stay about the whole design (spec 091 FR-029 to FR-032). */
+  part?: { name: string; view: View };
+  /** Shown in place of the canvas. */
+  overview?: ReactNode;
 }
+
+type Part = Pick<WorkspaceProps, "part">;
+const AUTOMATIC = {};
+/** The canvas with the whole design or the part of it, whose nodes stay where the automatic layout puts them. */
+const Canvas = ({ part, overview, ...canvas }: ComponentProps<typeof DiagramCanvas> & Pick<WorkspaceProps, "part" | "overview">) => {
+  if (overview) return <div className="flex h-full p-4">{overview}</div>;
+  return part ? <DiagramCanvas key={part.name} {...canvas} positions={AUTOMATIC} onMoveNode={undefined} /> : <DiagramCanvas key="" {...canvas} />;
+};
+/** What the canvas shows, while there is one. */
+const Header = ({ overview, ...header }: ComponentProps<typeof CanvasHeader> & Pick<WorkspaceProps, "overview">) => !overview && <CanvasHeader {...header} />;
+/** What moves the nodes, or where they can be moved. */
+const Moves = ({ part, children }: Part & { children: ReactNode }) => (part ? <p className="px-2 text-xs">Choose Everything to move the parts.</p> : children);
+const drawnOf = ({ part }: Part, view: View) => part?.view ?? view;
+/** Says in a tab that it is not only about the drawn part. */
+const Whole = ({ part }: Part) => part && <p className="mb-4 text-xs text-muted-foreground">About the whole design, not only {part.name}.</p>;
 
 /**
  * archline's workspace: the drawers, the canvas and every action on the document the page hands it (spec 071 research R3).
@@ -161,7 +190,7 @@ export interface WorkspaceProps {
  * - CRAP Score: not measured; threshold <= 25
  * - Caching: none
  */
-const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wordmark, canvasNotice, projectBar }: WorkspaceProps) => {
+const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wordmark, canvasNotice, projectBar, chosen, archFrame, opensOn, selectsLine, onSelected, underCanvas, part, overview }: WorkspaceProps) => {
   const engine = useEngine();
   const [announcement, setAnnouncement] = useState("");
   const announce = useCallback((message: string) => setAnnouncement(message), []);
@@ -172,16 +201,16 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
   }, []);
 
   const { doc, view, stats, commit: save, archText, archProblem, archUnsaved, typeArch, leaveArch, model, undo, redo, canUndo, canRedo, storageOk, exportDocument, shareLinkFor } = useDocument(onNotice);
+  const drawn = drawnOf({ part }, view);
   const archline = useMemo(() => (archProblem ? refusing(engine, archProblem) : engine), [engine, archProblem]);
 
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
-  const [selectedRef, setSelectedRef] = useState<string | null>(null);
   const [selectedEntry, setSelectedEntry] = useState<string | null>(null);
   const [selectedWorkflow, setSelectedWorkflow] = useState<string | null>(null);
   // The Model tab holds the text box, so it is open at every width (spec 071 FR-022).
   const [leftOpen, setLeftOpen] = useState(() => Boolean(modelPanel) || window.innerWidth >= 1024);
   const [rightOpen, setRightOpen] = useState(() => window.innerWidth >= 1280);
-  const [leftTab, setLeftTab] = useState("model");
+  const [leftTab, setLeftTab] = useState<string>(() => opensOn ?? "model");
   const [rightTab, setRightTab] = useState("trace");
   const [focus, setFocus] = useState(false);
   const [fitSignal, setFitSignal] = useState(0);
@@ -191,37 +220,35 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
   const [share, setShare] = useState<ShareState>(null);
   const jsonInput = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    if (!selectsLine) return;
+    setLeftOpen(true);
+    setLeftTab("arch");
+  }, [selectsLine]);
+
   // Drop selections that no longer exist after undo, reset or import.
   useEffect(() => {
-    if (selectedNodeId && !view.nodes.some((n) => n.id === selectedNodeId)) setSelectedNodeId(null);
+    if (selectedNodeId && !drawn.nodes.some((n) => n.id === selectedNodeId)) setSelectedNodeId(null);
     if (selectedEntry && !view.timeline.some((t) => t.id === selectedEntry)) setSelectedEntry(null);
-    if (selectedRef && !view.nodes.some((n) => n.sourceRefs.includes(selectedRef))) setSelectedRef(null);
     if (selectedWorkflow && !view.workflows.some((w) => w.name === selectedWorkflow)) setSelectedWorkflow(null);
-  }, [view, selectedNodeId, selectedEntry, selectedRef, selectedWorkflow]);
+  }, [view, drawn, selectedNodeId, selectedEntry, selectedWorkflow]);
 
-  const tracedIds = useMemo(
-    () =>
-      new Set(
-        selectedRef
-          ? view.nodes.filter((n) => n.sourceRefs.includes(selectedRef)).map((n) => n.id)
-          : view.workflows.find((w) => w.name === selectedWorkflow)?.nodeIds,
-      ),
-    [view, selectedRef, selectedWorkflow],
-  );
+  const { selectedRef, tracedIds, reveal, clearRef, traceRef, pressRefs } = useTraced(drawn, selectedNodeId, setSelectedNodeId, selectedWorkflow, chosen);
+
   const entry = view.timeline.find((t) => t.id === selectedEntry);
   // What the entry added or changed that is still in the diagram.
   const addedIds = useMemo(() => {
     const touched = new Set(entry && [...entry.changes.nodesAdded, ...entry.changes.nodesChanged].map((n) => n.id));
-    return new Set(view.nodes.filter((n) => touched.has(n.id)).map((n) => n.id));
-  }, [view, entry]);
+    return new Set(drawn.nodes.filter((n) => touched.has(n.id)).map((n) => n.id));
+  }, [drawn, entry]);
   const addedGroups = useMemo(() => new Set(entry?.changes.groupsAdded ?? []), [entry]);
 
   const clearSelection = useCallback(() => {
     setSelectedNodeId(null);
-    setSelectedRef(null);
+    clearRef();
     setSelectedEntry(null);
     setSelectedWorkflow(null);
-  }, []);
+  }, [clearRef]);
 
   // Saves a change. One that added something is highlighted, unless the user is tracing something else.
   const commit = (next: ArchDocument, whole = false) => {
@@ -404,8 +431,16 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
     }
   };
 
+  // A press on a part also chooses a name it stands for (spec 091 FR-014), so pressing it again goes to the next name.
+  const pressNode = (id: string) => {
+    if (!pressRefs(id)) return selectNode(id === selectedNodeId ? null : id);
+    selectNode(id);
+    setSelectedEntry(null);
+    setSelectedWorkflow(null);
+  };
+
   const selectRef = (ref: string | null) => {
-    setSelectedRef(ref);
+    traceRef(ref);
     setSelectedWorkflow(null);
     if (ref) setSelectedEntry(null);
   };
@@ -413,7 +448,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
   const selectEntry = (id: string | null) => {
     setSelectedEntry(id);
     setSelectedWorkflow(null);
-    if (id) setSelectedRef(null);
+    if (id) clearRef();
   };
 
   const highlightWorkflow = (name: string | null) => {
@@ -469,6 +504,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
           Animate
         </Label>
       </div>
+      <Moves part={part}>
       <div className="flex items-center gap-2 rounded-xl px-2">
         <Switch id="snap-toggle" checked={snap} onCheckedChange={setSnap} />
         <Label htmlFor="snap-toggle" className="cursor-pointer text-xs">
@@ -479,6 +515,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
         <LayoutGrid className="mr-1.5 h-3.5 w-3.5" />
         Auto-layout
       </Button>
+      </Moves>
     </>
   );
 
@@ -519,7 +556,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
           <Tabs value={leftTab} onValueChange={setLeftTab} className="flex min-h-0 flex-1 flex-col">
             <TabsList className="ml-4 mr-12 mt-3 grid h-auto shrink-0 grid-cols-6 gap-1 rounded-xl lg:mr-4">
               {LEFT_TABS.map(({ value, label, icon: Icon, span }) => (
-                <TabsTrigger key={value} value={value} className={`${span} h-12 flex-col gap-1 rounded-lg px-1 py-1 text-xs`}>
+                <TabsTrigger key={value} value={value} autoFocus={value === opensOn} className={`${span} h-12 flex-col gap-1 rounded-lg px-1 py-1 text-xs`}>
                   <Icon className="h-4 w-4" aria-hidden="true" />
                   {label}
                 </TabsTrigger>
@@ -530,6 +567,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
                 {modelPanel ?? (model && <ImportPanel {...model} current={doc.draft?.source ?? null} onLoad={loadModel} />)}
               </TabsContent>
               <TabsContent value="load" className="mt-0 p-4">
+                <Whole part={part} />
                 <LoadPanel
                   doc={doc}
                   view={view}
@@ -574,15 +612,19 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
                 <ArchPanel
                   doc={doc}
                   text={archText}
+                  frame={archFrame}
                   unsaved={archUnsaved}
                   onType={(text) => {
                     setSelectedEntry(null);
                     typeArch(text);
                   }}
                   onLeave={leaveArch}
+                  selectsLine={selectsLine}
+                  onSelected={onSelected}
                 />
               </TabsContent>
               <TabsContent value="services" className="mt-0 space-y-6 p-4">
+                <Whole part={part} />
                 <ServicesPanel doc={doc} onGroup={groupServices} onUngroup={ungroupServices} />
                 <WorkflowsPanel
                   view={view}
@@ -600,6 +642,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
                 />
               </TabsContent>
               <TabsContent value="data" className="mt-0 p-4">
+                <Whole part={part} />
                 <DataPanel
                   doc={doc}
                   view={view}
@@ -629,8 +672,9 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
           <Behind text="model" problem={model?.problem} />
         <Behind text="architecture" problem={archProblem} />
           {!focus && (
-            <CanvasHeader
-              view={view}
+            <Header
+              overview={overview}
+              view={drawn}
               selectedRef={selectedRef}
               highlight={highlight}
               onSelectRef={selectRef}
@@ -639,8 +683,10 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
             />
           )}
           <div className="relative min-h-0 flex-1">
-            <DiagramCanvas
-              view={view}
+            <Canvas
+              part={part}
+              overview={overview}
+              view={drawn}
               positions={doc.positions}
               selectedNodeId={selectedNodeId}
               tracedIds={tracedIds}
@@ -649,7 +695,8 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
               traffic={animate ? trafficOf(view, stats) : null}
               fitSignal={fitSignal}
               controls={canvasControls}
-              onSelectNode={(id) => selectNode(id === selectedNodeId ? null : id)}
+              reveal={reveal}
+              onSelectNode={pressNode}
               onMoveNode={moveNode}
             />
             {focus && (
@@ -668,6 +715,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
               </div>
             )}
           </div>
+          <div hidden={focus}>{underCanvas}</div>
         </section>
 
         <SideDrawer side="right" label="Trace, timeline and metrics" open={rightOpen && !focus} onClose={() => setRightOpen(false)}>
@@ -680,20 +728,22 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
             <div className="min-h-0 flex-1 overflow-y-auto">
               <TabsContent value="trace" className="mt-0 p-4">
                 <TracePanel
-                  view={view}
+                  view={drawn}
                   selectedNodeId={selectedNodeId}
                   selectedRef={selectedRef}
                   tracedIds={tracedIds}
                   addedIds={addedIds}
-                  onSelectNode={selectNode}
+                  onSelectNode={(id) => pressNode(id ?? selectedNodeId!)}
                   onSelectRef={selectRef}
                   onClear={clearSelection}
                 />
               </TabsContent>
               <TabsContent value="timeline" className="mt-0 p-4">
+                <Whole part={part} />
                 <Timeline timeline={view.timeline} sources={view.sources} selectedId={selectedEntry} onSelect={selectEntry} />
               </TabsContent>
               <TabsContent value="metrics" className="mt-0 p-4">
+                <Whole part={part} />
                 <MetricsPanel stats={stats} />
               </TabsContent>
             </div>

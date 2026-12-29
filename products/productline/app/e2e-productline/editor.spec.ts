@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { createRequire } from "node:module";
-import { addArchitecture, billing, blank, modelText, openProjects, record, seed } from "./helpers";
+import { architecturePart, addArchitecture, billing, blank, modelText, openProjects, record, seed } from "./helpers";
 
 // Spec 074 User Stories 2 and 3, FR-020 to FR-042, and the ten behaviours of eventline's app-editor.test.js.
 const editing = createRequire(import.meta.url)("../../../eventline/site/app/editing.js");
@@ -307,7 +307,7 @@ test.describe("completion", () => {
     await expect(list(page)).toBeVisible();
     await expect(page.getByTestId("model-status")).toHaveAttribute("data-kind", "error");
     await addArchitecture(page).click();
-    await expect(page.getByRole("button", { name: "Hide Architecture" })).toBeVisible();
+    await expect(architecturePart(page)).toHaveText("Architecture");
     await expect(page.getByRole("listbox", { name: "Suggestions" })).toBeHidden();
     await expect(modelText(page)).toHaveAttribute("aria-expanded", "false");
     await expect(page.locator(".model-editor")).toHaveCount(1);

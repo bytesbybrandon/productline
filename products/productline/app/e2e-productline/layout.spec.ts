@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { addArchitecture, billing, board, box, hideArchitecture, modelText, nodes, record, seed, selected, stored, undoButton, withArchitecture } from "./helpers";
+import { addArchitecture, billing, board, box, details, hideSide, modelText, nodes, record, seed, selected, stored, undoButton, withArchitecture } from "./helpers";
 
 // Spec 078 User Story 4 and FR-034: room for the text or the drawing, and the two sides.
 const edge = (page: Page) => page.getByRole("separator", { name: "Width of the text" });
@@ -127,7 +127,7 @@ test("the switch shows the Model or archline's workspace, with the same text and
 
 test("hiding Architecture shows the Model, without a switch", async ({ page }) => {
   await withArchitecture(page);
-  await hideArchitecture(page).click();
+  await hideSide(page, "Architecture");
   await expect(board(page)).toBeVisible();
   await expect(page.getByTestId("side-switch")).toHaveCount(0);
 });
@@ -199,7 +199,7 @@ for (const width of [320, 390, 768, 1024, 1440]) {
     await page.getByTestId("context").selectOption("Overview");
     await fits(page.locator("main button:visible"));
     await page.getByTestId("context").selectOption("Notifications");
-    await page.getByRole("button", { name: /^What the model says/ }).click();
+    await details(page).click();
     await expect(board(page)).toBeVisible();
     await fits(page.locator("main button:visible"));
     expect((await board(page).boundingBox())!.height).toBeGreaterThan(100);
@@ -252,8 +252,9 @@ test("with Architecture on, the text fills the panel and grows with the window",
   await withArchitecture(page);
   const height = () => modelText(page).evaluate((e) => (e as HTMLElement).offsetHeight);
   const room = async () => {
-    const button = (await hideArchitecture(page).boundingBox())!;
-    return Math.round(page.viewportSize()!.height - button.y - button.height);
+    // The last thing in the panel: the status line's row, with Format.
+    const last = (await page.getByTestId("model-status").locator("..").boundingBox())!;
+    return Math.round(page.viewportSize()!.height - last.y - last.height);
   };
   const before = await height();
   const under = await room();

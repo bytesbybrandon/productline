@@ -22,7 +22,7 @@ The slice is too large for one reviewable pull request, so it is split in four.
 | PR | Holds | Useful alone because |
 |---|---|---|
 | A: the drawing | The two-pane page, the four diagrams, zoom and fit, loose ends, tracing, a box and its lines found from either side, the last good drawing, the light board, the SVG download, the starter model, the Model and Architecture switch | Someone can write a model and see it, which productline cannot do today |
-| B: large models | The context list, the overview, neighbouring contexts, Find a name, links between diagrams, and the panel under the drawing that unfolds what the selected name does | A model of hundreds of commands becomes readable |
+| B: large models | The context list, the overview, neighbouring contexts, Find a name, links between diagrams, and the panel under the drawing that unfolds what the selected name does, which is the Model's part of spec 091's panel now | A model of hundreds of commands becomes readable |
 | C: checks | The findings with their four profiles and how to fix each, line marks, badges, from a finding to its lines and box | The page says what is wrong with a model that parses |
 | D: the mock's look | The mock's colours, type and controls, on the Model and Architecture sides together, in today's layout | Both sides look like one app, in the owner's design |
 
@@ -159,7 +159,7 @@ An architect opens a model of 20 contexts and 240 commands, sees every context, 
 6. **Given** one context drawn, **When** the caret is clicked or moved by a navigation key into another context's statement, **Then** the drawing goes to that context; typing never changes the context.
 7. **Given** statements in no context, **Then** the overview has a card for them that opens Everything and says why, because the engine draws no part of its own for them.
 8. **Given** the drawn context is renamed in the text, **Then** the drawing stays on it; **Given** it is removed, **Then** the pane goes to what the model would open on.
-9. **Given** a selected name, **When** the panel under the drawing is unfolded, **Then** it says the name's line, what it records, what it refuses with, what it is built from and what follows it; folded, only its heading is left, and it starts folded.
+9. **Given** a selected name, **When** the panel under the drawing is unfolded, **Then** the Model's part says the name's line, what it records, what it refuses with, what it is built from and what follows it; folded, only its heading is left, and it starts folded.
 
 ---
 
@@ -241,7 +241,7 @@ The engineer reads what eventline's checks say about the model, beside the lines
 
 - **FR-020**: The lines of a box MUST be the engine's `data-lines`, and those of an event every line of code that writes its name; the box at the caret MUST be chosen as `playground.js` `nodeAtCaret` does.
 - **FR-021**: Tracing MUST light what `playground.js` `traceBoard` lights and say what it says; repeats MUST act as their original.
-- **FR-022**: The selection MUST survive a redraw while its box exists, and move to the box that took its place when only its name was retyped, and the caret MUST win while focus is in the text.
+- **FR-022**: The selection MUST survive a redraw while its box exists, and move to the box that took its place when only its name was retyped, and a name at the caret MUST win while focus is in the text.
 - **FR-023**: The marked lines MUST be shown in the editor by more than colour, and MUST NOT change the editor's own selection, caret or undo.
 - **FR-024**: The selected name and the shown side MUST be kept in one hook with no dependency on the drawing, so another aspect can share them later.
 
@@ -262,7 +262,8 @@ The engineer reads what eventline's checks say about the model, beside the lines
 - **FR-041**: Whether a model is large, what it opens on, and what is drawn after an edit MUST be pure functions of the model and the reader's last choice.
 - **FR-042**: Find a name MUST be a combobox with a list, over the names `namesFrom` gives completion and the names of workers and policies.
 - **FR-043**: Links and a context MUST exclude each other in one pure function that makes the engine's options.
-- **FR-044**: The panel under the drawing MUST take its facts from the parsed model through one pure function, and MUST be a button with an expanded state over the region it controls.
+- **FR-044**: The Model's part of the panel under the drawing MUST take its facts from the parsed model through one pure function, and the panel MUST be opened by a button with an expanded state over the region it controls.
+  Spec 091 FR-020 to FR-027 say what the other parts hold.
 
 ### Checks (PR C)
 

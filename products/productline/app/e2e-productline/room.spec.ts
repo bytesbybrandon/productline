@@ -24,8 +24,8 @@ const errors: string[] = [];
 test.beforeEach(({ page }) => { errors.length = 0; page.on("pageerror", (e) => errors.push(e.message)); });
 test.afterEach(() => expect(errors).toEqual([]));
 
-for (const width of [390, 768, 1280, 1920]) {
-  test(`nothing moves from the first frame at ${width} px, with the fonts and the Room late (FR-018)`, async ({ page }) => {
+for (const at of ["", "docs/"]) for (const width of [390, 768, 1280, 1920]) {
+  test(`nothing moves on /${at} from the first frame at ${width} px, with the fonts and the Room late (FR-018)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.addInitScript(() => {
       const w = window as unknown as { moved: number };
@@ -35,7 +35,7 @@ for (const width of [390, 768, 1280, 1920]) {
     let letIn = () => {};
     const wait = new Promise<void>((done) => (letIn = done));
     await page.route(/\.woff2$/, async (route) => { await wait; await route.continue(); });
-    await page.goto(site, { waitUntil: "commit" });
+    await page.goto(site + at, { waitUntil: "commit" });
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.waitForTimeout(500); // the page as it is without its fonts
     expect(await page.evaluate(() => document.fonts.check("700 20px Archivo"))).toBe(false);
