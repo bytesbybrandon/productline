@@ -115,6 +115,8 @@ export function ArchPanel({ doc, text, unsaved, frame = (box) => box, onType, on
                 <li key={i}>
                   <button
                     type="button"
+                    // The text keeps the focus: leaving it can show a notice, which would move this button away during the press.
+                    onMouseDown={(e) => e.preventDefault()}
                     onClick={() => d.source.line && selectLine(area.current, d.source.line)}
                     className={cn(
                       "flex w-full gap-2 rounded-xl border px-3 py-2 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",

@@ -57,7 +57,7 @@ A person pastes an eventline model into the textarea and sees, without installin
 **Acceptance Scenarios**:
 
 1. **Given** the page has loaded, **When** the person pastes a model that parses, **Then** the counts, the screens, copy and no-screen tables, the findings table and the wireframe all show that model.
-2. **Given** a model that does not parse, **When** it is in the textarea, **Then** the status line says the parser's message, which ends with its line, as archline and productline show it, and the last results that parsed stay on screen, marked as from an earlier version of the text.
+2. **Given** a model that does not parse, **When** it is in the textarea, **Then** the status line says `parse failed: model.dsl:<line>: <message>`, as the CLI words it, and the last results that parsed stay on screen, marked as from an earlier version of the text.
 
 ### User Story 2: Start from an example (Priority: P1)
 
