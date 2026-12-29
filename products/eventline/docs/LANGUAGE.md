@@ -372,6 +372,7 @@ from [OrdersToShip] -> fulfilment-worker -> shipOrder(cartId)
 - Event Modeling starts an automation from a to-do read model, so pending work is visible and resumable.
   `eventmodeling` reports the shorthand at info and `slicerm` at warn (rule `automation-reads-event`), and under those rule sets and `workshop` the board draws the implied to-do read model.
   The second form satisfies it, and so does the first when the read model it reads is fed by the trigger event.
+  Neither applies to an event from outside, one that nothing in the model records: a translator may start straight from it.
 - `readmodel from [...]` and `view from [...]` are parse errors, because `readmodel` and `view` declare read models.
   Write one of the forms above, or `every 1 hours from [...] -> ...` to read on a schedule.
   An event called `readmodel` or `view` still starts a policy in every other form, such as `readmodel { id } from [OrdersToShip] -> ...`, and `readmodel from [a] = ...` declares a read model named `from`.
@@ -656,7 +657,8 @@ An element at the top level keeps its bare name.
 A reference that is ambiguous draws no arrow; one that names nothing draws the "not declared" box, as before.
 `parse -f json` keeps every name as written.
 
-`eventline-axi validate` warns when a context reads an event that another context emits but does not list in `publishes`.
+`eventline-axi validate` warns when a context reads an event that another context emits and leaves out of its `publishes` list.
+A context without a `publishes` list is not checked.
 `eventline-axi diagram contextmap` draws the contexts and the events that cross between them.
 
 A context written in several blocks, in one file or across a folder's files, is one context.
@@ -834,8 +836,7 @@ In the model above, `cart-abandoned` is not drawn, and `validate --profile works
 
 A used event that nothing records is either declared or assumed.
 A command that checks a declared one says `checks cart-abandoned (declared)` instead of `(assumed)`.
-Where the board draws such an event, as the event that starts a policy, a declared one is filled with a dashed outline and marked `declared` instead of `assumed`, or `declared · Shop` when it is declared inside `context Shop`.
-A read model fed by one says `from cart-abandoned (declared)`.
+The board draws such an event when it starts a policy or feeds a read model: a declared one is filled with a dashed outline and marked `declared` instead of `assumed`, or `declared · Shop` when it is declared inside `context Shop`.
 `eventline-axi events` lists declared events and says which are not used and which are not recorded.
 
 A field list is the event's contract.
@@ -1108,7 +1109,8 @@ The usual choices are `text`, `number`, `id`, `datetime`, `yesno`, `list[T]` and
 ### Event naming
 
 `event-naming: kebab | pascal | none` in the `system` block sets what `validate` expects.
-`kebab` is the default and means `{aggregate}-{verb}`.
+Without it, names are not checked.
+`kebab` means `{aggregate}-{verb}`.
 `pascal` accepts `AccountCreated`.
 `none` turns the check off.
 
@@ -1175,6 +1177,7 @@ user -> pay(id) in Account(id)
 ```
 
 - `given [...]` lists events that already happened, and may repeat.
+  It may also name a read model with what it shows, as in `given [Rooms { roomId: 1 }]`; when an event has the same name, the event is meant.
 - `when command(...)` is exactly one command, the one the scenario sits under.
 - `then [...]` lists the events it records, or `then reject CODE` names a rejection of that command.
 - A scenario with a line shaped like that is read as steps.
@@ -1182,9 +1185,23 @@ user -> pay(id) in Account(id)
   Mixing the two in one scenario is an error.
 - `validate` warns when a step scenario lacks `when` or `then`, runs a different command, names an event nobody records or reads, or expects an event or rejection the command does not have.
   It also warns when a step names a field its event does not have, or an argument its command does not have.
-  It says nothing about an event whose fields the model does not fully state.
+  It says nothing about an event or a read model whose fields the model does not fully state.
 - A rejection covered by a `then reject CODE` step needs no word match in prose for `--profile slicerm`.
-- Read models and policies take prose scenarios for now.
+
+Under a read model a scenario has `given` and `then`, and no `when`: the events are given, and the read model shows the result.
+
+```eventline
+manager -> addRoom(roomId)
+  --[default]--> [room-added { roomId }]
+readmodel Rooms() = [room-added*] => { roomId }
+  scenario "a new room is listed" {
+    given [room-added { roomId: 1 }]
+    then [Rooms { roomId: 1 }]
+  }
+```
+
+- `then [...]` names that read model, once for each row it shows.
+- `given []` says that nothing has happened yet.
 
 `eventline-axi scenarios <file>` lists each scenario, what it checks and how many lines it has.
 `validate` warns about an empty scenario or a repeated name under the same command or read model.

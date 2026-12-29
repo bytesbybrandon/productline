@@ -34,9 +34,10 @@ A short map of the code, for people changing it.
 
 A diagram draws only what the model states.
 
-- A command's `on [...]` fact that nobody emits shows as `(assumed)`, or `(declared)` when the model declares it, in the command's `checks` note, not as a node, unless a policy starts on that event and so gives it a box.
+- A command's `on [...]` fact that nobody emits shows as `(assumed)`, or `(declared)` when the model declares it, in the command's `checks` note, not as a node, unless a policy starts on that event or a read model is fed by it, which gives it a box.
 - The board draws an unnamed `automation` processor for a rule with no worker, which the model does not write.
 - Under the `workshop`, `eventmodeling` and `slicerm` rule sets the board also draws an implied read model, drawn dashed, because those rule sets teach the to-do read model.
+  An event that nothing in the model records comes from outside and gets none.
   Under `core` it does not, because the model states no read model, and the event's arrow runs straight into the processor.
 - A command that a policy calls but nobody declared is drawn dashed and marked "not modeled".
 - A repeat draws an element the model states again where it is used, so arrows run forward in time; it is not a new element and is not counted.
@@ -71,19 +72,20 @@ The board graph is internal and is not public API; the library API and the outpu
 - `buildBoard(model, { profile, profiles, extensions })` and `render(..., { profile, profiles, extensions })` take the rule set as `check` does, `core` by default, and throw on an unknown profile.
   The board draws the to-do read model when the resolved list includes `eventline:eventmodeling`, and its cache keys on the resolved list and `showUnused`.
 - `buildBoard(model, { showUnused: false })`, which the playground uses while its "Show loose ends" box is off, leaves out the loose ends: each read model that no command or policy reads with `from [...]`, that no `@trigger` reaches and that no live event feeds, and each declared worker no policy runs.
+  An event from outside that only such a read model uses goes with it.
   An event is live when a command can record it, a policy rule records it, or it starts a policy.
   A refusing branch records nothing, and neither does an `always` edge that can never run because every outcome refuses; an `on [...]` check or an `event` declaration alone does not make an event live.
   By default, and in every CLI output, the board draws every element.
 - When an event starts a policy and no `from [...]` read model it reads is fed by that event, the board under `core` draws a solid `triggers` arrow from the event to the processor, which sits in the column after the event.
   The arrow carries the rule's guard for an unnamed policy and no label for a named one.
-- Under `workshop`, `eventmodeling` and `slicerm` the board instead draws an implied read model with the id `implied:<event>` between the event and the processor.
+- Under `workshop`, `eventmodeling` and `slicerm` the board instead draws an implied read model with the id `implied:<event>` between the event and the processor, unless nothing in the model records the event.
   There is one per triggering event, shared by every policy that event triggers.
   It takes the source lines of those policies and has no links.
 - A policy that starts on `from [...]` has no event and no implied read model.
   Its processor sits right of the latest read model it reads.
 - A declared event (`event item-added { ... }`) is drawn only when something uses it.
-  When nothing records it and it starts a policy, its box is filled with a dashed outline and has the sub-label `declared` instead of `assumed`.
-- A dotted "decides from" arrow runs from each event box a command reads in `on [...]` to the command; the only other edge from an event into the actor row is the solid arrow into a processor that `core` draws in place of an implied read model.
+  When nothing records it and it starts a policy or feeds a read model, its box is filled with a dashed outline and has the sub-label `declared` instead of `assumed`.
+- A dotted "decides from" arrow runs from each event box a command reads in `on [...]` to the command; the only other edge from an event into the actor row is the solid arrow into a processor that is drawn where no read model stands between them.
   The command's `checks ...` note keeps only the facts that have no box.
   Command ordering still uses them.
 - Before a box is drawn, what it uses is drawn: what records an event comes before what reads it, whether a command or a policy records it.
