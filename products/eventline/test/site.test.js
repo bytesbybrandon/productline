@@ -34,7 +34,7 @@ test('the DSL listing on the page matches the file line for line', () => {
 });
 
 test('the event model board on the page is the one eventline derives today', () => {
-  assert.equal(read('site/assets/eventmodel.svg'), render(parse(dsl), 'eventmodel', 'svg', 'dark', { profile: 'eventmodeling' }), 'run: node scripts/build-site.js');
+  assert.equal(read('site/assets/eventmodel.svg'), render(parse(dsl), 'eventmodel', 'svg', 'dark', { profile: 'eventmodeling', showUnused: false }), 'run: node scripts/build-site.js');
   const [, w, h] = read('site/assets/eventmodel.svg').match(/width="(\d+)" height="(\d+)"/);
   assert.ok(html.includes(`src="assets/eventmodel.svg" width="${w}" height="${h}"`), 'the page keeps the room the board needs');
 });

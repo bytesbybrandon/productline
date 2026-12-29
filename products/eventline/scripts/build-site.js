@@ -129,7 +129,7 @@ async function main() {
 
   fs.copyFileSync(src, out(OUT.dsl));
   fs.mkdirSync(path.dirname(out(OUT.board)), { recursive: true });
-  fs.writeFileSync(out(OUT.board), render(model, 'eventmodel', 'svg', 'dark', { profile: 'eventmodeling' })); // as the playground on the same page draws it
+  fs.writeFileSync(out(OUT.board), render(model, 'eventmodel', 'svg', 'dark', { profile: 'eventmodeling', showUnused: false })); // as the playground on the same page draws it
   fs.mkdirSync(path.dirname(out(example(EXAMPLES[0]))), { recursive: true });
   for (const f of EXAMPLES) fs.copyFileSync(path.join(root, 'examples', `${f}.dsl`), out(example(f)));
   const b = bundles();

@@ -277,6 +277,14 @@ test('a model without a stated set opens with Event Modeling, and only another s
   for (const page of [html, read('site/app/index.html')]) assert.deepEqual([...page.matchAll(/data-profile="(\w+)" aria-pressed="true"/g)].map((m) => m[1]), ['eventmodeling']);
 });
 
+test('the example that a first visitor sees passes the set it opens with', async () => {
+  const lib = require('../lib');
+  const h = fakePage();
+  const pg = h.api.mount(h.root, {});
+  await settle();
+  assert.deepEqual(lib.check(lib.parse(pg.getText()), { profile: h.api.START_SET }), []);
+});
+
 test('a practice attempt and its reference open with the set that the review draws with', () => {
   const app = read('site/app/app.js');
   assert.match(app, /PRACTICE_SET = 'core'/);

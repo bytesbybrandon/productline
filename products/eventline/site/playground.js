@@ -382,7 +382,6 @@
       '',
       '// A command asks. The guards on its edges decide which events are recorded.',
       'Customer -> addItem(cartId, sku) in Cart(cartId)',
-      'on [cart-opened(cartId)]',
       '  --[outOfStock(sku)]--> [item-rejected { cartId, sku }]',
       '  --[default]--> [',
       '    item-added { cartId, sku, addedAt: clock.wall() }',
@@ -399,9 +398,9 @@
       '  items: count(item-added*(cartId))',
       '}',
       '',
-      '// A policy watches an event and issues the next command.',
-      'order-placed { cartId }',
-      '  -> fulfilment-worker -> shipOrder(cartId)',
+      '// A policy works through a to-do list, one more read model, and issues the next command.',
+      'readmodel OrdersToShip = [order-placed] => { cartId }',
+      'from [OrdersToShip] -> fulfilment-worker -> shipOrder(cartId)',
       '',
     ].join('\n');
     const pgEl = {
