@@ -886,20 +886,6 @@
  "check": {
   "core": [
    {
-    "severity": "warn",
-    "rule": "event-naming",
-    "category": "naming",
-    "profile": "core",
-    "message": "Event \"readmodel\" does not match {aggregate}-{verb}",
-    "line": "",
-    "endLine": null,
-    "subject": null,
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#event-naming",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
     "severity": "info",
     "rule": "command-inputs",
     "category": "structure",
@@ -1143,20 +1129,6 @@
    }
   ],
   "workshop": [
-   {
-    "severity": "warn",
-    "rule": "event-naming",
-    "category": "naming",
-    "profile": "core",
-    "message": "Event \"readmodel\" does not match {aggregate}-{verb}",
-    "line": "",
-    "endLine": null,
-    "subject": null,
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#event-naming",
-    "namespace": "eventline",
-    "tier": "core"
-   },
    {
     "severity": "info",
     "rule": "command-inputs",
@@ -1535,20 +1507,6 @@
   ],
   "eventmodeling": [
    {
-    "severity": "warn",
-    "rule": "event-naming",
-    "category": "naming",
-    "profile": "core",
-    "message": "Event \"readmodel\" does not match {aggregate}-{verb}",
-    "line": "",
-    "endLine": null,
-    "subject": null,
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#event-naming",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
     "severity": "info",
     "rule": "command-inputs",
     "category": "structure",
@@ -1925,20 +1883,6 @@
    }
   ],
   "slicerm": [
-   {
-    "severity": "warn",
-    "rule": "event-naming",
-    "category": "naming",
-    "profile": "core",
-    "message": "Event \"readmodel\" does not match {aggregate}-{verb}",
-    "line": "",
-    "endLine": null,
-    "subject": null,
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#event-naming",
-    "namespace": "eventline",
-    "tier": "core"
-   },
    {
     "severity": "info",
     "rule": "command-inputs",

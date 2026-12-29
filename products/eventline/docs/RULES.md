@@ -511,7 +511,7 @@ How to fix it: Add boundary Name(key) and put commands in it, query the events a
 Severity: info.
 Category: references.
 
-The actor is neither a declared actor nor a system external.
+The actor is neither a declared actor nor a system external, and no policy runs a processor of that name.
 
 How to fix it: Declare it with actor Name { ... } or list it under external in the system block.
 
@@ -586,7 +586,8 @@ How to fix it: Add --[condition]--> or leave it if that is intended.
 Severity: warn.
 Category: boundary.
 
-A context reads an event another context records but does not list in publishes.
+A context reads an event that another context records and leaves out of its publishes list.
+A context without that list is not checked.
 
 How to fix it: Add the event to publishes of the context that records it, or stop reading it.
 
@@ -608,8 +609,9 @@ Severity: warn.
 Category: naming.
 
 The system block sets event-naming (kebab or pascal) and this event does not follow it.
+Without that setting names are free.
 
-How to fix it: Rename the event, or set event-naming: none.
+How to fix it: Rename the event, or remove event-naming.
 
 ### query-returns
 
@@ -1643,6 +1645,7 @@ Origin: Event Modeling, [Completeness Check](https://eventmodeling.org/posts/wha
 
 Information flows one way.
 An event can only hold what its command was given: its parameters, the boundary key, the facts it needs, or a value it computes.
+A command that states no parameters, or that needs a fact whose fields the model does not state, is not checked.
 
 How to fix it: Add the field to the command, to a fact it needs, or compute it with name: expression.
 
@@ -1673,6 +1676,7 @@ Origin: Event Modeling, [Completeness Check](https://eventmodeling.org/posts/wha
 
 A read model is a fold over events, so every plain field must be in the payload of an event it projects from.
 Computed fields are exempt.
+A read model of an event whose fields the model does not state is not checked.
 
 How to fix it: Add the field to an event it reads, or compute it, as in total: count(order-placed*(id)).
 
@@ -1728,11 +1732,12 @@ Severity: warn.
 Category: order.
 Origin: eventline.
 
-Commands wait for events that others record.
-If they wait on each other in a loop, no order of work can start.
-A command that reads events it records itself is fine: that is how a decision checks what already happened.
+Commands and policies wait for events that others record.
+When all of a loop wait on each other and nothing outside it starts one of them, none can ever run.
+A to-do read model that the outcome of its automation ticks off is fine, and so is a * fact, which may read none.
+A command that reads events it records itself is fine too: that is how a decision checks what already happened.
 
-How to fix it: Break the loop with an event that does not depend on the others, or mark one fact as coming from outside.
+How to fix it: Break the loop with an event that does not depend on the others, or read with * what may not have happened yet.
 
 ### slice-multiple-commands
 
