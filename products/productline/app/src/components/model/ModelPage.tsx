@@ -79,7 +79,7 @@ export function Edge({ value, onChange, controls, range = SPLIT }: { value: numb
  * - CRAP Score: 13.0 at full coverage; threshold <= 25
  * - Caching: the selected box's lines, on the drawing and the text
  */
-export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelView; textless: boolean; onHide: (hide: boolean) => void }) {
+export function ModelPage({ p, v, textless }: { p: ProjectTab; v: ModelView; textless: boolean }) {
   const textId = useId();
   const editor = useRef<EditorHandle>(null);
   const [split, saveSplit] = useChoice("split");
@@ -175,9 +175,6 @@ export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelV
           </h1>
           <p className="mp-asks text-xs text-muted-foreground">What does it do?</p>
           <div className="mp-does">
-            <Button variant="outline" size="sm" className="h-8 rounded-xl text-xs" onClick={() => onHide(!textless)}>
-              {textless ? "Show text" : "Hide text"}
-            </Button>
             <SideSwitch v={v} />
           </div>
         </div>

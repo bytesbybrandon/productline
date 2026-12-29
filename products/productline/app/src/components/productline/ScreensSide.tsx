@@ -306,7 +306,7 @@ function Stage({ s, full, onFull }: { s: Screens; full: boolean; onFull: SidePro
  * - Caching: none
  */
 export function ScreensSide({ held, ...props }: SideProps & { held: React.RefObject<[number, number] | null> }) {
-  const { p, v, textless, onHide, full, onFull } = props;
+  const { p, v, textless, full, onFull } = props;
   const s = useScreens(props);
   const { shown, play, playing, off, light, fixes } = s;
   // Who typed while this code was on its way types on.
@@ -331,7 +331,7 @@ export function ScreensSide({ held, ...props }: SideProps & { held: React.RefObj
       className={`${full ? " is-full" : ""}${playing ? " is-playing" : ""}`}
       text={<><TextFiles p={p} v={v} /><ModelPanel p={p} editor={s.editor} lit={light.lit} soft={s.name.lit.filter((n) => !light.lit.includes(n))} onType={fixes.type} drawn frame={frame} /></>}
     >
-      <ScreensHead v={v} textless={textless} onHide={onHide} out={playing} inert={full} row={s.where.row}>
+      <ScreensHead v={v} out={playing} inert={full} row={s.where.row}>
         <LevelPick level={s.ui.level} onLevel={(level) => s.go({ level })} off={p.readOnly} saveAs={`${fileBase(p.record.name)}.tokens.json`} {...s.file.menu} />
         {!playing && <PlayButton play={play} off={off} onSay={s.setSaid} />}
       </ScreensHead>
