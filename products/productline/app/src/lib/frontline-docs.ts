@@ -46,3 +46,14 @@ export function checksOf(text: string, base: Shown): Check[] {
     };
   });
 }
+
+/** One line of a model for each front annotation; the engine says what each one does. */
+export const ANNOTATED: Record<string, string> = {
+  message: '@front.message(TOOL_TAKEN="Someone else has this tool on those days.")',
+  empty: '@front.empty("No tools in this category yet.")',
+  old: "@front.old(5m)",
+  cards: "@front.cards",
+  aside: "@front.aside",
+  opens: '@front.opens("ToolPage")',
+  session: "@front.session(memberId)",
+};

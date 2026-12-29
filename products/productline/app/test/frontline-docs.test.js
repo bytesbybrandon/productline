@@ -9,7 +9,10 @@ import { fileURLToPath } from 'node:url';
 import { RULES } from 'frontline-axi';
 import { runFrontline } from '../src/lib/frontline.ts';
 import { EXAMPLE_ANSWERS, answered, openGaps } from '../src/lib/frontline-gaps.ts';
-import { FIRST, checksOf } from '../src/lib/frontline-docs.ts';
+import { ANNOTATIONS } from 'frontline-axi/annotations';
+import { CSS, PLAIN, TOKENS, readTokens } from 'frontline-axi/design';
+import { ANNOTATED, FIRST, checksOf } from '../src/lib/frontline-docs.ts';
+import { ALIASED, CASES, CHANGES, KINDS, NAMES, SMALLEST, TOKEN_COMMANDS, saidOf } from '../src/lib/frontline-docs-tokens.ts';
 
 const file = new URL('../src/examples/frontline/tool-library.dsl', import.meta.url);
 const bin = path.join(path.dirname(fileURLToPath(import.meta.resolve('frontline-axi'))), '../bin/frontline-axi.mjs');
@@ -86,6 +89,109 @@ test('notes 4 and 5: lists and pages need empty text on a screen, and a dropped 
     assert.deepEqual(gapsIn(made + view(`@query(returns=${returns})`)), ['unshown-read-model:V'], returns);
   }
   assert.deepEqual(gapsIn(go('Ann', `${SCREEN}    @front.message(NO="No.", OLD="Old.")\n`)), ['stale-front-fact:OLD']);
+});
+
+/* ---------- the tokens file ---------- */
+
+test('every name has its text, and no text is about a name the engine does not have', () => {
+  assert.deepEqual(Object.keys(CHANGES), TOKENS.map(([name]) => name));
+  assert.deepEqual(NAMES.map((t) => [t.name, t.plain]), Object.entries(PLAIN));
+  for (const { name, changes } of NAMES) assert.match(changes, /^[A-Z].*\.$/, name);
+  // The design draws with every property a name sets.
+  for (const [name, , , property] of TOKENS) assert.ok(CSS.includes(`var(${property})`), name);
+});
+
+test('the limits in the table are the ones the engine holds to', () => {
+  const read = (name, value) => { const [group, own] = name.split('.'); return readTokens(JSON.stringify({ [group]: { [own]: { $value: value } } })).ok; };
+  for (const [name, kind, , , range] of TOKENS) {
+    const said = NAMES.find((t) => t.name === name).kind;
+    if (!range) { assert.equal(said, KINDS[kind].title); continue; }
+    const [min, max, unit] = /, (-?\d+) to (\d+)(px)?$/.exec(said).slice(1);
+    const as = (n) => (unit ? `${n}px` : n);
+    assert.deepEqual([min, max].map((n) => read(name, as(Number(n)))), [true, true], name);
+    assert.deepEqual([read(name, as(min - 1)), read(name, as(Number(max) + 1))], [false, false], name);
+  }
+});
+
+test('each kind of value is read as the page writes it, and so are the other ways its text names', () => {
+  assert.deepEqual(new Set(Object.keys(KINDS)), new Set(TOKENS.map(([, kind]) => kind)));
+  const value = (name, json) => { const [group, own] = name.split('.'); const r = readTokens(`{ "${group}": { "${own}": { "$value": ${json} } } }`); assert.equal(r.ok, true, JSON.stringify(r.problems)); return r.theme[name]; };
+  for (const [kind, k] of Object.entries(KINDS)) {
+    assert.equal(TOKENS.find(([name]) => name === k.name)[1], kind);
+    assert.ok(value(k.name, k.write), kind);
+  }
+  assert.equal(value('font.body-weight', '"normal"'), '400');
+  assert.equal(value('font.body-weight', '"bold"'), '700');
+  assert.equal(value('shadow.card', '"none"'), 'none');
+  assert.equal(value('font.body-size', '{ "value": 16, "unit": "px" }'), '16px');
+  assert.equal(value('font.body-size', '"1rem"'), '1rem');
+});
+
+test('the small files do what the page says, in frontline\'s own words', () => {
+  const [mistake, faint, unknown, font] = CASES;
+  assert.equal(readTokens(SMALLEST).theme['color.accent'], '#0a6349');
+  assert.deepEqual(readTokens(SMALLEST).rows.filter((r) => r.from === 'file').map((r) => r.name), ['color.accent']);
+  assert.equal(readTokens(ALIASED).theme['color.accent'], '#0a6349');
+  assert.equal(saidOf(ALIASED), 'tokens.json sets 1 of 29 names.');
+  assert.equal(saidOf(mistake.file), 'color.accent cannot be "green". Write "#0a6349"');
+  assert.equal(saidOf(faint.file), 'tokens.json sets 1 of 29 names, 1 color changed for contrast.');
+  assert.deepEqual(readTokens(faint.file).contrast.filter((c) => c.changed).map((c) => [c.text, c.on, c.drawn]), [['color.on-accent', 'color.accent', '#000000']]);
+  assert.equal(saidOf(unknown.file), 'tokens.json sets 1 of 29 names, 1 not used.');
+  assert.equal(readTokens(font.file).theme['font.body'], '"Inter", system-ui, sans-serif');
+});
+
+test('the tokens commands run as written: a file with every name, its check, and a page in its look', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'frontline-docs-'));
+  try {
+    fs.copyFileSync(file, path.join(dir, 'model.dsl'));
+    const run = (line) => execFileSync(process.execPath, [bin, ...line.replace(/^npx -y frontline-axi /, '').split(' ')], { cwd: dir, encoding: 'utf8', stdio: 'pipe' });
+    run(TOKEN_COMMANDS[0]);
+    const all = readTokens(fs.readFileSync(path.join(dir, 'tokens.json'), 'utf8'));
+    assert.deepEqual([all.rows.filter((r) => r.from === 'file').length, all.theme], [TOKENS.length, PLAIN]);
+    fs.writeFileSync(path.join(dir, 'tokens.json'), SMALLEST);
+    assert.match(run(TOKEN_COMMANDS[1]), /#0a6349/);
+    run(TOKEN_COMMANDS[2]);
+    assert.match(fs.readFileSync(path.join(dir, 'design.html'), 'utf8'), /--t-accent: #0a6349/);
+    fs.rmSync(path.join(dir, 'design.html'));
+    fs.writeFileSync(path.join(dir, 'tokens.json'), CASES[0].file);
+    assert.throws(() => run(TOKEN_COMMANDS[2]));
+    assert.equal(fs.existsSync(path.join(dir, 'design.html')), false, 'a mistake writes no page');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('every front annotation has a line, and the engine reads each with no finding of its own', () => {
+  assert.deepEqual(Object.keys(ANNOTATED), ANNOTATIONS.map((a) => a.name));
+  const said = (name, line) => {
+    const { on: [kind] } = ANNOTATIONS.find((a) => a.name === name);
+    const under = (k) => (k === kind ? `    ${line}\n` : '');
+    const r = runFrontline(`system S {
+}
+actor Ann { auth: session }
+context C {
+  boundary T(toolId)
+  Ann -> go(toolId: id, memberId: id) in T(toolId)
+    @trigger(type=ui, name="ToolPage")
+${under('command')}    --[taken]--> reject TOOL_TAKEN
+    --[default]--> [gone { toolId, memberId }]
+
+  readmodel One(toolId: id) = [gone(toolId)] => { toolId: id } @query(returns=one)
+    @trigger(type=ui, name="ToolPage")
+
+  readmodel All(memberId: id) = [gone(memberId)] => { toolId: id } @query(returns=list)
+    @trigger(type=ui, name="ListPage")
+${under('view')}}
+`);
+    assert.equal(r.ok, true, r.message);
+    return r;
+  };
+  const without = said('message', '');
+  for (const [name, line] of Object.entries(ANNOTATED)) {
+    const r = said(name, line);
+    assert.deepEqual(r.findings.filter((f) => !without.findings.some((g) => g.message === f.message)), [], name);
+    assert.notEqual(JSON.stringify([r.html, r.drawn, r.findings]), JSON.stringify([without.html, without.drawn, without.findings]), `${name} changes what is drawn`);
+  }
 });
 
 test('the first commands run as written on a model, and the last one writes the page it names', () => {
