@@ -54,10 +54,13 @@ test("scenario 1: a chosen context is the only one on every side, and scenario 3
   await expect(nodeNamed(page, "CurrentOrders")).toBeVisible();
   await expect(nodeNamed(page, "CurrentShipments")).toHaveCount(0);
   await expect(nodes(page).filter({ hasText: "API Server" })).toHaveCount(1);
+  // The text opens at the context on every side (issue 448).
+  await expect.poll(() => textAt(page, "Orders")).toBe(true);
 
   await side(page, "Screens");
   await expect(contextList(page)).toHaveValue("in:Orders");
   await expect(thumbs(page).filter({ hasText: "OrderPage" })).toHaveCount(1);
+  await expect.poll(() => textAt(page, "Orders")).toBe(true);
   await expect(thumbs(page).filter({ hasText: "ShipmentPage" })).toHaveCount(0);
   await expect(screenTabs(page).filter({ hasText: "ShipmentPage" })).toHaveCount(0);
 
@@ -77,6 +80,7 @@ test("scenario 1: a chosen context is the only one on every side, and scenario 3
   await expect(page.locator(".cover .cells")).toHaveCount(0);
   await side(page, "Model");
   await expect(contextList(page)).toHaveValue("in:Stock");
+  await expect.poll(() => textAt(page, "Stock")).toBe(true);
   expect(await selected(page)).toEqual([]);
 });
 

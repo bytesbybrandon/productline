@@ -142,15 +142,16 @@ test("3.8 and 4.4: with full storage, a download and the export hold what is on 
   await fill(page);
   const typed = `${billing}// only here\n`;
   await modelText(page).fill(typed);
-  expect(JSON.parse((await download(page, "Download project file")).bytes.toString()).text).toBe(typed);
-  expect((await download(page, "Download text files")).bytes.toString()).toBe(typed);
-  const files = unzip((await download(page, /^Export all/)).bytes);
-  expect(files.filter((f) => f.name.startsWith("text/")).map((f) => f.text).sort()).toEqual([typed, "system Other {}\n"].sort());
-
+  // Before any download: after one the person has a file, and may go on (issue 364).
   await pick(page, [{ name: "new.dsl", text: "system New {}\n" }]);
   await expect(report(page)).toContainText("What is on screen is not saved");
   await page.getByRole("button", { name: "OK" }).click();
   await expect(modelText(page)).toHaveValue(typed);
+
+  expect(JSON.parse((await download(page, "Download project file")).bytes.toString()).text).toBe(typed);
+  expect((await download(page, "Download text files")).bytes.toString()).toBe(typed);
+  const files = unzip((await download(page, /^Export all/)).bytes);
+  expect(files.filter((f) => f.name.startsWith("text/")).map((f) => f.text).sort()).toEqual([typed, "system Other {}\n"].sort());
 });
 
 test("FR-025: files that full storage cannot keep are named", async ({ page }) => {
