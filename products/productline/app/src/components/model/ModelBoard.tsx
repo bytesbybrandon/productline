@@ -216,9 +216,9 @@ interface Props {
  * # Performance & Risk Budget
  * - Tier: P2 (app view)
  * - Complexity: O(M) per new model or choice, where M = its size: the engine's render; O(1) otherwise
- * - Cyclomatic Complexity (CC): 12 measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 14 measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e drawing.spec.ts, drawing-tools.spec.ts and contexts.spec.ts reach each branch; target >= 70%
- * - CRAP Score: 12.0 at full coverage; threshold <= 25
+ * - CRAP Score: 14.0 at full coverage; threshold <= 25
  * - Caching: the drawing, on the model and the choices
  */
 export function ModelBoard({ engine, model, error, v, places, badges, onOpen, onFind, onDrawn, onPress, onStart }: Props) {

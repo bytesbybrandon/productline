@@ -41,7 +41,7 @@ test("a half-typed line keeps the last drawing and says it is behind, until the 
   const before = await drawnIds(page);
   await modelText(page).fill(`${billing}\nUser -> \n`);
   await expect(behind(page)).toHaveRole("status");
-  await expect(behind(page)).toContainText(/^Behind: .*line \d+/);
+  await expect(behind(page)).toHaveText(/^Behind: .* Line \d+ cannot be read: see under the text\.$/);
   expect(await drawnIds(page)).toEqual(before);
   await modelText(page).fill(billing);
   await expect(behind(page)).toBeEmpty();
