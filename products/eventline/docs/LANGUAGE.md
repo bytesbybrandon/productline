@@ -52,6 +52,7 @@ Examples:
 - **Multi-Condition Guards:** Use comma-separated conditions inside the guard: `--[count > limit, $tenant_id:xyz]-->`.
 - **Short Form:** `-[guard]->` means exactly what `--[guard]-->` means, wherever a guard is written: `-[default]-> [account-created { email }]`.
   Open and close a guard with the same form; `--[guard]->` and `-[guard]-->` are errors.
+  After a command, `-->` alone means `--[default]-->` (see [Shorter writing](#shorter-writing)).
 - **Always:** `--[always]--> [events]` works like `finally`: its events are recorded in the same write as whichever branch runs, and also when no guarded branch matches.
   It is not a branch and not a guard, and the short form `-[always]->` works too.
   A command with an `always` edge needs no `default` (`missing-default` does not fire), and `-[default]-> []` stays legal.
@@ -430,6 +431,33 @@ These are parse errors:
 
 On a read model, an event or a policy, `@split` stays a free annotation that nothing reads.
 
+### Shorter writing
+
+What has nothing in it may be left out, so a first draft can hold names alone.
+The short and the long form mean the same, and both stay valid.
+
+| Long form | Short form |
+| :--- | :--- |
+| `readmodel Calendar() = [appointment-added*] => {}` | `readmodel Calendar = [appointment-added*]` |
+| `guest -> addRoom()` | `guest -> addRoom` |
+| `--[default]--> [room-added]`, after a command | `--> [room-added]` |
+| `from [GuestRoster] -> checkoutProcessor -> checkOut()` | `from [GuestRoster] -> checkoutProcessor -> checkOut` |
+
+```text
+actor manager
+
+manager -> addRoom
+  --> [room-added]
+
+readmodel RoomAvailability = [room-added*]
+```
+
+A command still needs an outcome, because the command pattern ends in an event.
+What follows `a -> b` decides what `b` is: another `->` makes it a worker that the event `a` starts, and anything else makes it a command that `a` sends.
+To let the event `room-added` start a worker that records an event, write `room-added -> mailer -> [mail-sent]`.
+With `room-added -> mailer` and `--> [mail-sent]` on the next line, `mailer` is a command, and [`unknown-actor`](./RULES.md#unknown-actor) says so.
+The formatter keeps the form that was written.
+
 ---
 
 ## 2. Event Modeling patterns in eventline
@@ -488,7 +516,7 @@ Use this section as parser-level reference for extension syntax.
 
 ```plaintext
 // Core
-command = actor "->" verb "(" params ")"
+command = actor "->" verb [ "(" params ")" ]
           [ "in" boundary_name "(" [ key_arg { "," key_arg } ] ")" ]   // one key_arg, any expression, per declared key
           [ append ] [ conflict ] [ returns ] [ position ]
           [ annotations ]
@@ -499,7 +527,7 @@ command = actor "->" verb "(" params ")"
 params = param { "," param }
 param  = name [ "?" ] [ ":" type ]
 
-branch = ( "--[" guard "]-->" | "-[" guard "]->" ) ( "[" emitted_events "]" | "reject" CODE )
+branch = ( "--[" guard "]-->" | "-[" guard "]->" | "-->" ) ( "[" emitted_events "]" | "reject" CODE )
 
 named_policy      = "policy" PolicyName "=" policy
 boundary          = "boundary" boundary_name "(" [ key { "," key } ] ")" [ annotations ]
@@ -537,7 +565,7 @@ freshness = "@fresh<" duration ">"
           | "@eventual"
           | "@strong"
 
-read_model = ( "readmodel" | "view" ) name "(" params ")" "=" "[" event_facts "]" "=>" "{" fields "}"
+read_model = ( "readmodel" | "view" ) name [ "(" params ")" ] "=" "[" event_facts "]" [ "=>" "{" fields "}" ]
              [ update ] [ annotations ]
 update     = "@update(" ( "inline" | "async" ) ")"
 
@@ -1195,6 +1223,7 @@ user -> pay(id) in Account(id)
 - `given [...]` lists events that already happened, and may repeat.
   It may also name a read model with what it shows, as in `given [Rooms { roomId: 1 }]`; when an event has the same name, the event is meant.
 - `when command(...)` is exactly one command, the one the scenario sits under.
+  In a scenario written as steps, `when addRoom` means the same as `when addRoom()`.
 - `then [...]` lists the events it records, or `then reject CODE` names a rejection of that command.
 - A scenario with a line shaped like that is read as steps.
   Anything else, such as `Given a user`, stays prose, kept exactly as written.
