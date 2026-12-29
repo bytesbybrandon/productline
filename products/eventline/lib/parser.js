@@ -532,6 +532,9 @@ function parseEmissions(sc, refusal) {
   return emits;
 }
 
+/* The text in brackets at the cursor, or '' when none opens there: parentheses with nothing in them may be left out. */
+const optionalArgs = (sc) => { sc.ws(); return '([{'.includes(sc.s[sc.i] || ' ') ? sc.balanced() : ''; };
+
 const atGuard = (sc) => sc.peek('--[') || sc.peek('-[');
 
 function parseGuard(sc) {
@@ -671,20 +674,20 @@ function parseBoundary(sc, model) {
 }
 
 /**
- * view Name(params) = [ sources ] => { shape } @annotations.
+ * view Name[(params)] = [ sources ] [=> { shape }] @annotations.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(v) where v = characters of the statement (derived by reading the code)
- * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 5 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 1.0 measured; threshold <= 10
+ * - CRAP Score: 5.0 measured; threshold <= 10
  * - Caching: none
  */
 function parseView(sc, model) {
   const line = sc.lineAt();
   const name = sc.ident('a read model name');
-  const paramDefs = parseParams(sc.peek('(') ? sc.balanced() : '');
+  const paramDefs = parseParams(optionalArgs(sc));
   if (sc.peek('=>') || !sc.eat('=')) sc.fail('Expected "=" after the read model name', VIEW_FORM);
   const sources = parseFactList(sc.balanced(false, '"[" after "="', VIEW_FORM), line, false, SOURCE_ID);
   let shape = [];
@@ -705,14 +708,40 @@ function parseView(sc, model) {
 }
 
 /**
- * actor -> command(params) [in Boundary(args)] @annotations, then its on/from clauses and branches.
+ * The outcomes of a command: --[guard]--> with events or a refusal, --[always]--> events, and --> for --[default]-->.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(c) where c = characters of the outcomes (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 8 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 8.0 measured; threshold <= 10
+ * - Caching: none
+ */
+function parseOutcomes(sc, cmd) {
+  while (atGuard(sc) || sc.peek('-->')) {
+    const bline = sc.lineAt();
+    const guard = sc.eat('-->') ? 'default' : parseGuard(sc);
+    let emits = [];
+    let reject = null;
+    sc.ws();
+    const rej = /^reject\s+([A-Za-z_][A-Za-z0-9_]*)/.exec(sc.s.slice(sc.i, sc.i + 80));
+    if (guard === 'always') { cmd.always = parseAlways(sc, cmd, rej, bline); continue; }
+    if (ALWAYS_WORD.test(guard)) throw new ParseError('always stands alone in its guard: --[always]--> [events]', bline);
+    if (rej) { sc.i += rej[0].length; reject = rej[1]; } else emits = parseEmissions(sc, true);
+    cmd.branches.push({ guard: guard === 'default' ? null : guard, default: guard === 'default', emits, reject, line: bline });
+  }
+}
+
+/**
+ * actor -> command[(params)] [in Boundary(args)] @annotations, then its on/from clauses and branches.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(c) where c = characters of the command (derived by reading the code)
- * - Cyclomatic Complexity (CC): 13 measured; target <= 8, over budget
+ * - Cyclomatic Complexity (CC): 9 measured; target <= 8, over budget
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 13.0 measured; threshold <= 10, over budget
+ * - CRAP Score: 9.0 measured; threshold <= 10
  * - Caching: none
  */
 function parseCommand(sc, model, actor, line) {
@@ -741,18 +770,7 @@ function parseCommand(sc, model, actor, line) {
       cmd.from.push(...parseReadFacts(sc.balanced(), line, sc.lineAt()));
     } else break;
   }
-  while (atGuard(sc) || sc.peek('-->')) {
-    const bline = sc.lineAt();
-    const guard = sc.eat('-->') ? 'default' : parseGuard(sc);
-    let emits = [];
-    let reject = null;
-    sc.ws();
-    const rej = /^reject\s+([A-Za-z_][A-Za-z0-9_]*)/.exec(sc.s.slice(sc.i, sc.i + 80));
-    if (guard === 'always') { cmd.always = parseAlways(sc, cmd, rej, bline); continue; }
-    if (ALWAYS_WORD.test(guard)) throw new ParseError('always stands alone in its guard: --[always]--> [events]', bline);
-    if (rej) { sc.i += rej[0].length; reject = rej[1]; } else emits = parseEmissions(sc, true);
-    cmd.branches.push({ guard: guard === 'default' ? null : guard, default: guard === 'default', emits, reject, line: bline });
-  }
+  parseOutcomes(sc, cmd);
   if (!cmd.branches.length && cmd.always) throw new ParseError(`Command "${name}" has only an always edge; always events accompany an outcome, so add at least one --[guard]--> branch`, line);
   if (!cmd.branches.length) throw new ParseError(noOutcome(sc, name, bare), line);
   cmd.endLine = sc.endLine();
@@ -1040,7 +1058,7 @@ function parsePolicy(sc, model, trigger, line) {
       if (sc.peek('[')) rule.emits = parseEmissions(sc);
       else {
         const cname = sc.ident('a command name', QIDENT);
-        rule.command = { name: cname, args: sc.peek('(') ? squash(sc.balanced()) : '' };
+        rule.command = { name: cname, args: squash(optionalArgs(sc)) };
       }
     }
     if (!rule.command && rule.emits.length === 0) throw new ParseError(`Policy ${what} needs a command or at least one event after ->`, rline);

@@ -214,9 +214,9 @@ function arityIssue(cmd, id, keys) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(a) per command where a = length of the binding's argument text, split once; the boundary comes resolved from lib/scopes.js (derived by reading the code)
- * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 9 measured; target <= 8, over budget
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 6.0 measured; threshold <= 10
+ * - CRAP Score: 9.0 measured; threshold <= 10
  * - Caching: the resolved boundary, set once per parse by Model.finalize
  */
 function placementIssues(model, cmd, id, f) {
