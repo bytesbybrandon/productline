@@ -59,7 +59,7 @@ function Sets({ read }: { read: Read }) {
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(1) per render, plus what the file sets while open
- * - Cyclomatic Complexity (CC): 10 counted by hand; target <= 15
+ * - Cyclomatic Complexity (CC): 10 measured by ESLint's complexity rule; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
  * - CRAP Score: 10.0 at full coverage; threshold <= 25
  * - Caching: none
@@ -142,7 +142,7 @@ export function TokensNotice({ models, onDownload }: { models: Models; onDownloa
   return (
     <>
       {wrong && <Refused wrong={wrong} onClose={models.closeWrong} />}
-      {!tokensKept && <p>This browser could not keep the tokens file, so it is gone when the page closes. <button type="button" className="btn" onClick={onDownload}>Download</button></p>}
+      {!tokensKept && <p>This browser could not keep the tokens file, so it is gone when the page closes. <button type="button" className="btn" onClick={onDownload}>Download the tokens file</button></p>}
       {tokensGone && <p>Removed tokens.json. <button type="button" className="btn" id="undo-tokens" onClick={undo}>Undo</button></p>}
     </>
   );

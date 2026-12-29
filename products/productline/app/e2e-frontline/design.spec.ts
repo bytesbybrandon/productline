@@ -356,6 +356,10 @@ test("text with a problem is not lost to another tab or to another file, and Und
   page.once("dialog", (d) => void d.accept());
   await drop(page, [["b.json", accent("#333333")]]);
   await expect(text).toHaveValue(accent("#333333"));
+  await text.fill(unfinished);
+  page.once("dialog", (d) => void d.dismiss());
+  await menu(page, "Remove");
+  await expect(text).toHaveValue(unfinished);
 });
 
 test("with full storage a tokens file written here can be downloaded, leaving asks first, and it is kept once there is room", async ({ page }) => {
@@ -375,7 +379,7 @@ test("with full storage a tokens file written here can be downloaded, leaving as
   await tokensText(page).fill(accent("#444444"));
   const says = notice(page).filter({ hasText: "This browser could not keep the tokens file" });
   const saved = page.waitForEvent("download");
-  await says.getByRole("button", { name: "Download" }).click();
+  await says.getByRole("button", { name: "Download the tokens file" }).click();
   expect(fs.readFileSync(await (await saved).path(), "utf8")).toBe(accent("#444444"));
   page.once("dialog", (d) => { expect(d.message()).toContain("is not kept with your last changes"); void d.dismiss(); });
   await pick(page, "twitter-ui");
