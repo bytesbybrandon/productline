@@ -16,16 +16,16 @@ The compressed JavaScript each route loads, counted by `scripts/check-route-weig
 | archline | `/` | public page | 200 kB | 161.66 kB |
 | archline | `/docs/<slug>` | public page | 200 kB | 175.06 kB |
 | archline | `/app` | tool page | 285 kB | 267.44 kB |
-| productline | `/` | tool page | 285 kB | 229.88 kB |
+| productline | `/` | tool page | 285 kB | 229.89 kB |
 | productline | completion, loaded after `/` with the drawing | chunk | 14 kB | 11.06 kB |
 | productline | the drawing with the Context row, loaded after `/` | chunk | 80 kB | 76.38 kB |
-| productline | Screens, loaded when that side opens | chunk | 55 kB | 49.46 kB |
+| productline | Screens, loaded when that side opens | chunk | 55 kB | 49.56 kB |
 | productline | Architecture, loaded after `/` | chunk | 65 kB | 61.21 kB |
-| productline | frontline's engine for a name's screen, loaded at the first chosen name that can be on one, while Screens is on | chunk | 25 kB | 20.57 kB |
+| productline | frontline's engine for a name's screen, loaded at the first chosen name that can be on one, while Screens is on | chunk | 25 kB | 20.58 kB |
 | productline | the code for files, loaded when one is opened, dropped or downloaded | chunk | 5 kB | 4.00 kB |
 | frontline | `/` | public page | 200 kB | 179.72 kB |
 | frontline | `/docs` | public page | 200 kB | 182.99 kB |
-| frontline | `/app` | tool page | 285 kB | 223.29 kB |
+| frontline | `/app` | tool page | 285 kB | 223.66 kB |
 | the landing page | `/` | public page without an engine | 10 kB | 3.27 kB |
 | the landing page | the Room, loaded when its place is about to be seen | chunk | 15 kB | 4.07 kB |
 | productline's docs | `/docs/` | public page without an engine | 10 kB | 1.74 kB |
