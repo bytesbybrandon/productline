@@ -162,7 +162,8 @@ code, pre { font-family: var(--font-mono); font-size: 0.92em; }
 .tools li p { margin-top: 0.4rem; }
 
 .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.6rem 2rem; padding: 1.6rem var(--pad); border-top: 1px solid var(--rule); font-size: 0.9375rem; color: var(--soft); }
-.foot a + a { margin-left: 1.2rem; }
+.foot > p:has(a) { display: flex; flex-wrap: wrap; gap: 0 1.2rem; }
+.foot > p a { padding-block: 0.15rem; }
 .family { flex: 1 1 100%; margin-top: 0.8rem; padding-top: 1.4rem; border-top: 1px solid var(--rule); }
 .family ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 1rem 2rem; }
 .family a { color: var(--ink); font-weight: 700; }

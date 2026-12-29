@@ -6,7 +6,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { spawnSync } = require('node:child_process');
-const { layout, copy } = require('../scripts/build-pages.js');
+const vm = require('node:vm');
+const { layout, copy, counter } = require('../scripts/build-pages.js');
 const pages = require('../pages.json');
 
 test('the artifact puts the landing page on top, eventline, archline, productline and frontline below site, and the docs under eventline', () => {
@@ -100,6 +101,87 @@ test('main exits 1 with a message for a bad pages.json, an existing <out>, a mis
       const r = run(tmp, out);
       assert.equal(r.status, 1, what);
       assert.match(r.stderr, message, what);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  }
+});
+
+const visits = { server: 'https://count.example', host: 'bytesbybrandon.github.io', website: '00000000-0000-4000-8000-000000000000' };
+
+// Runs the script of a page as a browser would, and returns what it sends. Nothing leaves this process.
+function sent({ url = `https://${visits.host}${pages.productline}`, referrer = '', navigator = {}, storage = {}, fetch } = {}) {
+  const calls = [];
+  const context = {
+    location: new URL(url), document: { referrer, title: 'SecretModel' }, navigator: { language: 'en-US', ...navigator }, screen: { width: 1280, height: 800 },
+    localStorage: { getItem: (key) => { if (storage === null) throw new Error('blocked'); return storage[key] ?? null; } },
+    fetch: fetch || ((to, options) => { calls.push([to, options]); return Promise.reject(new Error('offline')); }),
+  };
+  vm.runInNewContext(counter(visits).replace(/^<script>|<\/script>$/g, ''), context);
+  return calls;
+}
+
+test('a page sends one page view: its path alone, and never the model in the address or the title', () => {
+  const calls = sent({ url: `https://${visits.host}${pages.productline}?q=SecretModel#play=SecretModel` });
+  assert.equal(calls.length, 1);
+  const [to, { body, ...options }] = calls[0];
+  assert.equal(to, 'https://count.example/api/send');
+  assert.equal(JSON.stringify(options), JSON.stringify({ method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'omit', keepalive: true, priority: 'low' }));
+  assert.deepEqual(JSON.parse(body), { type: 'event', payload: { website: visits.website, hostname: visits.host, url: pages.productline, language: 'en-US', screen: '1280x800', referrer: '' } });
+});
+
+test('another site is named without its page, and this site is not named', () => {
+  const from = (referrer) => JSON.parse(sent({ referrer })[0][1].body).payload.referrer;
+  assert.equal(from('https://news.example:8080/item?id=1#SecretModel'), 'https://news.example:8080');
+  assert.equal(from('https://news.example?id=1'), 'https://news.example');
+  assert.equal(from(`https://${visits.host}${pages.site}docs/`), '');
+  assert.equal(from('android-app://com.example/'), '');
+});
+
+test('a page sends nothing on another host, when the browser asks for it, when switched off and when storage is blocked', () => {
+  assert.equal(sent().length, 1);
+  for (const [why, page] of Object.entries({
+    'another host': { url: `http://127.0.0.1:4173${pages.productline}` },
+    'Do Not Track': { navigator: { doNotTrack: '1' } },
+    'Global Privacy Control': { navigator: { globalPrivacyControl: true } },
+    'switched off': { storage: { 'umami.disabled': '1' } },
+    'blocked storage': { storage: null },
+  })) assert.equal(sent(page).length, 0, why);
+});
+
+test('a browser without fetch, or that refuses it, shows no error', () => {
+  assert.doesNotThrow(() => sent({ fetch: () => { throw new Error('refused'); } }));
+});
+
+test('without a website id nothing is added, and a wrong one stops the build', () => {
+  assert.equal(counter({ ...visits, website: '' }), '');
+  assert.throws(() => counter({ ...visits, website: 'my-site' }), /visits\.website my-site is not a website id/);
+});
+
+test('main puts the script once into every page, and leaves the verification file and other files alone', () => {
+  for (const website of ['', visits.website]) {
+    const tmp = tree({ ...pages, visits: { ...visits, website } });
+    const site = path.join(tmp, 'products/eventline/site');
+    try {
+      const page = '<html><head><title>$& x</title></head><body>&lt;/head></body></html>';
+      const all = ['products/productline/app/dist-landing', 'products/eventline/site', 'docs-site/dist', 'products/productline/app/dist', 'products/productline/app/dist-productline', 'products/productline/app/dist-frontline'];
+      for (const src of all) fs.writeFileSync(path.join(tmp, src, 'index.html'), page);
+      fs.writeFileSync(path.join(site, 'google070934db83690f67.html'), 'google-site-verification');
+      fs.writeFileSync(path.join(site, 'site.js'), '"</head>"');
+      const r = run(tmp, 'out');
+      assert.equal(r.status, 0, r.stderr);
+      const script = counter({ ...visits, website });
+      for (const to of ['', 'eventline', 'eventline/docs', 'archline', 'app', 'frontline']) {
+        assert.equal(fs.readFileSync(path.join(tmp, 'out', to, 'index.html'), 'utf8'), page.replace('</head>', () => `${script}</head>`), to);
+      }
+      assert.equal(fs.readFileSync(path.join(tmp, 'out/eventline/google070934db83690f67.html'), 'utf8'), 'google-site-verification');
+      assert.equal(fs.readFileSync(path.join(tmp, 'out/eventline/site.js'), 'utf8'), '"</head>"');
+      if (website) {
+        fs.writeFileSync(path.join(site, 'bare.html'), '<p>No head</p>');
+        const bare = run(tmp, 'out2');
+        assert.equal(bare.status, 1);
+        assert.match(bare.stderr, /bare\.html has no <\/head>/);
+      }
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

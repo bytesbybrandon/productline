@@ -21,7 +21,7 @@ export default function GettingStarted() {
         from an empty workspace to a design you can share in about five minutes.
       </P>
       <Note>
-        archline runs in your browser and saves there; nothing is sent to a server. Clearing the site's data deletes your
+        archline runs in your browser and saves there; your design is never sent to a server. Clearing the site's data deletes your
         design, so use <strong>Export JSON</strong> to keep a copy.
       </Note>
 
