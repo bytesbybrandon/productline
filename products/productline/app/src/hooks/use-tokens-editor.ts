@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import type { useModelPane } from "@/hooks/use-model-pane";
 
 const LEAVE = "The tokens file has a problem, so your last changes to it are not applied. Leave without them?";
 
 /** Whether the open model's tokens file is being edited, in the place of the model's text. Another model closes it. */
-export function useTokensEditor(model: number, pane: ReturnType<typeof useModelPane>, playing: boolean) {
+export function useTokensEditor(model: number, pane: { hidden: boolean; hide: (on: boolean) => void }, playing: boolean) {
   const [at, setAt] = useState<number | null>(null);
   const open = at === model;
   const away = pane.hidden || open;
@@ -33,8 +32,10 @@ export function useTokensEditor(model: number, pane: ReturnType<typeof useModelP
     close: () => {
       flushSync(() => setAt(null));
       // The button is there only in the full design.
-      (document.getElementById("tokens-button") ?? document.querySelector<HTMLElement>("[aria-controls=model-pane]"))?.focus();
+      (document.getElementById("tokens-button") ?? document.querySelector<HTMLElement>("[aria-controls=model-pane], .pane-toggle"))?.focus();
     },
+    /** Closes it without a press on it, for the text that has to be seen. */
+    leave: () => setAt(null),
     sure: () => !unapplied.current || confirm(LEAVE),
   };
 }

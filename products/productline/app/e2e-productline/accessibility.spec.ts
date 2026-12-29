@@ -356,7 +356,7 @@ for (const mode of ["dark", "light"]) {
       expect(off.fill).not.toEqual(second.fill);
       await page.getByText("Full design").click();
       await page.getByRole("button", { name: "Tokens file" }).click();
-      const main = page.getByRole("button", { name: "Open a tokens file" });
+      const main = page.getByRole("button", { name: "Write one here" });
       expect((await look(main)).words).toBeGreaterThanOrEqual(4.5);
       expect(contrast((await look(main)).fill, MAIN)).toBeLessThan(1.1);
       expect(off.fill).not.toEqual((await look(main)).fill);

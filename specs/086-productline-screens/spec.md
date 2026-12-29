@@ -118,6 +118,7 @@ Everything in spec 085 (frontline's Play and checks bar, on its own branch until
 - **FR-007**: These controls of frontline's app MUST appear, in the same places around the screens: the tabs, the wireframe and design pages, Wireframe or Full design, the tokens menu, the three sizes, Full screen, the states, the coverage panel with its corrections, and Play.
 - **FR-008**: These MUST NOT appear, because productline has its own: frontline's mark, Docs link, models menu, name box, Download and "Hide model".
 - **FR-009**: The text MUST be productline's editor, with completion, "Hide text" and the edge to drag. On this side it also marks the lines on a screen and the lines not covered, as frontline does. Its width is remembered apart from the Model side's and starts at frontline's narrower width, because three panes share the window.
+- **FR-022**: The tokens file MUST be editable in the tokens menu, in frontline's own editor, where the text stands, except in a read-only project. What is typed there is saved and undone as typing in the texts is. A text with a problem is not applied and says so, and leaving it asks first. An Undo or Redo MUST show what it changed: the full design for the tokens file, and the text for the model.
 - **FR-021**: Pressing a part of a screen MUST light its lines in the text, and the caret on a line of a screen MUST offer that screen. No selection is shared with another side.
 - **FR-010**: The page around the drawn screens MUST use productline's theme, light and dark. A drawn screen MUST take its look only from the tokens file or the plain theme.
 - **FR-011**: A visit to Screens MUST NOT change how any other side looks.
@@ -184,7 +185,7 @@ The recommendations on questions 1 to 6, 8 and 9 were accepted.
 Question 7 is waiting for the owner and blocks nothing.
 
 1. **Which text pane does Screens get?** Recommended: productline's editor with frontline's line marks added (FR-009). It is the same text on every side, so it should be the same editor with the same Undo.
-2. **Can people edit the tokens on the page?** Recommended: no, only choose, replace, remove and download the starter file, as in frontline. A small built-in editor can come later if someone asks.
+2. **Can people edit the tokens on the page?** Recommended: no, only choose, replace, remove and download the starter file, as in frontline. A small built-in editor can come later if someone asks. It came before the first release: frontline's editor stands where the text stands (FR-022, issue 472).
 3. **Wireframe or full design first?** The mock opens on the full design and frontline on the wireframe. Recommended: the full design when the project has a tokens file, else the wireframe.
 4. **Does a chosen name follow to another side now?** Today the Model side shares its selection with no other side. Recommended: no. Inside Screens, the text and the screens find each other (FR-021), which is as far as the Model side goes. The other way is to let Model and Screens share one selection now, as they show the same text, with Architecture to follow in "The sides together".
 5. **What does "Fit height" mean for a screen?** Recommended: nothing. It is for diagrams. A screen is drawn as in frontline: the largest size that fits the width at 45% or more.
