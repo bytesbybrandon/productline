@@ -39,6 +39,7 @@ function every(name, text) {
       }
       const now = runFrontline(r.text);
       assert.ok(now.ok, what);
+      assert.deepEqual([r.seen.html, r.seen.findings], [now.html, now.findings], `${what}: the page is given what the engine says of the new text`);
       const same = (x) => openGaps(x).filter((g) => g.rule === gap.rule && g.name === gap.name && g.element === gap.element).length;
       assert.ok(same(now) < same(seen), `${what}: the gap is gone`);
       assert.ok(now.counts.errors <= seen.counts.errors, what);

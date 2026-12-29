@@ -156,7 +156,7 @@ test("with no flow, or a text that does not parse, Play says why", async ({ page
   await expect(play(page)).toHaveText("Play BorrowTool");
   await model(page).press("Control+End");
   await model(page).pressSequentially("\nsystem A {");
-  await expect(page.locator(".say")).toContainText("parse failed");
+  await expect(page.locator(".say")).toContainText("from the last version that parsed");
   await expect(play(page)).toHaveAttribute("aria-disabled", "true");
   await play(page).press("Enter");
   await expect(page.locator(".steps")).toHaveCount(0);

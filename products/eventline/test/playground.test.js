@@ -56,6 +56,7 @@ test('the top bar button and the footer open the app, and the section keeps its 
   const foot = html.match(/<footer class="pf-foot">[\s\S]*?<\/footer>/)[0];
   assert.ok(foot.includes('<a href="#play">Write one</a>'), 'footer links the section');
   assert.ok(foot.includes('<a href="app/">App</a>'), 'footer links the app');
+  assert.ok(foot.includes('/products/eventline#license">License</a>'), 'footer links the license');
   assert.ok(html.includes('<section id="play"'), 'share links still find the section');
 });
 

@@ -66,7 +66,7 @@ test("a file opens by the button or a drop anywhere, and downloads with the same
   await expect(page.locator(".dropping")).toHaveCount(0);
   await expect(name(page)).toHaveValue("broken");
   await expect(model(page)).toHaveValue("nonsense here");
-  await expect(page.locator(".say")).toContainText("parse failed");
+  await expect(page.locator(".say")).toContainText("from the last version that parsed");
   await expect(notice(page)).toHaveText("2 models were added.");
   expect((await kept(page)).sort()).toEqual(["broken", "other", "rentals"]);
   await openFiles(page, [file("bad.dsl", Buffer.from([0, 1, 2]))]);
@@ -344,6 +344,26 @@ test("the Back button asks before it leaves a text that is not kept", async ({ p
   await page.evaluate(() => history.back());
   await expect(page).toHaveTitle("frontline docs");
   expect(asked).toEqual(["confirm", "confirm", "confirm"]);
+});
+
+test("Back asks once each time, also when the page is drawn again before a No has brought its address back", async ({ page }) => {
+  await page.addInitScript(() => {
+    const go = history.go.bind(history);
+    history.go = (by) => void setTimeout(() => go(by), 200);
+  });
+  await page.goto("./docs/");
+  await page.locator('a[href$="/app/"]').first().click();
+  await expect(model(page)).toBeVisible();
+  await fill(page);
+  await model(page).fill("system Precious { }");
+  let asked = 0;
+  page.on("dialog", (d) => { asked++; void d.dismiss(); });
+  for (let i = 1; i <= 3; i++) {
+    await page.evaluate(() => history.back());
+    await expect.poll(() => asked).toBe(i);
+    await page.waitForFunction(() => location.pathname.endsWith("/app/"));
+    await expect(model(page)).toHaveValue("system Precious { }");
+  }
 });
 
 test("a kept text goes Back without a question", async ({ page }) => {
