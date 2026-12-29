@@ -14,7 +14,7 @@ A short map of the code, for people changing it.
 | Parser | `lib/parser.js` | A recursive-descent parser. Reads statements in any order and reports the line and what it expected. |
 | Model | `lib/model.js` | Holds the statements and, after `finalize()`, an event index: who emits each event, who reads it, which facts nobody emits. |
 | Commands | `lib/commands/*.js` | One file per CLI command. They read the model and print. |
-| Board | `lib/diagram/board.js` | Builds the Event Modeling board: lanes, columns, slices, boundary brackets. |
+| Board | `lib/diagram/board.js` | Builds the event model board: lanes, columns, slices, boundary brackets. |
 | System diagrams | `lib/diagram/system.js` | Builds the context diagram and the context map as one generic graph. |
 | Layout | `lib/diagram/layout.js` | Layering shared by the diagrams. Edges that close a loop are set aside, so loops never break placement. |
 | Board geometry | `lib/diagram/geometry.js` | Works out where the board's boxes, notes, brackets, arrows and labels go, in pixels. |

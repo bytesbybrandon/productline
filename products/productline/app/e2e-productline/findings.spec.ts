@@ -73,7 +73,7 @@ test("scenario 1: eight at a time, and then all", async ({ page }) => {
 test("scenario 2: each profile lists what the command-line tool does", async ({ page }, info) => {
   await open(page, faulty);
   await summary(page).click();
-  for (const [name, id] of [["Workshop", "workshop"], ["Event Modeling", "eventmodeling"], ["Stricter", "slicerm"], ["Language", "core"]]) {
+  for (const [name, id] of [["Workshop", "workshop"], ["Guidelines", "eventmodeling"], ["Stricter", "slicerm"], ["Language", "core"]]) {
     await profile(page, name).click();
     await expect(profile(page, name)).toHaveAttribute("aria-pressed", "true");
     const want = validated(faulty, id, info.outputPath("cli"));
@@ -93,7 +93,7 @@ test("scenario 2: the drawing follows the profile", async ({ page }) => {
   await expect(box(page, "cmd:openInvoice")).toBeVisible();
   await expect(box(page, "implied:invoice-opened")).toHaveCount(0);
   await summary(page).click();
-  await profile(page, "Event Modeling").click();
+  await profile(page, "Guidelines").click();
   await expect(box(page, "implied:invoice-opened")).toBeAttached();
   await profile(page, "Language").click();
   await expect(box(page, "implied:invoice-opened")).toHaveCount(0);

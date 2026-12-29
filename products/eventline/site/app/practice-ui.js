@@ -367,7 +367,7 @@
       el('div', { className: 'ap-pr__cols' },
         el('section', { className: 'ap-pr__box' }, el('h2', { textContent: 'Requirements you covered' }), checklist),
         el('section', { className: 'ap-pr__box' }, el('h2', {}, el('label', { htmlFor: 'ap-pr-notes', textContent: 'Notes' })), notes, noteState),
-        el('section', { className: 'ap-pr__box' }, el('h2', { textContent: 'Findings, Event Modeling checks' }),
+        el('section', { className: 'ap-pr__box' }, el('h2', { textContent: 'Findings, eventline\'s guidelines' }),
           list.length ? el('ul', { className: 'ap-pr__findings' }, ...list.map((t) => el('li', { textContent: t }))) : el('p', { className: 'ap-pr__note', textContent: 'No findings.' })),
         el('section', { className: 'ap-pr__box' }, el('h2', { textContent: 'Reference text' }),
           reference == null ? el('p', { className: 'ap-pr__note', textContent: 'The reference model could not be loaded.' }) : el('pre', { className: 'ap-pr__ref', textContent: reference }))));

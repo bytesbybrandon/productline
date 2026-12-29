@@ -1,9 +1,9 @@
 'use strict';
 
 /*
- * Event Modeling board, derived from a model.
+ * Event model board, derived from a model.
  *
- * Three rows, top to bottom, as on a classic Event Modeling board:
+ * Three rows, top to bottom:
  *   ACTOR                 actors, timers, and processors (workers, named policies and unnamed automations)
  *   COMMAND · READ MODEL  commands and read models, sharing the timeline
  *   EVENT                 events
@@ -23,7 +23,7 @@
  *   - before a box is drawn, what it uses is drawn; in a loop, the box an arrow comes back to is repeated
  *     right of the arrow's source, so an arrow never runs back in time and a repeat follows its original
  *
- * Slices follow the four Event Modeling patterns the README maps one to one:
+ * Each box is labelled with the pattern it belongs to, after the four of Event Modeling:
  *   state change, state view, automation, translation.
  */
 
@@ -1104,7 +1104,7 @@ function bindingText(bindings) {
 }
 
 /**
- * Lays out the Event Modeling board (uncached; buildBoard is the entry point).
+ * Lays out the event model board (uncached; buildBoard is the entry point).
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
@@ -1223,7 +1223,7 @@ function selectionOf(model, opts) {
 const boards = new WeakMap();
 
 /**
- * The Event Modeling board of a model, built once per model object.
+ * The event model board of a model, built once per model object.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)

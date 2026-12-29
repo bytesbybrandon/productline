@@ -1,6 +1,6 @@
 # eventline language reference
 
-The notation in full: the four primitives, how they map to Event Modeling, the validation checklist and the normative grammar.
+The notation in full: the four primitives, how to write the patterns of Event Modeling with them, the validation checklist and the normative grammar.
 Worked models are in [EXAMPLES.md](./EXAMPLES.md), and how to use one in an interview is in [INTERVIEW_SIMULATION.md](./INTERVIEW_SIMULATION.md).
 Terms are defined in [GLOSSARY.md](./GLOSSARY.md).
 
@@ -430,16 +430,21 @@ On a read model, an event or a policy, `@split` stays a free annotation that not
 
 ---
 
-## 2. 1:1 Mapping to Event Modeling (`eventmodeling.org`)
+## 2. Event Modeling patterns in eventline
 
-This DSL completely covers all four canonical slice patterns from Event Modeling:
+[Event Modeling](https://eventmodeling.org) describes a system with four patterns.
+Each of them can be written in eventline, and the board labels the box with the name in the last column:
 
-| Event Modeling Pattern       | Color Code                                        | DSL Representation                                | Architectural Role                                |
-| :--------------------------- | :------------------------------------------------ | :------------------------------------------------ | :------------------------------------------------ |
-| **State Change Slice** | Blue → Orange                        | `Actor -> Command() on [Events*] from [ReadModels] -> [Events]` | Authoritative write path & invariant enforcement  |
-| **State View Slice**   | Orange → Green                       | `readmodel ReadModelName = [Events*] => { State }` | Query optimization, caching, and read projections |
-| **Automation Slice**   | Orange → Purple → Blue | `event --[Guard]--> worker -> Command()`        | Background sagas, event-driven workflows          |
-| **Translation Slice**  | External ↔ Domain                | `webhook -> adapter -> Command() -> [Event]`    | Inbound webhook ingest & outbound API push        |
+| Pattern | Written as | Label on the board |
+| :--- | :--- | :--- |
+| Command | `customer -> placeOrder(orderId)`, then `--[default]--> [order-placed]` | `state change` |
+| View | `readmodel OrdersToShip(orderId) = [order-placed*] => { orderId }` | `state view` |
+| Automation | `from [OrdersToShip] -> shipper -> requestShipment(orderId)` | `automation` |
+| Translation, from another system into this one | `carrier -> recordDelivery(orderId)`, with `system { external: carrier (translator) }` | `translation` |
+
+Work that goes out to another system is written as an automation, and has no label of its own.
+eventline draws on Event Modeling and is not an implementation of it.
+[How eventline differs from Event Modeling](./EVENT-MODELING.md#how-eventline-differs-from-event-modeling) says what is the same and what is not.
 
 ---
 
