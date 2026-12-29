@@ -6,7 +6,7 @@ import { useEffect } from "react";
  * # Performance & Risk Budget
  * - Tier: P2 (app view hook)
  * - Complexity: O(1)
- * - Cyclomatic Complexity (CC): 1 measured by ESLint's complexity rule, its effect 3 and its handlers 2 and 5; target <= 15
+ * - Cyclomatic Complexity (CC): 1 measured by ESLint's complexity rule, its effect 3 and its handlers 3 and 5; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
  * - CRAP Score: 5.0 at full coverage; threshold <= 25
  * - Caching: none
@@ -15,7 +15,12 @@ export function useFull(full: boolean, leave: () => void) {
   useEffect(() => {
     if (!full) return;
     document.documentElement.requestFullscreen?.().catch(() => {});
-    const out = () => { if (!document.fullscreenElement) leave(); };
+    // The browser says late that an earlier full screen has ended, so only an end after this one's start counts.
+    let on = false;
+    const out = () => {
+      if (document.fullscreenElement) on = true;
+      else if (on) leave();
+    };
     // The model pane is off here, and an undo key would still reach its text and damage the next undo (spec 081 FR-014).
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") leave();

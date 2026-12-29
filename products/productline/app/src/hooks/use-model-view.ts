@@ -28,12 +28,17 @@ export interface View {
   archText: boolean;
   /** A line of the `.arch` text to select there, once. */
   archLine: number | null;
+  /** Architecture's text panel as the person left it; undefined until they open or close it. */
+  textPanel?: boolean;
 }
 /** What a drawing opens at, as in eventline's app (spec 078 FR-013). */
 export const OPENS_AT: Zoom = "height";
 const START: View = { selected: null, diagram: "eventmodel", zoom: OPENS_AT, links: false, unfolded: false, profile: "core", archText: false, archLine: null };
 
 export type ModelView = ReturnType<typeof useModelView>;
+
+/** Whether Architecture's text panel is open at first: below 1024 px it lies over the drawing, so there it waits for the person or for a press that asks for its text (spec 071 FR-022). */
+export const panelOpens = (v: ModelView) => v.archText || v.archLine !== null || (v.textPanel ?? window.innerWidth >= 1024);
 
 /** The selected name and the shown side, in one place that needs no drawing, so another aspect can share them (spec 078 FR-024). */
 export function useModelView(p: ProjectTab) {

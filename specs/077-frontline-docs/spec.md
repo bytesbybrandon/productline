@@ -18,8 +18,8 @@ The mock draws one page, "Coverage checks", and names seven others.
 | Command line | Yes: seven ways to run it, five exit codes | **Yes**, the CLI's own help; exit codes stay in the README |
 | From model to screen | Yes, but the README's "What it draws" already says it | No, linked |
 | The front file | No file exists. The facts are two lines in the model, `@front.message` and `@front.empty`. | No page; checks 3 and 4 show the two lines |
-| Add your identity | No: frontline takes no colours, fonts or logo | No |
-| Play a flow | No: frontline plays nothing | No |
+| Add your identity | No: frontline takes no colours, fonts or logo | No; since 2026-12-29 the section "The tokens file" (issue 485) |
+| Play a flow | No: frontline plays nothing | No; since 2026-12-29 the section "Playing a flow" (issue 485) |
 
 **Recommended first release: one page, at `/productline/frontline/docs/`, with the four "Yes" rows as its sections.**
 Each section is a few lines and its examples, so four separate pages would be mostly navigation.
@@ -36,6 +36,9 @@ Each fact has one owner, and the other places print it, link to it, or are compa
 | Findings and the lines that clear them | the engine, run on `tool-library.dsl` | prints them | prints them | none |
 | What each check skips, and other notes | the docs page | owner | none | links to the page |
 | What frontline draws, exit codes | the README | links to it | none | owner |
+| The 29 names of a tokens file, with kind, plain value and limits | `TOKENS` in `products/frontline/src/tokens.js` | prints them | prints them (`tokens`) | links to the page |
+| What each name changes on a screen | the docs page | owner | none | links to the page |
+| What each front annotation says | `ANNOTATIONS` in `products/frontline/src/annotations.js` | prints it | none | keeps its table |
 
 ## User Scenarios & Testing
 
@@ -61,11 +64,11 @@ Each fact has one owner, and the other places print it, link to it, or are compa
 
 ## Requirements
 
-- **FR-001**: The page MUST have four sections: your first screens, coverage checks, suggested screens, command line.
+- **FR-001**: The page MUST have seven sections: your first screens, coverage checks, suggested screens, the front annotations, command line, playing a flow, the tokens file.
 - **FR-002**: Every finding, model line, `@trigger` line and command output on the page MUST come from the engine or the CLI, never from text typed into the page. A test runs them on `tool-library.dsl` and checks that each example's gap is reported before its fix and not after.
 - **FR-003**: Each note the page owns, such as what a check skips, MUST have a test that runs a small model through the engine.
 - **FR-004**: The text MUST have the owners in "Where the text lives", with the README comparisons as tests in `products/frontline/test/`.
-- **FR-005**: The page MUST NOT mention a proposal: no front file, saved layout, accepted suggestion, identity or flow.
+- **FR-005**: The page MUST NOT mention a proposal: no front file, saved layout or accepted suggestion.
 - **FR-006**: The page MUST say that the tool library is an example written for frontline, and name the version it describes, read from the package.
 - **FR-007**: `/docs` MUST load directly and after a reload with its own title, follow the mock's layout without its list of other pages, and have an anchor for each section and each check, using the rule id.
 - **FR-008**: "Docs" in the landing page's header and footer MUST open this page, and the app's header MUST gain the same link.
@@ -74,6 +77,12 @@ Each fact has one owner, and the other places print it, link to it, or are compa
 - **FR-011**: archline's and productline's builds MUST stay byte for byte the same.
 - **FR-012**: The README MUST link the page, and MUST stop saying that the `npx` lines wait for a first release.
 - **FR-013**: productline's front page MUST use productline's icon, copied by the pages build from `products/productline/app/src/icons/productline.svg`, with no second copy in the repository and a test that the right icon ships.
+- **FR-014**: The tokens file's section MUST start with the smallest file that changes something, beside one form drawn without it and with it, and MUST be written for a reader who never saw a tokens file.
+  Its table MUST have a row for each name in `TOKENS`, and a test MUST fail when a name has no text or a text has no name.
+- **FR-015**: Every tokens file, value and annotation the page shows MUST be read by the engine in a test, and every command MUST run in one.
+- **FR-016**: The last two sections need the full design's code, so the page MUST load them after it is drawn, and an address that names a place in them MUST still open there.
+  They come last, so nothing moves when they arrive.
+- **FR-017**: productline's docs page and the tokens editor in both apps MUST link to the tokens file's section.
 
 ## What the mock says, checked
 

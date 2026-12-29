@@ -273,6 +273,10 @@ test("the tokens file is edited in the app: the screens follow, a mistake waits,
   await text.fill(accent("#123456"));
   await expect.poll(() => styleOf(page, "--t-accent")).toBe("#123456");
   await expect(menuButton(page)).toContainText("billing copy");
+  // The docs open beside the editor, at the names a file can set.
+  const [docs] = await Promise.all([page.waitForEvent("popup"), page.getByRole("link", { name: "What it can set, in a new tab" }).click()]);
+  await expect(docs.locator("#tokens-file")).toBeInViewport();
+  await docs.close();
   await page.getByLabel("accent", { exact: true }).fill("#654321");
   await expect.poll(() => styleOf(page, "--t-accent")).toBe("#654321");
   await expect(text).toHaveValue(/"#654321"/);

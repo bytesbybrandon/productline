@@ -39,6 +39,12 @@
   .src .no { color: var(--ink); }
   .ex p { margin-bottom: 0.5rem; }
 
+  .sum--names th { white-space: nowrap; }
+  .looks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.2rem; }
+  .looks figcaption { margin-bottom: 0.3rem; font-size: 0.9375rem; font-weight: 600; }
+  .stops { margin: 0 0 1rem 1.4rem; list-style: decimal; }
+  .ex + .ex { margin-top: 2rem; }
+
   .foot { padding: 2rem var(--pad); border-top: 1px solid var(--ink); font-size: 0.9375rem; }
   .foot a { margin-right: 1.2rem; }
 
@@ -52,5 +58,8 @@
     .sum :is(tr, th, td) { display: block; }
     .sum tbody tr { padding: 0.7rem 0; border-bottom: 1px solid var(--rule); }
     .sum tbody :is(th, td) { padding: 0.1rem 0; border: 0; }
+    .sum td::before { content: attr(data-label); }
+    .sum--names td:nth-child(n + 3) { display: inline; }
+    .looks { grid-template-columns: minmax(0, 1fr); }
   }
 }

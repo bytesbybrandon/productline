@@ -95,6 +95,8 @@ interface Tab {
   switched: boolean;
   /** The text before each correction made since anything else changed the project (spec 086 FR-014). */
   fixed: string[];
+  /** What the last Undo or Redo changed, until the Screens side has shown it. */
+  stepped: "model" | "screens" | null;
   /** Counts the projects opened in this tab, so the editor starts afresh for each (spec 074 FR-030, FR-031). */
   serial: number;
   /** The link this draft came from, which stays the address until it is saved (spec 084 FR-008). */
@@ -157,9 +159,16 @@ function savedState(t: Tab): SavedState {
 }
 
 const saved = (r: ProjectRecord | Draft): r is ProjectRecord => typeof r.id === "string";
+const tokensOf = (r: ProjectRecord | Draft | null) => r?.project?.screens?.tokens;
 // A text on screen is ahead of the saved one.
-const typing = ({ record, base }: Tab) => record.text !== base?.text || record.project?.architecture?.text !== base?.project?.architecture?.text;
+const typing = ({ record, base }: Tab) => record.text !== base?.text || record.project?.architecture?.text !== base?.project?.architecture?.text || tokensOf(record) !== tokensOf(base);
 const archTextOf = (t: Tab) => (t.unreadable ? undefined : t.record.project?.architecture?.text);
+const hasStep = (t: Tab, which: "undo" | "redo") => (which === "redo" ? t.redoable > 0 : t.history.size() > 0 || (saved(t.record) && typing(t)));
+/** The text that a step of the undo list changed, which has to be seen. */
+function steppedIn([from, to]: [ProjectRecord, ProjectRecord]): Tab["stepped"] {
+  if (tokensOf(from) !== tokensOf(to)) return "screens";
+  return from.text === to.text ? null : "model";
+}
 /** Why the drawing is behind the `.arch` text, with the line, or null. */
 function archProblem({ opened }: Tab): string | null {
   const d = opened?.ok === false && opened.diagnostics.find((x) => x.severity === "error" && x.rule !== "model");
@@ -224,6 +233,9 @@ export function useProject() {
   // The editor takes focus when it next appears (spec 074 FR-013, FR-016).
   const focus = useRef(false);
   const sync = render;
+  // The tokens editor while it is open: `sure` asks before a text in it that is not applied is lost, and `drop` lets that text go.
+  const waits = useRef<{ sure: () => boolean; drop: () => void } | null>(null);
+  const sure = useCallback(() => waits.current?.sure() ?? true, []);
   // The last thing that did not happen because nothing can be saved; a new one each time, so that every press is answered.
   const [stopped, setStopped] = useState<{ what: string; why: string } | null>(null);
 
@@ -336,6 +348,7 @@ export function useProject() {
         place: asked.place,
         switched: false,
         fixed: [],
+        stepped: null,
         serial: ++serial.current,
         link: saved(record) ? null : (opts.link ?? null),
         opensAt: asked.view,
@@ -521,6 +534,7 @@ export function useProject() {
   // Shows a side of the open project, one press of Back from the side before it (spec 078 FR-035, FR-036).
   const showSide = useCallback(
     (side: Side) => {
+      if (tab.current!.side !== side && !sure()) return;
       flushFirst();
       const t = tab.current!;
       if ((saved(t.record) || t.link) && t.side !== side) {
@@ -531,7 +545,7 @@ export function useProject() {
       }
       sync();
     },
-    [flushFirst, sync],
+    [flushFirst, sure, sync],
   );
 
   // Another screen, state, level or size is the same stop for Back, as in frontline's app.
@@ -547,15 +561,19 @@ export function useProject() {
   );
 
   const addArchitecture = useCallback(() => {
-    if (change((r) => turnOn(r), "The Architecture side was not added")?.ok) showSide("architecture");
-  }, [change, showSide]);
+    if (!sure() || !change((r) => turnOn(r), "The Architecture side was not added")?.ok) return;
+    waits.current?.drop();
+    showSide("architecture");
+  }, [change, showSide, sure]);
   const hideArchitecture = useCallback(() => change((r) => hide(r), "The Architecture side was not hidden"), [change]);
   const addScreens = useCallback(() => {
     if (change(addScreensTo, "The Screens side was not added")?.ok) showSide("screens");
   }, [change, showSide]);
-  const hideScreens = useCallback(() => change(hideScreensOf, "The Screens side was not hidden"), [change]);
+  const hideScreens = useCallback(() => (sure() ? change(hideScreensOf, "The Screens side was not hidden") : undefined), [change, sure]);
   /** The Screens side's tokens file, or null for none; false when it could not be saved, which a message says. */
   const setTokens = useCallback((tokens: string | null) => change((r) => setTokensOf(r, tokens), "The tokens file was not changed")?.ok === true, [change]);
+  /** The same file while it is typed: a part of the run, as in the texts. */
+  const typeTokens = useCallback((tokens: string | null) => edit("screens", (r) => setTokensOf(r as ProjectRecord, tokens) as typeof r), [edit]);
 
   // An Architecture change from the workspace, mapped onto the project (research R6, data-model.md).
   const commit = useCallback(
@@ -574,10 +592,21 @@ export function useProject() {
     [change],
   );
 
+  /** Shows what an Undo or Redo changed: the side of the tokens file here, and the text on that side by the side itself. */
+  const reveal = useCallback(
+    (pair: [ProjectRecord, ProjectRecord]) => {
+      const t = tab.current!;
+      waits.current?.drop();
+      t.stepped = steppedIn(pair);
+      if (t.stepped === "screens" && screensOn(t.record)) showSide("screens");
+    },
+    [showSide],
+  );
   const step = useCallback(
     (which: "undo" | "redo") => {
       const t = tab.current!;
       if (t.readOnly) return sync();
+      if (hasStep(t, which) && !sure()) return;
       const what = which === "undo" ? "Nothing was undone" : "Nothing was redone";
       // A text that could not be saved is the last step, so it is tried again before an older one is taken back.
       if (t.notice?.kind === "storage" && saved(t.record) && t.base && typing(t)) t.history.edit(t.base, t.record);
@@ -596,9 +625,10 @@ export function useProject() {
       t.fixed = which === "undo" ? t.fixed.slice(0, -1) : [];
       t.goodArch = null;
       adopt(r.record);
+      reveal(pair);
       sync();
     },
-    [flushFirst, adopt, fail, stop, sync],
+    [flushFirst, adopt, fail, reveal, stop, sure, sync],
   );
   const undo = useCallback(() => step("undo"), [step]);
   const redo = useCallback(() => step("redo"), [step]);
@@ -610,19 +640,21 @@ export function useProject() {
 
   const pick = useCallback(
     (id: string) => {
+      if (!sure()) return;
       if (!mayLeave("The project was not opened")) return sync();
       focus.current = true;
       if (!open(id, true)) show(emptyDraft());
       sync();
     },
-    [mayLeave, open, show, sync],
+    [mayLeave, open, show, sure, sync],
   );
   const newProject = useCallback(() => {
+    if (!sure()) return;
     if (!mayLeave("No new project was started")) return sync();
     focus.current = true;
     show(emptyDraft());
     sync();
-  }, [mayLeave, show, sync]);
+  }, [mayLeave, show, sure, sync]);
 
   /**
    * The projects menu's actions on any listed project (spec 074 FR-014 to FR-016); each returns why it did not happen.
@@ -695,6 +727,13 @@ export function useProject() {
     focus.current = false;
   }, []);
 
+  /** What the last Undo or Redo changed, once, for the side that shows it. */
+  const takeStep = useCallback(() => {
+    const { stepped } = tab.current!;
+    tab.current!.stepped = null;
+    return stepped;
+  }, []);
+
   // The notices' choices (FR-044).
   const keepMine = useCallback(() => {
     const t = tab.current!;
@@ -721,13 +760,14 @@ export function useProject() {
     sync();
   }, [adopt, fail, sync]);
   const saveAsNew = useCallback(() => {
+    if (!sure()) return;
     const t = tab.current!;
     const held = t.notice?.kind === "deleted" ? t.notice.held : t.record;
     const r = store.create({ name: held.name, text: held.text, project: held.project });
     if (r.ok) show(r.record);
     else fail(r, held);
     sync();
-  }, [show, fail, sync]);
+  }, [show, fail, sure, sync]);
   const discardUnreadable = useCallback(() => {
     const t = tab.current!;
     if (!saved(t.record)) return;
@@ -780,6 +820,7 @@ export function useProject() {
     (bring: (from: ProjectStore) => BroughtIn) => {
       const r = flushFirst() && !unkept(tab.current) ? bring(store) : null;
       if (r?.ok) {
+        waits.current?.drop();
         const t = tab.current!;
         if (t.record.id === r.record.id) {
           // Added to the project on screen: one more step of its undo list.
@@ -861,6 +902,7 @@ export function useProject() {
       const isLink = readLink(hash, { parse: cachedParse }).kind !== "none";
       // A link to a part of the page, such as "Skip to the diagram", must not take the draft's own link away.
       if (!isLink) return void (t.link && showAddress(t));
+      if (!sure()) return showAddress(t);
       const refused = !flushFirst() || unkept(t) ? "unsaved" : openLink(hash);
       if (typeof refused !== "string") return;
       t.refused = refused;
@@ -870,6 +912,7 @@ export function useProject() {
     const onHash = () => {
       const { id, side } = address();
       const t = tab.current!;
+      if (id && (id !== t.record.id || side !== t.side) && !sure()) return showAddress(t);
       if (!id) onLink(window.location.hash);
       else if (t.record.id === id) {
         t.side = side;
@@ -892,7 +935,7 @@ export function useProject() {
       window.removeEventListener("beforeunload", onLeave);
       window.removeEventListener("hashchange", onHash);
     };
-  }, [adopt, fail, sync, flushFirst, open, openLink, show]);
+  }, [adopt, fail, sync, flushFirst, open, openLink, show, sure]);
 
   useEffect(() => () => {
     if (redrawTimer.current) clearTimeout(redrawTimer.current);
@@ -961,7 +1004,7 @@ export function useProject() {
     duplicate,
     remove,
     // A burst under way is a step too: undo ends it first.
-    canUndo: !t.readOnly && (t.history.size() > 0 || (saved(t.record) && typing(t))),
+    canUndo: !t.readOnly && hasStep(t, "undo"),
     canRedo: t.redoable > 0,
     doc,
     view,
@@ -980,6 +1023,10 @@ export function useProject() {
     addScreens,
     hideScreens,
     setTokens,
+    typeTokens,
+    waits,
+    sure,
+    takeStep,
     pick,
     newProject,
     keepMine,

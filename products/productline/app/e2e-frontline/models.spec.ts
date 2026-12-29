@@ -366,6 +366,34 @@ test("Back asks once each time, also when the page is drawn again before a No ha
   }
 });
 
+for (const late of [false, true]) test(`Forward asks, a No stays, a Yes goes${late ? ", with the address brought back late" : ""}`, async ({ page }) => {
+  if (late) await page.addInitScript(() => { const go = history.go.bind(history); history.go = (by) => void setTimeout(() => go(by), 200); });
+  await page.goto("./docs/");
+  await page.locator('a[href$="/app/"]').first().click();
+  await expect(model(page)).toBeVisible();
+  await page.getByRole("link", { name: "Docs", exact: true }).first().click();
+  await expect(page).toHaveTitle("frontline docs");
+  await page.evaluate(() => history.back());
+  await expect(model(page)).toBeVisible();
+  await fill(page);
+  await model(page).fill("system Precious { }");
+  const asked: string[] = [];
+  for (let i = 1; i <= 3; i++) {
+    page.once("dialog", (d) => { asked.push(d.type()); void d.dismiss(); });
+    await page.evaluate(() => history.forward());
+    await expect.poll(() => asked.length).toBe(i);
+    await page.waitForFunction(() => location.pathname.endsWith("/app/"));
+    await page.waitForTimeout(300);
+    await expect(page).toHaveURL(/\/app\//);
+    await expect(model(page)).toHaveValue("system Precious { }");
+    expect(asked.length).toBe(i);
+  }
+  page.once("dialog", (d) => { asked.push(d.type()); void d.accept(); });
+  await page.evaluate(() => history.forward());
+  await expect(page).toHaveTitle("frontline docs");
+  expect(asked).toEqual(["confirm", "confirm", "confirm", "confirm"]);
+});
+
 test("a kept text goes Back without a question", async ({ page }) => {
   await page.goto("./docs/");
   await page.locator('a[href$="/app/"]').first().click();

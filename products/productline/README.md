@@ -34,8 +34,8 @@ A model with several contexts and more than 60 names opens on a card for each co
 Under the text, eventline's checks say what they find and how to fix it, and each finding leads to its lines and its box.
 Once Architecture or Screens is added, a switch shows one side at a time, and the address keeps it as `&side=model`, `&side=architecture` or `&side=screens`.
 Screens draws every screen the model states as a wireframe or a full design, lists what is missing, writes corrections into the model's text and plays a flow.
-A design tokens file, opened or dropped while Screens is open, gives the full design its look, and is saved with the project.
-A tokens file with a problem is refused, and the look stays as it was.
+A design tokens file gives the full design its look, and is saved with the project: open or drop one while Screens is open, or write and edit it there, where the text stands.
+A tokens file with a problem is refused, or waits in the editor until it is fixed, and the look stays as it was.
 Its parts are frontline's own, loaded when the side opens.
 The diagram follows the text 140 ms after the last key, and a half-typed line keeps the last good diagram with a note that it is behind.
 A build check fails a build when it holds another's modules, and productline never writes the keys archline's app saves.

@@ -20,8 +20,8 @@ interface Options {
   onShow: (screen: string | null, state?: string, at?: Target) => void;
   /** Takes the engine's result for a text that a correction has just written, so that it is not read again. */
   take?: (text: string, shown: Shown) => void;
-  /** The page's own undo list, when it has one: the text before each correction still on top of it, and its undo (spec 086 FR-014). */
-  steps?: { before: string[]; undo: () => void };
+  /** The page's own undo list, when it has one: the text before each correction still on top of it, and its undo, false when the person says no to it (spec 086 FR-014). */
+  steps?: { before: string[]; undo: () => boolean };
 }
 
 const panelTop = () => document.getElementById("cover")!.getBoundingClientRect().top;
@@ -111,9 +111,9 @@ export function useFixes({ text, shown, editor, setText, onShow, take, steps }: 
 
   const undo = () => {
     const was = before[before.length - 1];
+    if (steps && !steps.undo()) return;
     hold();
-    if (steps) steps.undo();
-    else write(was);
+    if (!steps) write(was);
     setBefore(before.slice(0, -1));
     setNote({ says: "Undone." });
     focusNext.current = before.length > 1 ? "undo" : 0;

@@ -20,12 +20,35 @@ test("the page loads directly, after a reload, and at a check's anchor", async (
 
 test("every link inside the page has its target, and every check has its example", async ({ page }) => {
   await page.goto("./docs/");
-  await expect(page.locator("h3")).toHaveCount(CHECKS.length);
-  expect(await page.locator("h3").evaluateAll((all) => all.map((el) => el.id))).toEqual(CHECKS);
+  const checks = page.locator("section[aria-labelledby] > h3");
+  await expect(checks).toHaveCount(CHECKS.length);
+  expect(await checks.evaluateAll((all) => all.map((el) => el.id))).toEqual(CHECKS);
   for (const kind of [".is-gap", ".is-ok"]) await expect(page.locator(`.ex ${kind}`)).toHaveCount(CHECKS.length);
+  await expect(page.locator("#tokens-file")).toBeAttached(); // the last two sections load after the page
   const missing = await page.locator('.docs a[href^="#"]').evaluateAll((all) => all.map((a) => a.getAttribute("href")!).filter((h) => !document.getElementById(h.slice(1))));
   expect(missing).toEqual([]);
   await expect(page.getByRole("group", { name: "What frontline-axi help prints" })).toContainText("frontline-axi check <model>");
+});
+
+test("the tokens file's section shows what the smallest file changes, and has a row for each of the 29 names", async ({ page }) => {
+  for (const at of ["#flows", "#tokens-names", "#tokens-file"]) {
+    await page.goto("about:blank");
+    await page.goto(`./docs/${at}`);
+    await expect(page.locator(at)).toBeInViewport();
+  }
+  const buttons = page.locator(".looks .g-btn");
+  await expect(buttons).toHaveCount(2);
+  expect(await buttons.evaluateAll((all) => all.map((el) => getComputedStyle(el).backgroundColor))).toEqual(["rgb(28, 28, 28)", "rgb(10, 99, 73)"]);
+  await expect(page.locator(".sum--names tbody tr")).toHaveCount(29);
+});
+
+test("when the last two sections can't load, the page keeps the rest and says so", async ({ page }) => {
+  await page.route(/\/assets\/Late-/, (route) => route.abort());
+  await page.goto("./docs/");
+  const says = page.getByRole("alert");
+  await expect(says).toHaveText("Playing a flow and The tokens file did not load. Reload the page, or read about them in the README.");
+  await expect(says.getByRole("link", { name: "the README" })).toHaveAttribute("href", /frontline\/README\.md#your-own-look$/);
+  await expect(page.locator("#cli")).toBeAttached();
 });
 
 test("Docs on the landing page and in the app opens it, and its header leads back", async ({ page }) => {
@@ -47,7 +70,7 @@ for (const width of [1280, 390, 320]) {
   test(`at ${width} px the page does not scroll sideways and has no axe violation`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("./docs/");
-    await expect(page.locator("h1")).toBeVisible();
+    await expect(page.locator("#tokens-file")).toBeAttached();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     // The footer comes after the text, so nothing spills over it.
     const [main, foot] = await Promise.all(["#content", ".foot"].map((s) => page.locator(s).evaluate((el) => { const r = el.getBoundingClientRect(); return [r.top, r.bottom]; })));

@@ -7,6 +7,7 @@ export const BURST_MS = 2000;
 export const UNDO_LIMIT = 100;
 const TEXT_PARTS = ['model', 'architecture', 'screens'];
 const archText = (record) => record.project?.architecture?.text;
+const tokens = (record) => record.project?.screens?.tokens;
 
 /**
  * `onEnd(step)` writes a finished burst and returns the store's result; a step is kept only when that write worked.
@@ -27,7 +28,7 @@ export function createHistory({ schedule, onEnd, limit = UNDO_LIMIT }) {
     burst = null;
     cancel();
     // A burst whose text ends where it started changed nothing: no write, no step (spec 071 owner call).
-    if (latest.text === start.text && archText(latest) === archText(start)) return null;
+    if ([(r) => r.text, archText, tokens].every((of) => of(latest) === of(start))) return null;
     const result = onEnd({ before: start, after: latest });
     // The step keeps this tab's own version, so undo reverts only what this tab changed, never another tab's merged-in work.
     if (result.ok) push({ before: start, after: result.mine ?? result.record });
@@ -51,7 +52,7 @@ export function createHistory({ schedule, onEnd, limit = UNDO_LIMIT }) {
     return [step.before, step.after];
   }
   return {
-    // An edit of the model's or the .arch text: the first starts a burst, each one pushes its end 2 s on.
+    // An edit of the model's text, the .arch text or the tokens file: the first starts a burst, each one pushes its end 2 s on.
     edit(before, after) {
       if (burst) burst.cancel();
       burst = { start: burst?.start ?? before, latest: after, cancel: schedule(flush, BURST_MS) };

@@ -32,12 +32,13 @@
 .mb .mb-tabs { justify-content: flex-start; min-width: 0; padding: 2px; overflow-x: auto; scrollbar-width: none; }
 .mb-tabs [role="tab"] { min-height: 1.75rem; padding-block: 0; }
 .mb-tabs [role="tab"]:disabled { pointer-events: auto; cursor: not-allowed; }
-.mb-start { display: grid; grid-auto-rows: max-content; min-height: 0; overflow: auto; justify-items: start; gap: 0.75rem; padding: 1rem 0 0; }
+/* The buttons are in view however low the pane is; the lines above them scroll. */
+.mb-start { display: flex; flex-direction: column; min-height: 0; gap: 0.75rem; padding: 1rem 0 0; }
+.mb-start-lines { display: grid; grid-auto-rows: max-content; min-height: 0; overflow: auto; justify-items: start; gap: 0.75rem; }
 .mb-start pre { max-width: 100%; padding: 0.75rem; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); overflow: auto; }
-/* In view however low the pane is; the lines scroll under them. */
-.mb-start-go { position: sticky; bottom: 0; width: 100%; background: hsl(var(--background)); }
 @media (max-width: 899px) {
-  .mb-start { gap: 0.5rem; padding-top: 0.25rem; }
+  .mb-start, .mb-start-lines { gap: 0.5rem; }
+  .mb-start { padding-top: 0.25rem; }
   .mb-start pre { padding: 0.5rem; }
 }
 .mb-behind { border: 1px solid hsl(var(--border)); border-left: 4px solid var(--al-trace); border-radius: 0.375rem; padding: 0.375rem 0.625rem; background: var(--al-trace-bg); color: var(--al-ink); overflow-wrap: anywhere; }
@@ -86,9 +87,11 @@ select.mb-field { max-width: 12rem; }
 @media (max-width: 899px) {
   .mb-where { flex-wrap: nowrap; }
   .mb-near { display: none; }
-  /* The open panel takes its room from the text, not from the drawing. */
-  .model-page:not([data-text="hidden"]) .mp-drawing:has(.sp[data-open]) { height: 56svh; }
-  .model-page:has(.sp[data-open]) .mp-text { scroll-margin-top: 56svh; }
+  /* The open panel is as high as what it says, under a drawing that keeps its room, so they scroll with the page. */
+  .model-page .mp-drawing:has(.sp[data-open]) { position: static; height: auto; min-height: 46svh; }
+  .model-page[data-text="hidden"] .mp-drawing:has(.sp[data-open]) { min-height: calc(100svh - 3.5rem); }
+  .mp-drawing:has(.sp[data-open]) .board-frame { min-height: 11rem; }
+  .model-page:has(.sp[data-open]) .mp-text { scroll-margin-top: 0; }
   .mb-context, .mb-finder { flex: 1; min-width: 0; }
   .mb-context .mb-field, .mb-finder .mb-field { width: 100%; max-width: none; font-size: 1rem; }
 }

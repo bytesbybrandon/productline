@@ -146,6 +146,7 @@ It has not changed since `243b26f`, the version [spec 078's parity list](../078-
 ### The panel
 
 - **FR-020**: The panel MUST stand under the drawing on every side, folded at first, and stay folded or open from one side to the next.
+  Below 900 pixels the open panel MUST be as high as what it says, without a scroll of its own.
 - **FR-021**: It MUST have a part for each side: its name, what it says about the chosen name, its corrections, and "Add" or "Hide". Without a chosen name each part says what the side answers.
   A part MUST have room for one more warning, because M44 comes before the first release (question 5).
 - **FR-022**: Each correction MUST be one step of the project's undo and one timeline entry, and keep the focus in the panel.

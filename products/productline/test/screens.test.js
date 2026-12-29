@@ -57,6 +57,22 @@ test('spec 086 FR-002: add and hide are one step each in the one undo list, besi
   assert.equal(r.project, undefined);
 });
 
+test('issue 472: typing the tokens file is one step beside typing the model, and typing it back to what it was is none', () => {
+  const { store, deps, on } = setup();
+  const history = createHistory({ schedule: deps.schedule, onEnd: writeBurst(store, deps) });
+  history.edit(on, setTokens(on, '{'));
+  history.edit(setTokens(on, '{'), setTokens(on, '{}'));
+  deps.fire();
+  assert.equal(history.size(), 1);
+  const saved = store.get(on.id);
+  assert.equal(saved.project.screens.tokens, '{}');
+  history.edit(saved, setTokens(saved, '{ }'));
+  history.edit(setTokens(saved, '{ }'), saved);
+  assert.equal(history.flush(), null);
+  assert.equal(history.size(), 1);
+  assert.deepStrictEqual(store.apply(...history.undo()).record.project.screens, { on: true });
+});
+
 test('spec 086 User Story 3: setting a tokens file and removing it change nothing else', () => {
   const on = addScreens({ id: 'a', name: 'Shop', text: 'system S {}\n', project: { v: 1, architecture: { on: true } } });
   const set = setTokens(on, '{}');

@@ -10,7 +10,7 @@ export const say = (error: string, kept: boolean, said: string) => (error === TO
 
 /**
  * Runs the engine on the text, at once for an example and 300 ms after typing stops, and keeps the last result that parsed.
- * productline passes its own pause and the parser that all its sides share (spec 086 FR-015).
+ * productline passes its own pause, the parser that all its sides share (spec 086 FR-015) and the last text that parsed on any side.
  * A text over the limit for files is not run: at 988 kB the engine and the board hold the page for half a minute.
  * A correction has already run the engine on the text it writes, so it hands that result to `take`, and no second run draws the old screens in between.
  * Marks pl:status and pl:painted after each run, for the keypress budget (e2e-frontline/budget.spec.ts).
@@ -18,17 +18,22 @@ export const say = (error: string, kept: boolean, said: string) => (error === TO
  * # Performance & Risk Budget
  * - Tier: P2 (app view hook)
  * - Complexity: O(n) per run in the model's size
- * - Cyclomatic Complexity (CC): 3 measured by ESLint's complexity rule, its keep 4, take 2, run effect 3 and timer 2, and its mark effect 2; target <= 15
+ * - Cyclomatic Complexity (CC): 3 measured by ESLint's complexity rule, its first result 6, keep 4, take 2, run effect 3 and timer 2, and its mark effect 2; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 4.0 at full coverage; threshold <= 25
+ * - CRAP Score: 6.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-export function useRun(text: string, typed: React.MutableRefObject<boolean>, { pause = 300, parse }: { pause?: number; parse?: (text: string) => unknown } = {}) {
-  const [shown, setShown] = useState<Result | null>(null);
+export function useRun(text: string, typed: React.MutableRefObject<boolean>, { pause = 300, parse, last }: { pause?: number; parse?: (text: string) => unknown; last?: string } = {}) {
+  // A side that opens on a text with an error starts from the last one without.
+  const [shown, setShown] = useState<Result | null>(() => {
+    if (!last || last === text || !text.trim() || last.length > MOST) return null;
+    const r = runFrontline(last, undefined, parse);
+    return r.ok ? r : null;
+  });
   const [error, setError] = useState("");
   const [line, setLine] = useState<number>();
   const [read, setRead] = useState<string | null>(null);
-  const [from, setFrom] = useState(text);
+  const [from, setFrom] = useState(shown ? last! : text);
   const [runs, setRuns] = useState(0);
   const taken = useRef<string | null>(null);
   const keep = (text: string, r: Run | typeof TOO_LARGE) => {

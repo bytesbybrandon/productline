@@ -1,11 +1,13 @@
-import { useEffect } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Family } from "@/components/frontline/Family";
 import { MarkIcon } from "@/components/frontline/MarkIcon";
+import { Annotations } from "@/components/frontline/docs/Annotations";
 import { Example, Prose, Shell } from "@/components/frontline/docs/Example";
 import toolLibrary from "@/examples/frontline/tool-library.dsl?raw";
 import { runFrontline, type Shown } from "@/lib/frontline";
 import { checksOf, FIRST } from "@/lib/frontline-docs";
+import { reportError } from "@/lib/report-error";
 import "@/styles/frontline-docs.css";
 
 // frontline's docs (spec 077). Rule text, findings, model lines and CLI output come from the engine and the CLI; only the prose is typed here.
@@ -17,6 +19,12 @@ const base = runFrontline(toolLibrary) as Shown; // the example parses: test/fro
 const CHECKS = checksOf(toolLibrary, base);
 const [SUGGESTED] = base.copy.filter((c) => c.trigger.includes(CHECKS[0].name));
 
+/** The sections that need the full design's code. They are the last ones, so nothing moves when they arrive. */
+const Late = lazy(() => import("@/components/frontline/docs/Late").catch((error) => {
+  reportError(error, "the end of the docs page did not load");
+  return { default: () => <p role="alert">Playing a flow and The tokens file did not load. Reload the page, or read about them in <a href={`${README}#your-own-look`}>the README</a>.</p> };
+}));
+
 const Contents = () => (
   <nav className="side" aria-label="On this page">
     <h2>On this page</h2>
@@ -27,7 +35,10 @@ const Contents = () => (
         <ul>{CHECKS.map((c) => <li key={c.id}><a href={`#${c.id}`}>{c.title}</a></li>)}</ul>
       </li>
       <li><a href="#suggested">Suggested screens</a></li>
+      <li><a href="#annotations">The @front annotations</a></li>
       <li><a href="#cli">Command line</a></li>
+      <li><a href="#flows">Playing a flow</a></li>
+      <li><a href="#tokens-file">The tokens file</a></li>
     </ul>
   </nav>
 );
@@ -54,7 +65,7 @@ const Checks = () => (
 );
 
 /**
- * The docs page: four sections, each leading with what to do.
+ * The docs page: seven sections, each leading with what to do.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
@@ -85,7 +96,7 @@ const FrontlineDocs = () => {
           <p className="lede">Give frontline an eventline model. It draws the screens the model states and lists what the model leaves out.</p>
 
           <h2 id="first-screens">Your first screens</h2>
-          <p>Open your <code>.dsl</code> file in <Link to="/app/">the app</Link>, or paste its text. The screens and the list of gaps change as you type. Choose Full design to see the screens as people would, in your own look when you open a tokens file. Press Play to walk a flow of the model screen by screen. The app keeps your models in this browser only, so press Download to get a file.</p>
+          <p>Open your <code>.dsl</code> file in <Link to="/app/">the app</Link>, or paste its text. The screens and the list of gaps change as you type. Choose Full design to see the screens as people would, in your own look when you open <a href="#tokens-file">a tokens file</a>. Press Play to walk <a href="#flows">a flow</a> of the model screen by screen. The app keeps your models in this browser only, so press Download to get a file.</p>
           <p>To change that look in the app, open <strong>Tokens file</strong> in the full design and press <strong>Edit here</strong>, or <strong>Write one here</strong> when the model has none. Pick a color or change the text, and the screens follow. A mistake is named under the text and applied only once it is fixed.</p>
           <p>Or run frontline on a file. The first command counts what it found, the second lists every gap with its line, and the third writes a page you can open in any browser.</p>
           <Shell label="Commands to run frontline on a file">{FIRST.join("\n")}</Shell>
@@ -100,10 +111,14 @@ const FrontlineDocs = () => {
           <p>To put it on a screen you already have, write that screen's name instead.</p>
           <p>Or let the app write the line: each gap has a button for it, and Undo beside it. The app writes only into the text on the page, so copy that text back to your file. The command line never changes your file.</p>
 
+          <Annotations />
+
           <h2 id="cli">Command line</h2>
           <p>Run <code>frontline-axi help</code> to see every command, and <code>frontline-axi help draw</code> for the flags of one. This is what it prints in version {__FRONTLINE_VERSION__}:</p>
           <Shell label="What frontline-axi help prints">{__FRONTLINE_HELP__}</Shell>
           <p>The README lists <a href={`${README}#exit-codes`}>the exit codes</a> and <a href={`${README}#what-it-draws`}>how each part of a model is drawn</a>.</p>
+
+          <Suspense><Late shown={base} text={toolLibrary} /></Suspense>
         </main>
       </div>
       <footer className="foot"><Family /></footer>
