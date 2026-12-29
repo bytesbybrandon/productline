@@ -86,9 +86,9 @@ test('a namespace outside the id form, a <...> value and a missing name are pars
   fails(CMD('@Arch.op'), `"Arch" ${form}`);
   fails(CMD('@Eventline.slice'), `"Eventline" ${form}`);
   fails(CMD('@arch.op<1s>'), "Write @arch.op(...) with parentheses; the <...> form is eventline's own (line 1)");
-  fails('user -> go() @arch.\n  --[default]--> [x-done { id }]', 'Expected an annotation name after the namespace, found end of input (line 1)');
-  fails(CMD('@arch. op'), 'Expected an annotation name after the namespace, found "op" (line 1)');
-  assert.throws(() => parse('user -> go() @arch.op(\n  --[default]--> [x-done { id }]'), /Unclosed "\("/);
+  fails('user -> go() @arch.\n  --[default]--> [x-done { id }]', 'Expected an annotation name after the namespace, found end of input. A name starts with a letter or _, then has letters, digits, _ or - (line 1)');
+  fails(CMD('@arch. op'), 'Expected an annotation name after the namespace, found "op". A name starts with a letter or _, then has letters, digits, _ or - (line 1)');
+  assert.throws(() => parse('user -> go() @arch.op(\n  --[default]--> [x-done { id }]'), /The "\(" is never closed/);
 });
 
 const findings = (src, rule, opts) => check(parse(src), opts).filter((f) => f.rule === rule);

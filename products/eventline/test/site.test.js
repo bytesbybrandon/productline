@@ -205,9 +205,11 @@ test('the format bundle the app loads formats as lib/format.js does, with the pa
 });
 
 test('the format bundle holds the formatter alone, not a second parser (#30)', () => {
+  const parserTexts = ['A statement starts with a word', 'The comment is never closed'];
+  for (const text of parserTexts) assert.ok(read('site/eventline.js').includes(text), `the parser no longer says "${text}", so this test needs another text`);
   const bundle = read('site/format.js');
   assert.ok(bundle.startsWith('/* eventline format, bundled from lib/format.js'), 'the build banner is the first line');
-  assert.ok(!bundle.includes('Expected a statement') && !bundle.includes('Unclosed "/*"'), 'no parser or comment scanner text');
+  assert.ok(!parserTexts.some((text) => bundle.includes(text)), 'no parser or comment scanner text');
 });
 
 test('the site build stops before writing anything when terser is not installed', () => {
