@@ -78,7 +78,7 @@ test('a second eventline definition fails to load, in check and on the command l
 // ---- User Story 2: as on 1.23 ----
 
 test('the own loop and the kernel give the same set findings, after enrich, for every example and profile', () => {
-  const registry = createRegistry([example], { host: { ...HOST, version: '1.23.0' } });
+  const registry = createRegistry([example], { host: { ...HOST, version: '2.0.0' } });
   for (const [name, text] of EXAMPLES) {
     const model = parse(text);
     const list = statements(model);

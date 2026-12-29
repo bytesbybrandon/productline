@@ -5,7 +5,7 @@ const rule = (id, profile, severity, extra = {}) => ({ id, tier: 'core', severit
 
 module.exports = {
   namespace: 'eventline',
-  version: '1.22.0',
+  version: '2.0.0',
   rules: [
     rule('missing-event', 'core', 'error'),
     rule('many-events', 'eventmodeling', 'info'),
