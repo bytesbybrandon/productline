@@ -27,13 +27,13 @@
 .mb { display: flex; flex: 1; flex-direction: column; gap: 0.375rem; min-height: 0; }
 /* On a phone one row that scrolls sideways, so the drawing keeps its height. */
 .mb-bars { display: flex; flex-shrink: 0; gap: 0.375rem; overflow-x: auto; padding: 2px; scrollbar-width: none; }
-.mb-bar { display: flex; flex-shrink: 0; align-items: center; gap: 0.375rem; }
 /* A pressed button keeps its colour under the pointer: the lighter one leaves its words under 4.5 to 1. */
-.mb-bar [aria-pressed="true"]:hover { background: hsl(var(--primary)); }
+.canvas-tools [aria-pressed="true"]:hover { background: hsl(var(--primary)); }
 .mb-tabs { flex-shrink: 0; padding: 2px; }
 .mb-tabs [role="tab"] { min-height: 1.75rem; padding-block: 0; }
 .mb-tabs [role="tab"]:disabled { pointer-events: auto; cursor: not-allowed; }
-.mb-zoom { flex-shrink: 0; min-width: 6.5rem; text-align: center; font-variant-numeric: tabular-nums; }
+.mb-start { display: grid; justify-items: start; gap: 0.75rem; padding: 1rem 0; }
+.mb-start pre { max-width: 100%; padding: 0.75rem; border: 1px solid hsl(var(--border)); border-radius: 0.75rem; background: hsl(var(--card)); overflow: auto; }
 .mb-behind { border: 1px solid hsl(var(--border)); border-left: 4px solid var(--al-trace); border-radius: 0.375rem; padding: 0.375rem 0.625rem; background: var(--al-trace-bg); color: var(--al-ink); overflow-wrap: anywhere; }
 /* A long error scrolls, so the drawing keeps its room. */
 .mb-behind { max-height: 4.5rem; overflow: auto; }
@@ -112,6 +112,4 @@ select.mb-field { max-width: 12rem; }
   .mp-edge:hover::before, .mp-edge:focus-visible::before { border-left: 3px solid hsl(var(--ring)); transform: translateX(-1px); }
   .mp-drawing, .model-page[data-text="hidden"] .mp-drawing { position: static; flex: 1; height: auto; padding: 1rem 1rem 0.5rem 0; border: 0; }
   .model-page[data-text="hidden"] .mp-drawing { padding-left: 1rem; }
-  .mb-bars { flex-direction: column; overflow: visible; }
-  .mb-bar { flex-wrap: wrap; }
 }

@@ -29,7 +29,7 @@ export function StatusLine({ id, status, drawn, readOnly, onFormat }: { id: stri
         data-kind={status.kind}
         className={cn("min-h-5 font-mono text-xs leading-5", status.kind === "error" ? "text-destructive" : "text-muted-foreground")}
       >
-        {status.message}
+        {status.kind === "empty" && drawn ? "Nothing to read yet." : status.message}
         {status.kind === "ok" && (drawn ? " Parsed and drawn in your browser." : " Parsed in your browser.")}
       </p>
       <Button variant="outline" size="sm" className="h-8 shrink-0 rounded-xl text-xs" onClick={onFormat} disabled={readOnly}>

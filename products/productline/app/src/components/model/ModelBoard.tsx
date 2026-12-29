@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { saveFile } from "@/lib/save-file";
+import { ChevronDown, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BoardCanvas } from "@/components/model/BoardCanvas";
 import { ContextBar } from "@/components/model/ContextBar";
 import { ContextOverview } from "@/components/model/ContextOverview";
 import type { Places } from "@/components/model/use-places";
 import type { Profile } from "@/lib/model/findings";
+import billing from "@/examples/frontline/billing.dsl?raw";
+import start from "@/examples/start.dsl?raw";
 import { useNames } from "@/hooks/use-names";
 import { useMode } from "@/hooks/use-mode";
 import { useChoice, type ModelView } from "@/hooks/use-model-view";
@@ -16,62 +20,96 @@ import { diagramsOf, engineOptions, fileName, isEmpty, shownDiagram, type Diagra
 import { limit, STEP, zoomWords, type Zoom } from "@/lib/model/board-zoom";
 import { EVERYTHING, OVERVIEW, type Shown } from "@/lib/model/contexts-view";
 
-const tool = "h-8 shrink-0 rounded-xl text-xs";
-const NO_LINKS = "eventline draws links only when everything is drawn. Choose Everything in the Context list first.";
+const NO_LINKS = "Only when everything is drawn: choose Everything in the Context list first.";
+const FITS = [["fit", "Fit"], ["width", "Fit width"], ["height", "Fit height"]] as const;
 
-/** One of the drawing's buttons; `on` makes it a toggle, and `off` says why it cannot be used now. */
-function Tool({ on, off, label, children, onClick }: { on?: boolean; off?: string; label?: string; children: string; onClick: () => void }) {
-  return (
-    <Button variant={on ? "default" : "outline"} size="sm" className={tool} aria-pressed={on} aria-disabled={!!off || undefined} title={off} aria-label={label} onClick={onClick}>
-      {children}
+/** The zoom bar, over the bottom of the drawing as on Architecture. */
+function ZoomBar({ v, scale }: { v: ModelView; scale: number }) {
+  const zoom = (to: Zoom) => v.change({ zoom: to });
+  const by = (label: string, step: number, icon: React.ReactNode) => (
+    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-xl [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11" aria-label={label} title={label} onClick={() => zoom(limit(scale * step))}>
+      {icon}
     </Button>
+  );
+  return (
+    <div className="board-tools">
+      <div role="group" aria-label="Zoom" className="canvas-tools flex items-center gap-1 rounded-2xl border bg-card/95 p-1.5 shadow-lg shadow-primary/5 backdrop-blur">
+        {by("Zoom out", 1 / STEP, <Minus className="h-4 w-4" />)}
+        <span className="min-w-10 text-center font-mono text-xs" data-testid="zoom">
+          <span className="sr-only">{zoomWords(v.zoom, scale).replace(/\d+%$/, "")}</span>
+          {Math.round(scale * 100)}%
+        </span>
+        {by("Zoom in", STEP, <Plus className="h-4 w-4" />)}
+        <div className="mx-1 h-6 w-px bg-border" aria-hidden="true" />
+        {FITS.map(([mode, name]) => (
+          <Button key={mode} variant={v.zoom === mode ? "default" : "ghost"} size="sm" className="h-8 rounded-xl px-2 text-xs [@media(pointer:coarse)]:h-11" aria-pressed={v.zoom === mode} onClick={() => zoom(v.zoom === mode ? 1 : mode)}>
+            {name}
+          </Button>
+        ))}
+      </div>
+    </div>
   );
 }
 
-interface ToolsProps {
+interface OptionsProps {
   v: ModelView;
   kind: Diagram;
   /** One context is drawn. */
   narrowed: boolean;
-  scale: number;
   svg: string;
   loose: boolean;
   onLoose: (on: boolean) => void;
   light: boolean;
   onLight: (on: boolean) => void;
-  onTold: (words: string) => void;
 }
 
-/** How the drawing is shown and what is drawn in it (spec 078 User Stories 3 and 6). */
-function Tools({ v, kind, narrowed, scale, svg, loose, onLoose, light, onLight, onTold }: ToolsProps) {
-  const zoom = (to: Zoom) => v.change({ zoom: to });
-  const fit = (mode: "fit" | "width" | "height") => ({ on: v.zoom === mode, onClick: () => zoom(v.zoom === mode ? 1 : mode) });
+/** What is drawn and how, which is seldom changed (spec 078 User Stories 3 and 6). */
+function Options({ v, kind, narrowed, svg, loose, onLoose, light, onLight }: OptionsProps) {
+  const item = "rounded-lg text-xs";
   return (
-    <div className="mb-bar" role="group" aria-label="How it is drawn">
-      <Tool {...fit("fit")}>Fit</Tool>
-      <Tool {...fit("width")}>Fit width</Tool>
-      <Tool {...fit("height")}>Fit height</Tool>
-      <Tool label="Zoom out" onClick={() => zoom(limit(scale / STEP))}>
-        −
-      </Tool>
-      <Tool label="Zoom in" onClick={() => zoom(limit(scale * STEP))}>
-        +
-      </Tool>
-      <span className="mb-zoom text-xs text-muted-foreground" data-testid="zoom">
-        {zoomWords(v.zoom, scale)}
-      </span>
-      <Tool on={loose} onClick={() => onLoose(!loose)}>
-        Show loose ends
-      </Tool>
-      <Tool on={v.links} off={narrowed ? NO_LINKS : undefined} onClick={() => (narrowed ? onTold(NO_LINKS) : v.change({ links: !v.links }))}>
-        Links
-      </Tool>
-      <Tool on={light} onClick={() => onLight(!light)}>
-        Light drawing
-      </Tool>
-      <Button variant="outline" size="sm" className={tool} disabled={!svg} onClick={() => saveFile(fileName(kind), svg, "image/svg+xml")}>
-        Download SVG
-      </Button>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="sm" className="ml-auto h-8 shrink-0 rounded-xl px-2 text-xs">
+          Options
+          <ChevronDown className="ml-1 h-3.5 w-3.5" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-60 rounded-xl">
+        <DropdownMenuCheckboxItem className={item} checked={loose} onCheckedChange={onLoose}>
+          Show loose ends
+        </DropdownMenuCheckboxItem>
+        <DropdownMenuCheckboxItem className={item} checked={v.links} disabled={narrowed} onCheckedChange={(on) => v.change({ links: on })}>
+          <span>
+            Links
+            {narrowed && <span className="block">{NO_LINKS}</span>}
+          </span>
+        </DropdownMenuCheckboxItem>
+        <DropdownMenuCheckboxItem className={item} checked={light} onCheckedChange={onLight}>
+          Light drawing
+        </DropdownMenuCheckboxItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem inset className={item} onSelect={() => saveFile(fileName(kind), svg, "image/svg+xml")}>
+          Download SVG
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** Where an empty project starts: a few lines to go on from, or a whole example. */
+function Start({ onStart }: { onStart: (text: string) => void }) {
+  return (
+    <div className="mb-start text-sm">
+      <p>The drawing appears here as you type. Start with a few lines:</p>
+      <pre className="font-mono text-xs">{start.trimEnd()}</pre>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" className="h-8 rounded-xl text-xs" onClick={() => onStart(start)}>
+          Use these lines
+        </Button>
+        <Button variant="outline" size="sm" className="h-8 rounded-xl text-xs" onClick={() => onStart(billing)}>
+          Open the billing example
+        </Button>
+      </div>
     </div>
   );
 }
@@ -134,6 +172,8 @@ interface Props {
   onFind: (name: string) => void;
   onDrawn: (boxes: Box[]) => void;
   onPress: (id: string | null) => void;
+  /** Puts a first text in an empty project. */
+  onStart?: (text: string) => void;
 }
 
 /**
@@ -147,7 +187,7 @@ interface Props {
  * - CRAP Score: 12.0 at full coverage; threshold <= 25
  * - Caching: the drawing, on the model and the choices
  */
-export function ModelBoard({ engine, model, error, v, places, badges, onOpen, onFind, onDrawn, onPress }: Props) {
+export function ModelBoard({ engine, model, error, v, places, badges, onOpen, onFind, onDrawn, onPress, onStart }: Props) {
   const { rows, shown } = places;
   const [loose, setLoose] = useChoice("looseEnds");
   const { mode } = useMode();
@@ -182,27 +222,23 @@ export function ModelBoard({ engine, model, error, v, places, badges, onOpen, on
     >
       <ContextBar rows={rows} shown={shown} names={names} onOpen={onOpen} onFind={onFind} onTold={places.setTold} />
       <div className="mb-bars">
-        <div className="mb-bar">
-          <TabsList className="mb-tabs h-8 rounded-xl" aria-label="Diagram, all derived from the model">
-            {diagramsOf(model).map((d) => (
-              <TabsTrigger key={d.kind} value={d.kind} disabled={!!d.reason} title={d.reason} className="text-xs">
-                {d.name}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </div>
-        {!overview && (
-          <Tools
+        <TabsList className="mb-tabs h-8 rounded-xl" aria-label="Diagram, all derived from the model">
+          {diagramsOf(model).map((d) => (
+            <TabsTrigger key={d.kind} value={d.kind} disabled={!!d.reason} title={d.reason} className="text-xs">
+              {d.name}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {!overview && svg && (
+          <Options
             v={v}
             kind={kind}
             narrowed={!!shown}
-            scale={scale}
             svg={svg}
             loose={loose === "on"}
             onLoose={(on) => setLoose(on ? "on" : "off")}
             light={theme === "light"}
             onLight={(on) => setLight(on ? "on" : "off")}
-            onTold={places.setTold}
           />
         )}
       </div>
@@ -224,9 +260,10 @@ export function ModelBoard({ engine, model, error, v, places, badges, onOpen, on
               onPress={onPress}
               onLink={places.follow}
               badges={badges}
+              bar={<ZoomBar v={v} scale={scale} />}
             />
           ) : (
-            !behind && <p className="mp-note text-sm text-muted-foreground">{none ?? "The drawing appears here."}</p>
+            !behind && (onStart ? <Start onStart={onStart} /> : <p className="mp-note text-sm text-muted-foreground">{none ?? "The drawing appears here."}</p>)
           )}
         </TabsContent>
       )}

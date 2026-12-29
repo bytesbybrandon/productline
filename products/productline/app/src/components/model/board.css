@@ -1,5 +1,10 @@
 /* eventline's drawing (spec 078): the engine draws it in its own colours; the marks on it are tokens. */
+/* The zoom bar lies over the bottom of the drawing, whose last lines scroll clear of it. */
+.board-frame { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.board-tools { position: absolute; inset: auto 0 0.5rem; display: flex; justify-content: center; padding-inline: 0.5rem; pointer-events: none; }
+.board-tools > * { pointer-events: auto; }
 .board {
+  padding-bottom: 52px;
   --board-mark: var(--al-pencil);
   flex: 1;
   min-height: 0;

@@ -15,6 +15,7 @@ import { boxAt, linesOf, litLines, type Box } from "@/lib/model/board-lines";
 import type { Drawable } from "@/lib/model/board-view";
 import { foundIn, marksOf, type Finding } from "@/lib/model/findings";
 import { contextAt, EVERYTHING, type Shown } from "@/lib/model/contexts-view";
+import type { Status } from "@/lib/model/status";
 import { SPLIT, splitKey, splitOf, type Range } from "@/lib/model/split";
 import "./model-page.css";
 
@@ -67,6 +68,9 @@ export function Edge({ value, onChange, controls, range = SPLIT }: { value: numb
     />
   );
 }
+
+/** Why the drawing is behind. The parser's own words stand under the text, so they are said here only while that is hidden. */
+const stopped = ({ line, message }: Status, textless: boolean) => (textless || !line ? message : `Line ${line} cannot be read: see under the text.`);
 
 /**
  * The Model page (spec 078 User Stories 1, 2, 4, 5 and 7): the text, the edge and the drawing, and what goes between the two.
@@ -195,13 +199,14 @@ export function ModelPage({ p, v, textless }: { p: ProjectTab; v: ModelView; tex
           <drawing.Board
             engine={drawing.engine}
             model={model}
-            error={p.status.kind === "error" ? p.status.message : null}
+            error={waits ? stopped(p.status, textless) : null}
             v={v}
             places={places}
             badges={badges}
             onOpen={open}
             onFind={find}
             onDrawn={drawn}
+            onStart={p.readOnly || text.trim() ? undefined : (first) => (textless ? p.type(first) : editor.current!.apply({ from: 0, to: text.length, insert: first, selStart: first.length, selEnd: first.length }))}
             onPress={(id) => {
               places.select(id);
               setAsked((n) => n + 1);
