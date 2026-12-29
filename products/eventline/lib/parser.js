@@ -36,6 +36,45 @@ const IDENT = /[A-Za-z_][A-Za-z0-9_]*(?:-[A-Za-z0-9_]+)*/y;
 // A reference may name another context's element as Context.Name (#51); definitions stay bare.
 const QIDENT = /[A-Za-z_][A-Za-z0-9_]*(?:-[A-Za-z0-9_]+)*(?:\.[A-Za-z_][A-Za-z0-9_]*(?:-[A-Za-z0-9_]+)*)?/y;
 
+/* What to write instead. The first sentence of a message says what is wrong, the second is one of these;
+   test/parse-messages.test.js parses every example in them. */
+const UNCLOSED = {
+  '(': '. Add ")" after the arguments, as in buy(itemId)',
+  '{': '. Add "}" after what belongs in it, as in { itemId }',
+  '[': '. Add "]" after the last name, as in [item-bought], or after a condition, as in --[in stock]-->',
+};
+const OPEN_STRING = ', because a text in it has no closing quotation mark. Add the mark, as in @note("text")';
+const NAME_FORM = 'A name starts with a letter or _, then has letters, digits, _ or -';
+const COMMAS = 'Write a comma between two names, as in [item-added, item-removed]';
+const VIEW_FORM = 'Write a read model as view Cart(cartId) = [item-added] => { items }';
+const FLOW_FORM = 'Write the steps between { and }, with commas, as in flow Checkout { pay, ship }';
+const ARROW_FORM = 'Write a command, as in Customer -> buy(itemId), or a worker and its command, as in item-bought -> mailer -> sendMail(itemId)';
+const WORKER_FORM = 'A command needs parentheses, as in buy(itemId); a worker needs "->" and its command, as in mailer -> sendMail(itemId)';
+const EVENTS_FORM = 'Write events in brackets, as in [item-bought]';
+/* What a keyword needs after it. */
+const KEYWORD_FORMS = new Map(Object.entries({
+  system: 'system Shop { }',
+  context: 'context Billing { }',
+  actor: 'actor Customer',
+  service: 'service Payments',
+  worker: 'worker mailer',
+  boundary: 'boundary Order(orderId)',
+  view: 'view Cart(cartId) = [item-added] => { items }',
+  readmodel: 'readmodel Cart(cartId) = [item-added] => { items }',
+  event: 'event item-added { itemId }',
+  policy: 'policy Restock = item-bought -> mailer -> sendMail(itemId)',
+  flow: 'flow Checkout { pay, ship }',
+  scenario: 'scenario "sold out" {',
+  every: 'every 5 minutes -> mailer -> sendMail()',
+  cron: 'cron "0 * * * *" -> mailer -> sendMail()',
+}));
+/* What a clause of a command needs, when the parser did not read it as one. */
+const CLAUSE_FORMS = {
+  on: '"on" needs a list in brackets, as in on [item-added]',
+  from: '"from" needs a list in brackets, as in from [Cart]',
+  in: '"in" goes right after the command and needs a boundary with parentheses, as in buy(itemId) in Order(orderId)',
+};
+
 class Scanner {
   constructor(src, lineOffset = 0) {
     this.s = src;
@@ -70,14 +109,19 @@ class Scanner {
     return k + 1 + this.lineOffset;
   }
 
-  fail(msg) {
+  /* The text at the cursor, for a message. */
+  found() {
     const rest = this.orig.slice(this.i).split('\n')[0].trim().slice(0, 40);
-    throw new ParseError(rest ? `${msg}, found "${rest}"` : `${msg}, found end of input`, this.lineAt());
+    return rest ? `"${rest}"` : 'end of input';
   }
 
-  /* Something that opens at `at` and never closes: the line is where it opens, and what the parser found is the end of the text. */
-  unclosed(what, at = this.i) {
-    throw new ParseError(`Unclosed ${what}, found end of input`, this.lineAt(at));
+  fail(msg, advice) {
+    throw new ParseError(`${msg}, found ${this.found()}. ${advice}`, this.lineAt());
+  }
+
+  /* A bracket that opens at `start` and never closes. A string without its closing mark took the cursor past the end. */
+  unclosed(open, start) {
+    throw new ParseError(`The "${open}" is never closed${this.i > this.s.length ? OPEN_STRING : UNCLOSED[open]}`, this.lineAt(start));
   }
 
   ws() {
@@ -109,8 +153,8 @@ class Scanner {
     return false;
   }
 
-  expect(str, what) {
-    if (!this.eat(str)) this.fail(`Expected ${what || `"${str}"`}`);
+  expect(str, what, advice) {
+    if (!this.eat(str)) this.fail(`Expected ${what}`, advice);
   }
 
   tryIdent(re = IDENT) {
@@ -122,9 +166,9 @@ class Scanner {
     return m[0];
   }
 
-  ident(what = 'a name', re) {
+  ident(what, re, advice = NAME_FORM) {
     const id = this.tryIdent(re);
-    if (id === null) this.fail(`Expected ${what}`);
+    if (id === null) this.fail(`Expected ${what}`, advice);
     return id;
   }
 
@@ -139,12 +183,13 @@ class Scanner {
 
   /* Reads a balanced region. The cursor must be on the opener. Returns the inner
      text with comments removed. Quotes are respected, so brackets inside strings
-     never count. With `braces`, only "{" and "}" count, as in an extension block. */
-  balanced(braces) {
+     never count. With `braces`, only "{" and "}" count, as in an extension block.
+     `what` and `advice` are for a caller that has not looked for the opener yet. */
+  balanced(braces, what, advice) {
     this.ws();
     const open = this.s[this.i];
     const close = { '(': ')', '{': '}', '[': ']' }[open];
-    if (!close) this.fail('Expected "(", "{" or "["');
+    if (!close) this.fail(`Expected ${what}`, advice);
     const start = this.i;
     this.i++;
     let depth = 1;
@@ -171,7 +216,7 @@ class Scanner {
       out += ch;
       this.i++;
     }
-    this.unclosed(`"${open}"`, start);
+    this.unclosed(open, start);
   }
 
   /* Reads a balanced region as balanced(braces) does and returns the text between the brackets as written, comments and spacing kept. */
@@ -261,7 +306,7 @@ function parseAnnotations(sc) {
     }
     else if (sc.s[sc.i] === '<') {
       const end = sc.s.indexOf('>', sc.i);
-      if (end < 0) sc.unclosed('"<"');
+      if (end < 0) throw new ParseError('The "<" is never closed. Add ">" after the value, as in @fresh<10s>', sc.lineAt());
       put(name, sc.s.slice(sc.i + 1, end).trim());
       sc.i = end + 1;
     } else put(name, true);
@@ -286,7 +331,7 @@ function namespacedAnnotation(sc, out, namespace, at) {
   const line = sc.lineAt(at);
   if (!ID.test(namespace)) throw new ParseError(notNs(namespace), line);
   sc.i++;
-  if (!/[A-Za-z_]/.test(sc.s[sc.i] || '')) sc.fail('Expected an annotation name after the namespace');
+  if (!/[A-Za-z_]/.test(sc.s[sc.i] || '')) sc.fail('Expected an annotation name after the namespace', NAME_FORM);
   const name = sc.ident('an annotation name');
   if (namespace === 'eventline') throw new ParseError(`eventline's own annotations have no namespace; write @${name}`, line);
   if (sc.s[sc.i] === '<') throw new ParseError(`Write @${namespace}.${name}(...) with parentheses; the <...> form is eventline's own`, line);
@@ -422,8 +467,8 @@ function parseFact(text, line, queries, idMsg) {
   const fresh = ann.fresh || (ann.eventual && 'eventual') || (ann.strong && 'strong') || null;
   if (fresh) fact.freshness = fresh === true ? null : fresh;
   if (ann.optional) fact.optional = true;
-  if (sc.eat('as')) fact.alias = sc.ident('an alias');
-  if (!sc.eof) sc.fail('Unexpected text in fact');
+  if (sc.eat('as')) fact.alias = sc.ident('another name after "as"', IDENT, 'Write it as in [item-added as added]');
+  if (!sc.eof) sc.fail(`Expected "," or "]" after "${squash(text.slice(0, sc.i))}"`, COMMAS);
   return fact;
 }
 
@@ -451,7 +496,7 @@ function parseReadFacts(inner, line, fromLine) {
 }
 
 /**
- * [ event { payload } @annotations , ... ]: the cursor sits on the opening bracket.
+ * [ event { payload } @annotations , ... ]: the cursor sits on the opening bracket. `refusal` says that reject CODE could stand here too.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
@@ -461,8 +506,9 @@ function parseReadFacts(inner, line, fromLine) {
  * - CRAP Score: 7.0 measured; threshold <= 10
  * - Caching: none
  */
-function parseEmissions(sc) {
-  sc.expect('[', '"["');
+function parseEmissions(sc, refusal) {
+  if (refusal) sc.expect('[', '"[" or reject after the arrow', `${EVENTS_FORM}, or a refusal, as in reject SOLD_OUT`);
+  else sc.expect('[', '"["', EVENTS_FORM);
   const emits = [];
   while (!sc.peek(']')) {
     const event = sc.ident('an event name');
@@ -474,12 +520,15 @@ function parseEmissions(sc) {
     const at = sc.i;
     const ann = parseAnnotations(sc);
     noNs(ann, ann.namespaced ? ann.namespaced[0].line : sc.lineAt(at));
-    if ('id' in ann) sc.fail(EVENT_ID(event));
+    if ('id' in ann) throw new ParseError(EVENT_ID(event), sc.lineAt());
     if (Object.keys(ann).length) em.annotations = ann;
     emits.push(em);
-    if (!sc.eat(',')) break;
+    if (!sc.eat(',')) {
+      sc.expect(']', `"," or "]" after "${event}"`, COMMAS);
+      return emits;
+    }
   }
-  sc.expect(']', '"]" to close the event list');
+  sc.i++;
   return emits;
 }
 
@@ -487,8 +536,7 @@ const atGuard = (sc) => sc.peek('--[') || sc.peek('-[');
 
 function parseGuard(sc) {
   const long = sc.peek('--[');
-  sc.expect(long ? '--[' : '-[', '"--[" or "-["');
-  sc.i--; // reuse balanced() on the "["
+  sc.i += long ? 2 : 1; // onto the "[", for balanced()
   const guard = squash(sc.balanced());
   if (!sc.eat(long ? '-->' : '->')) throw new ParseError(`A guard opens and closes with the same arrow: --[guard]--> or -[guard]-> (this one opened with "${long ? '--[' : '-['}")`, sc.lineAt());
   return guard;
@@ -509,7 +557,7 @@ function parseAlways(sc, cmd, rej, line) {
 function parseSystem(sc, model) {
   const line = sc.lineAt();
   const name = sc.ident('a system name');
-  const body = sc.balanced();
+  const body = sc.balanced(false, '"{" after the system name', 'Write system Shop { }');
   const sys = { name, externals: [], dataClassification: [], constraints: [], attrs: {}, line };
   for (const raw of body.split('\n')) {
     const m = raw.match(/^\s*([\w-]+)\s*:\s*(.*?)\s*$/);
@@ -617,7 +665,7 @@ function parseWorker(sc, model) {
 function parseBoundary(sc, model) {
   const line = sc.lineAt();
   const name = sc.ident('a boundary name');
-  const params = splitTop(sc.balanced());
+  const params = splitTop(sc.balanced(false, '"(" after the boundary name', 'Write what identifies it, as in boundary Order(orderId)'));
   const annotations = parseAnnotations(sc);
   model.boundaries.push(nsOn({ name, params, annotations, line, ...splitFrom(annotations, line), ...idFrom(annotations, line) }, annotations));
 }
@@ -636,11 +684,11 @@ function parseBoundary(sc, model) {
 function parseView(sc, model) {
   const line = sc.lineAt();
   const name = sc.ident('a read model name');
-  const paramDefs = parseParams(sc.balanced());
-  sc.expect('=', '"=" after the read model name');
-  const sources = parseFactList(sc.balanced(), line, false, SOURCE_ID);
-  sc.expect('=>', '"=>" before the read model shape');
-  const shape = parseFields(sc.balanced());
+  const paramDefs = parseParams(sc.balanced(false, '"(" after the read model name', VIEW_FORM));
+  sc.expect('=', '"=" after the read model name', VIEW_FORM);
+  const sources = parseFactList(sc.balanced(false, '"[" after "="', VIEW_FORM), line, false, SOURCE_ID);
+  sc.expect('=>', '"=>" before the read model shape', VIEW_FORM);
+  const shape = parseFields(sc.balanced(false, '"{" after "=>"', VIEW_FORM));
   const annotations = parseAnnotations(sc);
   const id = idFrom(annotations, line);
   const update = updateFrom(annotations, line);
@@ -698,14 +746,20 @@ function parseCommand(sc, model, actor, line) {
     const rej = /^reject\s+([A-Za-z_][A-Za-z0-9_]*)/.exec(sc.s.slice(sc.i, sc.i + 80));
     if (guard === 'always') { cmd.always = parseAlways(sc, cmd, rej, bline); continue; }
     if (ALWAYS_WORD.test(guard)) throw new ParseError('always stands alone in its guard: --[always]--> [events]', bline);
-    if (rej) { sc.i += rej[0].length; reject = rej[1]; } else emits = parseEmissions(sc);
+    if (rej) { sc.i += rej[0].length; reject = rej[1]; } else emits = parseEmissions(sc, true);
     cmd.branches.push({ guard: guard === 'default' ? null : guard, default: guard === 'default', emits, reject, line: bline });
   }
   if (!cmd.branches.length && cmd.always) throw new ParseError(`Command "${name}" has only an always edge; always events accompany an outcome, so add at least one --[guard]--> branch`, line);
-  if (!cmd.branches.length) throw new ParseError(`Command "${name}" needs at least one --[guard]--> [events] or --[guard]--> reject CODE branch (or the short form -[guard]->)`, line);
+  if (!cmd.branches.length) throw new ParseError(noOutcome(sc, name), line);
   cmd.endLine = sc.endLine();
   model.commands.push(cmd);
   sc.last = cmd;
+}
+
+/* The message for a command without a branch: a clause the parser could not read is the cause when one stands there. */
+function noOutcome(sc, name) {
+  const clause = /^(?:on|from|in)(?![\w-])/.exec(sc.s.slice(sc.i, sc.i + 5));
+  return `Command "${name}" needs at least one outcome, found ${sc.found()}. ${clause ? CLAUSE_FORMS[clause[0]] : 'Write what happens on the next line, as in --[default]--> [item-bought { itemId }], or a refusal, as in --[sold out]--> reject SOLD_OUT'}`;
 }
 
 const APPEND_NAME = /^#?[A-Za-z_][\w-]*(?:\.[A-Za-z_][\w-]*)?$/;
@@ -970,18 +1024,18 @@ function parsePolicy(sc, model, trigger, line) {
     const rline = sc.lineAt();
     const rule = { guard: null, worker: null, command: null, emits: [], line: rline };
     if (atGuard(sc)) rule.guard = parseGuard(sc);
-    else sc.expect('->');
+    else sc.i += 2;
     if (rule.guard && ALWAYS_WORD.test(rule.guard)) throw new ParseError('always applies to commands; a policy runs one rule at a time, so list the event in that rule', rline);
     if (rule.guard === 'default') rule.guard = null;
     if (sc.peek('[')) {
       rule.emits = parseEmissions(sc);
     } else {
       rule.worker = sc.ident('a worker name, or "[" to list events');
-      sc.expect('->', '"->" after the worker');
+      sc.expect('->', `"->" after "${rule.worker}"`, WORKER_FORM);
       if (sc.peek('[')) rule.emits = parseEmissions(sc);
       else {
         const cname = sc.ident('a command name', QIDENT);
-        rule.command = { name: cname, args: squash(sc.balanced()) };
+        rule.command = { name: cname, args: squash(sc.balanced(false, '"(" after the command name', 'Write the arguments in parentheses, as in sendMail(itemId), or sendMail() when there are none')) };
       }
     }
     if (!rule.command && rule.emits.length === 0) throw new ParseError(`Policy ${what} needs a command or at least one event after ->`, rline);
@@ -1024,12 +1078,12 @@ function parseContext(sc, model) {
   const line = sc.lineAt();
   const name = sc.ident('a context name');
   const ann = parseAnnotations(sc);
-  sc.expect('{', '"{" after the context name');
+  sc.expect('{', '"{" after the context name', 'Write context Billing { and, after its statements, }');
   const ctx = annotated({ name, description: '', role: 'core', publishes: [], attrs: {}, line }, ann, line);
   model.contexts.push(ctx);
   for (;;) {
     sc.ws();
-    if (sc.i >= sc.s.length) throw new ParseError(`Unclosed "{" for context ${name}`, line);
+    if (sc.i >= sc.s.length) throw new ParseError(`The "{" of context ${name} is never closed. Add "}" on a line of its own after its last statement`, line);
     if (sc.eat('}')) { sc.last = null; return; }
     const attr = /^([a-z][a-z-]*)[ \t]*:[ \t]*([^\n]*)/.exec(sc.s.slice(sc.i));
     if (attr) {
@@ -1064,16 +1118,16 @@ function parseFlow(sc, model, ctx, line) {
   if (str) {
     str.lastIndex = sc.i;
     const m = str.exec(sc.s);
-    if (!m) sc.unclosed('string in the flow description');
+    if (!m) throw new ParseError('The description of the flow is never closed. Add the second quotation mark, as in flow Checkout "from cart to payment" { pay, ship }', sc.lineAt());
     description = unquote(m[0]);
     sc.i += m[0].length;
   }
-  sc.expect('{', '"{" after the flow name');
+  sc.expect('{', '"{" after the flow name', FLOW_FORM);
   const steps = [];
-  if (sc.peek(',') && (sc.i++, !sc.peek('}'))) sc.fail('Expected a step name');
+  if (sc.peek(',') && (sc.i++, !sc.peek('}'))) sc.fail('Expected a step name', FLOW_FORM);
   while (!sc.eat('}')) {
     steps.push({ name: sc.ident('a step name, or "}"', QIDENT), kind: null, context: null, line: sc.lineAt() });
-    if (!sc.eat(',') && !sc.peek('}')) sc.fail('Expected "," or "}" after a flow step');
+    if (!sc.eat(',') && !sc.peek('}')) sc.fail('Expected "," or "}" after a flow step', FLOW_FORM);
   }
   if (!steps.length) throw new ParseError(`flow ${name} names no steps; write flow ${name} { first, second }`, line);
   const twice = sc.flows.get(name);
@@ -1113,7 +1167,7 @@ function parseSteps(raw, firstLine, name) {
     } else {
       if (steps.then) throw new ParseError(`Scenario "${name}" has two then steps`, at);
       const rej = /^reject\s+([A-Za-z_][A-Za-z0-9_]*)\s*$/.exec(rest.trim());
-      steps.then = rej ? { reject: rej[1], events: [], line: at } : { reject: null, events: parseEmissions(sub).map((e) => ({ event: e.event, fields: e.fields, payload: e.payload || '' })), line: at };
+      steps.then = rej ? { reject: rej[1], events: [], line: at } : { reject: null, events: parseEmissions(sub, true).map((e) => ({ event: e.event, fields: e.fields, payload: e.payload || '' })), line: at };
     }
   });
   return steps;
@@ -1128,7 +1182,7 @@ function parseScenario(sc, target, line) {
   const lines = [];
   const raw = [];
   for (;;) {
-    if (sc.i >= sc.s.length) throw new ParseError(`Unclosed "{" for scenario "${name}"`, line);
+    if (sc.i >= sc.s.length) throw new ParseError(`The "{" of scenario "${name}" is never closed. Add "}" on a line of its own after its last step`, line);
     let end = sc.s.indexOf('\n', sc.i);
     if (end < 0) end = sc.s.length;
     const text = sc.s.slice(sc.i, end);
@@ -1160,11 +1214,11 @@ const eventPolicy = (sc, model, word, line) => parsePolicy(sc, model, { event: w
 /* policy Name = <any policy statement>: parse the statement, then name the one policy it made. */
 function parseNamedPolicy(sc, model, ctx, line) {
   const name = sc.ident('a policy name');
-  sc.expect('=');
+  sc.eat('=');
   const n = model.policies.length;
   parseOne(sc, model, ctx);
   const p = model.policies[n];
-  if (model.policies.length !== n + 1 || p.name) throw new ParseError(`policy ${name} = needs an event, timer or from [ReadModel] trigger with a rule`, line);
+  if (model.policies.length !== n + 1 || p.name) throw new ParseError(`policy ${name} = needs what starts it and what it does. Write it as in policy P = item-bought -> mailer -> sendMail(itemId)`, line);
   p.name = name;
 }
 
@@ -1251,7 +1305,7 @@ function parseEventDeclaration(sc, model, ctx, line, decl) {
 function parseArrow(sc, model, word, line) {
   const save = sc.i;
   sc.i += 2;
-  sc.ident('a command or worker name');
+  sc.ident('a name after "->"', IDENT, ARROW_FORM);
   const isCommand = sc.s[sc.i] === '(' || /^\s*\(/.test(sc.s.slice(sc.i));
   sc.i = save;
   if (!isCommand) return eventPolicy(sc, model, word, line);
@@ -1340,6 +1394,13 @@ const FORMS = [
   { match: (w) => w === 'from', parse: (sc, model, ctx, line, m, word, rest) => parseFromAutomation(sc, model, rest, line) },
 ];
 
+/* The message for a word that starts no statement: a keyword without what it needs, or any other word. */
+function notStatement(word, rest) {
+  const form = KEYWORD_FORMS.get(word);
+  if (form) return `"${word}" needs ${/^[ \t]*(?:\n|$)/.test(rest) ? 'more' : 'something else'} after it. Write it as in ${form}`;
+  return `Unexpected "${word}". Write who does what, as in Customer -> buy(itemId), or start with one of ${[...KEYWORD_FORMS.keys()].join(', ')}, from`;
+}
+
 /**
  * Parses one statement at the cursor (hot path of parse): the first of FORMS that matches.
  *
@@ -1353,13 +1414,13 @@ const FORMS = [
  */
 function parseOne(sc, model, ctx) {
   const line = sc.lineAt();
-  const word = sc.ident('a statement');
+  const word = sc.ident('a statement', IDENT, 'A statement starts with a word, as in Customer -> buy(itemId)');
   const rest = sc.s.slice(sc.i);
   for (const form of FORMS) {
     const m = form.match(word, rest, sc);
     if (m) return form.parse(sc, model, ctx, line, m, word, rest);
   }
-  throw new ParseError(`Unexpected "${word}". A statement starts with system, context, actor, service, worker, boundary, view or readmodel, "actor -> command(...)", "event { ... }", "from [ReadModel] -> worker -> command()", "every 5 minutes", "policy Name = ...", "event name { fields }", or "flow Name { step, step }"`, line);
+  throw new ParseError(notStatement(word, rest), line);
 }
 
 /* The first line that records or reads an event that nothing declares. */
@@ -1380,7 +1441,7 @@ function scannerFor(text) {
   sc.orig = text;
   sc.spans = spans;
   sc.spanAt = new Map(spans.map((sp) => [sp[0], sp]));
-  if (unclosed >= 0) sc.unclosed('"/*"', unclosed);
+  if (unclosed >= 0) throw new ParseError('The comment is never closed. Add */ where it ends', sc.lineAt(unclosed));
   return sc;
 }
 

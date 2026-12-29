@@ -47,11 +47,11 @@ test('only braces end a block: a stray ), ] or ( stays in the text', () => {
 });
 
 test('// after a non-space is not a comment, so the } in http://x/} closes the block', () => {
-  assert.equal(err('extension arch {\n  link http://x/}\n  more\n}'), 'Unexpected "more". A statement starts with system, context, actor, service, worker, boundary, view or readmodel, "actor -> command(...)", "event { ... }", "from [ReadModel] -> worker -> command()", "every 5 minutes", "policy Name = ...", "event name { fields }", or "flow Name { step, step }" (line 3)');
+  assert.equal(err('extension arch {\n  link http://x/}\n  more\n}'), 'Unexpected "more". Write who does what, as in Customer -> buy(itemId), or start with one of system, context, actor, service, worker, boundary, view, readmodel, event, policy, flow, scenario, every, cron, from (line 3)');
 });
 
 test('an odd quote runs on, so the block is unclosed', () => {
-  assert.equal(err('\nextension arch {\n  note it is "odd\n}\n'), 'Unclosed "{", found end of input (line 2)');
+  assert.equal(err('\nextension arch {\n  note it is "odd\n}\n'), 'The "{" is never closed, because a text in it has no closing quotation mark. Add the mark, as in @note("text") (line 2)');
 });
 
 test('a { on the next line is not a block and stays today\'s error', () => {
@@ -119,8 +119,8 @@ test('a namespace not in the id form is an error, with the message namespaced an
   assert.equal(err('\nextension 1arch {}'), `${NOT_NS('1arch')} (line 2)`);
 });
 
-test('an unclosed block is Unclosed "{" at the opening line', () => {
-  assert.equal(err(`${CMD}\n\nextension arch {\n  unit X\n`), 'Unclosed "{", found end of input (line 3)');
+test('an unclosed block is reported at the opening line', () => {
+  assert.equal(err(`${CMD}\n\nextension arch {\n  unit X\n`), 'The "{" is never closed. Add "}" after what belongs in it, as in { itemId } (line 3)');
 });
 
 /* ------------------------------------------------------------------ unchecked-namespace -- */

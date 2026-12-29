@@ -102,7 +102,7 @@ test('comments and CRLF line endings do not change the result', () => {
 });
 
 test('errors say what was expected and on which line', () => {
-  assert.throws(() => parse('system S {\n  constraint: x\n'), (e) => e instanceof ParseError && e.line === 1 && /Unclosed/.test(e.message));
+  assert.throws(() => parse('system S {\n  constraint: x\n'), (e) => e instanceof ParseError && e.line === 1 && /never closed/.test(e.message));
   assert.throws(() => parse('actor A { auth: none }\n\nbanana split\n'), (e) => e.line === 3 && /Unexpected "banana"/.test(e.message));
   assert.throws(() => parse('user -> go() on [a-b]\n'), (e) => /needs at least one/.test(e.message));
   assert.throws(() => parse('a-b { x } \n'), (e) => /needs a rule/.test(e.message));
@@ -315,9 +315,9 @@ test('isUsed: recorded, checked with on, folded, or starting an automation; not 
   assert.equal(Model.isUsed(m, 'nope'), false);
 });
 
-test('error messages mention the short guard, named policies and event declarations', () => {
-  assert.throws(() => parse('user -> go() on [a-b]\n'), (e) => /-\[guard\]->/.test(e.message));
-  assert.throws(() => parse('banana split\n'), (e) => /policy Name = \.\.\./.test(e.message) && /event name \{ fields \}/.test(e.message));
+test('error messages show both outcomes of a command, and name policy and event among the first words', () => {
+  assert.throws(() => parse('user -> go() on [a-b]\n'), (e) => e.message.includes('--[default]--> [item-bought { itemId }]') && e.message.includes('reject SOLD_OUT'));
+  assert.throws(() => parse('banana split\n'), /start with one of .*\bevent, policy\b/);
 });
 
 test('ANNOTATIONS no longer knows slo, ops or cost (#197)', () => {

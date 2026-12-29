@@ -322,7 +322,7 @@ test('#394: a list with three dots says "and more", so nothing is said about its
 test('#394: each given step and line break keeps its own line, and one step stays on one line', () => {
   const lines = (given) => `user -> go(id)\n  --[default]--> [went { id }]\n  scenario "s" {\n${given}\n    when go(id: 1)\n    then [went { id: 1 }]\n  }\n`;
   assert.deepEqual(wrongNames(lines('    given [went { zed: 1 }]\n\n    given [went { id: 1 }, went { zod: 1 }]')).map(([line]) => line), [4, 6]);
-  assert.throws(() => parse(lines('    given [went { id: 1 },\n      went { zed: 1 }]')), { message: 'Expected an event name, found end of input (line 4)', line: 4 });
+  assert.throws(() => parse(lines('    given [went { id: 1 },\n      went { zed: 1 }]')), { message: 'Expected an event name, found end of input. A name starts with a letter or _, then has letters, digits, _ or - (line 4)', line: 4 });
 });
 
 test('#403: a finding inside a scenario belongs to the command or read model that holds it, so @accept there reaches it', () => {

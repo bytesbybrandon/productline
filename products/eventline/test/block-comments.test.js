@@ -149,7 +149,7 @@ test('a context attribute value joins the text around a block with one space', (
   assert.equal(c.role, 'core extra');
   assert.equal(c.description, 'a b');
   assert.equal(c.attrs.owner, '"a /* b"');
-  assert.equal(m.commands[0].line, 7);  assert.throws(() => parse('context C {\n  role: a /* x\n */ b'), /Unclosed "\{" for context C/);
+  assert.equal(m.commands[0].line, 7);  assert.throws(() => parse('context C {\n  role: a /* x\n */ b'), /The "\{" of context C is never closed/);
 });
 
 test('a model without "/*" parses exactly as it does without the scanner', () => {
@@ -193,19 +193,19 @@ test('a folder model locates a line after a block in its own file', () => {
   const stop = loaded.model.commands.find((c) => c.name === 'stop');
   assert.deepEqual(loaded.locate(stop.line), { file: 'b.dsl', line: 3 });
   fs.writeFileSync(path.join(dir, 'a.dsl'), 'user -> go()\n/* open\n');
-  assert.throws(() => load(dir), (err) => err.file === 'a.dsl' && err.line === 2 && /Unclosed "\/\*"/.test(err.message));
+  assert.throws(() => load(dir), (err) => err.file === 'a.dsl' && err.line === 2 && /The comment is never closed/.test(err.message));
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
 /* ------------------------------------------------------------------------------ errors -- */
 
 test('an unclosed block is reported at the line it opened, before any other error', () => {
-  assert.throws(() => parse('user -> go()\n  --[ok]--> [x]\n\n/* open\nuser -> (('), (err) => err.line === 4 && /^Unclosed "\/\*"/.test(err.message));
+  assert.throws(() => parse('user -> go()\n  --[ok]--> [x]\n\n/* open\nuser -> (('), (err) => err.line === 4 && /^The comment is never closed/.test(err.message));
   assert.throws(() => parse('user -> go(\n/* open'), (err) => err.line === 2);
 });
 
 test('a stray "*/" keeps today\'s error', () => {
-  assert.throws(() => parse('*/ user -> go()'), /Expected a statement, found "\*\/ user -> go\(\)" \(line 1\)/);
+  assert.throws(() => parse('*/ user -> go()'), /Expected a statement, found "\*\/ user -> go\(\)"\. .* \(line 1\)/);
 });
 
 /* ------------------------------------------------------------- SC-001: the fixture set -- */
@@ -359,6 +359,6 @@ test('extension: as a context attribute stays an attribute', () => {
   assert.deepEqual(texts('context C {\n  extension: a/*b /* c */\n}'), ['/* c */']);
 });
 
-test('an extension block inside a context with a stray ) and a /* reports the context error, not Unclosed "/*"', () => {
+test('an extension block inside a context with a stray ) and a /* reports the context error, not an unclosed comment', () => {
   assert.throws(() => parse('context C {\n  extension arch {\n    note 1) a/*b\n  }\n}'), { message: 'An extension block goes at the top level, outside any context (line 2)' });
 });
