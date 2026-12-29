@@ -63,7 +63,8 @@ function indexOf(model) {
   if (!indexes.has(model)) {
     // Reversed, so the first actor of a name wins, as a find would pick it.
     const actors = new Map((model.actors || []).toReversed().map((a) => [a.name.toLowerCase(), a]));
-    const components = new Set([...(model.services || []), ...(model.workers || [])].map((s) => s.name.toLowerCase()));
+    const run = (model.policies || []).flatMap((p) => (p.rules || []).flatMap((r) => r.worker || []));
+    const components = new Set([...[...(model.services || []), ...(model.workers || [])].map((s) => s.name), ...run].map((name) => name.toLowerCase()));
     const readers = new Map();
     for (const p of model.policies || []) {
       for (const name of new Set((p.from || []).map((f) => f.name))) {
@@ -90,7 +91,7 @@ function indexOf(model) {
 export const actorOf = (model, name) => indexOf(model).actors.get(String(name).toLowerCase()) || null;
 
 /**
- * Whether a name is a declared service or worker, a component inside the system and not a person (contract 1.1 rule 12).
+ * Whether a name is a declared service or worker, or a worker that a policy runs: a component inside the system and not a person (contract 1.1 rule 12).
  * A name also declared as an actor is an actor, as eventline's actorKind has it.
  *
  * # Performance & Risk Budget
@@ -314,7 +315,7 @@ function suggested(model, overlay, text) {
   return [...screens, ...forms].map(({ key, line, ...s }) => s);
 }
 
-/** Commands that get no screen: those a policy, or a declared service or worker, runs, and those reached only by an endpoint, cli or agent trigger (contract 1.1 rule 12). */
+/** Commands that get no screen: those a policy, a policy's worker, or a declared service or worker, runs, and those reached only by an endpoint, cli or agent trigger (contract 1.1 rule 12). */
 function noScreen(model) {
   const out = [];
   for (const p of model.policies || []) {
