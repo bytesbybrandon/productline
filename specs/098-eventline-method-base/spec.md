@@ -299,7 +299,6 @@ What I saw on today's board of the two models, beside the published pictures:
 Appointments, from the [cheat sheet](https://eventmodeling.org/posts/event-modeling-cheatsheet/):
 
 ```text
-system Appointments
 actor visitor
 
 visitor -> addAppointment()
