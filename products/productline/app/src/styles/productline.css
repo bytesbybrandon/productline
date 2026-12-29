@@ -151,7 +151,7 @@ html :is(button, input, textarea, select, [role="group"], [role="radiogroup"], .
 html .al-node-box { rx: 4px; }
 
 /* A message is a sheet, and its buttons are productline's: the main one, and a second one to close it. Three classes, because sonner's own rules have as many. */
-html [data-sonner-toast] { border-radius: 0; }
+html [data-sonner-toast] { --ring: 218 78% 37%; border-radius: 0; } /* the ring of the light mode, because a message is white in both */
 html .toaster [data-sonner-toast] [data-button] { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-weight: 500; }
 html .toaster [data-sonner-toast] [data-close-button] { background: hsl(var(--background)); border-color: hsl(var(--input)); color: hsl(var(--foreground)); }
 html .toaster [data-sonner-toast] [data-close-button]:hover { background: hsl(var(--muted)); }

@@ -242,6 +242,25 @@ for (const mode of ["dark", "light"]) {
       expect(rest).not.toMatch(/0px 0px 0px 4px/);
     });
 
+    test("the focus of the keyboard shows on a message and its buttons", async ({ page }) => {
+      await seed(page, [record("a", billing), record("b", billing)], "#project=a");
+      await page.getByTestId("projects-menu").click();
+      await page.getByRole("menuitem", { name: "Delete b" }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Delete", exact: true }).click();
+      const message = page.locator("[data-sonner-toast]").filter({ hasText: "b deleted." });
+      await expect(message).toBeVisible();
+      await page.keyboard.press("Shift"); // from here on the focus is a keyboard's
+      for (const part of [message, message.getByRole("button", { name: "Undo" }), message.getByRole("button", { name: "Close toast" })]) {
+        const rest = (await look(part)).shadow;
+        await part.focus();
+        await expect.poll(async () => (await look(part)).shadow).not.toBe(rest);
+        await page.waitForTimeout(300); // the ring comes slowly
+        const ring = (await look(part)).shadow.match(/rgb\([\d, ]+\) 0px 0px 0px (?:4|2)px(?: inset)?/g)!.map((r) => r.match(/\d+/g)!.slice(0, 3).map(Number));
+        // On the message, which is white in both modes, and with a white line round it on the page.
+        expect(Math.max(...ring.map((c) => contrast(c, [255, 255, 255])))).toBeGreaterThanOrEqual(3);
+      }
+    });
+
     // #438: in dark, "Delete" and "Cancel" looked the same.
     test("the main button, the second one and one that is on can be told apart, also with focus and pointer", async ({ page }) => {
       await seed(page, [record("a", billing)], "#project=a");
