@@ -86,7 +86,7 @@ test('SC-001 and FR-017: the home view, its JSON and text', () => {
   golden('home', ok(run(['billing.dsl'])));
   const json = JSON.parse(ok(run(['billing.dsl', '-f', 'json'])));
   assert.deepEqual(Object.keys(json), ['model', 'counts', 'next_step']);
-  assert.deepEqual(json.counts, { stated_screens: 1, suggested_screens: 2, checks: 5, checks_passed: 1, coverage: 4, gaps: 3, errors: 0, warnings: 0, infos: 3 });
+  assert.deepEqual(json.counts, { stated_screens: 1, suggested_screens: 2, checks: 5, checks_passed: 1, coverage: 4, gaps: 3, errors: 0, warnings: 0, infos: 0 });
   assert.equal(ok(run(['billing.dsl', '-f', 'text'])), ok(run(['billing.dsl'])));
   // twitter-ui suggests no screen, so the screens hint names no @trigger lines.
   assert.match(ok(run(['twitter-ui.dsl'])), /- Run `frontline-axi screens twitter-ui\.dsl` to list the screens\n/);
@@ -137,7 +137,7 @@ test('SC-001 and FR-019: check prints the findings in the report\'s order, with 
   assert.deepEqual(json.coverage.map((c) => c.id), ['unoffered-command', 'unshown-read-model', 'unmessaged-refusal', 'list-without-empty', 'stale-front-fact']);
   const r = run(['check', 'dup.dsl']);
   assert.equal(r.status, 1, r.stderr);
-  assert.match(r.stdout, /\n {2}finding,info,boundaries,[^\n]*,\n/);
+  assert.match(r.stdout, /\n {2}gap,info,no-flow,[^\n]*,\n/);
   assert.match(r.stdout, /\n {2}finding,error,annotation-kind,[^\n]*,11\n/);
 });
 
@@ -150,7 +150,7 @@ test('FR-019 and US2.3: a renamed code gives a stale-front-fact row and an unmes
 });
 
 test('spec 080 FR-010: check says how many checks pass, for each check in JSON, and --all lists them', () => {
-  assert.match(ok(run(['check', 'billing.dsl'])), /^check: 10 finding\(s\) in billing\.dsl\ncoverage: 1 of 5 checks pass\n\n/);
+  assert.match(ok(run(['check', 'billing.dsl'])), /^check: 7 finding\(s\) in billing\.dsl\ncoverage: 1 of 5 checks pass\n\n/);
   const numbers = (r) => JSON.parse(ok(r)).coverage.map((c) => [c.checks, c.checks_passed]);
   assert.deepEqual(numbers(run(['check', 'billing-front.dsl', '-f', 'json'])), [[2, 1], [2, 0], [1, 1], [0, 0], [0, 0]]);
   assert.equal(JSON.parse(ok(run(['check', 'billing.dsl', '-f', 'json']))).coverage[0].passing, undefined);
