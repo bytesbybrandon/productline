@@ -347,3 +347,24 @@ for (const name of ["Shop", "BillingPlatform", "A rather long project name for a
     }
   });
 }
+
+// productline draws its own line under every tab; in the design panel's bar it is at the left of the open one instead.
+test("the design panel's open tab has its line at the side, or below on a phone, and typed text stays between the two", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 844 });
+  await seed(page, [record("a", billing, { project: { v: 1, architecture: { on: true, rev: 1, text: DEFAULT_ARCH } } })], "#project=a&side=architecture");
+  const tab = page.getByRole("tab", { name: "Model", exact: true });
+  const line = () => tab.evaluate((e) => {
+    const { borderLeftWidth, borderBottomWidth, borderLeftColor, borderBottomColor, color } = getComputedStyle(e);
+    return { left: borderLeftWidth !== "0px" && borderLeftColor === color, below: borderBottomWidth !== "0px" && borderBottomColor === color };
+  });
+  await modelText(page).fill(`${billing}\n// kept`);
+  for (const mode of ["light", "dark"]) {
+    await page.evaluate((m) => (document.documentElement.dataset.mode = m), mode);
+    for (const [width, at] of [[800, { left: true, below: false }], [700, { left: false, below: true }], [800, { left: true, below: false }]] as const) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect.poll(line).toEqual(at);
+      await expect(modelText(page)).toHaveValue(`${billing}\n// kept`);
+      await expect(modelText(page)).toBeFocused();
+    }
+  }
+});
