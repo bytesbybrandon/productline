@@ -1,58 +1,30 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "3f1a0766c57559515aacdae803d8aa5327d00434983ed922a0aa65422f75039d",
-  "source_fingerprint": "7229fe49bfab1a9a1744bbc1ffa6ca8a2096f21e965f7af406b82591cd504215",
-  "checkpoint_hash": "baa615c163eccefc1485ad253fb6e2b0989fc3924137d35044ae3b5b6a678910",
+  "plan_hash": "385b512d67e18d4e0f6e359cd427fb4199b18c3044b5ddfe5c44df7b1b10e2a9",
+  "source_fingerprint": "112f7cd7db139ac003f0eda5e490795fda855a6365a919c14a500f7488721d7a",
+  "checkpoint_hash": "844690dc131314c405a6b0dfab452d9a3e9611f73875a472c514aa87f5be6cc8",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/eventline/README.md",
+      "path": "specs/075-frontline-web/spec.md",
       "status": "completed",
-      "output_hash": "c88bfdc6985c8d5e97b9d31e3032b12d26cfaa5b243962a284d5a842de8ea484"
+      "output_hash": "cb30bda624d6473221d90a4ab59772c64fa560087fc9665fa48b1151d1288070"
     },
     {
       "id": "OP-002",
       "type": "edit",
-      "path": "products/eventline/EVENTLINE-AXI.md",
+      "path": "specs/075-frontline-web/plan.md",
       "status": "completed",
-      "output_hash": "8db4bf25a4861f03db047a816b5d366e975cf94d9e94769d29f9c8bf910ceb00"
+      "output_hash": "a29cf3695a4afc67be1167c8070393a0269c46b0911e541636828a271db84538"
     },
     {
       "id": "OP-003",
       "type": "edit",
-      "path": "products/eventline/docs/ARCHITECTURE.md",
+      "path": "specs/075-frontline-web/data-model.md",
       "status": "completed",
-      "output_hash": "fb2a7d73eb1eaa0413133d6b9feffec5743ae7dfea63448de13c3465f6f19919"
-    },
-    {
-      "id": "OP-004",
-      "type": "edit",
-      "path": "products/eventline/docs/GLOSSARY.md",
-      "status": "completed",
-      "output_hash": "871ae085cdade16f6e9b310a1f65e9a3655674d560e74304ef02efe0d146e9d6"
-    },
-    {
-      "id": "OP-005",
-      "type": "edit",
-      "path": "products/eventline/docs/LANGUAGE.md",
-      "status": "completed",
-      "output_hash": "2701c0a2a27a34ca7578d94aace930f71ba311e06046f8e8fbfff23453af3f73"
-    },
-    {
-      "id": "OP-006",
-      "type": "edit",
-      "path": "products/eventline/docs/EVENT-MODELING.md",
-      "status": "completed",
-      "output_hash": "43d468cbfdb86f4a304a30cec3f9004a603933de35a63083795a91434c8e29a6"
-    },
-    {
-      "id": "OP-007",
-      "type": "edit",
-      "path": "products/eventline/docs/RULES.md",
-      "status": "completed",
-      "output_hash": "ba59bb878fc90d3286656fa936cc013c63879681023b624f1a8c1bf4d1c67512"
+      "output_hash": "c4ad53d820c65b5ba7e0f0c6cfb4a6de916a1e8347687335fd30acc462c7e4f5"
     }
   ]
 }
