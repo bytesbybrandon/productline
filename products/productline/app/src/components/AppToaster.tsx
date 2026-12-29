@@ -6,7 +6,7 @@ export const AppToaster = () => (
     theme="light"
     position="bottom-right"
     closeButton
-    className="toaster group"
+    className="toaster group font-sans"
     toastOptions={{
       classNames: {
         toast:
