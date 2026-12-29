@@ -88,7 +88,6 @@ select.mb-field { max-width: 12rem; }
 }
 @media (max-width: 479px) {
   .mp-asks { display: none; }
-  /* The switch of three sides and "Hide text" on one row of 390 pixels; on a narrower one they wrap. */
   .mp-head { flex-wrap: wrap; }
   .mp-does button { padding-inline: 0.5rem; }
 }

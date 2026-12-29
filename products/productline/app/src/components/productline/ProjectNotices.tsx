@@ -36,7 +36,7 @@ export function CanvasNotices({ p }: { p: ProjectTab }) {
   if (!o) return null;
   const unplaced = o.ok ? o.unplaced : [];
   return (
-    <div className="space-y-2 px-4 pt-3" data-testid="canvas-notices">
+    <div className="space-y-2 px-4 pt-3 empty:hidden" data-testid="canvas-notices">
       {p.behind && (
         <p role="status" className={infoBox} data-testid="behind">
           Behind the model{p.shown ? ": the diagram shows the last text that drew." : "."}

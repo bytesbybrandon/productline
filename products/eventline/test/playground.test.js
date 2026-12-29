@@ -178,6 +178,28 @@ const FAILED = "Couldn't load the diagram file. Check your connection and try ag
 const svgOf = (h) => { const c = h.board().children[0]; return c && c.svgText && c.svgText.replace(/\bb\d+-(arr|t|d)\b/g, '$1'); };
 const edit = (h, text) => { h.part('#pg-text').value = text; h.part('#pg-text').fire('input'); h.flush(); };
 
+test('a blank model offers an example where the page allows it, and taking it counts as an edit', async () => {
+  const h = fakePage();
+  const edits = [];
+  const pg = h.api.mount(h.root, { text: '', canStart: () => true, onChange: (text, meta) => edits.push([text, meta.fromUser]) });
+  await settle();
+  const go = h.board().children[0].children.find((c) => c.tagName === 'BUTTON');
+  assert.equal(h.text(go), 'Start from an example');
+  go.click();
+  h.flush();
+  assert.match(pg.getText(), /^system Shop \{/);
+  assert.deepEqual(edits, [[pg.getText(), true]]);
+  assert.match(svgOf(h), /addItem/);
+
+  for (const options of [{ text: '' }, { text: '', canStart: () => false }, { text: '// my notes\n', canStart: () => true }]) {
+    const other = fakePage();
+    other.api.mount(other.root, options);
+    await settle();
+    assert.equal(other.text(other.board()), 'Write a command and the board appears.');
+  }
+  assert.match(read('site/app/app.js'), /canStart: \(\) => !locked && !session\.state\.readOnly/, 'never in a practice attempt or a read-only model');
+});
+
 test('the loader makes one request at a time, none once the file is there, and retries a failure only when asked (#196)', async () => {
   const h = fakePage();
   const a = h.api.loadDiagrams('../');

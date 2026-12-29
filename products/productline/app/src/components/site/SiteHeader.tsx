@@ -4,6 +4,11 @@ import { cn } from "@/lib/utils";
 
 export const EVENTLINE_REPO = "https://github.com/bytesbybrandon/productline/tree/main/products/eventline";
 export const EVENTLINE_DOCS = "https://bytesbybrandon.github.io/productline/eventline/";
+export const PRODUCTLINE_SITE = "https://bytesbybrandon.github.io/productline/";
+export const EVENTLINE_SITE = `${PRODUCTLINE_SITE}eventline/`;
+export const FRONTLINE_SITE = `${PRODUCTLINE_SITE}frontline/`;
+
+const SIBLINGS = [["productline", PRODUCTLINE_SITE], ["eventline", EVENTLINE_SITE], ["frontline", FRONTLINE_SITE]];
 
 /** `wide` is part of a blueprint sheet: edge to edge, and it scrolls away with it. */
 export function SiteHeader({ wide }: { wide?: boolean }) {
@@ -17,9 +22,11 @@ export function SiteHeader({ wide }: { wide?: boolean }) {
           <NavLink to="/docs" className={({ isActive }) => cn("transition-colors hover:text-primary", isActive && "text-primary")}>
             Docs
           </NavLink>
-          <a href={EVENTLINE_REPO} target="_blank" rel="noreferrer" className="hidden transition-colors hover:text-primary sm:block">
-            eventline
-          </a>
+          {SIBLINGS.map(([name, href]) => (
+            <a key={name} href={href} className="hidden transition-colors hover:text-primary md:block">
+              {name}
+            </a>
+          ))}
           <Link
             to="/app"
             className="flex h-10 items-center rounded-xl border border-current px-4 transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"

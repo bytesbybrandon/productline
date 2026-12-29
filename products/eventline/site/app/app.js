@@ -478,6 +478,7 @@
     text: startSmall ? undefined : session.state.text, // left out, the playground starts with its Start small model
     onChange: (text, meta) => { if (meta.fromUser) session.edit(text); },
     onView: syncAddress,
+    canStart: () => !locked && !session.state.readOnly, // a practice attempt starts blank and stays the person's own
     dslName: () => exportFiles([session.state])[0].name,
   });
   editor = window.EventlineEditor.attach(playground.textarea, playground.getModel);

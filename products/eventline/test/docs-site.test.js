@@ -52,6 +52,16 @@ test('the landing page links to the docs', () => {
   assert.ok(html.includes('<a href="docs/">Read the docs</a>'));
 });
 
+test('the landing page and every docs page end with the four products, in the same order and words', () => {
+  const landing = fs.readFileSync(path.join(root, 'site', 'index.html'), 'utf8').match(/<nav class="pf-family"[\s\S]*?<\/nav>/)[0];
+  const footer = fs.readFileSync(path.join(root, '..', '..', 'docs-site', 'src', 'components', 'Footer.astro'), 'utf8');
+  const want = [['productline', 'All three sides in one project'], ['eventline', 'What the system does'], ['archline', 'How it runs'], ['frontline', 'What people see']];
+  assert.deepEqual([...landing.matchAll(/>([a-z]+)<\/a><p>([^<]+)<\/p>/g)].map((m) => [m[1], m[2]]), want);
+  assert.deepEqual([...footer.matchAll(/name: '([a-z]+)', says: '([^']+)'/g)].map((m) => [m[1], m[2]]), want);
+  const config = fs.readFileSync(path.join(root, '..', '..', 'docs-site', 'astro.config.mjs'), 'utf8');
+  assert.ok(config.includes("Footer: './src/components/Footer.astro'"));
+});
+
 test('every docs page has its own search snippet of a usable length, and the key terms are covered', async () => {
   const { PAGES, DESCRIPTIONS } = await load();
   const seen = new Set();

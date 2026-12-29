@@ -146,6 +146,8 @@ export interface WorkspaceProps {
   wordmark?: [string, string];
   /** Shown above the canvas, such as "Behind the model". */
   canvasNotice?: ReactNode;
+  /** A row under the header, over the full width. */
+  underHeader?: ReactNode;
   /** The header's project name, saved state and projects menu, right after the logo (spec 074 FR-008). */
   projectBar?: ReactNode;
   /** The chosen name of the page; without it the workspace keeps its own. */
@@ -190,7 +192,7 @@ const Whole = ({ part }: Part) => part && <p className="mb-4 text-xs text-muted-
  * - CRAP Score: not measured; threshold <= 25
  * - Caching: none
  */
-const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wordmark, canvasNotice, projectBar, chosen, archFrame, opensOn, selectsLine, onSelected, underCanvas, part, overview }: WorkspaceProps) => {
+const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wordmark, canvasNotice, underHeader, projectBar, chosen, archFrame, opensOn, selectsLine, onSelected, underCanvas, part, overview }: WorkspaceProps) => {
   const engine = useEngine();
   const [announcement, setAnnouncement] = useState("");
   const announce = useCallback((message: string) => setAnnouncement(message), []);
@@ -523,32 +525,35 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-background">
       <SkipLink target="diagram-region">Skip to diagram</SkipLink>
       {!focus && (
-        <AppHeader
-          mode={doc.mode}
-          onModeChange={changeMode}
-          persistence={doc.persistence}
-          onPersistenceChange={changePersistence}
-          topology={doc.topology}
-          onTopologyChange={changeTopology}
-          canUndo={canUndo}
-          canRedo={canRedo}
-          onUndo={undo}
-          onRedo={redo}
-          onReset={documentActions ? requestReset : undefined}
-          onExport={documentActions ? exportJson : undefined}
-          onImportFile={documentActions ? () => jsonInput.current?.click() : undefined}
-          onShare={documentActions ? shareLink : undefined}
-          docs={documentActions}
-          homeLabel={homeLabel}
-          wordmark={wordmark}
-          onFocus={toggleFocus}
-          leftOpen={leftOpen}
-          rightOpen={rightOpen}
-          onToggleLeft={() => setLeftOpen((o) => !o)}
-          onToggleRight={() => setRightOpen((o) => !o)}
-          storageOk={storageOk}
-          projectBar={projectBar}
-        />
+        <>
+          <AppHeader
+            mode={doc.mode}
+            onModeChange={changeMode}
+            persistence={doc.persistence}
+            onPersistenceChange={changePersistence}
+            topology={doc.topology}
+            onTopologyChange={changeTopology}
+            canUndo={canUndo}
+            canRedo={canRedo}
+            onUndo={undo}
+            onRedo={redo}
+            onReset={documentActions ? requestReset : undefined}
+            onExport={documentActions ? exportJson : undefined}
+            onImportFile={documentActions ? () => jsonInput.current?.click() : undefined}
+            onShare={documentActions ? shareLink : undefined}
+            docs={documentActions}
+            homeLabel={homeLabel}
+            wordmark={wordmark}
+            onFocus={toggleFocus}
+            leftOpen={leftOpen}
+            rightOpen={rightOpen}
+            onToggleLeft={() => setLeftOpen((o) => !o)}
+            onToggleRight={() => setRightOpen((o) => !o)}
+            storageOk={storageOk}
+            projectBar={projectBar}
+          />
+          {underHeader}
+        </>
       )}
 
       <main className="relative flex min-h-0 flex-1">

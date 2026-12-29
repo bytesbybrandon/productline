@@ -156,6 +156,16 @@ html .toaster [data-sonner-toast] [data-button] { background: hsl(var(--primary)
 html .toaster [data-sonner-toast] [data-close-button] { background: hsl(var(--background)); border-color: hsl(var(--input)); color: hsl(var(--foreground)); }
 html .toaster [data-sonner-toast] [data-close-button]:hover { background: hsl(var(--muted)); }
 
+/* Each side nods to the product it comes from: eventline's events, archline's blueprint, frontline's guides. The name beside it says the same. */
+html [data-side="model"] { --side: #ffd400; }
+html [data-side="architecture"] { --side: #1746a8; }
+html [data-side="screens"] { --side: #1b86ad; }
+html[data-mode="dark"] [data-side="architecture"], html button[data-side="architecture"][aria-pressed="true"] { --side: #86b3ff; }
+html[data-mode="dark"] [data-side="screens"], html button[data-side="screens"][aria-pressed="true"] { --side: #7cc6e4; }
+html button[data-side] { position: relative; }
+html button[data-side]::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: var(--side); pointer-events: none; }
+html .sp-part[data-side] h2 { background: linear-gradient(var(--side), var(--side)) 0 100% / 100% 2px no-repeat; }
+
 /* Tabs are underlined words. */
 html [role="tablist"] { background: none; }
 html [role="tablist"] [role="tab"] { background: none; border-bottom: 3px solid transparent; box-shadow: none; color: hsl(var(--muted-foreground)); }
