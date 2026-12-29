@@ -25,7 +25,7 @@
 /* Messages stand in the middle of the drawing, just above the panel or Architecture's zoom bar, where they cover no button. Without a
    panel in view, or in a browser without anchors, they stand at the bottom. */
 .sp { anchor-name: --sides-panel; }
-#diagram-region .canvas-tools { anchor-name: --canvas-tools; }
+.canvas-tools { anchor-name: --canvas-tools; }
 @supports (bottom: anchor(top)) {
   html .toaster[data-sonner-toaster] {
     position-anchor: --sides-panel;

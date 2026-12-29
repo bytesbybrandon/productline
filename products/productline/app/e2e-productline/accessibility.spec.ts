@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { settled } from "../e2e/settled";
 import fs from "node:fs";
-import { details, billing, board, box, modelText, record, seed, withArchitecture } from "./helpers";
+import { details, billing, board, box, modelText, record, seed, withArchitecture, options, pressOption } from "./helpers";
 
 // WCAG 2.2 A and AA as far as axe checks it, on the Model alone and on the workspace (spec 071 SC-005), with the
 // rule archline's suite leaves out for diagram nodes, whose separate SVG texts axe joins without a space.
@@ -66,10 +66,21 @@ for (const mode of ["dark", "light"]) {
       await expect(page.getByTestId("lit-line").first()).toBeVisible();
       await page.waitForTimeout(300);
       expect(await violations(page, "selected")).toEqual([]);
-      await page.getByRole("button", { name: "Light drawing" }).click();
+      await options(page);
+      expect((await violations(page, "the options")).filter((v) => !v.includes(": aria-hidden-focus at "))).toEqual([]);
+      await pressOption(page, "Light drawing");
       await modelText(page).fill("User -> \n");
       await expect(page.getByTestId("board-status")).not.toBeEmpty();
       expect(await violations(page, "light and behind")).toEqual([]);
+    });
+
+    test("an empty project's start has no axe violation", async ({ page }) => {
+      for (const width of [1280, 320]) {
+        await page.setViewportSize({ width, height: 640 });
+        await seed(page, [record("a", "")], "#project=a");
+        await expect(page.getByRole("button", { name: "Use these lines" })).toBeVisible();
+        expect(await violations(page, `start at ${width}`)).toEqual([]);
+      }
     });
 
     test("the overview, one context, a name's facts and the links have no axe violation", async ({ page }) => {
@@ -84,7 +95,7 @@ for (const mode of ["dark", "light"]) {
       await page.waitForTimeout(300);
       expect(await violations(page, "one context")).toEqual([]);
       await seed(page, [record("b", billing)], "#project=b");
-      await page.getByRole("button", { name: "Links", exact: true }).click();
+      await pressOption(page, "Links");
       await expect(page.getByRole("link", { name: /^Open system context/ }).first()).toBeVisible();
       await page.waitForTimeout(300); // the button changes colour
       expect(await violations(page, "links")).toEqual([]);
@@ -219,7 +230,7 @@ for (const mode of ["dark", "light"]) {
     test("a button that is on can be read under the pointer", async ({ page }) => {
       await withArchitecture(page);
       await page.getByTestId("side-switch").getByRole("button", { name: "Model" }).click();
-      for (const name of ["Links", "Model", "Fit"]) {
+      for (const name of ["Model", "Fit"]) {
         const button = page.getByRole("button", { name, exact: true }).filter({ visible: true });
         await button.click();
         await button.hover();
