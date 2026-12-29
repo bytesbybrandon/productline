@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { parse, check, RULES } = require('../lib');
+const { parse, check, render, RULES } = require('../lib');
 const { resolve } = require('../lib/rules/profiles');
 const { buildBoard } = require('../lib/diagram/board');
 
@@ -112,6 +112,15 @@ test('an outside event that only a read model uses has a box just before it, and
   assert.equal(colOf(b, 'evt:door-moved'), colOf(b, 'evt:sensor-read'), 'in one column');
   assert.ok(colOf(b, 'view:Rooms') < colOf(b, 'cmd:look'));
   assert.deepEqual(node(b, 'view:Rooms').notes, []);
+});
+
+test('a model without a box gives an empty board, in every format', () => {
+  for (const text of ['event sensor-read\n', 'actor guest\n']) {
+    assert.equal(board(text).cols, 0);
+    for (const format of ['svg', 'mermaid', 'dot']) assert.doesNotMatch(render(parse(text), 'eventmodel', format), /NaN|Infinity/, format);
+  }
+  const lanes = `context Sensors {\n  event sensor-read\n}\ncontext Rooms {\n  guest -> look()\n    --[default]--> [looked]\n}\n`;
+  assert.deepEqual(buildBoard(parse(lanes), { context: 'Sensors' }).nodes, []);
 });
 
 /* Given and then for a read model, as the seventh step of the workshop writes them. */

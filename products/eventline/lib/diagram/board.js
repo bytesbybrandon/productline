@@ -1130,7 +1130,7 @@ function layoutBoard(model, todo, part = model) {
   placeUnusedWorkers(model, g, part);
   for (const cmd of cmds) g.slices.push({ type: model.actorKind(cmd.actor) === 'external' ? 'translation' : 'state change', name: cmd.name, nodes: [...new Set(membersOf.get(cmd))] });
   const list = [...g.nodes.values()];
-  const cols = Math.max(...list.map((n) => n.col)) + 1;
+  const cols = Math.max(-1, ...list.map((n) => n.col)) + 1;
   return { title: model.system ? model.system.name : 'eventline model', ...(part.context ? { context: part.context } : {}), lanes: LANES, nodes: list, edges: g.edges, slices: g.slices, groups: boundaryGroups(g, cmds, membersOf), cols };
 }
 
