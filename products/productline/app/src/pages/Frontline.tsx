@@ -13,6 +13,7 @@ import { usePlay, type Play } from "@/hooks/use-play";
 import { useModelPane } from "@/hooks/use-model-pane";
 import { say, useRun } from "@/hooks/use-run";
 import { useSize } from "@/hooks/use-size";
+import { useUndoKeys } from "@/hooks/use-undo-keys";
 import { MOST, idOf, readAddress, wouldRecord, writeAddress, type Address, type Level } from "@/lib/frontline-view";
 import { readTokens, setBy } from "@/lib/frontline-design";
 import { NEW, fileName, isTokens, type Models } from "@/lib/frontline-models";
@@ -62,6 +63,18 @@ function Top({ models, full, pane, level, look, play, off, onSay, onLevel, onLea
   );
 }
 
+/** The undo of the model's text for a key pressed outside it: Chromium does it by itself, Firefox and Safari only in the text that has the focus. */
+const inText = (step: "undo" | "redo") => () => {
+  const [had, y] = [document.activeElement as HTMLElement | null, window.scrollY];
+  const box = document.querySelector<HTMLElement>("#model-pane textarea")!;
+  box.focus({ preventScroll: true });
+  document.execCommand(step);
+  box.blur(); // the page itself can have had the focus, and takes none
+  had?.focus({ preventScroll: true });
+  window.scrollTo(0, y);
+};
+const TEXT_UNDO = { undo: inText("undo"), redo: inText("redo") };
+
 /**
  * The page: the models menu, the model, the screens stage and the coverage panel, with its place kept in the address.
  *
@@ -77,6 +90,7 @@ const Frontline = () => {
   const [ui, setUi] = useState<Address>(() => readAddress(location.search));
   const models = useModels(EXAMPLES, TOKENS, ui.model);
   const { at, name, text, key, example } = models.view;
+  useUndoKeys(TEXT_UNDO);
   const look = useLook(models.view.tokens);
   const [page, setPage] = useState(false);
   const [full, setFull] = useState(false);
