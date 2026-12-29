@@ -44,7 +44,7 @@ function Top({ models, full, pane, level, look, play, off, onSay, onLevel, onLea
       <header className="top" inert={full}>
         <Link className="mark" to="/" onClick={onLeave}>
           <MarkIcon />
-          frontline
+          <span className="mark__word">frontline</span>
         </Link>
         <Link className="top__docs" to="/docs/" onClick={onLeave}>Docs</Link>
         <h1 className="sr">frontline: the screens an eventline model states</h1>

@@ -3,7 +3,7 @@ import { Maximize, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { KIND_LABELS, type Point, type View } from "@/lib/archline";
-import { GRID, NODE_H, NODE_W, bounds, layoutNodes, routeEdges, snapPoint, wrapLabel, type Rect } from "@/lib/layout";
+import { DOWN_PAD, GRID, NODE_H, NODE_W, bounds, layoutNodes, routeEdges, snapPoint, wrapLabel, type Rect } from "@/lib/layout";
 import { dotsBetween, partOf, type Traffic } from "@/lib/traffic";
 import { useCanvasGestures } from "@/hooks/use-canvas-gestures";
 import { kindIcon } from "./KindIcon";
@@ -42,6 +42,9 @@ const MIN_ZOOM = 0.3;
 const KIND_MAX = 21;
 const MAX_ZOOM = 2;
 const FIT_MIN_ZOOM = 0.6;
+const DOWN_BELOW = 480;
+// The heights of the legend's row and of the controls, which lie over the canvas.
+const DOWN_CLEAR = 112;
 // On a smaller canvas a minimap would cover more than it helps.
 const MAP_MIN_CANVAS = { w: 480, h: 320 };
 
@@ -92,20 +95,22 @@ export function DiagramCanvas({
     if (reveal) svgRef.current?.querySelector(`[data-node-id="${CSS.escape(reveal)}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [reveal, container]);
 
-  const autoPos = useMemo(() => layoutNodes(view.nodes, positions), [view.nodes, positions]);
+  // On a phone the drawing goes from the top down, unless boxes have been moved: their places are for the other direction.
+  const down = container.w < DOWN_BELOW && Object.keys(positions).length === 0;
+  const autoPos = useMemo(() => layoutNodes(view.nodes, positions, down ? 2 : 0), [view.nodes, positions, down]);
   const pos = useMemo(() => {
     if (!drag) return autoPos;
     const m = new Map(autoPos);
     m.set(drag.id, drag.pos);
     return m;
   }, [autoPos, drag]);
-  const liveBox = useMemo(() => bounds(autoPos), [autoPos]);
+  const liveBox = useMemo(() => bounds(autoPos, down ? DOWN_PAD : undefined), [autoPos, down]);
   const box = drag?.box ?? liveBox; // keep the frame still while dragging
-  const routed = useMemo(() => routeEdges(view.edges, pos), [view.edges, pos]);
+  const routed = useMemo(() => routeEdges(view.edges, pos, down), [view.edges, pos, down]);
   const partAt = useMemo(() => new Map(view.nodes.map((n) => [n.id, partOf(n)])), [view.nodes]);
 
   // A new diagram never opens below a legible size; past that the canvas scrolls.
-  const wholeZoom = Math.max(0.05, Math.min(1.25, (container.w - 16) / box.w, (container.h - 16) / box.h));
+  const wholeZoom = Math.max(0.05, Math.min(1.25, (container.w - 16) / box.w, (container.h - 16 - (down ? DOWN_CLEAR : 0)) / box.h));
   const scale = zoom === "fit" ? Math.max(FIT_MIN_ZOOM, wholeZoom) : zoom === "whole" ? wholeZoom : zoom;
   // The spare pixel absorbs rounding when the diagram fits exactly.
   const canPan = box.w * scale + 16 > container.w + 1 || box.h * scale + 16 > container.h + 1;
@@ -134,13 +139,13 @@ export function DiagramCanvas({
     maxZoom: MAX_ZOOM,
     onZoom: setZoom,
     onTapNode: onSelectNode,
-    onLiftNode: startDrag,
+    onLiftNode: (id, pointerId, at) => { if (!down) startDrag(id, pointerId, at); },
     onDoubleTap: (at, current) => (current < 0.95 ? zoomTo(1, at) : setZoom("whole")),
   });
 
   const onPointerDown = (e: React.PointerEvent<SVGGElement>, id: string) => {
     // A finger may be about to pan or pinch, so useCanvasGestures decides. Space means pan, even from a node.
-    if (e.button !== 0 || e.pointerType === "touch" || spaceHeld.current) return;
+    if (down || e.button !== 0 || e.pointerType === "touch" || spaceHeld.current) return;
     e.preventDefault();
     (e.currentTarget as SVGGElement).focus({ preventScroll: true });
     svgRef.current?.setPointerCapture(e.pointerId);
@@ -179,7 +184,7 @@ export function DiagramCanvas({
       ArrowDown: { x: 0, y: step },
     };
     const d = delta[e.key];
-    if (!d) return;
+    if (!d || down) return;
     e.preventDefault();
     const p = pos.get(id)!;
     const next = { x: p.x + d.x, y: p.y + d.y };
@@ -198,7 +203,7 @@ export function DiagramCanvas({
         {...handlers}
       >
         {/* m-auto, not justify/items-center: centred when it fits, scrollable from the top-left edge when it doesn't. */}
-        <div className="flex min-h-full min-w-full p-2">
+        <div className={cn("flex min-h-full min-w-full p-2", down && "pb-20 pt-10")}>
           <svg
             ref={svgRef}
             role="group"
@@ -329,7 +334,7 @@ export function DiagramCanvas({
         </div>
       </div>
 
-      <EdgeLegend />
+      <EdgeLegend row={down} />
 
       <div className="pointer-events-none absolute inset-x-0 bottom-3 flex flex-col items-center gap-2 px-3">
         <div className="pointer-events-auto self-end">
@@ -350,7 +355,7 @@ export function DiagramCanvas({
             onNavigate={stopGlide}
           />
         </div>
-        <div className="pointer-events-auto flex flex-wrap items-center gap-1 rounded-2xl border bg-card/95 p-1.5 shadow-lg shadow-primary/5 backdrop-blur">
+        <div className={cn("pointer-events-auto flex flex-wrap items-center gap-1 rounded-2xl border bg-card/95 p-1.5 shadow-lg shadow-primary/5 backdrop-blur", down && "max-xs:flex-nowrap max-xs:gap-0")} data-down={down || undefined}>
           <ZoomButton label="Zoom out" onClick={() => zoomTo(scale - 0.15)}>
             <Minus className="h-4 w-4" />
           </ZoomButton>
@@ -376,7 +381,7 @@ export function DiagramCanvas({
 }
 
 // Arrows follow the data; the line says who starts the move.
-function EdgeLegend() {
+function EdgeLegend({ row }: { row: boolean }) {
   const sample = (pull: boolean) => (
     <svg width="34" height="10" aria-hidden="true" className={cn("al-edge shrink-0", pull && "is-pull")}>
       <path d="M1,5 L27,5" className="al-edge-line" />
@@ -385,10 +390,10 @@ function EdgeLegend() {
   );
   return (
     <div
-      className="pointer-events-none absolute right-3 top-3 rounded-xl border bg-card/95 px-3 py-2 text-2xs text-muted-foreground shadow-sm backdrop-blur"
+      className={cn("pointer-events-none absolute border bg-card/95 px-3 text-2xs text-muted-foreground backdrop-blur", row ? "inset-x-0 top-0 flex items-center justify-between border-x-0 border-t-0 py-1.5" : "right-3 top-3 rounded-xl py-2 shadow-sm")}
       data-testid="edge-legend"
     >
-      <p className="mb-1 font-semibold text-foreground">Arrows follow the data</p>
+      <p className={cn("mb-1 font-semibold text-foreground", row && "sr-only")}>Arrows follow the data</p>
       <p className="flex items-center gap-2">{sample(false)} pushed by the sender</p>
       <p className="flex items-center gap-2">{sample(true)} pulled by the receiver</p>
     </div>

@@ -6,6 +6,9 @@ export const GRID = 20;
 const COL_GAP = 120;
 const ROW_GAP = 48;
 const PAD = 60;
+const DOWN_GAP = { x: 16, y: 72 };
+/** The room beside a drawing from the top down, for the lines that go around. */
+export const DOWN_PAD = 40;
 
 // Left-to-right reading order of a request: who calls, who routes, who serves, who stores, who reacts.
 const COLUMN: Record<NodeKind, number> = {
@@ -50,8 +53,18 @@ export interface Rect {
 const snapTo = (v: number) => Math.round(v / GRID) * GRID;
 export const snapPoint = (p: Point): Point => ({ x: snapTo(p.x), y: snapTo(p.y) });
 
-/** Automatic positions (top-left corners) for every node, overridden by manual positions. */
-export function layoutNodes(nodes: ArchNode[], manual: Record<string, Point>): Map<string, Point> {
+/** A phone's order: the same steps from the top down, at most `across` nodes beside each other, so the drawing fits its width. */
+function layoutDown(steps: ArchNode[][], across: number): Map<string, Point> {
+  const pos = new Map<string, Point>();
+  const rows = steps.flatMap((list) => Array.from({ length: Math.ceil(list.length / across) }, (_, i) => list.slice(i * across, (i + 1) * across)));
+  const wide = Math.max(...rows.map((r) => r.length));
+  const width = (n: number) => n * NODE_W + (n - 1) * DOWN_GAP.x;
+  rows.forEach((row, y) => row.forEach((n, x) => pos.set(n.id, { x: PAD + (width(wide) - width(row.length)) / 2 + x * (NODE_W + DOWN_GAP.x), y: PAD + y * (NODE_H + DOWN_GAP.y) })));
+  return pos;
+}
+
+/** Automatic positions (top-left corners) for every node, overridden by manual positions. `across` lays them out from the top down. */
+export function layoutNodes(nodes: ArchNode[], manual: Record<string, Point>, across = 0): Map<string, Point> {
   const columns = new Map<number, ArchNode[]>();
   const columnOf = (n: ArchNode) => ROLE_COLUMN[n.role ?? ""] ?? COLUMN[n.kind] ?? 2;
   const entry = nodes.find((n) => n.role === "api");
@@ -61,6 +74,7 @@ export function layoutNodes(nodes: ArchNode[], manual: Record<string, Point>): M
     columns.set(c, [...(columns.get(c) ?? []), n]);
   }
   const used = [...columns.keys()].sort((a, b) => a - b);
+  if (across && nodes.length) return layoutDown(used.map((c) => columns.get(c)!), across);
   const tallest = Math.max(1, ...[...columns.values()].map((c) => c.length));
   const fullHeight = tallest * NODE_H + (tallest - 1) * ROW_GAP;
 
@@ -77,7 +91,7 @@ export function layoutNodes(nodes: ArchNode[], manual: Record<string, Point>): M
   return pos;
 }
 
-export function bounds(pos: Map<string, Point>): Rect {
+export function bounds(pos: Map<string, Point>, side = PAD): Rect {
   if (!pos.size) return { x: 0, y: 0, w: 800, h: 400 };
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const p of pos.values()) {
@@ -86,8 +100,8 @@ export function bounds(pos: Map<string, Point>): Rect {
     maxX = Math.max(maxX, p.x + NODE_W);
     maxY = Math.max(maxY, p.y + NODE_H);
   }
-  const x = snapTo(minX - PAD) - GRID, y = snapTo(minY - PAD) - GRID;
-  return { x, y, w: snapTo(maxX + PAD) + GRID - x, h: snapTo(maxY + PAD) + GRID - y };
+  const x = snapTo(minX - side) - GRID, y = snapTo(minY - PAD) - GRID;
+  return { x, y, w: snapTo(maxX + side) + GRID - x, h: snapTo(maxY + PAD) + GRID - y };
 }
 
 type XY = [number, number];
@@ -116,9 +130,10 @@ const overlaps = (a: Rect, b: Rect, gap: number) =>
  * point along the curve where it touches neither a box nor another label. A label with no free spot
  * is left off the canvas (it stays readable in the node details).
  */
-export function routeEdges(edges: ArchEdge[], pos: Map<string, Point>): RoutedEdge[] {
+export function routeEdges(edges: ArchEdge[], pos: Map<string, Point>, down = false): RoutedEdge[] {
   const boxes: Rect[] = [...pos.values()].map((p) => ({ x: p.x, y: p.y, w: NODE_W, h: NODE_H }));
   const placed: Rect[] = [];
+  const middle = (Math.min(...boxes.map((r) => r.x)) + Math.max(...boxes.map((r) => r.x + r.w))) / 2;
 
   // Fan out parallel edges between the same pair of nodes.
   const pairCount = new Map<string, number>();
@@ -138,7 +153,18 @@ export function routeEdges(edges: ArchEdge[], pos: Map<string, Point>): RoutedEd
     const acx = a.x + NODE_W / 2, acy = a.y + NODE_H / 2, bcx = b.x + NODE_W / 2, bcy = b.y + NODE_H / 2;
     const dx = bcx - acx, dy = bcy - acy;
     let p0: XY, p3: XY, p1: XY, p2: XY;
-    if (Math.abs(dx) >= NODE_W * 0.75) {
+    // From the top down, a line past other rows goes around them, at the side its box is on: behind a neighbor it would look like the neighbor's.
+    const between = down ? boxes.filter((r) => r.y > Math.min(a.y, b.y) + NODE_H && r.y + r.h < Math.max(a.y, b.y)) : [];
+    if (between.length) {
+      const s = (acx + bcx) / 2 < middle - 1 ? -1 : 1;
+      const edgeOf = (x: number) => (s > 0 ? x + NODE_W : x);
+      const out = s > 0 ? Math.max(...between.map((r) => r.x + r.w)) : Math.min(...between.map((r) => r.x));
+      p0 = [edgeOf(a.x), acy + spread];
+      p3 = [edgeOf(b.x), bcy + spread];
+      const far = out + s * (24 + 8 * (between.length % 4));
+      p1 = [far + (s * Math.abs(far - p0[0])) / 3, p0[1]];
+      p2 = [far + (s * Math.abs(far - p3[0])) / 3, p3[1]];
+    } else if (Math.abs(dx) >= NODE_W * 0.75 && !(down && Math.abs(dy) >= NODE_H)) {
       const s = Math.sign(dx);
       p0 = [s > 0 ? a.x + NODE_W : a.x, acy + spread];
       p3 = [s > 0 ? b.x : b.x + NODE_W, bcy + spread];
