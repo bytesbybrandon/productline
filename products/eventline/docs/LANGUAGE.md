@@ -214,6 +214,7 @@ The swiper sees "It's a match" from the write itself.
 
 `unknown-return` is an error for an alternative whose event that command line can never record, counting its `always` events beside a branch that does not refuse and when no guarded branch matches.
 `unsourced-return-field` warns when a shape field is missing from the recording that builds it on a branch that returns it, or on the `always` edge when no guarded branch matches.
+It is silent when the model does not state the fields of the event that the shape is built from.
 The board notes the response on the command, such as `returns Match | swiped-right`, and the `triggers` and `commands` listings gain a `returns` column when some command has one.
 
 #### Read your own writes
@@ -1132,6 +1133,9 @@ event gps-updated @source(system="GPS")
 
 gps-updated -> hotel-translator -> translateToLocation()
 ```
+
+The model may record the same event itself, as in a sync that runs in both directions.
+It can then still come from outside, so a loop can start with it, and `dependency-cycle` stays silent.
 
 A translation reads the events of one system.
 `validate --profile eventmodeling` hints at a processor, or a read model that starts one, whose outside events name several systems (`translation-many-systems`).
