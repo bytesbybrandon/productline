@@ -1,6 +1,9 @@
+import fs from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { DEFAULT_ARCH } from "archline-axi";
 import { addArchitecture, billing, board, box, details, modelText, nodes, part, record, seed } from "./helpers";
+
+const { site } = JSON.parse(fs.readFileSync(new URL("../../../../pages.json", import.meta.url), "utf8"));
 
 // What the last look before the release found, each at the widths where it showed.
 
@@ -83,7 +86,7 @@ test("the docs' logo leads to the landing page at every width", async ({ page })
     await page.setViewportSize({ width, height: 800 });
     await page.goto("../docs/");
     await page.getByRole("banner").getByRole("link", { name: "productline", exact: true }).click({ timeout: 3000 });
-    await expect(page, `${width} px`).toHaveURL(/\/productline\/$/);
+    await expect(page, `${width} px`).toHaveURL(new URL(site, page.url()).href);
   }
 });
 
