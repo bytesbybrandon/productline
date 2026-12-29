@@ -240,7 +240,10 @@ export function useCanvasGestures(options: Options) {
     if (cancelled) return;
     if (g?.kind === "pan" && e.pointerType !== "mouse" && performance.now() - g.at < 60) startGlide(g.v);
     if (g?.kind !== "press") return;
-    if (g.node) return onTapNode(g.node);
+    if (g.node) {
+      (e.target as Element).closest<SVGGElement>("[data-node-id]")!.focus({ preventScroll: true }); // as the browser's own press would
+      return onTapNode(g.node);
+    }
     const tap = { at: performance.now(), p: g.start };
     const before = lastTap.current;
     const double = before && tap.at - before.at < DOUBLE_TAP_MS && distance(before.p, tap.p) < DOUBLE_TAP_SLOP;
@@ -261,6 +264,10 @@ export function useCanvasGestures(options: Options) {
       onPointerMove,
       onPointerUp: (e: PointerEvent) => endPointer(e, false),
       onPointerCancel: (e: PointerEvent) => endPointer(e, true),
+      // The browser sends a click after a tap. A tap on a node can open a panel under the finger, which would take that click.
+      onTouchEnd: (e: React.TouchEvent) => {
+        if ((e.target as Element).closest("[data-node-id]")) e.preventDefault();
+      },
       // A long press would otherwise open the browser's menu and end the gesture.
       onContextMenu: (e: React.MouseEvent) => {
         if (pointers.current.size > 0) e.preventDefault();

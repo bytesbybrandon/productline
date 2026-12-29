@@ -73,7 +73,7 @@ for (const [text, want] of [
 }
 
 test('worker followed by a line break keeps its 1.21.0 meaning', () => {
-  assert.throws(() => parse('worker\nfoo -> x -> cmd()'), /Unexpected "worker"/);
+  assert.throws(() => parse('worker\nfoo -> x -> cmd()'), /"worker" needs more after it/);
   assert.throws(() => parse('worker from -> x -> cmd()'));
 });
 

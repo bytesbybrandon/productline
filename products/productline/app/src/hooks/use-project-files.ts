@@ -1,4 +1,4 @@
-import { useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { toast } from "sonner";
 import type { ProjectTab } from "@/hooks/use-project";
@@ -67,9 +67,18 @@ export function useProjectFiles(p: ProjectTab) {
 
   const projectFile = attempt("The project file could not be made.", async () => {
     const { projectFile: make } = await load();
-    const { name, text } = make(p.onScreen().record);
+    const { record } = p.onScreen();
+    const { name, text } = make(record);
     saveFile(name, text, "application/json");
+    p.downloaded(record);
   });
+
+  // Every press that nothing came of is answered, also the second one, when the page's own notice is there already.
+  const { stopped } = p;
+  useEffect(() => {
+    if (stopped) toast.error(`${stopped.what}: ${stopped.why}.`, { description: "Download the project file to keep your work.", duration: READ_MS, action: { label: "Download", onClick: projectFile } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stopped]);
 
   const textFiles = attempt("The text files could not be made.", async () => {
     const { cliFiles, zip } = await load();
@@ -108,7 +117,7 @@ export function useProjectFiles(p: ProjectTab) {
       const { opened, refused, tokens } = readFiles(read.flatMap((r) => (r.ok ? [{ name: r.file, text: r.text }] : [])), { parse: storeDeps.parse });
       // Opening can change the side, and each side has its own messages: the new one is there before the message is.
       const kept = opened.length ? flushSync(() => p.addProjects(opened.map((o) => o.record))) : [];
-      if (!kept) return setReport({ title: "The files were not opened", about: "What is on screen is not saved, and it would be lost. Save it or download it first.", lines: [] });
+      if (!kept) return setReport({ title: "The files were not opened", about: "What is on screen is not saved, and it would be lost. Download it first, then open them again.", lines: [], download: projectFile });
       const added = opened.filter((_, i) => kept[i]);
       const lost = opened.filter((_, i) => !kept[i]).map(({ file }) => ({ file, reason: "storage" }));
       if (added.length) toast.success(added.length === 1 ? `${added[0].record.name || "The project"} opened as a new project.` : `${added.length} projects opened.`);
@@ -121,7 +130,7 @@ export function useProjectFiles(p: ProjectTab) {
         });
     })();
 
-  const bringIn = attempt("The design was not brought in.", async () => (await load()).bringDesignIn(p, WHY, setReport));
+  const bringIn = attempt("The design was not brought in.", async () => (await load()).bringDesignIn(p, WHY, setReport, projectFile));
 
   return { input, takeTokens, projectFile, textFiles, exportAll, bringIn, open, choose: () => input.current?.click(), report, close: () => setReport(null) };
 }

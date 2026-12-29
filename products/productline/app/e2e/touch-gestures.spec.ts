@@ -67,3 +67,15 @@ test("fingers pan, pinch, select and move nodes", async ({ page }) => {
   await node.tap();
   await expect(node).toHaveAttribute("aria-pressed", "true");
 });
+
+// The Trace panel opens under the finger there, and the browser's own click after the tap must not land on it.
+test("on a phone a tap selects the box that was tapped, and not the panel's name under the finger", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./app");
+  const box = page.getByTestId("diagram-node-b:api-1");
+  await box.tap();
+  await expect(page.getByRole("tab", { name: "Trace" })).toHaveAttribute("aria-selected", "true");
+  await expect(box).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("diagram-node-b:client")).toHaveAttribute("aria-pressed", "false");
+  await expect(box).toBeFocused();
+});
