@@ -104,4 +104,6 @@ test('a scenario written as steps takes the command without parentheses, and pro
   const steps = (when) => scenario(`given []\n${when}\nthen [room-booked]`);
   assert.deepEqual(steps('when bookRoom'), steps('when bookRoom()'));
   assert.equal(scenario('a guest arrives\nwhen bookRoom\na room is booked'), null);
+  const wrong = check(parse('guest -> bookRoom\n  --> [room-booked]\n  scenario "s" {\n    given []\n    when payRoom\n    then [room-booked]\n  }'));
+  assert.ok(wrong.some((i) => i.rule === 'scenario-steps' && i.message.includes('"payRoom"')));
 });
