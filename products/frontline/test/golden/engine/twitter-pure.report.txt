@@ -14,10 +14,4 @@ Other gaps
 - The model has no flow, so the prototype has no path.
 
 eventline findings
-- rejection-as-event: Command "user -> postTweet" emits "tweet-rejected". If nothing is recorded, write --[...]--> reject CODE instead (twitter-pure.dsl:34)
-- rejection-as-event: Command "user -> followUser" emits "follow-rejected". If nothing is recorded, write --[...]--> reject CODE instead (twitter-pure.dsl:41)
-- rejection-as-event: Command "user -> likeTweet" emits "like-rejected". If nothing is recorded, write --[...]--> reject CODE instead (twitter-pure.dsl:48)
-- rejection-as-event: Command "user -> retweet" emits "retweet-rejected". If nothing is recorded, write --[...]--> reject CODE instead (twitter-pure.dsl:55)
-- rejection-as-event: Command "user -> deleteTweet" emits "delete-rejected". If nothing is recorded, write --[...]--> reject CODE instead (twitter-pure.dsl:62)
-- policy-guard: Policy on "tweet-liked" has an unguarded rule (twitter-pure.dsl:73)
-- assumed-events: No command or policy emits: user-authenticated, user-exists, tweet-exists, user-created, user-updated. The model assumes these facts.
+- none

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { frontline, frontExtension, countsOf, checkRows, tally } from '../src/index.js';
+import { flowsOf, frontline, frontExtension, countsOf, checkRows, tally } from '../src/index.js';
 import { elementsOn, fromLine } from '../src/screens.js';
 import { parse, check, fixture, golden, renamed, here } from './helpers.js';
 
@@ -100,6 +100,24 @@ test('FR-008: a command only a service starts or only a cli trigger reaches is n
   assert.deepEqual(at.entries.map((e) => e.name), ['mergeTickets']);
   const bot = run('service Bot\nBot -> sweep(x: id)\n  @trigger(type=ui, name="Desk")\n  --[default]--> [swept]\n', 'm.dsl');
   assert.deepEqual([item(bot, 'unoffered-command').passed, item(bot, 'unoffered-command').entries], [[], []]);
+});
+
+test('a command that a policy\'s worker sends is not started by a person, declared or not, and gets no screen', () => {
+  const sent = (...who) => run(`actor Clerk
+readmodel ToShip(x: id) = [ordered*(x), shipped*(x)] => { x }
+from [ToShip(x)] -> shipper -> ship(x)
+${who.map((w) => `${w} -> ship(x)\n  --[default]--> [shipped { x }]\n`).join('')}flow Send { ToShip, ship }
+`, 'm.dsl');
+  const missing = (out) => item(out, 'unoffered-command').entries.map((e) => [e.name, e.actor, e.line]);
+  const offered = (out) => out.screens.flatMap((s) => s.parts).filter((p) => p.kind === 'command').map((p) => p.actor);
+  const processor = sent('shipper');
+  assert.deepEqual([missing(processor), offered(processor)], [[], []]);
+  assert.match(JSON.stringify(flowsOf(processor)), /the worker shipper runs ship/);
+  const person = sent('Clerk');
+  assert.deepEqual([missing(person), offered(person)], [[['ship', 'Clerk', 4]], ['Clerk']]);
+  const both = sent('Clerk', 'shipper');
+  assert.deepEqual([missing(both), offered(both)], [[['ship', 'Clerk', 4]], ['Clerk']], 'only the person\'s');
+  assert.deepEqual(missing(run('actor Clerk\nordered { x } -> Clerk -> ship(x)\nClerk -> ship(x)\n  --[default]--> [shipped { x }]\n', 'm.dsl')), [['ship', 'Clerk', 3]], 'a declared actor stays a person');
 });
 
 test('FR-008: what each check counts, and how each passing row reads', () => {

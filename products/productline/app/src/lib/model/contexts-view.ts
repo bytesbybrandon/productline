@@ -1,4 +1,5 @@
 // Which part of a model is drawn, and where a name is (spec 078 FR-040 to FR-042).
+import eventline from "eventline-axi/parser";
 import { litLines, renamed, type Box } from "./board-lines.ts";
 import type { Diagram, Drawable } from "./board-view.ts";
 
@@ -111,9 +112,9 @@ export const boxId = (list: Named[], x: Named) => (new Set(list.filter((y) => y.
  * # Performance & Risk Budget
  * - Tier: P2 (once per name asked for)
  * - Complexity: O(S) where S = statements
- * - Cyclomatic Complexity (CC): 9 measured with ESLint's complexity rule; target <= 12
+ * - Cyclomatic Complexity (CC): 8 measured with ESLint's complexity rule; target <= 12
  * - Branch Coverage: every branch in test/contexts-view.test.ts; target >= 80%
- * - CRAP Score: 9.0 at full coverage; threshold <= 15
+ * - CRAP Score: 8.0 at full coverage; threshold <= 15
  * - Caching: none
  */
 export function placeOf(model: Drawable, name: string, home: string, rows: ContextRow[]): Place | null {
@@ -125,7 +126,7 @@ export function placeOf(model: Drawable, name: string, home: string, rows: Conte
     if (x) return { id: `${prefix}:${boxId(list, x)}`, diagram: "eventmodel", context: within(home || x.context), line: x.line };
   }
   const runs = model.policies.find((p) => p.rules.some((r) => r.worker === name));
-  if (runs) return { id: runs.name ? `policy:${boxId(model.policies as Named[], runs as Named)}` : `pol:${name}`, diagram: "eventmodel", context: within(home), line: runs.line };
+  if (runs) return { id: eventline.ruleBoxId(model, runs, runs.rules.findIndex((r) => r.worker === name)), diagram: "eventmodel", context: within(home), line: runs.line };
   const sends = model.commands.find((c) => c.actor === name);
   if (sends) return { id: `actor:${boxId(model.commands, sends)}`, diagram: "eventmodel", context: within(sends.context), line: sends.line };
   return outsideModel(model, name);
