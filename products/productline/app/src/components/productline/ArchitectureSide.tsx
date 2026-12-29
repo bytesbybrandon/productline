@@ -27,7 +27,7 @@ import { HOME, WORDMARK } from "@/lib/wordmark";
 export function ArchitectureSide({ p, v, files, held, framed }: ArchitectureProps & { held: Held; framed: boolean }) {
   const chosen = useChosen(p, v);
   const editor = useRef<EditorHandle>(null);
-  const { shown, row, overview } = useWhere(p, v, editor);
+  const { shown, row, overview, starts } = useWhere(p, v, editor);
   const homes = useMemo(() => (p.names ? homesOf(p.names as Drawable) : null), [p.names]);
   const part = useMemo(() => (shown && homes ? { name: shown, view: partOfView(p.view, homes, shown) } : undefined), [shown, homes, p.view]);
   // Who typed while this code was on its way types on.
@@ -80,9 +80,10 @@ export function ArchitectureSide({ p, v, files, held, framed }: ArchitectureProp
           <ModelTab
             p={p}
             v={v}
+            files={files}
             panel={
               <>
-                <Shows chosen={chosen} editor={editor} />
+                <Shows chosen={chosen} editor={editor} starts={starts} />
                 <ModelPanel
                   p={p}
                   className="model-panel-fill"
@@ -102,7 +103,7 @@ export function ArchitectureSide({ p, v, files, held, framed }: ArchitectureProp
 }
 
 /** The Model tab is not always open, so this comes and goes with its text. */
-function Shows(props: { chosen: Chosen; editor: React.RefObject<EditorHandle | null> }) {
-  useShowsName(props.chosen, props.editor);
+function Shows(props: { chosen: Chosen; editor: React.RefObject<EditorHandle | null>; starts: () => number | undefined }) {
+  useShowsName(props.chosen, props.editor, props.starts);
   return null;
 }

@@ -27,7 +27,7 @@ export const { zip } = zipper;
  * - CRAP Score: 9.0 at full coverage; threshold <= 15
  * - Caching: none
  */
-export function bringDesignIn(p: ProjectTab, why: Record<string, string>, setReport: (report: FileReport) => void) {
+export function bringDesignIn(p: ProjectTab, why: Record<string, string>, setReport: (report: FileReport) => void, projectFile: () => void) {
   const shown = p.side === "architecture" && p.on;
   // The Architecture side has its own messages: it is there before the message is, and its switch takes the focus.
   const r = flushSync(() => {
@@ -37,7 +37,7 @@ export function bringDesignIn(p: ProjectTab, why: Record<string, string>, setRep
   if (r?.ok) return void toast.success(r.added ? `The design from archline is now in ${r.record.name}.` : `${r.record.name} opened as a new project.`);
   switchFocus.asked = false;
   const failed = (about: string, more?: Partial<FileReport>) => setReport({ title: "The design was not brought in", about, lines: [], ...more });
-  if (!r) return failed("What is on screen is not saved, and it would be lost. Save it or download it first.");
+  if (!r) return failed("What is on screen is not saved, and it would be lost. Download it first, then try again.", { download: projectFile });
   if (r.reason !== "archline-refused") return failed(`Nothing was changed: ${why[r.reason] ?? r.reason}.`);
   const { text } = r;
   if (text === null) return failed("It is no longer in this browser.");
