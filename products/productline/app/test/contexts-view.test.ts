@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import eventline from "eventline-axi";
 import type { Drawable } from "../src/lib/model/board-view.ts";
-import { contextAt, contextsIn, drawnHere, EVERYTHING, isLarge, keptBox, lineOfContext, matches, namesOf, OVERVIEW, placeOf, shownIn, statementNames, titleOf, type ContextRow } from "../src/lib/model/contexts-view.ts";
+import { askedIn, contextAt, contextsIn, drawnHere, EVERYTHING, isLarge, keptBox, lineOfContext, matches, namesOf, OVERVIEW, placeOf, saidOf, shownIn, statementNames, titleOf, type ContextRow } from "../src/lib/model/contexts-view.ts";
 
 const ev = eventline as unknown as {
   parse: (t: string) => Drawable;
@@ -157,4 +157,18 @@ test("the line a context opens on is followed in a text that is ahead of the mod
   assert.equal(lineOfContext(model, "B", `// more\n${text}`, text), at + 1);
   for (const none of [OVERVIEW, EVERYTHING, undefined, "Gone"]) assert.equal(lineOfContext(model, none, text, text), undefined);
   assert.equal(lineOfContext(null, "B", text, text), undefined);
+});
+
+test("an address asks for a part the model has, and says it where the model would open on another", () => {
+  const small = [row("A"), row("B")];
+  const large = [row("A", 60), row("B")];
+  for (const part of ["A", OVERVIEW, EVERYTHING]) {
+    assert.equal(shownIn(small, ["x"], askedIn(["A", "B"], ["x"], part)), part);
+    assert.equal(askedIn(["A"], ["x"], part), undefined);
+  }
+  for (const part of [undefined, "Gone", "a"]) assert.equal(askedIn(["A", "B"], ["x"], part), undefined);
+  assert.deepEqual(["A", OVERVIEW, EVERYTHING].map((part) => saidOf(small, part, false)), ["A", OVERVIEW, undefined]);
+  assert.deepEqual(["A", OVERVIEW, EVERYTHING].map((part) => saidOf(large, part, false)), ["A", undefined, EVERYTHING]);
+  // A chosen name in a link opens everything.
+  assert.deepEqual([saidOf(large, OVERVIEW, true), saidOf(small, EVERYTHING, true)], [OVERVIEW, undefined]);
 });

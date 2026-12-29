@@ -145,7 +145,7 @@ export function ModelPage({ p, v, textless }: { p: ProjectTab; v: ModelView; tex
   // With no name chosen, the text opens at the context that is shown, on every side.
   useEffect(() => {
     // The drawing's code may still be on its way, so the choice itself is asked.
-    const line = textless || v.selected ? undefined : lineOfContext(model, v.context?.shown, text, p.namesText);
+    const line = textless || v.selected ? undefined : lineOfContext(model, v.context ? v.context.shown : v.part, text, p.namesText);
     if (line && editor.current?.caret() === null) editor.current.reveal(line);
     // Only for a text that appears.
     // eslint-disable-next-line react-hooks/exhaustive-deps

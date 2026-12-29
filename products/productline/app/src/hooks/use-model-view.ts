@@ -3,7 +3,8 @@ import type { ProjectTab } from "@/hooks/use-project";
 import { renamed, type Box } from "@/lib/model/board-lines";
 import type { Diagram, Drawable } from "@/lib/model/board-view";
 import type { Zoom } from "@/lib/model/board-zoom";
-import type { Choice } from "@/lib/model/contexts-view";
+import type { Choice, Shown } from "@/lib/model/contexts-view";
+import type { Profile } from "@/lib/model/findings";
 import { boxesIn } from "@/lib/model/names";
 import { sideOf, type Side } from "@/lib/model/side";
 import { prefKey, type Preference } from "@/lib/preferences";
@@ -50,7 +51,21 @@ export function useModelView(p: ProjectTab) {
     change({ archText, archLine });
     p.showSide(to);
   };
-  return { ...view, profile: p.profile, setProfile: p.setProfile, change, sides, side, showSide, switched: p.switched };
+  return {
+    ...view,
+    profile: p.profile,
+    setProfile: (profile: Profile) => p.setLook({ profile }),
+    /** What the address says about the context; `context` is what is shown, once the model is read. */
+    part: p.part,
+    /** Without a context, a link that names a box or asks for links opens everything. */
+    named: !!(view.selected || view.links || p.opensAt.selected || p.opensAt.links),
+    setPart: (part?: Shown) => part !== p.part && p.setLook({ part }),
+    change,
+    sides,
+    side,
+    showSide,
+    switched: p.switched,
+  };
 }
 
 /** Keeps a name chosen when it is retyped on a side without eventline's drawing, which does it on the Model side (spec 091 User Story 3.4). */

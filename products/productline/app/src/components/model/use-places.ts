@@ -5,7 +5,7 @@ import { statementAt, type Box, type Range } from "@/lib/model/board-lines";
 import type { Diagram, Drawable } from "@/lib/model/board-view";
 import type { Finding } from "@/lib/model/findings";
 import { boxesIn } from "@/lib/model/names";
-import { contextAt, contextsIn, drawnHere, EVERYTHING, keptBox, placeOf, shownIn, statementNames, type ContextRow, type Shown } from "@/lib/model/contexts-view";
+import { askedIn, contextAt, contextsIn, drawnHere, EVERYTHING, keptBox, placeOf, saidOf, shownIn, statementNames, type ContextRow, type Shown } from "@/lib/model/contexts-view";
 
 export const LOOSE = "What is outside any context is drawn with everything, because eventline has no drawing of it alone.";
 const NO_ROWS: ContextRow[] = [];
@@ -15,8 +15,10 @@ export function useShown(engine: DrawingEngine | null, model: Drawable | null, v
   const rows = useMemo(() => (engine && model ? engine.contexts(model) : NO_ROWS), [engine, model]);
   const names = useMemo(() => (model ? statementNames(model) : []), [model]);
   // A link that names a box or asks for links means the drawing, also where the model would open on its overview (spec 084 FR-005).
-  const linked = !v.context && !!(v.selected || v.links);
-  const shown = linked ? EVERYTHING : shownIn(rows, names, v.context);
+  const choice = v.context ?? askedIn(contextsIn(rows), names, v.part);
+  const linked = !choice && !!(v.selected || v.links);
+  const shown = linked ? EVERYTHING : shownIn(rows, names, choice);
+  const said = saidOf(rows, shown, v.named);
   const among = contextsIn(rows).join("\n");
   const named = names.join("\n");
   const ready = !!engine && !!model;
@@ -24,7 +26,11 @@ export function useShown(engine: DrawingEngine | null, model: Drawable | null, v
     // What a model opened on is kept as a choice, so typing does not change it (FR-041).
     if (ready) v.change({ context: { shown, among: among.split("\n"), names } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, shown, among, named]);
+  }, [ready, shown, among, named, !v.context]);
+  useEffect(() => {
+    if (ready) v.setPart(said);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, said, v.part]);
   return { rows, names, shown, linked, ready };
 }
 
