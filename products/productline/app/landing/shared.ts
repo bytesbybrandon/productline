@@ -1,6 +1,8 @@
 // What both pages of the site do (spec 094): the switch for light and dark, and the Room.
 import "./page.css";
-import type { View } from "./room";
+import type { About, View } from "./room";
+
+export type Room = { turn: (to: View, time?: number) => void; about: (to: About) => void };
 
 export const get = <T extends Element>(selector: string) => document.querySelector<T>(selector)!;
 export const all = <T extends Element>(selector: string) => [...document.querySelectorAll<T>(selector)];
@@ -34,19 +36,19 @@ export const human = (name: string) => {
   return words[0].toUpperCase() + words.slice(1);
 };
 
-/** Loads the Room once, when its place is less than half a screen away, and gives `ready` what turns it. Returns what renames its command, before it is there too. */
-export function roomInPlace(ready: (turn: (to: View, time?: number) => void) => void): (name: string) => void {
+/** Loads the Room once, when its place is less than half a screen away, and gives it to `ready`. Returns what renames its command, before it is there too. */
+export function roomInPlace(ready: (room: Room) => void): (name: string) => void {
   let name = NAME;
   let rename = (_name: string) => {};
   async function openRoom() {
     try {
       const { show } = await import("./room");
       const room = get<HTMLElement>(".room");
-      const { turn, rename: write } = await show(room, NAME, cut, human);
-      rename = write;
+      const shown = await show(room, NAME, cut, human);
+      rename = shown.rename;
       rename(name); // one typed while the Room loaded
       room.hidden = false;
-      ready(turn);
+      ready(shown);
     } catch {
       root.classList.add("no-room"); // the drawings stay
     }
