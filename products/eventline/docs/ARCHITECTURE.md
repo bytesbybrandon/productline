@@ -48,16 +48,18 @@ That is how `in Boundary(key)` came to exist.
 
 ## Rules
 
-Every rule is listed once in `lib/rules/catalogue.js`, with its namespace (`eventline`), tier (`core`), profile, severity, category, why and how to fix it.
-eventline's four profiles are written there too, as kernel profile definitions (`PROFILE_DEFS`): `includes` and a `severity` map.
-`lib/rules/profiles.js` turns `profile` or `profiles` into the kernel's resolved profiles with `resolveProfiles`: against the catalogue as a fixed host, cached per list, or against the registry when extensions are loaded.
-`check(model, { profile })` or `check(model, { profiles })` runs the core rules, then the rule sets the resolved list turns on, takes each finding's severity from it, and gives each finding its category, namespace, tier, the statement it is about and where that statement ends.
-`@accept` rule text is read with the kernel's `acceptRule`, so `rule`, `eventline.rule` and `ns.rule` all work.
-`docs/RULES.md` is generated from the catalogue: run `node scripts/build-rules-doc.js` after changing it.
-`lib/keywords.js` holds the keywords and the annotation table: what each annotation goes on, its shortest form and its fixed words, which the parser, the rules and completion read.
-`lib/explanations.js` holds one sentence for each; run `node scripts/build-words-doc.js` after changing either, and it writes the two tables in `docs/LANGUAGE.md`.
-Tests fail if a rule reports an id that is not in the catalogue, if a catalogue example does not behave as it says, or if the page is stale.
-The editor shows the findings as marks beside the lines, badges on the boxes and a list; the profile is part of the shared address as `&p=`.
+| File | What it holds |
+| :--- | :--- |
+| `lib/rules/catalogue.js` | Every rule: its set, severity, category, why and fix. Also the four profiles. |
+| `lib/rules/profiles.js` | Which rules a list of profiles runs, and at what severity. |
+| `lib/keywords.js` | The keywords and annotations. |
+| `lib/explanations.js` | One sentence for each keyword and annotation. |
+
+After changing the catalogue, run `node scripts/build-rules-doc.js` to write `docs/RULES.md`.
+After changing the keywords or explanations, run `node scripts/build-words-doc.js` to write the two tables in `docs/LANGUAGE.md`.
+Tests fail when a page is stale, a rule is not in the catalogue, or an example does not behave as it says.
+
+The editor shows findings beside the lines, on the boxes and in a list, and keeps the profile in the address as `&p=`.
 
 ## The board
 
