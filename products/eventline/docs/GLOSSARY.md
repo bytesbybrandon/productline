@@ -368,8 +368,6 @@ The **Consistency Model** describes when Facts become visible to subsequent comm
 - **on [...]** (event facts): Evaluated at command time; visible within the boundary's isolation scope.
 - **from [...]** (read model facts): Subject to freshness policy; may be stale.
 
-**Default:** Read models are eventual-consistent (stale is acceptable unless otherwise specified).
-
 ---
 
 ### Freshness Policy
@@ -448,7 +446,6 @@ A **Projection** is the process of deriving a Read model from events.
 
 Projections:
 - Transform events into readable state (e.g., sum requests per minute → count).
-- Run asynchronously after events commit.
 - Can be replayed if state is lost.
 
 Projections are the implementation of Read models; the DSL models projections as Read models.
@@ -640,8 +637,7 @@ actor Admin { auth: oauth, mfa: required }
 actor Visitor { auth: none }
 ```
 
-Actors make the "who can do what" question impossible to ignore.
-Without explicit actors, commands like `user -> makeRequest()` hide authentication, authorization, and abuse patterns.
+See [Actors](./ACTORS.md).
 
 ---
 
@@ -665,7 +661,6 @@ System context makes external dependencies and failure modes visible.
 
 - **System Design DSL:** README.md
 - **Interview Simulation:** INTERVIEW_SIMULATION.md
-- **ADR (Events vs Views):** ADR-EVENTS-VS-VIEWS.md
 - **Actors:** ACTORS.md
 - **System Context:** SYSTEM-CONTEXT.md
 - **Thinking Guide:** THINKING-GUIDE.md

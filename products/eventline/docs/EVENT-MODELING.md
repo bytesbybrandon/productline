@@ -49,10 +49,9 @@ The [eventline language](./LANGUAGE.md) draws on Event Modeling, and [some thing
 | `EVENT` | Events |
 
 - Event Modeling starts an automation from a to-do read model, so pending work is visible and resumable.
-  Drawn with `--profile eventmodeling`, `opinionated` or `slicerm`, the board puts one between the event and the processor when the model does not name one.
-  That read model is dashed and labelled `implied read model`.
-  An event from outside, which nothing in the model records, goes straight into the processor under every rule set, as in a translation.
-  Under the default `core` rule set the event's arrow runs straight into the processor, because the model states no read model.
+  When the model names none, the board draws a dashed one labelled `implied read model` under `--profile eventmodeling`, `opinionated` or `slicerm`.
+  Under the default `core` the event's arrow runs straight into the processor, because the model states no read model.
+- An event from outside, which nothing in the model records, goes straight into the processor under every rule set, as in a translation.
 - A command's `on [...]` facts are written on the command as a `checks ...` note, such as `checks item-added*`, and not as arrows.
   A fact nothing in the model records reads `checks cart-opened (assumed)`.
 - An event from outside that a read model uses has a box of its own, with a dashed outline.
@@ -163,12 +162,15 @@ It checks that nothing relevant to that key has changed, and it records its own 
 Two commands for different keys never contend, and one command can use facts from more than one kind of entity without a fixed aggregate in the way.
 
 In eventline, a command states its boundary with `in Boundary(key)`, or with tag queries.
-An event declaration can state the tags a DCB store keeps for it, such as `@tags(pair: sorted(swiperId, targetId))`, and a command reads events by those tags in `on [...]`, such as `swiped-right*(#pair: sorted(swiperId, targetId))`.
-The tag queries a decision reads are its boundary.
-The append condition checks the write against that read, so two decisions on the same pair cannot both succeed on stale facts; a command states it with `@append(#pair)` and what it does on a conflict with `@conflict(retry=3)`.
-The write also knows its result at once, so a command can return it to its caller with `@returns(...)`, such as the match, without waiting for a read model.
-A command can also return its position with `@position`, and a read model with `@awaits(...)` lets the caller's next query wait for it, so the caller reads its own write.
 The board draws a bracket around a command that states `in Boundary(key)` and its events.
+
+- **Tags**: an event declaration can state the tags a DCB store keeps for it, such as `@tags(pair: sorted(swiperId, targetId))`.
+  A command reads events by those tags in `on [...]`, such as `swiped-right*(#pair: sorted(swiperId, targetId))`, and the tag queries a decision reads are its boundary.
+- **Append condition**: it checks the write against that read, so two decisions on the same pair cannot both succeed on stale facts.
+  A command states it with `@append(#pair)`, and what it does on a conflict with `@conflict(retry=3)`.
+- **Response**: the write knows its result at once, so a command can return it to its caller with `@returns(...)`, such as the match, without waiting for a read model.
+- **Position**: a command can also return its position with `@position`, and a read model with `@awaits(...)` lets the caller's next query wait for it, so the caller reads its own write.
+
 See [the glossary entry on boundaries](./GLOSSARY.md#boundary-dynamic-consistency-boundary).
 
 ## Where eventline fits
