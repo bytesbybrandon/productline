@@ -55,7 +55,7 @@ function TextSide({ p, v, files }: { p: ProjectTab; v: ModelView; files: Project
       </div>
       <header inert={full} className="flex h-14 items-center gap-2 border-b bg-card/90 px-3 max-xs:gap-1 max-xs:px-2 sm:px-4">
         {/* Where Architecture has the button of its own panel. */}
-        <Button variant="ghost" size="icon" className={cn("text-toggle h-9 w-9 shrink-0 rounded-xl max-xs:h-8 max-xs:w-8", !textless && "bg-accent text-accent-foreground")} aria-label={toggle} title={toggle} onClick={() => onHide(!textless)}>
+        <Button variant="ghost" size="icon" className={cn("pane-toggle h-9 w-9 shrink-0 rounded-xl max-xs:h-8 max-xs:w-8", !textless && "bg-accent text-accent-foreground")} aria-label={toggle} title={toggle} onClick={() => onHide(!textless)}>
           <PanelLeft className="h-4 w-4" />
         </Button>
         <Link to="/" aria-label={HOME} className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
