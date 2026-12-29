@@ -97,7 +97,7 @@ test("pointing at a box or focusing it lights what leads to and from it, and say
   const trace = page.getByTestId("trace");
   await expect(trace).toContainText("Point at a box");
   await box(page, "cmd:refundInvoice").hover();
-  await expect(trace).toHaveText("refundInvoice(invoiceId, amount) is a command. Fed by Admin, invoice-opened. Read by invoice-refunded.");
+  await expect(trace).toHaveText("refundInvoice(invoiceId, amount) is a command. Sent by Admin. Checks invoice-opened. Records invoice-refunded.");
   await expect(box(page, "evt:invoice-refunded")).toHaveClass(/is-on/);
   await expect(box(page, "cmd:sendInvoiceEmail")).not.toHaveClass(/is-on/);
   await expect(box(page, "cmd:sendInvoiceEmail")).toHaveCSS("opacity", "0.14");

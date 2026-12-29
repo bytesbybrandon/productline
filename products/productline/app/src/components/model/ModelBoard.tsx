@@ -288,6 +288,7 @@ export function ModelBoard({ engine, model, error, v, places, badges, onOpen, on
             <BoardCanvas
               key={drawnAt}
               svg={svg}
+              diagram={kind}
               light={theme === "light"}
               selected={v.selected}
               zoom={v.zoom}

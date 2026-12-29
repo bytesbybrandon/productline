@@ -121,6 +121,7 @@ function addBadge(el: SVGGElement, messages: string[]) {
 
 interface Props {
   svg: string;
+  diagram: Diagram;
   light: boolean;
   selected: string | null;
   zoom: Zoom;
@@ -388,7 +389,7 @@ export function BoardCanvas(props: Props) {
         {traced ? (
           <>
             <b className="text-foreground">{traced.label}</b>
-            {traceWords(traced, over?.id === traced.id && over.repeat, drawn.arrows, drawn.boxes)}
+            {traceWords(traced, over?.id === traced.id && over.repeat, drawn.arrows, drawn.boxes, props.diagram)}
           </>
         ) : (
           IDLE

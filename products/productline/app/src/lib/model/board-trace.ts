@@ -1,5 +1,6 @@
 // What leads to a box and what it leads to (spec 078 FR-021), as eventline's playground traces it.
 import type { Box } from "./board-lines.ts";
+import type { Diagram } from "./board-view.ts";
 
 export interface Arrow {
   from: string;
@@ -28,24 +29,40 @@ export function lineage<A extends Arrow>(id: string, arrows: A[]): { boxes: Set<
   return { boxes: new Set([...up.seen, ...down.seen]), arrows: new Set([...up.used, ...down.used]) };
 }
 
+// What an arrow of the board says at its start and at its end, by the kinds of its two boxes: eventline's playground has the same words (#500).
+type Words = [start: string, end: string];
+const SENDS: Words = ["Sends", "Sent by"];
+const RECORDS: Words = ["Records", "Recorded by"];
+const READS: Words = ["Read by", "Reads"];
+const STARTS: Words = ["Starts", "Starts on"];
+const ARROW_WORDS: Record<string, Words> = {
+  "actor>command": SENDS, "external>command": SENDS, "policy>command": SENDS,
+  "command>event": RECORDS, "policy>event": RECORDS,
+  "event>view": ["Feeds", "Fed by"], "view>command": READS, "view>policy": READS,
+  "event>command": ["Checked by", "Checks"], "event>policy": STARTS, "timer>policy": STARTS,
+};
+const LINKS: Words = ["Links to", "Linked from"]; // the arrows of the other diagrams mean several things
+
 /**
- * What the trace line says after the box's name: what it is, what feeds it and what reads it.
+ * What the trace line says after the box's name: what it is, and what each arrow into and out of it means. Only the event model's arrows have words of their own.
  *
  * # Performance & Risk Budget
  * - Tier: P1
  * - Complexity: O(E) where E = arrows
- * - Cyclomatic Complexity (CC): 8 measured with ESLint's complexity rule; target <= 12
+ * - Cyclomatic Complexity (CC): 9 measured with ESLint's complexity rule; target <= 12
  * - Branch Coverage: every branch in test/board-trace.test.ts; target >= 80%
- * - CRAP Score: 8.0 at full coverage; threshold <= 15
+ * - CRAP Score: 9.0 at full coverage; threshold <= 15
  * - Caching: none
  */
-export function traceWords(box: Box, repeat: boolean, arrows: Arrow[], boxes: Map<string, Box>): string {
-  const label = (id: string) => boxes.get(id)?.label ?? id;
-  const names = (key: "from" | "to", at: "from" | "to") => [...new Set(arrows.filter((a) => a[at] === box.id).map((a) => label(a[key])))].join(", ");
-  const by = names("from", "to");
-  const to = names("to", "from");
+export function traceWords(box: Box, repeat: boolean, arrows: Arrow[], boxes: Map<string, Box>, diagram: Diagram): string {
+  const said = new Map<string, Set<string>>();
+  const say = ({ from, to }: Arrow, end: 0 | 1, other: string) => {
+    const word = ((diagram === "eventmodel" && ARROW_WORDS[`${boxes.get(from)?.kind}>${boxes.get(to)?.kind}`]) || LINKS)[end];
+    said.set(word, (said.get(word) ?? new Set()).add(boxes.get(other)?.label ?? other));
+  };
+  for (const a of arrows) if (a.to === box.id) say(a, 1, a.from);
+  for (const a of arrows) if (a.from === box.id) say(a, 0, a.to);
   const kind = box.kind === "view" ? "read model" : box.kind;
-  const what = ` is ${/^[aeiou]/.test(kind) ? "an" : "a"} ${kind}${repeat ? " (repeat)" : ""}.`;
-  if (!by && !to) return `${what} Nothing links to it in this model.`;
-  return what + (by && ` Fed by ${by}.`) + (to && ` Read by ${to}.`);
+  const links = [...said].map(([word, names]) => ` ${word} ${[...names].join(", ")}.`).join("");
+  return ` is ${/^[aeiou]/.test(kind) ? "an" : "a"} ${kind}${repeat ? " (repeat)" : ""}.${links || " Nothing links to it in this model."}`;
 }
