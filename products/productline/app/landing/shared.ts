@@ -1,5 +1,8 @@
-// What both pages of the site do (spec 094): the switch for light and dark, and the Room in the place of the three drawings.
+// What both pages of the site do (spec 094): the switch for light and dark, and the Room.
 import "./page.css";
+import type { About, View } from "./room";
+
+export type Room = { turn: (to: View, time?: number) => void; about: (to: About) => void };
 
 export const get = <T extends Element>(selector: string) => document.querySelector<T>(selector)!;
 export const all = <T extends Element>(selector: string) => [...document.querySelectorAll<T>(selector)];
@@ -21,7 +24,7 @@ mode.addEventListener("click", () => {
 });
 nameMode();
 
-/* ---------- the Room, which takes the place of the drawings (FR-015, FR-018) ---------- */
+/* ---------- the Room; the three drawings show only where it cannot load (FR-015, FR-018) ---------- */
 
 /** The command that both pages follow over the three sides. */
 export const NAME = "openInvoice";
@@ -33,18 +36,19 @@ export const human = (name: string) => {
   return words[0].toUpperCase() + words.slice(1);
 };
 
-/** Loads the Room once, when its place is less than half a screen away. Returns what renames its command, before it is there too. */
-export function roomInPlace(): (name: string) => void {
+/** Loads the Room once, when its place is less than half a screen away, and gives it to `ready`. Returns what renames its command, before it is there too. */
+export function roomInPlace(ready: (room: Room) => void): (name: string) => void {
   let name = NAME;
   let rename = (_name: string) => {};
   async function openRoom() {
     try {
       const { show } = await import("./room");
       const room = get<HTMLElement>(".room");
-      rename = await show(room, NAME, cut, human);
+      const shown = await show(room, NAME, cut, human);
+      rename = shown.rename;
       rename(name); // one typed while the Room loaded
       room.hidden = false;
-      get<HTMLElement>(".three").hidden = true;
+      ready(shown);
     } catch {
       root.classList.add("no-room"); // the drawings stay
     }

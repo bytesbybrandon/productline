@@ -60,6 +60,13 @@
   .sizes .btn { min-height: 2.35rem; padding: 0 0.75rem; font-size: 0.875rem; }
   .tabs { display: flex; flex-wrap: wrap; gap: 0 1.2rem; }
   .tabs button { min-height: 2.6rem; padding: 0; border: 0; border-bottom: 3px solid transparent; background: none; font-weight: 600; font-size: 0.9375rem; cursor: pointer; }
+  /* On a phone: one row that scrolls sideways, faded at its end so that a cut-off name says there is more. */
+  @media (max-width: 44rem) {
+    .tabs { position: relative; flex-wrap: nowrap; flex: 1 1 100%; min-width: 0; overflow-x: auto; scrollbar-width: none; margin-inline: -1rem; padding: 2px 2.5rem 2px 1rem; mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent); }
+    .tabs button { flex: none; }
+    .stage__top { row-gap: 0.4rem; padding-top: 0.2rem; }
+    .bar { padding: 0.5rem 0 0.9rem; }
+  }
   .tabs button:hover { border-bottom-color: var(--guide); }
   .tabs button[aria-pressed="true"] { border-bottom-color: var(--ink); }
   .tabs sup { margin-left: 0.25rem; padding: 0 0.35rem; background: var(--film); color: #fff; font-size: 0.75rem; line-height: 1.5; vertical-align: 0.25em; }
@@ -136,6 +143,7 @@
   /* Playing a flow (spec 085): only the stage, with the steps and what to do above the screen. */
   .play { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; min-width: 0; margin-left: auto; }
   .play .btn { max-width: 18rem; overflow-wrap: anywhere; }
+  .play__flow { white-space: pre-wrap; }
   .play .btn[aria-disabled] { border-color: var(--rule); background: none; color: var(--soft); cursor: default; }
   .is-playing .cover { display: none; }
   .steps { list-style: none; display: flex; flex-wrap: wrap; gap: 0.3rem 1.4rem; padding-top: 0.9rem; font: 400 0.875rem/1.6 var(--mono); }

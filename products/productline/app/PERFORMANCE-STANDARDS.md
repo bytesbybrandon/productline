@@ -13,30 +13,30 @@ The compressed JavaScript each route loads, counted by `scripts/check-route-weig
 
 | Build | Route | Kind | Ceiling | Measured 2026-12-28 |
 |---|---|---|---|---|
-| archline | `/` | public page | 200 kB | 161.66 kB |
-| archline | `/docs/<slug>` | public page | 200 kB | 174.97 kB |
-| archline | `/app` | tool page | 285 kB | 266.83 kB |
-| productline | `/` | tool page | 285 kB | 229.38 kB |
+| archline | `/` | public page | 200 kB | 162.94 kB |
+| archline | `/docs/<slug>` | public page | 200 kB | 176.33 kB |
+| archline | `/app` | tool page | 285 kB | 268.79 kB |
+| productline | `/` | tool page | 285 kB | 231.19 kB |
 | productline | completion, loaded after `/` with the drawing | chunk | 14 kB | 11.06 kB |
-| productline | the drawing with the Context row, loaded after `/` | chunk | 80 kB | 76.35 kB |
-| productline | Screens, loaded when that side opens | chunk | 55 kB | 49.36 kB |
-| productline | Architecture, loaded after `/` | chunk | 65 kB | 60.62 kB |
+| productline | the drawing with the Context row, loaded after `/` | chunk | 80 kB | 78.13 kB |
+| productline | Screens, loaded when that side opens | chunk | 55 kB | 49.57 kB |
+| productline | Architecture, loaded after `/` | chunk | 65 kB | 61.23 kB |
 | productline | frontline's engine for a name's screen, loaded at the first chosen name that can be on one, while Screens is on | chunk | 25 kB | 20.57 kB |
-| productline | the code for files, loaded when one is opened, dropped or downloaded | chunk | 5 kB | 3.99 kB |
-| frontline | `/` | public page | 200 kB | 179.72 kB |
-| frontline | `/docs` | public page | 200 kB | 182.99 kB |
-| frontline | `/app` | tool page | 285 kB | 223.15 kB |
-| the landing page | `/` | public page without an engine | 10 kB | 3.27 kB |
-| the landing page | the Room, loaded when its place is about to be seen | chunk | 15 kB | 4.07 kB |
-| productline's docs | `/docs/` | public page without an engine | 10 kB | 1.74 kB |
-| productline's docs | the Room, the same chunk as on the landing page | chunk | 15 kB | 4.07 kB |
+| productline | the code for files, loaded when one is opened, dropped or downloaded | chunk | 5 kB | 4.00 kB |
+| frontline | `/` | public page | 200 kB | 181.00 kB |
+| frontline | `/docs` | public page | 200 kB | 184.37 kB |
+| frontline | `/app` | tool page | 285 kB | 227.12 kB |
+| the landing page | `/` | public page without an engine | 10 kB | 3.74 kB |
+| the landing page | the Room, loaded when its place is about to be seen | chunk | 15 kB | 4.68 kB |
+| productline's docs | `/docs/` | public page without an engine | 10 kB | 2.26 kB |
+| productline's docs | the Room, the same chunk as on the landing page | chunk | 15 kB | 4.68 kB |
 
 A public page is one a visitor lands on; a tool page is one they work in.
 frontline's `/` and `/docs` are public pages that also carry the engine, because they show what the engine finds.
 productline's landing page and its docs load no engine and no framework, so their ceiling is their own (spec 094 FR-004).
 The drawing is the pane beside the Model's text, the list of what the checks find, and eventline's engine; `/` works without it, and its limit is its own (spec 078 FR-004).
 Completion is the editor's suggestions, their sentences and frontline's annotations.
-productline fetches it soon after the page, together with the drawing, so the split saves nothing in total: the two add 87.4 kB to the 229.38 kB of `/`.
+productline fetches it soon after the page, together with the drawing, so the split saves nothing in total: the two add 89.2 kB to the 231.19 kB of `/`.
 frontline's `/app` fetches completion when its editor first gets the focus, so its row leaves out those 11.06 kB.
 Screens is frontline's engine and the parts of its page, and the build fails when `/` would load any of them at first.
 Architecture is archline's workspace, which productline fetches when the browser is idle or when that side is about to open.

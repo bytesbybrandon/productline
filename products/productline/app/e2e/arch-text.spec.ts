@@ -82,6 +82,7 @@ test("while the text has an error, a control changes nothing and names the line,
 
   await page.getByRole("radio", { name: "Microservices" }).click();
   await expect(page.locator("[data-sonner-toast]").first()).toContainText(/Nothing changed\. Correct the architecture text first: line \d+: "zon" is not an archline statement$/);
+  await expect(page.locator("[data-sonner-toast]").first()).toHaveCSS("font-family", /^"IBM Plex Sans"/);
   await expect(text).toHaveValue(broken);
   await expect(page.getByTestId("style-label")).toContainText("monolith");
 

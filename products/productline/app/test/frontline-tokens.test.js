@@ -6,9 +6,10 @@ import { STARTER, readTokens } from '../src/lib/frontline-design.ts';
 import { withColor } from '../src/lib/frontline-tokens.ts';
 
 const billing = fs.readFileSync(new URL('../src/examples/frontline/billing.tokens.json', import.meta.url), 'utf8');
+const toolLibrary = fs.readFileSync(new URL('../src/examples/frontline/tool-library.tokens.json', import.meta.url), 'utf8');
 
 test('a picked color changes that name and nothing else', () => {
-  for (const text of [STARTER, billing]) {
+  for (const text of [STARTER, billing, toolLibrary]) {
     const before = readTokens(text).theme;
     const after = readTokens(withColor(text, null, 'color.accent', '#123456'));
     assert.ok(after.ok);
@@ -16,11 +17,28 @@ test('a picked color changes that name and nothing else', () => {
   }
 });
 
-test('the starter keeps its layout of one token a line', () => {
-  const lines = withColor(STARTER, null, 'color.accent', '#123456').split('\n');
-  const was = STARTER.split('\n');
-  assert.equal(lines.length, was.length);
-  assert.deepEqual(lines.filter((l, i) => l !== was[i]).length, 1);
+test("only the color's own text is replaced, however the file is laid out", () => {
+  const odd = '\uFEFF{"color":{"accent" :{ "$description": "a } \\" { b", "$value":\r\n\t"#0A6349" },\r\n"text":{"$value":"#111111"}}, "space": { "unit": {"$value": "4px"} } }\r\n';
+  for (const [text, was] of [[STARTER], [billing], [toolLibrary], [odd, '#0A6349']]) {
+    const old = was ?? JSON.parse(text).color.accent.$value;
+    const [before, after] = text.split(/(?<="accent"[^]*?"\$value":\s*)"#[0-9a-fA-F]+"/, 2);
+    assert.ok(text.startsWith(`${before}"${old}"`));
+    assert.equal(withColor(text, null, 'color.accent', '#123456'), `${before}"#123456"${text.slice(before.length + old.length + 2)}`);
+    assert.ok(after !== undefined);
+  }
+});
+
+test('a missing name goes after the last one, spaced as that one is', () => {
+  const add = (text) => withColor(text, null, 'color.text', '#111111');
+  const token = '"text": { "$value": "#111111" }';
+  assert.equal(add('{\n  "color": {\n    "nav": { "$value": "#222222" }\n  }\n}\n'), `{\n  "color": {\n    "nav": { "$value": "#222222" },\n    ${token}\n  }\n}\n`);
+  assert.equal(add('{ "color": {} }'), `{ "color": { ${token} } }`);
+  assert.equal(add('{}'), `{ "color": { ${token} } }`);
+});
+
+test('of two members with one name the last is changed, as it is the one that is read', () => {
+  const text = '{ "color": { "accent": { "$value": "#111111" }, "accent": { "$value": "#222222", "$value": "#333333" } } }';
+  assert.equal(withColor(text, null, 'color.accent', '#444444'), text.replace('#333333', '#444444'));
 });
 
 test('a name the file lacks is added, tokens of other names stay, and an alias gives way to the color', () => {
@@ -28,7 +46,7 @@ test('a name the file lacks is added, tokens of other names stay, and an alias g
   const added = withColor(text, null, 'color.canvas', '#fafafa');
   assert.equal(readTokens(added).theme['color.canvas'], '#fafafa');
   assert.equal(readTokens(added).theme['color.accent'], '#0a6349');
-  const picked = JSON.parse(withColor(text, null, 'color.accent', '#112233'));
+  const picked = JSON.parse(withColor(text, null, 'color.accent', '#112233').slice(1)) /* without the byte order mark */;
   assert.deepEqual(picked, { brand: { green: { $value: '#0a6349' } }, color: { accent: { $value: '#112233' } } });
 });
 

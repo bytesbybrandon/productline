@@ -22,17 +22,6 @@
   .sp[data-open] .sp-parts { grid-template-columns: minmax(0, 1fr); max-height: 8rem; }
 }
 
-/* Messages stand in the middle of the drawing, just above the panel or Architecture's zoom bar, where they cover no button. Without a
-   panel in view, or in a browser without anchors, they stand at the bottom. */
+/* Messages stand in the middle of the panel; app-toaster.css says how high. */
 .sp { anchor-name: --sides-panel; }
-.canvas-tools { anchor-name: --canvas-tools; }
-@supports (bottom: anchor(top)) {
-  html .toaster[data-sonner-toaster] {
-    position-anchor: --sides-panel;
-    inset-inline: 1rem;
-    justify-self: anchor-center;
-    bottom: clamp(1rem, anchor(--canvas-tools top, anchor(--sides-panel top, 0px)) + 0.5rem, 100dvh - 10rem);
-    width: min(var(--width), 100vw - 2rem);
-  }
-  html .toaster [data-sonner-toast] { width: 100%; }
-}
+html:has(.sp) .toaster[data-sonner-toaster] { position-anchor: --sides-panel; }
