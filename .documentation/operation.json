@@ -1,37 +1,16 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "eef983c6fea31455e926cb46aded4b0aa2a707ee1bdfc005c55f28ccbf703594",
-  "source_fingerprint": "0dbf42e03f65a80f5294530872e862b8fcb36d2eabb37cd137d4d4a1412d3c25",
+  "plan_hash": "43b6d69683dc4191d12df6ee892c7de8619e1d8230c617a4623f2876581a2a83",
+  "source_fingerprint": "763c721a4e83ef3fdb59b8b0d48a8b6c4a14c1660813301e1fb10d2d43d3bfba",
   "checkpoint_hash": "11107368dd53fb2a0637f1df58e35fe2ce49ef7fabc704d8673e96d560868e41",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/eventline/docs/LANGUAGE.md",
+      "path": "products/productline/README.md",
       "status": "completed",
-      "output_hash": "932ed553f79eaf80bad6f567d9803de0705566269c8e10ef03e682e0feadf081"
-    },
-    {
-      "id": "OP-002",
-      "type": "edit",
-      "path": "products/eventline/docs/EVENT-MODELING.md",
-      "status": "completed",
-      "output_hash": "06f6a58117b09683213569b6ecb847d291becf91a30d4647e941b90115f5d6b3"
-    },
-    {
-      "id": "OP-003",
-      "type": "edit",
-      "path": "products/eventline/docs/ARCHITECTURE.md",
-      "status": "completed",
-      "output_hash": "87dd465256429e24df180f87f8670bd716f642f6986e42d0ef135b12da2a4ce4"
-    },
-    {
-      "id": "OP-004",
-      "type": "edit",
-      "path": "products/eventline/docs/GLOSSARY.md",
-      "status": "completed",
-      "output_hash": "b4864ff9e0b61ffb06b8e689b4ae984751265b28ced6ab7c90645143c79f6b87"
+      "output_hash": "54e26da3c3678678979a830567a73e42a82422616623eb0422a5fbc6fac5d000"
     }
   ]
 }

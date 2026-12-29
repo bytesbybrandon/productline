@@ -1,4 +1,7 @@
-// The open project, its shown side and the place on it in the address (spec 078 FR-035, spec 086 FR-004): #project=<id>&side=<side>.
+// The open project, its chosen checks, its shown side and the place on it in the address (spec 078 FR-035, spec 086 FR-004, spec 098): #project=<id>&p=<checks>&side=<side>.
+import type { Profile } from "./findings.ts";
+import { writeLinkView } from "./link-view.ts";
+
 export type Side = "model" | "architecture" | "screens";
 
 export interface Address {
@@ -19,7 +22,7 @@ export function placeIn(hash: string): string {
 /** What follows a side in an address; only Screens has a place. */
 export const placeAfter = (side: string | null, place: string) => (side === "screens" && place ? `&${place}` : "");
 
-export const writeAddress = (id: string, side: string | null, place = "") => `#project=${encodeURIComponent(id)}${side ? `&side=${side}` : ""}${placeAfter(side, place)}`;
+export const writeAddress = (id: string, side: string | null, place = "", profile?: Profile) => `#project=${encodeURIComponent(id)}${writeLinkView({ profile }, side)}${placeAfter(side, place)}`;
 
 /** The address without a project, or with a damaged one, names nothing. */
 export function readAddress(hash: string): Address {

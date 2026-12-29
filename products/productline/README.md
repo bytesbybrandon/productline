@@ -34,6 +34,7 @@ productline's build opens a project from this store and shows its Model: the tex
 A model with several contexts and more than 60 names opens on a card for each context, and is then drawn one context at a time.
 Under the text, eventline's checks say what they find and how to fix it, and each finding leads to its lines and its box.
 Once Architecture or Screens is added, a switch shows one side at a time, and the address keeps it as `&side=model`, `&side=architecture` or `&side=screens`.
+The chosen set of checks stands there too, as `&p=`, and stays with its project.
 Screens draws every screen the model states as a wireframe or a full design, lists what is missing, writes corrections into the model's text and plays a flow.
 A design tokens file gives the full design its look, and is saved with the project: open or drop one while Screens is open, or write and edit it there, where the text stands.
 A tokens file with a problem is refused, or waits in the editor until it is fixed, and the look stays as it was.
