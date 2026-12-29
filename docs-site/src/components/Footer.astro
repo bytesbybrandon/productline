@@ -1,0 +1,26 @@
+---
+// Starlight's footer, then the four products in the order and words every product's pages end with.
+import Default from '@astrojs/starlight/components/Footer.astro';
+import { site, root, archline, frontline } from '../../../pages.json';
+
+const products = [
+  { name: 'productline', says: 'All three sides in one project', href: site },
+  { name: 'eventline', says: 'What the system does', href: root, label: 'eventline, this product' },
+  { name: 'archline', says: 'How it runs', href: archline },
+  { name: 'frontline', says: 'What people see', href: frontline },
+];
+---
+
+<Default><slot /></Default>
+<nav class="family print:hidden" aria-label="Products">
+  <ul>
+    {products.map((p) => <li><a href={p.href} aria-label={p.label}>{p.name}</a><p>{p.says}</p></li>)}
+  </ul>
+</nav>
+
+<style>
+  .family { margin-top: 2rem; padding-block: 1.5rem 2rem; border-top: 1px solid var(--sl-color-hairline); font-size: 0.9rem; }
+  .family ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 1rem 1.5rem; margin: 0; padding: 0; list-style: none; }
+  .family a { color: var(--sl-color-white); font-weight: 650; text-underline-offset: 0.2em; }
+  .family p { margin: 0.25rem 0 0; color: var(--sl-color-gray-3); }
+</style>

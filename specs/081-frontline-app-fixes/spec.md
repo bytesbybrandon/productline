@@ -100,8 +100,8 @@ The engine reads only the first `@front.message` of a command, so a second one a
   - drag it; arrow keys move it 24 px; Home and End go to the limits; a double-click resets it;
   - the limits are 200 px and 45% of the window;
   - the width is remembered in this browser.
-- **FR-014**: "Hide model" and "Show model" MUST be remembered. The hidden pane MUST leave the tab order and the accessibility tree, and MUST stay laid out so that undo works. In full screen the page MUST ignore undo and redo keys, because the pane is off there.
-- **FR-015**: Where the panes stack (1150 px and narrower) the handle MUST be off. "Hide model" stays, as in the mock. An action there MUST leave the page scrolled where it was.
+- **FR-014**: "Hide model" and "Show model" MUST be remembered. They name one icon button, the first in the header as in productline, which MUST NOT move when it is pressed; while a flow plays it is away and its place stays empty. The hidden pane MUST leave the tab order and the accessibility tree, and MUST stay laid out so that undo works. In full screen the page MUST ignore undo and redo keys, because the pane is off there.
+- **FR-015**: Where the panes stack (1150 px and narrower) the handle MUST be off. "Hide model" stays. An action there MUST leave the page scrolled where it was.
 - **FR-016** (my proposal, not in the request): Picking another example and coming back MUST show the text as the visitor left it, until the page closes. Today the pick throws edits away. Keeping work across reloads belongs to the create and import spec.
 - **FR-017**: The docs page's "frontline never changes your model file" MUST become true for both: the command line never changes the file, and the app writes only into the text on the page, which the reader copies back.
 

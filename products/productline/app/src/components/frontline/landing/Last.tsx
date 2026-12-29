@@ -22,6 +22,7 @@ export function Last({ gaps, left, onAll }: { gaps: Gap[]; left: number; onAll: 
       <dl className="facts">
         <div><dt>Made for</dt><dd>Engineers who have an event model and no designer.</dd></div>
         <div><dt>Also does</dt><dd>Suggests screens where the model names none, and plays a <code>flow</code> as a clickable prototype.</dd></div>
+        <div><dt>Runs on your files</dt><dd><code>npx -y frontline-axi check billing.dsl</code> lists the same kinds of gaps in your terminal. Free, and MIT licensed.</dd></div>
         <div><dt>Leaves alone</dt><dd>Your model, which stays in your browser with no sign-in. It doesn't draw freehand or write React.</dd></div>
       </dl>
     </section>

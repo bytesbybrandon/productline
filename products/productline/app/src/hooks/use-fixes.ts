@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { EditorHandle } from "@/components/model/ModelEditor";
 import type { Shown } from "@/lib/frontline";
 import type { Gap } from "@/lib/frontline-gaps";
@@ -22,6 +22,7 @@ interface Options {
   steps?: { before: string[]; undo: () => void };
 }
 
+const panelTop = () => document.getElementById("cover")!.getBoundingClientRect().top;
 const box = () => document.querySelector<HTMLTextAreaElement>("#model-pane textarea")!;
 const LARGE = 4000;
 
@@ -44,7 +45,7 @@ function insertLarge({ from, to, insert }: ReturnType<typeof changeBetween>, nex
  * # Performance & Risk Budget
  * - Tier: P1 (runs once per press; spec 081 FR-027 is 300 ms on the 10x model)
  * - Complexity: O(1) per render, settle's per press
- * - Cyclomatic Complexity (CC): 3 measured by ESLint's complexity rule, its write 3, act 7, undo 2 and type 2; target <= 12
+ * - Cyclomatic Complexity (CC): 3 measured by ESLint's complexity rule, its hold effect 5, write 4, act 7, undo 3 and type 2; target <= 12
  * - Branch Coverage: e2e-frontline only; the decisions are in frontline-fix.ts, under node --test; target >= 80%
  * - CRAP Score: 7.0 at full coverage; threshold <= 15
  * - Caching: none
@@ -60,6 +61,16 @@ export function useFixes({ text, shown, editor, setText, onShow, steps }: Option
     const steps = [...before, text].map((t) => t.split("\n"));
     return steps.slice(1).reduce<number[]>((lines, now, i) => wroteLines(steps[i], now, lines), []);
   }, [before, text]);
+
+  // Where the panel was when a button in it was pressed. What is above it changes height, and only Chromium keeps the panel still by itself.
+  const held = useRef<{ top: number; shown: Shown | null } | null>(null);
+  const hold = () => { held.current = { top: panelTop(), shown }; };
+  useLayoutEffect(() => {
+    const h = held.current;
+    if (!h || !document.getElementById("cover")) return;
+    window.scrollBy({ top: panelTop() - h.top, behavior: "instant" });
+    if (shown && shown !== h.shown) held.current = null; // the engine has read the new text, so the page has its new height
+  });
 
   const write = (next: string) => {
     const [had, y] = [document.activeElement as HTMLElement | null, window.scrollY];
@@ -84,6 +95,7 @@ export function useFixes({ text, shown, editor, setText, onShow, steps }: Option
       return;
     }
     const at = placeOf(shown, gap);
+    hold();
     write(r.text);
     editor.current!.reveal(r.line);
     setBefore((b) => [...b, text]);
@@ -96,6 +108,7 @@ export function useFixes({ text, shown, editor, setText, onShow, steps }: Option
 
   const undo = () => {
     const was = before[before.length - 1];
+    hold();
     if (steps) steps.undo();
     else write(was);
     setBefore(before.slice(0, -1));
@@ -103,7 +116,7 @@ export function useFixes({ text, shown, editor, setText, onShow, steps }: Option
     focusNext.current = before.length > 1 ? "undo" : 0;
   };
 
-  const clear = () => { setBefore([]); setNote(null); };
+  const clear = () => { held.current = null; setBefore([]); setNote(null); };
   // Any change the buttons did not make ends their Undo, so it never touches text it did not write (FR-009).
   const type = (next: string) => {
     if (writing.current) return;

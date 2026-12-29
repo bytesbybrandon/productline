@@ -1,9 +1,10 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { Workspace, type DocumentController } from "@/components/archline/Workspace";
-import { CanvasTop, ModelTab, type ArchitectureProps, type Held } from "@/components/productline/ArchitecturePage";
+import { ModelTab, TopRow, type ArchitectureProps, type Held } from "@/components/productline/ArchitecturePage";
 import { ArchMarks } from "@/components/productline/ArchMarks";
 import { ModelPanel } from "@/components/productline/ModelPanel";
 import { ProjectBar } from "@/components/productline/ProjectBar";
+import { CanvasNotices } from "@/components/productline/ProjectNotices";
 import { SidesPanel } from "@/components/productline/SidesPanel";
 import type { EditorHandle } from "@/components/model/ModelEditor";
 import { useChosen, useShowsName, type Chosen } from "@/hooks/use-chosen";
@@ -71,7 +72,8 @@ export function ArchitectureSide({ p, v, files, held, framed }: ArchitectureProp
         ownMessages={false}
         homeLabel={HOME}
         wordmark={WORDMARK}
-        canvasNotice={<CanvasTop p={p} v={v} row={row} />}
+        underHeader={<TopRow p={p} v={v} row={row} />}
+        canvasNotice={<CanvasNotices p={p} />}
         part={part}
         overview={overview}
         underCanvas={<SidesPanel p={p} v={v} />}
@@ -79,7 +81,6 @@ export function ArchitectureSide({ p, v, files, held, framed }: ArchitectureProp
         modelPanel={
           <ModelTab
             p={p}
-            v={v}
             files={files}
             panel={
               <>

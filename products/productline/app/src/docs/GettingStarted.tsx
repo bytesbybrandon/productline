@@ -21,8 +21,8 @@ export default function GettingStarted() {
         from an empty workspace to a design you can share in about five minutes.
       </P>
       <Note>
-        archline is an early preview. It runs in your browser and saves there; nothing is sent to a server. Names and
-        statements may still change.
+        archline runs in your browser and saves there; nothing is sent to a server. Clearing the site's data deletes your
+        design, so use <strong>Export JSON</strong> to keep a copy.
       </Note>
 
       <H2>Open the workspace</H2>
