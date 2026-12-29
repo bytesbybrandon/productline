@@ -164,11 +164,14 @@ test("a text that is not applied: Back to another page asks, and opening files w
   await page.keyboard.press("Control+End");
   await page.keyboard.type("x");
   await expect(page.locator("#tokens-state")).toContainText("Not applied yet.");
-  const kinds: string[] = [];
-  page.once("dialog", (d) => { kinds.push(d.type()); void d.dismiss(); });
-  await page.evaluate(() => { history.back(); });
-  await expect.poll(() => kinds).toEqual(["beforeunload"]);
-  await expect(file(page)).toHaveValue(`${accent("#123456")}x`);
+  // From a timer, since a page that is held back by the question would hold the test's own call too.
+  for (const leave of [() => history.back(), () => location.reload()]) {
+    const kinds: string[] = [];
+    page.once("dialog", (d) => { kinds.push(d.type()); void d.dismiss(); });
+    await page.evaluate(`setTimeout(${leave})`);
+    await expect.poll(() => kinds).toEqual(["beforeunload"]);
+    await expect(file(page)).toHaveValue(`${accent("#123456")}x`);
+  }
   await asked(page, true, () => page.getByTestId("open-files").setInputFiles({ name: "two.dsl", mimeType: "text/plain", buffer: Buffer.from("system Two {}\n") }));
   await expect(modelText(page)).toHaveValue("system Two {}\n");
   await expect(file(page)).toHaveCount(0);
