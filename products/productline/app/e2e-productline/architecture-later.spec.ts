@@ -32,7 +32,7 @@ const places = async (page: Page, width: number) =>
     ),
   );
 
-for (const width of [1440, 1280, 1024, 390]) {
+for (const width of [1440, 1280, 1024, 800, 390]) {
   test(`the frame is there at once and nothing in it moves when the workspace arrives, at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.addInitScript(() => {

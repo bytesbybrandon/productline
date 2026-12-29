@@ -27,6 +27,7 @@ import { TracePanel } from "@/components/archline/TracePanel";
 import { WorkflowsPanel } from "@/components/archline/WorkflowsPanel";
 import { useAnimatePreference } from "@/hooks/use-animate-preference";
 import { useEngine } from "@/hooks/use-engine";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useTraced, type ChosenName } from "@/hooks/use-traced";
 import {
   changeTitle,
@@ -57,14 +58,17 @@ import { trafficOf } from "@/lib/traffic";
 // A tab whose text box fills the panel; it still scrolls when the panel is too low.
 const FILL_TAB = "mt-0 min-h-full flex-col p-4 data-[state=active]:flex";
 
-// Two rows: the two texts a design is made of, then the tabs that write the second one.
+// The two texts a design is made of, then the tabs that write the second one.
 const LEFT_TABS = [
-  { value: "model", label: "Model", icon: FileText, span: "col-span-3" },
-  { value: "arch", label: "Arch", icon: FileCode2, span: "col-span-3" },
-  { value: "load", label: "Load", icon: Gauge, span: "col-span-2" },
-  { value: "services", label: "Services", icon: Boxes, span: "col-span-2" },
-  { value: "data", label: "Data", icon: Database, span: "col-span-2" },
+  { value: "model", label: "Model", icon: FileText },
+  { value: "arch", label: "Arch", icon: FileCode2 },
+  { value: "load", label: "Load", icon: Gauge },
+  { value: "services", label: "Services", icon: Boxes },
+  { value: "data", label: "Data", icon: Database },
 ];
+
+// A bar beside the content, or a row of words above it on a phone; the classes below draw it, and this says it to the arrow keys and screen readers.
+const useTabsDirection = () => (useIsMobile() ? "horizontal" : "vertical");
 
 const hasContent = (d: ArchDocument) =>
   Boolean(d.draft) ||
@@ -219,6 +223,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
   };
   const [rightOpen, setRightOpen] = useState(() => window.innerWidth >= 1280);
   const [leftTab, setLeftTab] = useState<string>(() => opensOn ?? "model");
+  const tabsDirection = useTabsDirection();
   const [rightTab, setRightTab] = useState("trace");
   const [focus, setFocus] = useState(false);
   const [fitSignal, setFitSignal] = useState(0);
@@ -564,16 +569,17 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
 
       <main className="relative flex min-h-0 flex-1">
         <SideDrawer side="left" label="Model and design" open={leftOpen && !focus} onClose={() => turnLeft(false)}>
-          <Tabs value={leftTab} onValueChange={setLeftTab} className="flex min-h-0 flex-1 flex-col">
-            <TabsList className="ml-4 mr-12 mt-3 grid h-auto shrink-0 grid-cols-6 gap-1 rounded-xl lg:mr-4">
-              {LEFT_TABS.map(({ value, label, icon: Icon, span }) => (
-                <TabsTrigger key={value} value={value} autoFocus={value === opensOn} className={`${span} h-12 flex-col gap-1 rounded-lg px-1 py-1 text-xs`}>
-                  <Icon className="h-4 w-4" aria-hidden="true" />
+          <Tabs value={leftTab} onValueChange={setLeftTab} orientation={tabsDirection} className="flex min-h-0 flex-1 flex-col md:flex-row">
+            <TabsList className="ml-4 mr-12 mt-3 flex h-auto shrink-0 justify-between rounded-none border-b bg-transparent p-0 md:m-0 md:w-tab-bar md:flex-col md:justify-start md:gap-2 md:overflow-y-auto md:[scrollbar-width:none] md:border-b-0 md:border-r md:px-1 md:py-3">
+              {LEFT_TABS.map(({ value, label, icon: Icon }) => (
+                <TabsTrigger key={value} value={value} autoFocus={value === opensOn} className="h-9 rounded-none border-b-2 border-transparent px-0.5 py-0 transition-colors data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none md:h-12 md:w-full md:shrink-0 md:flex-col md:gap-1 md:!border-b-0 md:border-l-4 md:pl-0 md:text-xs">
+                  <Icon className="hidden h-4 w-4 md:block" aria-hidden="true" />
                   {label}
                 </TabsTrigger>
               ))}
             </TabsList>
-            <div className="min-h-0 flex-1 overflow-y-auto">
+            {/* Under the close button while the panel has one. */}
+            <div className="min-h-0 min-w-0 flex-1 overflow-y-auto md:max-lg:mt-10">
               <TabsContent value="model" className={FILL_TAB}>
                 {modelPanel ?? (model && <ImportPanel {...model} current={doc.draft?.source ?? null} onLoad={loadModel} />)}
               </TabsContent>
