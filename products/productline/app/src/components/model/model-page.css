@@ -87,9 +87,11 @@ select.mb-field { max-width: 12rem; }
 @media (max-width: 899px) {
   .mb-where { flex-wrap: nowrap; }
   .mb-near { display: none; }
-  /* The open panel takes its room from the text, not from the drawing. */
-  .model-page:not([data-text="hidden"]) .mp-drawing:has(.sp[data-open]) { height: 56svh; }
-  .model-page:has(.sp[data-open]) .mp-text { scroll-margin-top: 56svh; }
+  /* The open panel is as high as what it says, under a drawing that keeps its room, so they scroll with the page. */
+  .model-page .mp-drawing:has(.sp[data-open]) { position: static; height: auto; min-height: 46svh; }
+  .model-page[data-text="hidden"] .mp-drawing:has(.sp[data-open]) { min-height: calc(100svh - 3.5rem); }
+  .mp-drawing:has(.sp[data-open]) .board-frame { min-height: 11rem; }
+  .model-page:has(.sp[data-open]) .mp-text { scroll-margin-top: 0; }
   .mb-context, .mb-finder { flex: 1; min-width: 0; }
   .mb-context .mb-field, .mb-finder .mb-field { width: 100%; max-width: none; font-size: 1rem; }
 }
