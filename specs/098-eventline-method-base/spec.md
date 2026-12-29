@@ -46,9 +46,9 @@ Four causes:
 
 | Set | Holds | Includes | Rules of its own |
 |---|---|---|---|
-| `core` | What makes the text contradict itself, or a part of our layer that is written wrongly | | 66 |
+| `core` | What makes the text contradict itself, or a part of our layer that is written wrongly | | 67 |
 | `eventmodeling` | The method, every finding a hint | | 8, and 1 new |
-| `opinionated` | How we think a good model looks | `eventmodeling` | 16 |
+| `opinionated` | How we think a good model looks | `eventmodeling` | 15 |
 | `slicerm` | A slice is one unit of delivery | `opinionated` | 2 |
 
 `core` still runs under every set.
@@ -134,7 +134,6 @@ The base accepts both, and also our short form with an outside actor.
 | `freshness` | `core` | Nor is how current a read model is |
 | `command-trigger` | `core` | A name is enough for a trigger |
 | `rejection-as-event` | `core` | The method does not forbid a failure as an event, and its own example records `Notification Failed` |
-| `dependency-cycle` | `eventmodeling` | The method has no such check. It changes, see [Loops](#loops) |
 | `event-declared-unused` | `eventmodeling` | Step 1 of the method lists events before anything uses them |
 | `hotspot-open` | `eventmodeling` | Hotspots come from Event Storming |
 | `translation-no-dedupe` | `eventmodeling` | A matter of delivery, not of the method |
@@ -151,14 +150,15 @@ The set `slicerm` keeps its own two, both opinions: `rejection-uncovered` and `r
 
 ### Language: `core`
 
-These 25 can report on any model:
-`on-facts`, `from-facts`, `view-from-view`, `command-signature-mismatch`, `unknown-actor`, `duplicate-id`, `id-conflict`, `ambiguous-name`, `unknown-context`, `unknown-annotation`, `unchecked-namespace`, `accept-invalid`, `accept-unused`, `event-contract-mismatch`, `event-naming`, `link-target`, `link-url`, `schedule-invalid`, `scenario-name`, `scenario-empty`, `scenario-duplicate`, `scenario-steps`, `scenario-unknown-event`, `scenario-then-mismatch`, `scenario-unknown-field`.
+These 26 can report on any model:
+`on-facts`, `from-facts`, `view-from-view`, `command-signature-mismatch`, `unknown-actor`, `duplicate-id`, `id-conflict`, `ambiguous-name`, `unknown-context`, `unknown-annotation`, `unchecked-namespace`, `accept-invalid`, `accept-unused`, `event-contract-mismatch`, `dependency-cycle`, `event-naming`, `link-target`, `link-url`, `schedule-invalid`, `scenario-name`, `scenario-empty`, `scenario-duplicate`, `scenario-steps`, `scenario-unknown-event`, `scenario-then-mismatch`, `scenario-unknown-field`.
 
-Five of them change:
+Six of them change:
 
 - `unknown-actor` is silent for a processor that a policy already runs.
 - `event-naming` runs only when the model sets it.
 - `event-contract-mismatch` comes from `eventmodeling`, because the two texts contradict each other.
+- `dependency-cycle` comes from `eventmodeling` as a hint, and `opinionated` raises it to a warning, see [Loops](#loops).
 - `scenario-steps` and `scenario-unknown-event` accept rows 15 and 16.
 
 These 41 report only on a part of our layer that the model uses:
@@ -204,13 +204,14 @@ paymentProcessor -> processPayment()
 ### Loops
 
 Today every loop is reported.
-After the change, `dependency-cycle` reports a loop only when nothing in it can ever start:
+After the change, `dependency-cycle` reports a loop only when nothing in the model starts it:
 
 - A command that a processor sends can start only when such a processor can.
 - Every command also needs each plain fact in its `on [...]` to be possible.
   A fact with `*` may read none, so it is no reason to wait.
 - A processor can start when its event can happen, or an event of its read model.
 - An event can happen when something that records it can start, or when nothing in the model records it.
+  An event declared with `@source(system="...")` can always happen, also when the model records it too, as in a sync that runs in both directions.
 
 A command that needs only its own event is not reported, as today, because a loop has at least two members.
 
@@ -219,11 +220,17 @@ A command that needs only its own event is not reported, as today, because a loo
 | The to-do list, which its own outcome ticks off | Warning | Silent |
 | A renewal: the outcome of a round starts the next one, and a person starts the first | Warning | Silent |
 | Book and cancel, where booking reads earlier bookings and cancellations with `*` | Warning | Silent |
-| Two commands that each need the other's event | Warning | Warning |
-| Two processors that each start from the other's event, and nothing else starts them | Warning | Warning |
-| A to-do list that only its own outcome fills | Warning | Warning |
+| The same renewal without the step that starts the first round | Warning | Reported |
+| A sync in both directions, whose event is declared with its outside system | Warning | Silent |
+| Two commands that each need the other's event | Warning | Reported |
+| Two processors that each start from the other's event, and nothing else starts them | Warning | Reported |
+| A to-do list that only its own outcome fills | Warning | Reported |
 
-I tried this test in a scratch script on these six, on the 59 `.dsl` files of the repository and on the two published models.
+Reported means a hint in `core` and `eventmodeling`, and a warning from `opinionated` on.
+The renewal without its first step is why: that model is right and not finished, and the base must not call it wrong.
+The message says only what the text shows, that nothing in the model starts the loop, and how to say what does.
+
+I tried this test in a scratch script on the six of them that neither miss a first step nor use `@source`, on the 59 `.dsl` files of the repository and on the two published models.
 Four of those 61 models get the warning today, and in all four the loop can start.
 
 ### Fields only where the model has them

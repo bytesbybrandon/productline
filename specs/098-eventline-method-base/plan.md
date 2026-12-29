@@ -64,7 +64,7 @@ Other tests that mix the two in the same way get the same fix, and no test gets 
 
 In `lib/rules/profile.js`:
 
-- `dependency-cycle` reports a loop only when nothing in it can ever start.
+- `dependency-cycle` reports a loop only when nothing in the model starts it.
   The test in the spec becomes one function that collects the events that can happen until no more are found.
   The loops are found as today, and one is kept only when none of its members can start.
 - `unsourced-view-field` is silent when an event it reads states no fields, and `unsourced-event-field` when the command or a fact it needs states none.
@@ -96,7 +96,7 @@ One pull request, because the command line, the playground and eventline's app m
   | Set | Includes | Raised to a warning |
   |---|---|---|
   | `eventmodeling` | | |
-  | `opinionated` | `eventmodeling` | `no-events`, `view-sources`, `unsourced-event-field`, `unsourced-view-field`, `slice-multiple-commands` |
+  | `opinionated` | `eventmodeling` | `no-events`, `view-sources`, `unsourced-event-field`, `unsourced-view-field`, `slice-multiple-commands`, `dependency-cycle` |
   | `slicerm` | `opinionated` | `slice-multiple-views`, `automation-reads-event` |
 
 - `workshop` leaves the command line, the playground, eventline's app, the board's comments, the tests and the docs.
@@ -139,12 +139,14 @@ It reports a read model that a processor starts from, or a processor itself, whe
 - For each method rule, one model that follows it and one that breaks it.
 - Our seven examples without fields and scenarios get no finding about either.
 
-This one changes no behaviour.
+The proof itself changes no behaviour.
 If it finds a gap, the gap gets its own fix first.
 It found two:
 
 - `unsourced-return-field` asked for fields of an event whose fields the model does not state.
 - A model or context without a box, such as a list of events alone, gave an error instead of an empty board.
+
+It also moves `dependency-cycle` to `core` as a hint, see Loops in the spec.
 
 The try-out by two or three people who know the method is the owner's to arrange, and the texts that say "draws on" wait for it.
 
