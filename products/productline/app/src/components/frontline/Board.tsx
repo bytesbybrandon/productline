@@ -46,6 +46,8 @@ function fit(board: HTMLElement, size: Size, full: boolean): string {
 
 interface Props {
   shown: Shown;
+  /** The ids of the only screens to show; every screen without it. */
+  only?: Set<string>;
   screen: string | null;
   state: string;
   size: Size;
@@ -69,7 +71,7 @@ interface Props {
  * - CRAP Score: 7.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-export function Board({ shown, screen, state, size, full, design, playing, onOpen, onPress, onLeave }: Props) {
+export function Board({ shown, only, screen, state, size, full, design, playing, onOpen, onPress, onLeave }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState("");
   useLayoutEffect(() => {
@@ -101,7 +103,7 @@ export function Board({ shown, screen, state, size, full, design, playing, onOpe
     return (
       <div ref={ref} className="board">
         <div className="all">
-          {shown.drawn.map((s) => {
+          {shown.drawn.filter((s) => !only || only.has(id(s))).map((s) => {
             const gaps = counts.get(id(s)) ?? 0;
             return (
               <figure key={id(s)} className={`thumb${s.stated ? "" : " is-suggested"}`}>

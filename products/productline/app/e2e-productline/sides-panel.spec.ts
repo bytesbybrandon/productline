@@ -225,3 +225,28 @@ for (const width of [390, 320]) {
     }
   });
 }
+
+for (const width of [1280, 390]) {
+  test(`a message covers no button of the panel or of Architecture's zoom bar at ${width} px, and is seen where there is no panel`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await seed(page, [record("a", billing, on("", false)), record("b", billing)], "#project=a&side=architecture");
+    await expect(nodes(page).first()).toBeVisible();
+    if (width < 1024) await page.getByRole("button", { name: "Close Model and design" }).click();
+    await details(page).click();
+    await page.getByTestId("projects-menu").click();
+    await page.getByRole("menuitem", { name: "Delete b" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Delete", exact: true }).click();
+    const message = page.locator("[data-sonner-toast]").filter({ hasText: "b deleted." });
+    await expect(message).toBeInViewport({ ratio: 1 });
+    const zoom = page.getByRole("button", { name: "Zoom in" });
+    await expect.poll(async () => (await zoom.boundingBox())!.y - (await message.boundingBox())!.y - (await message.boundingBox())!.height).toBeGreaterThan(0);
+    // A real press, which fails when something lies over the button.
+    await inPart(page, "screens", "Add Screens").click();
+    await expect(page.locator(".tabs")).toBeVisible();
+    await expect(message).toBeInViewport({ ratio: 1 });
+    await page.addStyleTag({ content: ".sp { display: none !important }" });
+    await expect(message).toBeInViewport({ ratio: 1 });
+    await message.getByRole("button", { name: "Undo" }).click();
+    await expect.poll(async () => (await stored(page, "b"))?.text).toBe(billing);
+  });
+}
