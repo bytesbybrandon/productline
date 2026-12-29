@@ -434,11 +434,9 @@ function hangBranch(g, c, br, routes) {
   });
 }
 
-/* Notes on a read model box: facts nothing records, where it is read, and the commands whose positions it awaits. */
-function viewNotes(h, view, g) {
+/* Notes on a read model box: where it is read, and the commands whose positions it awaits. */
+function viewNotes(view) {
   const notes = [];
-  const unemitted = [...new Set(view.sources.map((s) => s.name).filter((n) => h.assumed(n) && !g.nodes.has(`evt:${n}`)))].map((n) => (h.declaredEv(n) ? `${n} (declared)` : n));
-  if (unemitted.length) notes.push(`from ${clip(unemitted.join(', '), 40)}`);
   if (view.triggers.length) notes.push(`read in ${clip(view.triggers.map(triggerLabel).join(', '), 36)}`);
   if (view.awaits) notes.push(`awaits ${clip(view.awaits.join(', '), 40)}`);
   return notes;
@@ -455,17 +453,19 @@ function unfedColumn(g, ids, stacked) {
   return { col, first };
 }
 
-/* An unfed read model that a policy's trigger event feeds gets that event's box just before it, so it reads with an arrow (#212). */
-function triggerBefore(g, h, view, at, triggers) {
-  const trigger = view.sources.find((s) => triggers.has(s.name));
-  if (trigger) { g.insert(at.col); triggerEvent(g, h, trigger.name, at.col); at.col++; }
-  return at;
+/* The events from outside that feed a read model get their boxes in one column just before it, so each is read with an arrow (#212, #479). */
+function outsideBefore(g, h, view, at) {
+  const outside = view.sources.filter((s) => h.assumed(s.name) && !g.nodes.has(`evt:${s.name}`));
+  if (!outside.length) return;
+  g.insert(at.col);
+  for (const s of outside) triggerEvent(g, h, s.name, at.col);
+  at.col++;
 }
 
 /**
  * Phase 2: read models sit in the command row, right of the latest event that feeds them;
- * one no boxed event feeds sits just before the first command that reads it (#205).
- * An unfed read model that a policy's trigger event feeds gets that event's box just before it (#212).
+ * one that only events from outside feed sits just before the first command that reads it (#205).
+ * An event from outside that feeds one gets its box just before it (#212, #479).
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
@@ -473,19 +473,18 @@ function triggerBefore(g, h, view, at, triggers) {
  * - Cyclomatic Complexity (CC): 11 measured (11 on main too); target <= 8, over budget
  * - Branch Coverage: 91.7% measured; target >= 90%
  * - CRAP Score: 11.1 measured; threshold <= 10, over budget
- * - Largest nested function: CC 3 measured (unfedColumn), covered by the #205 tests; triggerBefore CC 2 (#212)
  * - Caching: none
  */
 function placeViews(model, g, h, part) {
   const readers = new Map(); // read model box -> the command boxes that read it with from [...]
   for (const cmd of part.commands) for (const f of cmd.from) { const k = Model.refBox(f); (readers.get(k) || readers.set(k, []).get(k)).push(`cmd:${Model.box(model, 'command', cmd)}`); }
   const stacked = new Map(); // first reader -> the unfed read model placed just before it
-  const triggers = new Set(part.policies.map((p) => p.trigger.event).filter(Boolean));
   for (const view of part.views) {
     placeForeignSources(g, h, view);
-    const srcCols = view.sources.map((s) => g.colOf.get(`evt:${s.name}`)).filter((c) => c !== undefined);
+    const srcCols = view.sources.filter((s) => !h.assumed(s.name)).map((s) => g.colOf.get(`evt:${s.name}`)).filter((c) => c !== undefined);
     const box = Model.box(model, 'view', view);
-    const at = srcCols.length ? { col: g.next('command', Math.max(...srcCols)) } : triggerBefore(g, h, view, unfedColumn(g, readers.get(box), stacked), triggers);
+    const at = srcCols.length ? { col: g.next('command', Math.max(...srcCols)) } : unfedColumn(g, readers.get(box), stacked);
+    outsideBefore(g, h, view, at);
     const col = at.col;
     const planned = !!view.annotations.planned;
     const v = g.put(`view:${box}`, 'command', h.viewLabel(box), col, { kind: 'view', sub: planned ? 'planned' : 'state view', slice: 'state view', planned, ranges: [[view.line, view.endLine]], fullNotes: view.notes, notes: [] });
@@ -587,14 +586,14 @@ function impliedReadModel(g, event, eid, ranges) {
 
 /**
  * The node that wakes a processor: its timer, or the read model its trigger event feeds (one it reads, else an implied one
- * under the rule sets that teach the to-do read model), else under core the trigger event itself.
+ * under the rule sets that teach the to-do read model), else the trigger event itself.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(f·(s)) where f = from reads, s = sources per read model (derived by reading the code)
- * - Cyclomatic Complexity (CC): 7 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 8 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 7.0 measured; threshold <= 10
+ * - CRAP Score: 8.0 measured; threshold <= 10
  * - Caching: none
  */
 function gateOf(model, g, h, pol, reads, ranges, todo) {
@@ -606,8 +605,8 @@ function gateOf(model, g, h, pol, reads, ranges, todo) {
   }
   if (!pol.trigger.event) return undefined;
   const eid = triggerEvent(g, h, pol.trigger.event);
-  const fed = reads.find((r) => !needsImpliedReadModel(model, { ...pol, from: [r.f] }));
-  if (!fed && !todo) return g.nodes.get(eid); // core: the model states no read model, so the event starts the processor itself
+  const fed = reads.find((r) => Model.readsEvent(r.f, pol.trigger.event));
+  if (!fed && !(todo && needsImpliedReadModel(model, pol))) return g.nodes.get(eid); // core, or an event from outside: the event starts the processor itself
   const gate = fed ? fed.node : impliedReadModel(g, pol.trigger.event, eid, ranges);
   g.addEdge(eid, gate.id, 'projects');
   return gate;
@@ -774,12 +773,12 @@ function placeUnusedWorkers(model, g, part) {
  * - CRAP Score: 4.0 measured; threshold <= 10
  * - Caching: none
  */
-function feedViews(model, g, h, part) {
+function feedViews(model, g, part) {
   part.views.forEach((view, i) => {
     const v = g.nodes.get(`view:${Model.box(model, 'view', view)}`);
     const { nodes } = g.slices[i]; // placeViews pushes one slice per read model, before any other
     for (const id of view.sources.map((s) => `evt:${s.name}`)) if (g.nodes.has(id) && !nodes.includes(id)) { g.addEdge(id, v.id, 'projects'); nodes.push(id); }
-    v.notes.push(...viewNotes(h, view, g));
+    v.notes.push(...viewNotes(view));
   });
 }
 
@@ -1123,7 +1122,7 @@ function layoutBoard(model, todo, part = model) {
   placeViews(model, g, h, part);
   placeReads(g, h, cmds);
   placePolicies(model, g, h, todo, part);
-  feedViews(model, g, h, part);
+  feedViews(model, g, part);
   placeDecides(g, h, cmds);
   orderColumns(g, cmds);
   keepTogether(g, cmds);
@@ -1191,6 +1190,8 @@ function unusedIds(model) {
 function pruneBoard(board, model) {
   const drop = unusedIds(model);
   if (drop.size === 0) return board;
+  const feeds = new Set(board.edges.filter((e) => !drop.has(e.to)).flatMap((e) => [e.from, e.to]));
+  for (const n of board.nodes) if ((n.assumed || n.declared) && n.kind === 'event' && !feeds.has(n.id)) drop.add(n.id); // an outside event that only a loose end reads goes with it
   const nodes = board.nodes.filter((n) => !drop.has(n.id));
   const edges = board.edges.filter((e) => !drop.has(e.from) && !drop.has(e.to));
   const groups = board.groups.map((g) => ({ ...g, members: g.members.filter((id) => !drop.has(id)) })).filter((g) => g.members.length > 0);

@@ -2138,10 +2138,30 @@
      "notes": []
     },
     {
+     "id": "evt:user-created",
+     "lane": "event",
+     "label": "user-created",
+     "col": 10,
+     "row": 0,
+     "kind": "event",
+     "assumed": true,
+     "sub": "assumed"
+    },
+    {
+     "id": "evt:user-updated",
+     "lane": "event",
+     "label": "user-updated",
+     "col": 10,
+     "row": 1,
+     "kind": "event",
+     "assumed": true,
+     "sub": "assumed"
+    },
+    {
      "id": "view:UserProfile",
      "lane": "command",
      "label": "UserProfile(userId)",
-     "col": 10,
+     "col": 11,
      "row": 0,
      "kind": "view",
      "sub": "state view",
@@ -2154,9 +2174,7 @@
       ]
      ],
      "fullNotes": [],
-     "notes": [
-      "from user-created, user-updated"
-     ]
+     "notes": []
     },
     {
      "id": "pol:trending-analyzer",
@@ -2331,6 +2349,18 @@
      "label": ""
     },
     {
+     "from": "evt:user-created",
+     "to": "view:UserProfile",
+     "kind": "projects",
+     "label": ""
+    },
+    {
+     "from": "evt:user-updated",
+     "to": "view:UserProfile",
+     "kind": "projects",
+     "label": ""
+    },
+    {
      "from": "evt:tweet-created",
      "to": "pol:trending-analyzer",
      "kind": "triggers",
@@ -2384,7 +2414,9 @@
      "type": "state view",
      "name": "UserProfile",
      "nodes": [
-      "view:UserProfile"
+      "view:UserProfile",
+      "evt:user-created",
+      "evt:user-updated"
      ]
     },
     {
@@ -2494,7 +2526,7 @@
      ]
     }
    ],
-   "cols": 11
+   "cols": 12
   },
   "context": {
    "title": "TwitterAPI · system context",

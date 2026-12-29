@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
-import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 import { billing, board, box, litLines, modelText, record, seed, selected } from "./helpers";
 
 // Spec 078 User Story 7: what eventline's checks find, how to fix it, and where it is.
@@ -20,7 +20,8 @@ context Packing {
 }
 `;
 const pages = JSON.parse(fs.readFileSync(new URL("../../../../pages.json", import.meta.url), "utf8"));
-const cli = fileURLToPath(new URL("../../../eventline/bin/eventline-axi", import.meta.url));
+// The command line of the engine that the page is built with, which can be older than the one in this repository.
+const cli = createRequire(import.meta.url).resolve("eventline-axi/package.json").replace(/package\.json$/, "bin/eventline-axi");
 
 const open = (page: Page, text: string) => seed(page, [record("a", text)], "#project=a");
 const findings = (page: Page) => page.getByTestId("findings");

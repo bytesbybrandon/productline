@@ -80,9 +80,10 @@ test('contexts: reading another context\'s event it does not publish is flagged'
   assert.ok(!rules(src('thing-made')).includes('warn:unpublished-event'));
 });
 
-test('event-naming: kebab by default, pascal and none by choice', () => {
+test('event-naming: unchecked by default, kebab, pascal and none by choice', () => {
   const body = 'user -> go()\n  --[default]--> [AccountCreated]\n';
-  assert.ok(rules(body).includes('warn:event-naming'));
+  assert.ok(!rules(body).includes('warn:event-naming'));
+  assert.ok(rules('system S { event-naming: kebab }\n' + body).includes('warn:event-naming'));
   assert.ok(!rules('system S { event-naming: pascal }\n' + body).includes('warn:event-naming'));
   assert.ok(!rules('system S { event-naming: none }\n' + body).includes('warn:event-naming'));
   assert.ok(rules('system S { event-naming: shouty }\n' + body).includes('warn:event-naming'));

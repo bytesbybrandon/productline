@@ -51,9 +51,11 @@ The [eventline language](./LANGUAGE.md) draws on Event Modeling, and [some thing
 - Event Modeling starts an automation from a to-do read model, so pending work is visible and resumable.
   Drawn with `--profile eventmodeling`, `slicerm` or `workshop`, the board puts one between the event and the processor when the model does not name one.
   That read model is dashed and labelled `implied read model`.
+  An event from outside, which nothing in the model records, goes straight into the processor under every rule set, as in a translation.
   Under the default `core` rule set the event's arrow runs straight into the processor, because the model states no read model.
 - A command's `on [...]` facts are written on the command as a `checks ...` note, such as `checks item-added*`, and not as arrows.
   A fact nothing in the model records reads `checks cart-opened (assumed)`.
+- An event from outside that a read model uses has a box of its own, with a dashed outline.
 - The dashed arrow means "read model read".
 
 ### Words for the same thing
@@ -95,8 +97,8 @@ What it says about Event Modeling comes from two pages on eventmodeling.org: [Wh
 | Paths | An example from start to finish, with no branching | A command has a branch for each outcome, each behind a guard, rejections included |
 | Order | The events are arranged in a line that tells a plausible story | The order is worked out from what each command, read model and policy uses |
 | Events | Arranged in swimlanes, for parts of the system that separate teams can own | One row of events; such parts are `context` blocks, with a diagram of their own (`contextmap`) |
-| Automations | A processor works through a to-do view, and the event it causes ticks the row off | A policy can read a to-do read model, and can also start straight from an event or on a schedule; when the resulting event also feeds the to-do read model, `--profile eventmodeling` reports a loop (`dependency-cycle`) |
-| Translations | The same chain as an automation: events of one other system, a view, a processor, a command | A call from an outside system can go straight to a command; the chain through a read model can be written too, and the board labels it an automation |
+| Automations | A processor works through a to-do view, and the event it causes ticks the row off | A policy can read a to-do read model, and can also start straight from an event or on a schedule; the event it causes can tick the row off in the same read model |
+| Translations | The same chain as an automation: events of one other system, a view, a processor, a command | A call from an outside system can go straight to a command; a processor that starts from an outside event, with or without a read model between them, can be written too, and the board labels it an automation |
 | Consistency | The two pages do not describe Dynamic Consistency Boundaries | A command can state its boundary, and the board draws a bracket around it |
 
 ### What eventline leaves out on purpose
@@ -117,7 +119,6 @@ So where Event Modeling asks for wireframes, and for the origin and destination 
 
 - The workshop: Event Modeling has seven steps, from brainstorming to scenarios, and eventline does not say how a group should work.
 - The destination of information: no rule reports a written field that nothing reads.
-- Checked examples for read models: the tools check given, when, then steps under a command, and keep a scenario under a read model as plain text.
 
 ## DCB: how big a decision is
 

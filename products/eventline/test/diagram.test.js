@@ -87,17 +87,11 @@ test('board (eventmodeling): an event reaches an automation only through a read 
 });
 
 test('board (eventmodeling): two policies on one event share an implied read model; reading a read model fed by the trigger needs none', () => {
-  const two = buildBoard(parse('x-happened { id } -> a-worker -> goA(id)\nx-happened { id } -> b-worker -> goB(id)'), EM);
+  const two = buildBoard(parse('user -> start(id)\n  --[default]--> [x-happened { id }]\nx-happened { id } -> a-worker -> goA(id)\nx-happened { id } -> b-worker -> goB(id)'), EM);
   assert.equal(two.nodes.filter((n) => n.id.startsWith('implied:')).length, 1);
   const read = buildBoard(parse('user -> start(id)\n  --[default]--> [x-happened { id }]\nreadmodel Todo(id) = [x-happened*(id)] => { id }\nx-happened from [Todo] -> w -> go(id)'));
   assert.equal(read.nodes.some((n) => n.id.startsWith('implied:')), false);
   assert.ok(read.edges.some((e) => e.from === 'view:Todo' && e.to === 'pol:w'));
-});
-
-test('board (eventmodeling): an event nobody records still reaches its automation through an implied read model', () => {
-  const b = buildBoard(parse('ghost-seen { id } -> w -> go(id)'), EM);
-  assert.equal(byId(b, 'evt:ghost-seen').assumed, true);
-  assert.ok(byId(b, 'implied:ghost-seen'));
 });
 
 test('board: an automation that starts from read models sits after them, with no event', () => {
@@ -127,9 +121,9 @@ test('board: a command shows its decision model instead of arrows from events', 
   assert.match(byId(b, 'cmd:likeTweet').notes.join(' '), /checks .*tweet-exists \(assumed\)/);
 });
 
-test('needsImpliedReadModel: only an event trigger with no from read model fed by that event', () => {
-  const m = parse('readmodel Todo(id) = [x-happened*(id)] => { id }\nx-happened from [Todo] -> w -> go(id)\nx-happened -> v -> go(id)\nfrom [Todo] -> u -> go(id)\nevery 1 hours -> s -> go()');
-  assert.deepEqual(m.policies.map((p) => needsImpliedReadModel(m, p)), [false, true, false, false]);
+test('needsImpliedReadModel: only an event trigger that the model records, with no from read model fed by that event', () => {
+  const m = parse('user -> start(id)\n  --[default]--> [x-happened { id }]\nout-there -> z -> go(id)\nreadmodel Todo(id) = [x-happened*(id)] => { id }\nx-happened from [Todo] -> w -> go(id)\nx-happened -> v -> go(id)\nfrom [Todo] -> u -> go(id)\nevery 1 hours -> s -> go()');
+  assert.deepEqual(m.policies.map((p) => needsImpliedReadModel(m, p)), [false, false, true, false, false]);
 });
 
 test('board: a read model sits between the command that feeds it and the next command (Start small)', () => {
@@ -288,13 +282,14 @@ test('board: a used declared event is styled declared; an unused one is absent',
   assert.ok(b.edges.some((e) => originalId(e.from) === 'evt:cart-opened' && e.to === 'cmd:add' && e.kind === 'decides'));
   assert.ok(!b.nodes.find((n) => n.id === 'cmd:add').notes.some((x) => x.startsWith('checks')));
 });
-test('board: a declared event shows its declaring context, and a read model notes a declared source that has no box', () => {
+test('board: a declared event shows its declaring context, and a declared source of a read model has its box', () => {
   const b = buildBoard(parse('context Shop {\n  event cart-opened { cartId }\n}\ncart-opened { cartId } -> w -> go(cartId)\nreadmodel Carts(cartId) = [cart-opened*(cartId)] => { cartId }'));
   assert.equal(b.nodes.find((n) => n.id === 'evt:cart-opened').sub, 'declared · Shop');
   assert.deepEqual(b.nodes.find((n) => n.id === 'view:Carts').notes, [], 'the policy gives cart-opened a box, so Carts reads it with an arrow (#212)');
   assert.ok(b.edges.some((e) => e.from === 'evt:cart-opened' && e.to === 'view:Carts' && e.kind === 'projects'));
-  const unboxed = buildBoard(parse('event cart-opened { cartId }\nreadmodel Carts(cartId) = [cart-opened*(cartId)] => { cartId }'));
-  assert.deepEqual(unboxed.nodes.find((n) => n.id === 'view:Carts').notes, ['from cart-opened (declared)']);
+  const alone = buildBoard(parse('event cart-opened { cartId }\nreadmodel Carts(cartId) = [cart-opened*(cartId)] => { cartId }'));
+  assert.deepEqual(alone.nodes.find((n) => n.id === 'view:Carts').notes, []);
+  assert.equal(alone.nodes.find((n) => n.id === 'evt:cart-opened').sub, 'declared');
 });
 test('board: an undeclared event nothing records is still assumed', () => {
   const b = buildBoard(parse('user -> add(cartId)\non [cart-opened(cartId)]\n  --[default]--> [item-added { cartId }]'));
@@ -406,6 +401,7 @@ test('loose ends: a read model nothing reads is drawn when a policy records or s
 test('loose ends: a read model fed only by events nothing records or reacts to is hidden, and drawn with showUnused', () => {
   const unrecorded = `${LIVE}readmodel Profiles(id) = [user-created] => { id }`;
   assert.equal(byId(pruned(unrecorded), 'view:Profiles'), undefined);
+  assert.equal(byId(pruned(unrecorded), 'evt:user-created'), undefined, 'its outside event goes with it');
   assert.ok(byId(buildBoard(parse(unrecorded), { showUnused: true }), 'view:Profiles'));
   const deadAlways = 'user -> close(id)\n  -[default]-> reject CLOSED\n  --[always]--> [closed { id }]\nreadmodel Closed(id) = [closed] => { id }';
   assert.equal(byId(pruned(deadAlways), 'view:Closed'), undefined, 'an always edge that can never run records nothing (Q1)');
@@ -429,7 +425,8 @@ test('board: a read model fed by an event a policy starts from sits after that e
     assert.ok(!v.notes.some((n) => n.startsWith('from ')), v.notes.join());
   }
   const unrecorded = buildBoard(parse('readmodel Profiles(id) = [user-created] => { id }'), { showUnused: true });
-  assert.deepEqual(byId(unrecorded, 'view:Profiles').notes, ['from user-created'], 'a source with no box keeps the note');
+  assert.deepEqual(byId(unrecorded, 'view:Profiles').notes, []);
+  assert.ok(byId(unrecorded, 'evt:user-created').assumed, 'an event that only a read model uses has a box too (#479)');
 });
 
 const TEAM_MODEL = (billing) => `system S {}
@@ -959,7 +956,8 @@ test('read models (#205): one no recorded event feeds sits just before its first
     assert.equal(col(two, 'view:Config'), col(two, 'cmd:readItem') - 1, 'just before the first reader');
     assert.ok(col(two, 'cmd:closeItem') > col(two, 'cmd:readItem'));
     const mixed = board('mixed');
-    assert.equal(col(mixed, 'view:Config'), col(mixed, 'evt:item-added') + 1, 'one recorded event: right of it, as before');
+    assert.equal(col(mixed, 'evt:rate-set'), col(mixed, 'evt:item-added') + 1, 'one recorded event: the outside one sits between it and the read model');
+    assert.equal(col(mixed, 'view:Config'), col(mixed, 'evt:rate-set') + 1);
     for (const k of ['policy', 'fromAutomation', 'unread']) {
       const b = board(k);
       assert.ok(col(b, 'view:Config') > col(b, 'cmd:addItem'), `${k}: at the end of the timeline, as before`);

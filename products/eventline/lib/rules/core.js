@@ -22,13 +22,14 @@ const hasTagQuery = (cmd) => cmd.on.some((f) => f.tags);
 /* A command states its consistency scope with a tag query or a written append condition (its in boundary is checked apart). */
 const statesScope = (cmd) => hasTagQuery(cmd) || Boolean(cmd.append);
 
-/* What every rule may look up: read model names, whether any trigger is stated, the commands a policy invokes, which commands have a default branch, and each boundary's key counts. */
+/* What every rule may look up: read model names, whether any trigger is stated, the commands a policy invokes, the workers policies run, which commands have a default branch, and each boundary's key counts. */
 function facts(model) {
   return {
     viewNames: new Set(model.views.map((v) => v.name)),
     anyTrigger: model.commands.some((c) => c.triggers.length) || model.views.some((v) => v.triggers.length),
     cmdBox: (c) => Model.box(model, 'command', c), // commands of one name in two contexts are two commands (#51)
     invoked: new Set(model.policies.flatMap((p) => p.rules.map((r) => r.command && Model.refBox(r.command)).filter(Boolean))),
+    workers: Model.runWorkers(model),
     withDefault: new Set(model.commands.filter((c) => c.branches.some((b) => b.default)).map((c) => `${c.actor}>${Model.box(model, 'command', c)}`)),
   };
 }
@@ -60,8 +61,8 @@ function scenarioIssues(list, who) {
   return out;
 }
 
-/* The event-naming style the system block asks for, kebab by default. */
-const eventStyle = (model) => (model.system && model.system.attrs['event-naming']) || 'kebab';
+/* The event-naming style the system block asks for; without one, names are free. */
+const eventStyle = (model) => (model.system && model.system.attrs['event-naming']) || 'none';
 
 /* Every event name matches the naming style, and the style is one we know. */
 function namingIssues(model) {
@@ -220,7 +221,7 @@ function arityIssue(cmd, id, keys) {
  */
 function placementIssues(model, cmd, id, f) {
   const out = [];
-  if (model.actorKind(cmd.actor) === 'unknown') out.push(finding('info', 'unknown-actor', `"${cmd.actor}" in "${cmd.name}" is neither a declared actor nor a system external`, cmd.line));
+  if (model.actorKind(cmd.actor) === 'unknown' && !f.workers.has(cmd.actor)) out.push(finding('info', 'unknown-actor', `"${cmd.actor}" in "${cmd.name}" is neither a declared actor nor a system external`, cmd.line));
   if (cmd.boundary) {
     const b = cmd.boundary.target;
     if (b) out.push(...arityIssue(cmd, id, b.els[0].params.length));
@@ -314,7 +315,7 @@ function policyIssues(model, f) {
   });
 }
 
-/* unpublished-event: a context reads an event another context emits but does not publish. */
+/* unpublished-event: a context reads an event that another context emits and leaves out of its publishes list; a context without that list is only a lane. */
 function contextIssues(model) {
   const out = [];
   const ctxByName = new Map(model.contexts.map((c) => [c.name, c]));
@@ -323,7 +324,8 @@ function contextIssues(model) {
     for (const use of ev.consumedBy) {
       if (!use.context || emitters.size === 0 || emitters.has(use.context)) continue;
       for (const from of emitters) {
-        if (!ctxByName.get(from).publishes.includes(ev.name)) out.push(finding('warn', 'unpublished-event', `Context ${use.context} reads "${ev.name}" from ${from}, which does not list it in publishes`));
+        const { publishes } = ctxByName.get(from);
+        if (publishes.length && !publishes.includes(ev.name)) out.push(finding('warn', 'unpublished-event', `Context ${use.context} reads "${ev.name}" from ${from}, which does not list it in publishes`));
       }
     }
   }
