@@ -41,7 +41,7 @@ export function StageTop({ shown, open, page, ui, size, full, playing, onShow, o
   }, [open, page, playing]);
   return (
           <div className="stage__top" inert={full}>
-            {!playing && <div className="tabs" ref={tabs}>
+            {!playing && <div className="tabs" ref={tabs} onFocus={(e) => { if (e.target.matches(":focus-visible")) e.target.scrollIntoView({ block: "nearest", inline: "center" }); }}>
               <button type="button" aria-pressed={!page && !open} onClick={() => onShow(null)}>All screens</button>
               {shown?.drawn.map((s) => {
                 const n = counts.get(idOf(shown.drawn, s)) ?? 0;
