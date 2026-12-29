@@ -28,14 +28,15 @@ addEventListener("popstate", (e) => {
  * # Performance & Risk Budget
  * - Tier: P2 (app view hook)
  * - Complexity: O(1)
- * - Cyclomatic Complexity (CC): 1 measured by ESLint's complexity rule, its effect 4 and the listener 7; target <= 15
+ * - Cyclomatic Complexity (CC): 1 measured by ESLint's complexity rule, its effect 6 and the listener 7; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
  * - CRAP Score: 7.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 export function useBack(sure: () => boolean, again: () => void) {
   useEffect(() => {
-    page = { path: location.pathname, at: page?.at ?? numberOf(history.state) ?? 0, sure, again };
+    // From when the page opened: after a No the address is the other page's for a moment, and a redraw then would take that for this one.
+    page = { path: page?.path ?? location.pathname, at: page?.at ?? numberOf(history.state) ?? 0, sure, again };
   });
   useEffect(() => () => { page = null; }, []);
 }

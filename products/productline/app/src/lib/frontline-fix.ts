@@ -7,7 +7,8 @@ import { editFor, edited, fixText, openGaps, partAt, type Edit, type Gap } from 
 /** What the visitor asked for: a screen by name ("" for the engine's suggestion), no reader, words, or a leftover removed. */
 export type Ask = { put: string } | { projection: true } | { words: string } | { remove: true };
 export type Settled =
-  | { ok: true; text: string; line: number; screen: string | null; wrote: number; opened: string[]; before: number; after: number }
+  /** seen: the engine's result for the new text. */
+  | { ok: true; text: string; seen: Shown; line: number; screen: string | null; wrote: number; opened: string[]; before: number; after: number }
   | { ok: false; copy: Copy[] };
 /** A line the visitor writes or takes out by hand, and where. */
 export interface Copy { where: string; line: string }
@@ -148,7 +149,7 @@ export function settle(text: string, seen: Shown, gap: Gap, ask: Ask): Settled {
     now = next;
   }
   const said = (shown: Shown) => shown.findings.filter((f) => f.kind !== "finding").map((f) => words(f.message));
-  return { ok: true, text: now.text, line: now.line, screen: suggestionFor(seen.drawn, gap)?.name ?? null, wrote: steps.length, opened: without(said(now.seen), said(seen)), before: gapCount(seen), after: gapCount(now.seen) };
+  return { ok: true, text: now.text, seen: now.seen, line: now.line, screen: suggestionFor(seen.drawn, gap)?.name ?? null, wrote: steps.length, opened: without(said(now.seen), said(seen)), before: gapCount(seen), after: gapCount(now.seen) };
 }
 
 // The engine reads only the first @front.message of a command, so a code goes inside the one that is there.
