@@ -12,10 +12,4 @@ Other gaps
 - Visitor has no screen (twitter-ui.dsl:12).
 
 eventline findings
-- rejection-as-event: Command "user -> postTweet" emits "tweet-rejected". If nothing is recorded, write --[...]--> reject CODE instead (twitter-ui.dsl:45)
-- rejection-as-event: Command "user -> followUser" emits "follow-rejected". If nothing is recorded, write --[...]--> reject CODE instead (twitter-ui.dsl:53)
-- rejection-as-event: Command "user -> likeTweet" emits "like-rejected". If nothing is recorded, write --[...]--> reject CODE instead (twitter-ui.dsl:62)
-- rejection-as-event: Command "user -> retweet" emits "retweet-rejected". If nothing is recorded, write --[...]--> reject CODE instead (twitter-ui.dsl:70)
-- rejection-as-event: Command "user -> deleteTweet" emits "delete-rejected". If nothing is recorded, write --[...]--> reject CODE instead (twitter-ui.dsl:78)
-- policy-guard: Policy on "tweet-liked" has an unguarded rule (twitter-ui.dsl:89)
-- assumed-events: No command or policy emits: user-authenticated, user-exists, tweet-exists, user-created, user-updated. The model assumes these facts.
+- none

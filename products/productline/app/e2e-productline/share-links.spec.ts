@@ -187,7 +187,7 @@ test("FR-005: a link shows the same diagram, box and checks", async ({ page }) =
   await visit(page, link.hash);
   await expect.poll(() => selected(page)).toEqual(["cmd:refundInvoice"]);
   await expectOption(page, "Links", true);
-  await visit(page, play(billing, "&d=contextmap&p=workshop"));
+  await visit(page, play(billing, "&d=contextmap&p=opinionated"));
   await expect(page.getByRole("tab", { name: "Context map" })).toHaveAttribute("aria-selected", "true");
 });
 

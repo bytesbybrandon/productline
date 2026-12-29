@@ -12,7 +12,7 @@ function indexOf({ model, screens, overlay }) {
   }
   const on = new Map();
   for (const s of screens) for (const p of s.parts) listIn(on, idOf(p.kind, p.line, p.name)).push(s);
-  return { overlay, blocks, on, order: new Map(screens.map((s, i) => [s, i])), declared: new Map(model.declarations.map((d) => [d.name, d.fields])), workers: new Set(model.workers.map((w) => w.name.toLowerCase())) };
+  return { overlay, blocks, on, order: new Map(screens.map((s, i) => [s, i])), declared: new Map(model.declarations.map((d) => [d.name, d.fields])), services: new Set(model.services.map((s) => s.name.toLowerCase())) };
 }
 
 const eventsOf = (kind, el) => {
@@ -31,13 +31,13 @@ function gives(kind, el, { declared }) {
   return [...args, ...[...(el.paramDefs || []), ...(el.shape || []), ...recorded].map((x) => x.name)];
 }
 
-function whyNone({ written, kind, els: [el] }, { workers }) {
+function whyNone({ written, kind, els: [el] }, { services }) {
   if (!kind) return `${written} does not lead to one element of the model`;
   if (kind === 'view') return `${written} is marked @projection`;
   if (kind === 'policy') return `${written} is a policy, which no person runs`;
   if (!el) return `a policy runs ${written}`;
   if (el.triggers.length) return `${written} has a trigger of type ${[...new Set(el.triggers.map((t) => t.type))].join(' and ')}, none of type ui`;
-  return `the ${workers.has(el.actor.toLowerCase()) ? 'worker' : 'service'} ${el.actor} runs ${written}`;
+  return `the ${services.has(el.actor.toLowerCase()) ? 'service' : 'worker'} ${el.actor} runs ${written}`;
 }
 
 /** One step with the blocks that define the element it names, and the screens that hold it, the stated ones when there are any. */

@@ -15,6 +15,4 @@ Other gaps
 - The model has no flow, so the prototype has no path.
 
 eventline findings
-- command-inputs: Command "Customer -> openInvoice" lists no facts it needs (fine for a command that creates something) (billing.dsl:19)
-- command-trigger: Command "Admin -> refundInvoice" does not say what is used to reach it (add: @trigger(type=ui, name="...")) (billing.dsl:24)
-- policy-guard: Policy on "invoice-opened" has an unguarded rule (billing.dsl:44)
+- none

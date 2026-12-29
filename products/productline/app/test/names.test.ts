@@ -70,6 +70,30 @@ test("two contexts with one name stay apart, and a policy stands for its workers
   assert.equal(idOfName(model, boxes, "policy"), null);
 });
 
+test("a processor above the command that it sends goes by its own name, with its policy's lines", () => {
+  const sent = `context A {
+  U -> order(id)
+    --[default]--> [ordered { id }]
+  ordered { id } -> shipper -> ship(id)
+  ordered { id } -> shipper -> print(id)
+  shipper -> ship(id)
+    --[default]--> [shipped { id }]
+  shipper -> print(id)
+    --[default]--> [printed { id }]
+}
+`;
+  const shared = sent.replace("  shipper -> ship(id)\n", "  clerk -> ship(id)\n    --[default]--> [shipped { id }]\n$&");
+  for (const [t, first] of [[sent, "actor:ship"], [shared, "actor:ship@shipper"]]) {
+    const m = ev.parse(t);
+    const all = boxesIn(m);
+    const drawn = [...ev.render(m, "eventmodel", "svg", "light", {}).matchAll(/data-id="(actor:[^"]+)" data-kind="([^"]+)" data-label="([^"]+)" data-lines="([^"]+)"/g)].map((x) => x.slice(1));
+    assert.deepEqual(all.filter((b) => b.id.startsWith("actor:")).map((b) => [b.id, b.kind, b.label, b.lines.map((r) => r.join("-")).join(",")]).sort(), drawn.sort());
+    assert.equal(drawn.length, first === "actor:ship" ? 3 : 4);
+    assert.equal(idOfName(m, all, "shipper"), first, "the first of two");
+    assert.deepEqual(all.filter((b) => b.label === "shipper").map((b) => namesOfBox(m, b)), [["shipper"], ["shipper"]]);
+  }
+});
+
 test("a part goes from one of its names to the next, and tells the others of that kind", () => {
   const ids = ["cmd:A.same", "cmd:b", "bnd:Bo"];
   assert.deepEqual(nextOf(boxes, ids, null), { id: "cmd:A.same", also: ["cmd:b"] });
