@@ -127,13 +127,16 @@ for (const at of ["", "docs/"]) test(`nothing makes /${at} wider than a phone of
 const ROUND = ["Model", "Architecture", "Screens", "Corner"];
 const button = (page: Page) => page.locator(".pause");
 const seen = (page: Page) => page.evaluate(() => (window as unknown as { seen: string[] }).seen);
+/** The views that came in a time longer than a round: all four, and the first again. */
+const LOOP = [...ROUND, "Model"];
 /** Opens the page with a clock that the test can move on, and writes down each view that comes. */
 const withClock = async (page: Page) => {
   await page.clock.install();
   await page.addInitScript(() => {
-    const w = window as unknown as { seen: string[] };
+    const w = window as unknown as { seen: string[]; at: number[] };
     w.seen = [];
-    new MutationObserver((changes) => { for (const { target } of changes) if ((target as Element).matches(".turn [aria-pressed=true]")) w.seen.push(target.textContent!); })
+    w.at = [];
+    new MutationObserver((changes) => { for (const { target } of changes) if ((target as Element).matches(".turn [aria-pressed=true]")) { w.seen.push(target.textContent!); w.at.push(Date.now()); } })
       .observe(document, { subtree: true, attributeFilter: ["aria-pressed"] });
   });
   await open(page);
@@ -142,7 +145,7 @@ const withClock = async (page: Page) => {
 const later = async (page: Page, seconds = 30) => { for (let i = 0; i < seconds; i++) await page.clock.runFor(1000); };
 
 for (const width of [1280, 390]) {
-  test(`it turns once round by itself at ${width} px, then rests, and nothing on the page moves`, async ({ page }) => {
+  test(`it turns by itself at ${width} px, round after round at an even pace, and nothing on the page moves`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await withClock(page);
     await page.evaluate(() => {
@@ -155,9 +158,11 @@ for (const width of [1280, 390]) {
     await expect(button(page)).toHaveAccessibleName("Pause the turning");
     await page.clock.runFor(1000);
     expect(await seen(page)).toEqual([]); // it stands still first
-    await later(page);
-    expect(await seen(page)).toEqual(ROUND);
-    await expect(button(page)).toHaveAccessibleName("Turn the room once round");
+    await later(page, 44);
+    expect(await seen(page)).toEqual([...ROUND, ...ROUND, "Model"]);
+    const at = await page.evaluate(() => (window as unknown as { at: number[] }).at);
+    for (const [i, time] of at.slice(1).entries()) expect(Math.abs(time - at[i] - 5000), `turn ${i + 2}`).toBeLessThan(100); // the corner is no longer than a side
+    await expect(button(page)).toHaveAccessibleName("Pause the turning");
     expect(await boxes()).toEqual(before);
     expect(await page.evaluate(() => (window as unknown as { moved: number }).moved)).toBe(0);
   });
@@ -176,15 +181,15 @@ for (const [name, touch] of touches) {
     await withClock(page);
     await expect(button(page)).toHaveAccessibleName("Pause the turning");
     await touch(page);
-    await expect(button(page)).toHaveAccessibleName("Turn the room once round");
+    await expect(button(page)).toHaveAccessibleName("Start the turning");
     const was = await seen(page);
     await later(page);
     expect(await seen(page)).toEqual(was);
     await button(page).click();
     await expect(button(page)).toHaveAccessibleName("Pause the turning");
     await later(page);
-    expect(await seen(page)).toEqual([...was, ...ROUND]);
-    await expect(button(page)).toHaveAccessibleName("Turn the room once round");
+    expect((await seen(page)).slice(0, was.length + LOOP.length)).toEqual([...was, ...LOOP]);
+    await expect(button(page)).toHaveAccessibleName("Pause the turning");
   });
 }
 
@@ -193,7 +198,7 @@ test("with reduced motion it does not start by itself, and the button shows each
   await withClock(page);
   await later(page);
   expect(await seen(page)).toEqual([]);
-  await expect(button(page)).toHaveAccessibleName("Turn the room once round");
+  await expect(button(page)).toHaveAccessibleName("Start the turning");
   const corner = await picture(page);
   await button(page).click();
   expect(await seen(page)).toEqual(["Model"]);
@@ -208,8 +213,24 @@ test("out of view it waits, and goes on when it is seen again", async ({ page })
   expect(await seen(page)).toEqual([]);
   await page.evaluate(() => scrollTo(0, 0));
   await expect(page.locator(".stand")).toBeInViewport();
+  await later(page, 25);
+  expect(await seen(page)).toEqual(LOOP);
+});
+
+test("in a hidden tab it waits, and goes on when the tab is shown again", async ({ page }) => {
+  await withClock(page);
+  const hide = (hidden: boolean) => page.evaluate((hidden) => {
+    Object.defineProperty(document, "hidden", { value: hidden, configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, hidden);
+  await later(page, 8);
+  expect(await seen(page)).toEqual(ROUND.slice(0, 2));
+  await hide(true);
   await later(page);
-  expect(await seen(page)).toEqual(ROUND);
+  expect(await seen(page)).toEqual(ROUND.slice(0, 2));
+  await hide(false);
+  await later(page, 5);
+  expect(await seen(page)).toEqual(ROUND.slice(0, 3));
 });
 
 test("the buttons and the arrow keys turn it, and a new name is drawn in every view", async ({ page }) => {

@@ -156,7 +156,7 @@ test("a tokens text that is not applied is not lost without asking, whatever is 
   expect(await tokensOf(page)).toBe(accent("#123456"));
 });
 
-test("a text that is not applied: Back to another page asks, and opening files with a Yes opens them", async ({ page }) => {
+test("a text that is not applied: Back and a reload ask, and opening files with a Yes opens them", async ({ page }) => {
   await open(page, accent("#123456"));
   await menu(page, "Edit here");
   // Pressed for real: a browser asks only about a page that was used.

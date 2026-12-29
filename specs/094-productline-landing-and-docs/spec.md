@@ -28,7 +28,7 @@ What they need from elsewhere is: productline's mark, the light and dark switch 
 |---|---|---|
 | Mark, "Docs", "eventline", "archline", "Open the app" | To build | The same, with frontline and a light and dark switch. On a phone the three tools are only at the end of the page |
 | "Describe your system once." and the button "Write your first sentence" | To build | The same |
-| The room, turned by scrolling through six stops | The room to build, as the second pull request; the walk by scrolling left out (owner, 2026-12-28) | The Room is the first view, and turns once round by itself; see [With and without the Room](#with-and-without-the-room) |
+| The room, turned by scrolling through six stops | The room to build, as the second pull request; the walk by scrolling left out (owner, 2026-12-28) | The Room is the first view, and keeps turning by itself; see [With and without the Room](#with-and-without-the-room) |
 | The stops "event model", "architecture" and "screens", each with its text | To build | Three sections, one for each side, with that side's whole drawing |
 | "Rename it once." with a field | To build | The same field, in the first view with the Room |
 | "Leave a wall blank." with two switches | To build as text; switches left out | The page also has to say it where the Room does not load. The files section says that Architecture is added later and that hiding it loses nothing |
@@ -63,7 +63,7 @@ What they need from elsewhere is: productline's mark, the light and dark switch 
 
 The first view keeps a place for the Room beside the headline from the first frame.
 
-- **With the Room**, the room of the billing example appears in that place when its code has loaded. It turns once round by itself and then rests in the corner, and it turns by its own buttons. The three sections below it show each side whole.
+- **With the Room**, the room of the billing example appears in that place when its code has loaded. It keeps turning by itself, side by side and back to the corner, and it turns by its own buttons. The three sections below it show each side whole.
 - **Without the Room**, the first view is only as high as its words, and the three drawings stand under it with the line through them.
 
 The rename field works with either.
@@ -141,9 +141,9 @@ What the build has to change:
 - **FR-005**: They MUST open light, and share the app's switch and its saved choice.
 - **FR-006**: They MUST work at 1280 and 390 px. Only a drawing or a line of code scrolls sideways, inside its own frame, which the keyboard can reach.
   In the three sections a drawing keeps its full size, so its names are as large as in the tools.
-- **FR-007**: On the landing page the Room MUST turn once round by itself, to Model, Architecture and Screens and back to the corner, and then rest (owner, 2026-12-28).
-  It stands for 2 seconds at the first corner and for 4 at each side, and a turn takes 1.
-  A press, a key, the focus or typing in the Room or its name field MUST stop it, and after that only its button starts a round again. The button MUST pause it too.
+- **FR-007**: On the landing page the Room MUST keep turning by itself, to Model, Architecture and Screens, back to the corner and round again (owner, 2026-12-28, in place of one round).
+  It stands for 2 seconds before the first turn and for 4 at each side and at the corner between two rounds, and a turn takes 1.
+  A press, a key, the focus or typing in the Room or its name field MUST stop it, and after that only its button starts it again, with Model. The button MUST pause it too.
   It MUST wait while it is out of view or the tab is hidden, and it MUST NOT start by itself with reduced motion.
   In the docs the Room turns only when somebody reads on or presses a button. Nothing else on either page may move by itself.
 - **FR-008**: On a phone the drawings MUST stand under each other without the line, because it would cross their text.
@@ -183,7 +183,7 @@ What the build has to change:
 ## Decided
 
 1. **The Room comes to both pages before the first release** (owner, 2026-12-28), so nothing has to decide whether the landing page may go first.
-2. **The mock's walk by scrolling is dropped** (owner, 2026-12-28). The Room turns with its own buttons and the keyboard, and on the landing page once round by itself (FR-007).
+2. **The mock's walk by scrolling is dropped** (owner, 2026-12-28). The Room turns with its own buttons and the keyboard, and on the landing page by itself, round after round (FR-007).
 3. **The docs are one page**, not the nine the mock names (owner, 2026-12-28). Five of them belong to productline and are short; the other four are in the tools' own docs.
 4. **The example is billing.** It fits on three small drawings, it is the mock's example, and it has a real gap to show in red. frontline's page already has the tool library.
 5. **The pages open light for everybody**, as the app does, and not by the computer's own setting.
