@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { parse, check } = require('../lib');
 
-const PROFILES = ['core', 'workshop', 'eventmodeling', 'slicerm'];
+const PROFILES = ['core', 'eventmodeling', 'opinionated', 'slicerm'];
 const rules = (src, rule, profile) => check(parse(src), { profile }).filter((f) => f.rule === rule);
 const lag = (src, profile) => rules(src, 'lagging-guard', profile);
 
@@ -88,7 +88,7 @@ test('US2: no shipped example and no docs code block warns', () => {
 
 test('US3: freshness is skipped for a lagging read and kept for a reference read', () => {
   const src = `readmodel A(id) = [e*(id)] => { x }\nreadmodel B(id) = [e*(id)] => { y }\nu -> go(id)\n  on [e*(id)]\n  from [A(id) as a, B(id) as b]\n  --[a.x > 1]--> reject NO\n  --[count(e) > b.y]--> reject MANY\n  --[default]--> [e { id }]\n`;
-  const fresh = rules(src, 'freshness').map((f) => /"(A|B)"/.exec(f.message)[1]);
+  const fresh = rules(src, 'freshness', 'opinionated').map((f) => /"(A|B)"/.exec(f.message)[1]);
   assert.deepEqual(fresh, ['B']);
   assert.equal(lag(src).length, 1);
 });

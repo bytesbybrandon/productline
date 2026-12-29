@@ -3,7 +3,10 @@
 /* What Event Modeling asks for is never called wrong (spec 098). */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parse, check } = require('../lib');
+const fs = require('node:fs');
+const path = require('node:path');
+const { parse, check, RULES } = require('../lib');
+const { resolve } = require('../lib/rules/profiles');
 const { buildBoard } = require('../lib/diagram/board');
 
 const rules = (text, profile = 'slicerm') => check(parse(text), { profile }).map((i) => i.rule);
@@ -141,4 +144,55 @@ test('a given step of a command may name the read model that the command reads',
   assert.deepEqual(scenario(book('Rooms { roomId: 1, free: true }')), []);
   assert.deepEqual(scenario(book('Rooms { roomId: 1, fre: true }')), [['scenario-unknown-field', 12]]);
   assert.deepEqual(scenario(book('Romos { roomId: 1 }')), [['scenario-unknown-event', 12]]);
+});
+
+/* The sets (spec 098): the method as hints, eventline's opinions on top, and the stricter set for tools. */
+const SETS = {
+  eventmodeling: ['no-events', 'view-sources', 'assumed-events', 'unsourced-event-field', 'unsourced-view-field', 'automation-reads-event', 'slice-multiple-commands', 'slice-multiple-views'],
+  opinionated: ['command-inputs', 'command-boundary', 'boundaries', 'freshness', 'command-trigger', 'rejection-as-event', 'dependency-cycle', 'event-declared-unused', 'hotspot-open', 'translation-no-dedupe', 'many-events', 'view-many-sources', 'cross-context-read', 'worker-undeclared', 'slice-no-scenario', 'id-coverage'],
+  slicerm: ['rejection-uncovered', 'route-duplicate'],
+};
+const EXAMPLES = Object.fromEntries(fs.readdirSync(path.join(__dirname, '..', 'examples')).filter((f) => f.endsWith('.dsl')).map((f) => [f.slice(0, -4), fs.readFileSync(path.join(__dirname, '..', 'examples', f), 'utf8')]));
+
+test('every rule is in exactly one set, and core holds none of the method and none of the opinions', () => {
+  assert.equal(new Set(RULES.map((r) => r.id)).size, RULES.length);
+  for (const [set, ids] of Object.entries(SETS)) assert.deepEqual(RULES.filter((r) => r.profile === set).map((r) => r.id).sort(), [...ids].sort(), set);
+  assert.deepEqual([...new Set(RULES.map((r) => r.profile))], ['core', ...Object.keys(SETS)]);
+});
+
+test('the method is hints; the opinions and the stricter set raise some of them, and lower nothing', () => {
+  const RANK = ['info', 'warn', 'error'];
+  const [method, opinionated, slicerm] = Object.keys(SETS).map((p) => resolve([p]));
+  for (const id of SETS.eventmodeling) assert.equal(method.severity('eventline', id), 'info', id);
+  const raised = (over, under) => RULES.map((r) => r.id).filter((id) => over.severity('eventline', id) !== under.severity('eventline', id)).sort();
+  assert.deepEqual(raised(opinionated, method), ['no-events', 'slice-multiple-commands', 'unsourced-event-field', 'unsourced-view-field', 'view-sources']);
+  assert.deepEqual(raised(slicerm, opinionated), ['automation-reads-event', 'slice-multiple-views']);
+  for (const r of RULES) assert.ok(RANK.indexOf(slicerm.severity('eventline', r.id)) >= RANK.indexOf(opinionated.severity('eventline', r.id)), r.id);
+});
+
+test('each set reports what the one before it reports, and more', () => {
+  for (const [name, text] of Object.entries(EXAMPLES)) {
+    const keys = ['core', ...Object.keys(SETS)].map((profile) => check(parse(text), { profile }).map((f) => `${f.rule}:${f.line}:${f.message}`));
+    for (let i = 1; i < keys.length; i++) assert.deepEqual(keys[i - 1].filter((k) => !keys[i].includes(k)), [], `${name}, set ${i}`);
+  }
+});
+
+test('what the seven examples get under each set (the tables of the spec)', () => {
+  const count = (text) => ['core', 'eventmodeling', 'opinionated'].map((profile) => check(parse(text), { profile }).length);
+  assert.deepEqual(Object.fromEntries(Object.entries(EXAMPLES).map(([n, t]) => [n, count(t)])), {
+    billing: [0, 3, 6],
+    'payment-webhook': [0, 2, 4],
+    'rate-limiter': [0, 3, 5],
+    'swipe-right': [1, 1, 2],
+    'swipe-right-pair-stream': [0, 0, 1],
+    'twitter-pure': [0, 4, 10],
+    username: [0, 0, 1],
+  });
+});
+
+test('an @accept for a rule of a set that is off is not called unused', () => {
+  const text = `guest -> book(id) @accept(rule="many-events", reason="one fact in two parts")${OUT}[room-booked { id }, room-held { id }]\n`;
+  for (const p of ['core', 'eventmodeling']) assert.ok(!rules(text, p).includes('accept-unused'), p);
+  assert.ok(check(parse(text), { profile: 'opinionated' }).some((f) => f.rule === 'many-events' && f.accepted));
+  assert.ok(rules(text.replace(', room-held { id }', ''), 'opinionated').includes('accept-unused'), 'its set is on and it reports nothing');
 });

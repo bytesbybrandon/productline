@@ -14,7 +14,7 @@ const UNTAGGED = `actor user\n${DECL}\n${CMD('swiped-right*(swiperId, window: 1d
 
 const onOf = (text) => parse(text).commands[0].on;
 const fails = (text, line, pattern) => assert.throws(() => parse(text), (e) => e instanceof ParseError && e.line === line && pattern.test(e.message), text);
-const found = (text, rule) => check(parse(text)).filter((f) => f.rule === rule);
+const found = (text, rule, profile = 'opinionated') => check(parse(text), { profile }).filter((f) => f.rule === rule);
 
 test('foundational: a fact with no tag query has no tags key', () => {
   for (const f of onOf(UNTAGGED)) assert.ok(!('tags' in f));
@@ -65,7 +65,7 @@ test('US2: a tag query is a stated consistency boundary', () => {
   assert.equal(plain.length, 1);
   assert.match(plain[0].message, /a tag query/);
   const both = withB(ON, 'user -> swipeRight(swiperId, targetId) in Swiper(swiperId)');
-  assert.deepEqual(check(parse(both)).filter((f) => /boundar|tag-query/.test(f.rule)), []);
+  assert.deepEqual(check(parse(both), { profile: 'opinionated' }).filter((f) => /boundar|tag-query/.test(f.rule)), []);
 });
 
 test('US3: unknown-tag-query names the declared tags, or asks to declare the event', () => {

@@ -162,7 +162,7 @@ test('rules prints the catalogue, one profile of it, or an error for an unknown 
   assert.match(text.stdout, /--profile eventmodeling/);
   const bad = run('rules', '--profile', 'nope');
   assert.equal(bad.status, 1);
-  assert.equal(bad.stderr.trim(), 'error: Unknown profile "nope". Loaded profiles: eventline:core, eventline:workshop, eventline:eventmodeling, eventline:slicerm');
+  assert.equal(bad.stderr.trim(), 'error: Unknown profile "nope". Loaded profiles: eventline:core, eventline:eventmodeling, eventline:opinionated, eventline:slicerm');
   assert.deepEqual(json('rules', '--profile', 'eventline:slicerm').map((r) => r.id), json('rules', '--profile', 'slicerm').map((r) => r.id));
 });
 
@@ -173,7 +173,7 @@ test('rules --extension lists an extension\'s rules after eventline\'s, and --pr
   assert.deepEqual(json('rules', '--extension', '@productline/kernel/example', '--profile', 'example:strict'), []);
   const bad = run('rules', '--profile', 'example:strict');
   assert.equal(bad.status, 1);
-  assert.equal(bad.stderr.trim(), 'error: Unknown profile "example:strict". Loaded profiles: eventline:core, eventline:workshop, eventline:eventmodeling, eventline:slicerm');
+  assert.equal(bad.stderr.trim(), 'error: Unknown profile "example:strict". Loaded profiles: eventline:core, eventline:eventmodeling, eventline:opinionated, eventline:slicerm');
   assert.match(run('rules', '--extension', './nowhere.js').stderr, /^error: Cannot load extension \.\/nowhere\.js: module not found/);
 });
 
@@ -182,10 +182,12 @@ test('validate takes --profile more than once, later ones winning, and prints an
   fs.writeFileSync(f, 'actor user\nuser -> place(id) @example.owner(team-a)\n  --[default]--> [order-placed { id }, order-noted { id }, order-logged { id }]\nuser -> cancel(id)\n  --[default]--> [order-cancelled { id }]\n');
   const sev = (args, rule) => JSON.parse(run('validate', f, '-f', 'json', ...args).stdout).filter((i) => i.rule === rule).map((i) => [i.severity, i.namespace, i.tier]);
   const ext = ['--extension', '@productline/kernel/example'];
-  assert.deepEqual(sev(['-p', 'eventmodeling'], 'many-events'), [['info', 'eventline', 'core']]);
-  assert.deepEqual(sev(['-p', 'eventmodeling', '-p', 'example:strict', ...ext], 'many-events'), [['warn', 'eventline', 'core']]);
-  assert.deepEqual(sev(['-p', 'example:strict', '-p', 'workshop', ...ext], 'many-events'), [['info', 'eventline', 'core']]);
-  const text = run('validate', f, ...ext).stdout;
+  const quiet = path.join(dir, 'quiet.js');
+  fs.writeFileSync(quiet, `module.exports = require(${JSON.stringify(require.resolve('@productline/kernel'))}).defineExtension({ namespace: 'quiet', version: '1.0.0', requires: { eventline: '${require('../package.json').version}' }, profiles: { hints: { includes: ['eventline:opinionated'], demote: 'info' } } });\n`);
+  assert.deepEqual(sev(['-p', 'opinionated'], 'many-events'), [['info', 'eventline', 'core']]);
+  assert.deepEqual(sev(['-p', 'opinionated', '-p', 'example:strict', ...ext], 'many-events'), [['warn', 'eventline', 'core']]);
+  assert.deepEqual(sev(['-p', 'example:strict', '-p', 'quiet:hints', ...ext, '--extension', quiet], 'many-events'), [['info', 'eventline', 'core']]);
+  const text = run('validate', f, '-p', 'opinionated', ...ext).stdout;
   assert.match(text, /\n  info,example\.unowned-command,Command cancel has no owner,4\n/);
   assert.match(text, /\n  info,command-inputs,/);
 });
@@ -233,6 +235,6 @@ test('diagram and diagrams take a rule set: the to-do read model only under the 
   for (const args of [['diagram', 'eventmodel', f, '-p', 'nope'], ['diagrams', f, '-o', out, '-p', 'nope']]) {
     const bad = run(...args);
     assert.equal(bad.status, 1, args.join(' '));
-    assert.equal(bad.stderr.trim(), 'error: Unknown profile "nope". Loaded profiles: eventline:core, eventline:workshop, eventline:eventmodeling, eventline:slicerm');
+    assert.equal(bad.stderr.trim(), 'error: Unknown profile "nope". Loaded profiles: eventline:core, eventline:eventmodeling, eventline:opinionated, eventline:slicerm');
   }
 });

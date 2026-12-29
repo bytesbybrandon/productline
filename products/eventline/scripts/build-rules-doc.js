@@ -12,23 +12,24 @@ const js = (v) => (Array.isArray(v) ? `[${v.map(js).join(', ')}]`
   : v && typeof v === 'object' ? (Object.keys(v).length ? `{ ${Object.entries(v).map(([k, x]) => `${/^[a-z]+$/.test(k) ? k : `'${k}'`}: ${js(x)}`).join(', ')} }` : '{}')
   : `'${v}'`);
 const sentences = (text) => text.replace(/\s+/g, ' ').split(/(?<=[.!?])\s+(?=[A-Z])/).join('\n');
-/* Where Event Modeling says what a rule checks, on eventmodeling.org. Every rule not named here is eventline's own (#477, #479). */
+/* Where Event Modeling says what a rule checks, on eventmodeling.org. Every rule of the eventmodeling set is here, and every other rule is eventline's own (#477, #479). */
 const ARTICLE = 'https://eventmodeling.org/posts/what-is-event-modeling/';
 const SHEET = 'https://eventmodeling.org/posts/event-modeling-cheatsheet/';
 const FROM_METHOD = {
+  'no-events': ['Command Pattern', `${SHEET}#command-pattern`],
+  'view-sources': ['View Pattern', `${SHEET}#view-pattern`],
+  'assumed-events': ['Completeness Check', `${ARTICLE}#completeness-check`],
   'unsourced-event-field': ['Completeness Check', `${ARTICLE}#completeness-check`],
   'unsourced-view-field': ['Completeness Check', `${ARTICLE}#completeness-check`],
   'slice-multiple-commands': ['Slicing', `${SHEET}#slicing`],
   'slice-multiple-views': ['Slicing', `${SHEET}#slicing`],
   'automation-reads-event': ['Automation Pattern', `${SHEET}#automation-pattern`],
-  'slice-no-scenario': ['Elaborate Scenarios', `${ARTICLE}#elaborate-scenarios`],
 };
-const GUIDELINES = RULES.filter((r) => r.profile === 'eventmodeling').map((r) => r.id);
-const links = (ids) => ids.map((id) => `[\`${id}\`](#${id})`).join(', ');
 const SECTIONS = [
   ['core', 'Core rules', 'These are always on.\nThey report a language that is wrong or inconsistent: a statement that cannot mean what it says.\nThey are about the notation, so they are eventline\'s own.'],
-  ['eventmodeling', 'Guideline rules', `These are eventline's guidelines, some of them drawn from Event Modeling.\nTurn them on with \`--profile eventmodeling\`.\nThey check that information has a source, that work has an order, and that a slice holds what a slice should.\n\nDrawn from [Event Modeling](https://eventmodeling.org): ${links(GUIDELINES.filter((id) => FROM_METHOD[id]))}.\nEach of them links to the place that describes the idea; the check and its wording are eventline's.\n\neventline's own: ${links(GUIDELINES.filter((id) => !FROM_METHOD[id]))}.`],
-  ['slicerm', 'Stricter rules', 'These are for tools where a slice is one unit of delivery, such as SliceRM.\nTurn them on with `--profile slicerm`, which includes the guideline rules.\nThe rules in this section are eventline\'s own.\nThe profile also raises a few guideline rules from a hint to a warning.'],
+  ['eventmodeling', 'Event Modeling rules', 'These are drawn from [Event Modeling](https://eventmodeling.org).\nTurn them on with `--profile eventmodeling`.\nEvery one is a hint, because a model may still be on its way.\nEach of them links to the place that describes the idea; the check and its wording are eventline\'s.'],
+  ['opinionated', 'Opinionated rules', 'These are eventline\'s own opinions about a good model, on top of Event Modeling.\nTurn them on with `--profile opinionated`, which includes the Event Modeling rules and raises some of them to a warning.\nEvent Modeling asks for none of them, so a model without them can be a sound event model.'],
+  ['slicerm', 'Stricter rules', 'These are for tools where a slice is one unit of delivery, such as SliceRM.\nTurn them on with `--profile slicerm`, which includes the opinionated rules.\nThe rules in this section are eventline\'s own.\nThe profile also raises two Event Modeling rules from a hint to a warning.'],
 ];
 
 /**
@@ -36,7 +37,7 @@ const SECTIONS = [
  *
  * # Performance & Risk Budget
  * - Tier: P2 (< 2 s)
- * - Complexity: O(R·P) where R = rules, P = profiles (filters the catalogue per profile, and reads slicerm levels from its profile) (derived by reading the code)
+ * - Complexity: O(R·P) where R = rules, P = profiles (filters the catalogue per profile, and reads the raised levels from the profiles) (derived by reading the code)
  * - Cyclomatic Complexity (CC): 8 measured; target <= 15
  * - Branch Coverage: 100% measured; target >= 70%
  * - CRAP Score: 6.0 measured; threshold <= 25
@@ -51,9 +52,9 @@ function render() {
   out.push('| Profile | Includes | Use it when |');
   out.push('| :--- | :--- | :--- |');
   out.push('| `core` (default) | the language rules | You want to know the file is sound |');
-  out.push('| `workshop` | core, plus the guidelines, all as info | You are still exploring and want hints, not warnings |');
-  out.push('| `eventmodeling` | core, plus the guidelines | You are designing a system and want it checked against eventline\'s guidelines, some of them drawn from Event Modeling |');
-  out.push('| `slicerm` | eventmodeling, stricter | A slice is a unit of delivery that someone plans and builds |');
+  out.push('| `eventmodeling` | core, plus what Event Modeling asks for, all as hints | You write an event model, alone or in a group |');
+  out.push('| `opinionated` | eventmodeling, plus eventline\'s own opinions | You are designing a system and want eventline\'s view of it too |');
+  out.push('| `slicerm` | opinionated, stricter | A slice is a unit of delivery that someone plans and builds |');
   out.push('');
   out.push('```bash');
   out.push('npx -y eventline-axi validate model.dsl --profile eventmodeling');
@@ -66,9 +67,9 @@ function render() {
   out.push('| :--- | :--- |');
   for (const [name, def] of Object.entries(PROFILE_DEFS)) out.push(`| \`eventline:${name}\` | \`${js(def)}\` |`);
   out.push('');
-  out.push('`includes` applies other profiles first, `severity` sets the level of a rule written `namespace.rule`, and `demote: \'info\'` reports every rule the includes turn on as info, leaving core rules alone.');
+  out.push('`includes` applies other profiles first, `severity` sets the level of a rule written `namespace.rule`, and `demote: \'info\'`, for an extension\'s profile, reports every rule the includes turn on as info, leaving core rules alone.');
   out.push('Which rules a profile turns on is each rule\'s own profile.');
-  out.push('The `slicerm` field that `RULES` and `eventline-axi rules --format json` give the three rules `eventline:slicerm` raises repeats its `severity` map, and is deprecated in favour of the profile.', '');
+  out.push('The `slicerm` field that `RULES` and `eventline-axi rules --format json` give the two rules `eventline:slicerm` raises repeats its `severity` map, and is deprecated in favour of the profile.', '');
   out.push('## What a finding holds', '');
   out.push('| Field | Meaning |');
   out.push('| :--- | :--- |');
@@ -109,10 +110,10 @@ function render() {
     for (const r of RULES.filter((x) => x.profile === profile)) {
       out.push(`### ${r.id}`, '');
       out.push(`**${r.title}.**`);
-      const raised = (PROFILE_DEFS.slicerm.severity || {})[`eventline.${r.id}`];
-      out.push(`Severity: ${raised ? `${r.severity}, ${raised} with \`--profile slicerm\`` : r.severity}.`);
+      const raising = ['opinionated', 'slicerm'].find((p) => PROFILE_DEFS[p].severity[`eventline.${r.id}`]);
+      out.push(`Severity: ${raising ? `${r.severity}, ${PROFILE_DEFS[raising].severity[`eventline.${r.id}`]} with \`--profile ${raising}\`` : r.severity}.`);
       out.push(`Category: ${r.category}.`);
-      if (profile === 'eventmodeling') out.push(FROM_METHOD[r.id] ? `Origin: Event Modeling, [${FROM_METHOD[r.id][0]}](${FROM_METHOD[r.id][1]}).` : 'Origin: eventline.');
+      if (profile === 'eventmodeling') out.push(`Origin: Event Modeling, [${FROM_METHOD[r.id][0]}](${FROM_METHOD[r.id][1]}).`);
       out.push('');
       out.push(sentences(r.why), '');
       out.push(`How to fix it: ${sentences(r.fix).replace(/\n/g, '\n')}`, '');

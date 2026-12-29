@@ -6,7 +6,7 @@
 
   var AUTOSAVE_MS = 500;
   var MAX_IMPORT_BYTES = 1000000;
-  var PROFILES = ['workshop', 'eventmodeling', 'slicerm'];
+  var PROFILES = ['eventmodeling', 'opinionated', 'slicerm'];
 
   /**
    * Reads the address hash: a model id, a play link or nothing.

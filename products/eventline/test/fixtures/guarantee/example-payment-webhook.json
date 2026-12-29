@@ -421,145 +421,19 @@
   "declarations": []
  },
  "check": {
-  "core": [
-   {
-    "severity": "info",
-    "rule": "assumed-events",
-    "category": "references",
-    "profile": "core",
-    "message": "No command or policy emits: invoice-issued, payment-refunded. The model assumes these facts.",
-    "line": "",
-    "endLine": null,
-    "subject": null,
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#assumed-events",
-    "namespace": "eventline",
-    "tier": "core"
-   }
-  ],
-  "workshop": [
-   {
-    "severity": "info",
-    "rule": "assumed-events",
-    "category": "references",
-    "profile": "core",
-    "message": "No command or policy emits: invoice-issued, payment-refunded. The model assumes these facts.",
-    "line": "",
-    "endLine": null,
-    "subject": null,
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#assumed-events",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "slice-no-scenario",
-    "category": "scenarios",
-    "profile": "eventmodeling",
-    "message": "2 of 2 commands and read models have no scenario, starting with \"ingestCharge\"",
-    "line": 12,
-    "endLine": 31,
-    "subject": {
-     "kind": "command",
-     "name": "ingestCharge",
-     "line": 12,
-     "endLine": 31
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "translation-no-dedupe",
-    "category": "fields",
-    "profile": "eventmodeling",
-    "message": "Command \"ingestCharge\" comes from outside system \"stripe-webhook\", which can deliver the same fact twice. Say which field tells a repeat from a new one: @dedupe(eventId)",
-    "line": 12,
-    "endLine": 31,
-    "subject": {
-     "kind": "command",
-     "name": "ingestCharge",
-     "line": 12,
-     "endLine": 31
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#translation-no-dedupe",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "automation-reads-event",
-    "category": "slices",
-    "profile": "eventmodeling",
-    "message": "Automation on \"payment-captured\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingFraudWorker(...) fed by payment-captured, and start from it: \"payment-captured from [PendingFraudWorker] -> ...\" or \"from [PendingFraudWorker] -> ...\"",
-    "line": 45,
-    "endLine": 53,
-    "subject": {
-     "kind": "policy",
-     "name": "payment-captured",
-     "line": 45,
-     "endLine": 53
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
-    "namespace": "eventline",
-    "tier": "core"
-   }
-  ],
+  "core": [],
   "eventmodeling": [
    {
     "severity": "info",
     "rule": "assumed-events",
     "category": "references",
-    "profile": "core",
+    "profile": "eventmodeling",
     "message": "No command or policy emits: invoice-issued, payment-refunded. The model assumes these facts.",
     "line": "",
     "endLine": null,
     "subject": null,
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#assumed-events",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "slice-no-scenario",
-    "category": "scenarios",
-    "profile": "eventmodeling",
-    "message": "2 of 2 commands and read models have no scenario, starting with \"ingestCharge\"",
-    "line": 12,
-    "endLine": 31,
-    "subject": {
-     "kind": "command",
-     "name": "ingestCharge",
-     "line": 12,
-     "endLine": 31
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "translation-no-dedupe",
-    "category": "fields",
-    "profile": "eventmodeling",
-    "message": "Command \"ingestCharge\" comes from outside system \"stripe-webhook\", which can deliver the same fact twice. Say which field tells a repeat from a new one: @dedupe(eventId)",
-    "line": 12,
-    "endLine": 31,
-    "subject": {
-     "kind": "command",
-     "name": "ingestCharge",
-     "line": 12,
-     "endLine": 31
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#translation-no-dedupe",
     "namespace": "eventline",
     "tier": "core"
    },
@@ -579,6 +453,79 @@
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
+    "namespace": "eventline",
+    "tier": "core"
+   }
+  ],
+  "opinionated": [
+   {
+    "severity": "info",
+    "rule": "assumed-events",
+    "category": "references",
+    "profile": "eventmodeling",
+    "message": "No command or policy emits: invoice-issued, payment-refunded. The model assumes these facts.",
+    "line": "",
+    "endLine": null,
+    "subject": null,
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#assumed-events",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "automation-reads-event",
+    "category": "slices",
+    "profile": "eventmodeling",
+    "message": "Automation on \"payment-captured\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingFraudWorker(...) fed by payment-captured, and start from it: \"payment-captured from [PendingFraudWorker] -> ...\" or \"from [PendingFraudWorker] -> ...\"",
+    "line": 45,
+    "endLine": 53,
+    "subject": {
+     "kind": "policy",
+     "name": "payment-captured",
+     "line": 45,
+     "endLine": 53
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "slice-no-scenario",
+    "category": "scenarios",
+    "profile": "opinionated",
+    "message": "2 of 2 commands and read models have no scenario, starting with \"ingestCharge\"",
+    "line": 12,
+    "endLine": 31,
+    "subject": {
+     "kind": "command",
+     "name": "ingestCharge",
+     "line": 12,
+     "endLine": 31
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "translation-no-dedupe",
+    "category": "fields",
+    "profile": "opinionated",
+    "message": "Command \"ingestCharge\" comes from outside system \"stripe-webhook\", which can deliver the same fact twice. Say which field tells a repeat from a new one: @dedupe(eventId)",
+    "line": 12,
+    "endLine": 31,
+    "subject": {
+     "kind": "command",
+     "name": "ingestCharge",
+     "line": 12,
+     "endLine": 31
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#translation-no-dedupe",
     "namespace": "eventline",
     "tier": "core"
    }
@@ -588,51 +535,13 @@
     "severity": "info",
     "rule": "assumed-events",
     "category": "references",
-    "profile": "core",
+    "profile": "eventmodeling",
     "message": "No command or policy emits: invoice-issued, payment-refunded. The model assumes these facts.",
     "line": "",
     "endLine": null,
     "subject": null,
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#assumed-events",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "slice-no-scenario",
-    "category": "scenarios",
-    "profile": "eventmodeling",
-    "message": "2 of 2 commands and read models have no scenario, starting with \"ingestCharge\"",
-    "line": 12,
-    "endLine": 31,
-    "subject": {
-     "kind": "command",
-     "name": "ingestCharge",
-     "line": 12,
-     "endLine": 31
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "translation-no-dedupe",
-    "category": "fields",
-    "profile": "eventmodeling",
-    "message": "Command \"ingestCharge\" comes from outside system \"stripe-webhook\", which can deliver the same fact twice. Say which field tells a repeat from a new one: @dedupe(eventId)",
-    "line": 12,
-    "endLine": 31,
-    "subject": {
-     "kind": "command",
-     "name": "ingestCharge",
-     "line": 12,
-     "endLine": 31
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#translation-no-dedupe",
     "namespace": "eventline",
     "tier": "core"
    },
@@ -652,6 +561,44 @@
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "slice-no-scenario",
+    "category": "scenarios",
+    "profile": "opinionated",
+    "message": "2 of 2 commands and read models have no scenario, starting with \"ingestCharge\"",
+    "line": 12,
+    "endLine": 31,
+    "subject": {
+     "kind": "command",
+     "name": "ingestCharge",
+     "line": 12,
+     "endLine": 31
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "translation-no-dedupe",
+    "category": "fields",
+    "profile": "opinionated",
+    "message": "Command \"ingestCharge\" comes from outside system \"stripe-webhook\", which can deliver the same fact twice. Say which field tells a repeat from a new one: @dedupe(eventId)",
+    "line": 12,
+    "endLine": 31,
+    "subject": {
+     "kind": "command",
+     "name": "ingestCharge",
+     "line": 12,
+     "endLine": 31
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#translation-no-dedupe",
     "namespace": "eventline",
     "tier": "core"
    }

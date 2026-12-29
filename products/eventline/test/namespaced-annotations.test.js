@@ -220,9 +220,9 @@ event item-saved { id }`);
   assert.deepEqual(list.find((e) => e.kind === 'actor').namespaced.map((a) => `${a.namespace}.${a.name}`), ['my-tool.flag']);
 });
 
-test('extension and kernel errors keep their severity under workshop and are not covered by @accept', () => {
+test('extension and kernel errors keep their severity under opinionated and are not covered by @accept', () => {
   const src = 'user -> go() @example.ownr(team-a) @accept(rule=annotation-unknown, reason="x")\n  --[default]--> [x-done { id }]';
-  const [f] = extFindings(src, [example], 'workshop');
+  const [f] = extFindings(src, [example], 'opinionated');
   assert.equal(f.severity, 'error');
   assert.ok(!('accepted' in f));
   for (const k of ['category', 'profile', 'slice', 'docs', 'source']) assert.ok(!(k in f), k);

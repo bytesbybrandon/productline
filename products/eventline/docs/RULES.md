@@ -8,9 +8,9 @@ Each finding says what is wrong, where, and why it matters.
 | Profile | Includes | Use it when |
 | :--- | :--- | :--- |
 | `core` (default) | the language rules | You want to know the file is sound |
-| `workshop` | core, plus the guidelines, all as info | You are still exploring and want hints, not warnings |
-| `eventmodeling` | core, plus the guidelines | You are designing a system and want it checked against eventline's guidelines, some of them drawn from Event Modeling |
-| `slicerm` | eventmodeling, stricter | A slice is a unit of delivery that someone plans and builds |
+| `eventmodeling` | core, plus what Event Modeling asks for, all as hints | You write an event model, alone or in a group |
+| `opinionated` | eventmodeling, plus eventline's own opinions | You are designing a system and want eventline's view of it too |
+| `slicerm` | opinionated, stricter | A slice is a unit of delivery that someone plans and builds |
 
 ```bash
 npx -y eventline-axi validate model.dsl --profile eventmodeling
@@ -24,13 +24,13 @@ An extension can add its own profiles, such as `arch:design`, which can include 
 | Profile | Definition |
 | :--- | :--- |
 | `eventline:core` | `{}` |
-| `eventline:workshop` | `{ includes: ['eventline:eventmodeling'], demote: 'info' }` |
 | `eventline:eventmodeling` | `{}` |
-| `eventline:slicerm` | `{ includes: ['eventline:eventmodeling'], severity: { 'eventline.event-contract-mismatch': 'warn', 'eventline.slice-multiple-views': 'warn', 'eventline.automation-reads-event': 'warn' } }` |
+| `eventline:opinionated` | `{ includes: ['eventline:eventmodeling'], severity: { 'eventline.no-events': 'warn', 'eventline.view-sources': 'warn', 'eventline.unsourced-event-field': 'warn', 'eventline.unsourced-view-field': 'warn', 'eventline.slice-multiple-commands': 'warn' } }` |
+| `eventline:slicerm` | `{ includes: ['eventline:opinionated'], severity: { 'eventline.slice-multiple-views': 'warn', 'eventline.automation-reads-event': 'warn' } }` |
 
-`includes` applies other profiles first, `severity` sets the level of a rule written `namespace.rule`, and `demote: 'info'` reports every rule the includes turn on as info, leaving core rules alone.
+`includes` applies other profiles first, `severity` sets the level of a rule written `namespace.rule`, and `demote: 'info'`, for an extension's profile, reports every rule the includes turn on as info, leaving core rules alone.
 Which rules a profile turns on is each rule's own profile.
-The `slicerm` field that `RULES` and `eventline-axi rules --format json` give the three rules `eventline:slicerm` raises repeats its `severity` map, and is deprecated in favour of the profile.
+The `slicerm` field that `RULES` and `eventline-axi rules --format json` give the two rules `eventline:slicerm` raises repeats its `severity` map, and is deprecated in favour of the profile.
 
 ## What a finding holds
 
@@ -70,8 +70,6 @@ An `@accept` for a namespace that is not loaded is counted in `unchecked-namespa
 | [`unknown-boundary`](#unknown-boundary) | eventline | core | core | error | boundary |
 | [`boundary-arity`](#boundary-arity) | eventline | core | core | warn | boundary |
 | [`view-from-view`](#view-from-view) | eventline | core | core | error | references |
-| [`view-sources`](#view-sources) | eventline | core | core | warn | structure |
-| [`no-events`](#no-events) | eventline | core | core | warn | structure |
 | [`missing-default`](#missing-default) | eventline | core | core | warn | structure |
 | [`always-repeated`](#always-repeated) | eventline | core | core | warn | structure |
 | [`command-signature-mismatch`](#command-signature-mismatch) | eventline | core | core | warn | structure |
@@ -80,18 +78,11 @@ An `@accept` for a namespace that is not loaded is counted in `unchecked-namespa
 | [`default-not-last`](#default-not-last) | eventline | core | core | warn | structure |
 | [`empty-guard`](#empty-guard) | eventline | core | core | warn | structure |
 | [`duplicate-guard`](#duplicate-guard) | eventline | core | core | warn | structure |
-| [`rejection-as-event`](#rejection-as-event) | eventline | core | core | info | structure |
 | [`optional-on`](#optional-on) | eventline | core | core | warn | references |
-| [`command-inputs`](#command-inputs) | eventline | core | core | info | structure |
-| [`command-boundary`](#command-boundary) | eventline | core | core | info | boundary |
-| [`boundaries`](#boundaries) | eventline | core | core | info | boundary |
 | [`unknown-actor`](#unknown-actor) | eventline | core | core | info | references |
 | [`lagging-guard`](#lagging-guard) | eventline | core | core | warn | references |
 | [`list-read-guard`](#list-read-guard) | eventline | core | core | warn | references |
-| [`freshness`](#freshness) | eventline | core | core | info | references |
-| [`policy-guard`](#policy-guard) | eventline | core | core | info | structure |
 | [`unpublished-event`](#unpublished-event) | eventline | core | core | warn | boundary |
-| [`assumed-events`](#assumed-events) | eventline | core | core | info | references |
 | [`event-naming`](#event-naming) | eventline | core | core | warn | naming |
 | [`query-returns`](#query-returns) | eventline | core | core | warn | structure |
 | [`projection-trigger`](#projection-trigger) | eventline | core | core | warn | triggers |
@@ -100,7 +91,6 @@ An `@accept` for a namespace that is not loaded is counted in `unchecked-namespa
 | [`confidence-level`](#confidence-level) | eventline | core | core | warn | structure |
 | [`duplicate-id`](#duplicate-id) | eventline | core | core | error | references |
 | [`id-conflict`](#id-conflict) | eventline | core | core | error | references |
-| [`command-trigger`](#command-trigger) | eventline | core | core | info | triggers |
 | [`trigger-name`](#trigger-name) | eventline | core | core | warn | triggers |
 | [`service-kind`](#service-kind) | eventline | core | core | warn | attributes |
 | [`worker-kind-conflict`](#worker-kind-conflict) | eventline | core | core | error | references |
@@ -124,7 +114,6 @@ An `@accept` for a namespace that is not loaded is counted in `unchecked-namespa
 | [`accept-invalid`](#accept-invalid) | eventline | core | core | warn | structure |
 | [`accept-unused`](#accept-unused) | eventline | core | core | info | hints |
 | [`hotspot-invalid`](#hotspot-invalid) | eventline | core | core | warn | structure |
-| [`hotspot-open`](#hotspot-open) | eventline | core | eventmodeling | info | hints |
 | [`unsourced-tag-value`](#unsourced-tag-value) | eventline | core | core | warn | fields |
 | [`tags-on-recording`](#tags-on-recording) | eventline | core | core | warn | fields |
 | [`unknown-tag-query`](#unknown-tag-query) | eventline | core | core | warn | fields |
@@ -139,23 +128,33 @@ An `@accept` for a namespace that is not loaded is counted in `unchecked-namespa
 | [`unknown-await`](#unknown-await) | eventline | core | core | error | references |
 | [`unrelated-await`](#unrelated-await) | eventline | core | core | warn | references |
 | [`inline-await`](#inline-await) | eventline | core | core | warn | references |
+| [`event-contract-mismatch`](#event-contract-mismatch) | eventline | core | core | warn | fields |
 | [`unknown-annotation`](#unknown-annotation) | eventline | core | core | warn | references |
 | [`unchecked-namespace`](#unchecked-namespace) | eventline | core | core | info | references |
-| [`unsourced-event-field`](#unsourced-event-field) | eventline | core | eventmodeling | warn | fields |
-| [`unsourced-view-field`](#unsourced-view-field) | eventline | core | eventmodeling | warn | fields |
-| [`event-contract-mismatch`](#event-contract-mismatch) | eventline | core | eventmodeling | warn | fields |
-| [`dependency-cycle`](#dependency-cycle) | eventline | core | eventmodeling | warn | order |
-| [`slice-multiple-commands`](#slice-multiple-commands) | eventline | core | eventmodeling | warn | slices |
+| [`no-events`](#no-events) | eventline | core | eventmodeling | info | structure |
+| [`view-sources`](#view-sources) | eventline | core | eventmodeling | info | structure |
+| [`assumed-events`](#assumed-events) | eventline | core | eventmodeling | info | references |
+| [`unsourced-event-field`](#unsourced-event-field) | eventline | core | eventmodeling | info | fields |
+| [`unsourced-view-field`](#unsourced-view-field) | eventline | core | eventmodeling | info | fields |
+| [`slice-multiple-commands`](#slice-multiple-commands) | eventline | core | eventmodeling | info | slices |
 | [`slice-multiple-views`](#slice-multiple-views) | eventline | core | eventmodeling | info | slices |
 | [`automation-reads-event`](#automation-reads-event) | eventline | core | eventmodeling | info | slices |
-| [`slice-no-scenario`](#slice-no-scenario) | eventline | core | eventmodeling | info | scenarios |
-| [`id-coverage`](#id-coverage) | eventline | core | eventmodeling | info | hints |
-| [`translation-no-dedupe`](#translation-no-dedupe) | eventline | core | eventmodeling | info | fields |
-| [`many-events`](#many-events) | eventline | core | eventmodeling | info | hints |
-| [`event-declared-unused`](#event-declared-unused) | eventline | core | eventmodeling | info | hints |
-| [`cross-context-read`](#cross-context-read) | eventline | core | eventmodeling | info | references |
-| [`worker-undeclared`](#worker-undeclared) | eventline | core | eventmodeling | info | references |
-| [`view-many-sources`](#view-many-sources) | eventline | core | eventmodeling | info | hints |
+| [`command-inputs`](#command-inputs) | eventline | core | opinionated | info | structure |
+| [`command-boundary`](#command-boundary) | eventline | core | opinionated | info | boundary |
+| [`boundaries`](#boundaries) | eventline | core | opinionated | info | boundary |
+| [`freshness`](#freshness) | eventline | core | opinionated | info | references |
+| [`command-trigger`](#command-trigger) | eventline | core | opinionated | info | triggers |
+| [`rejection-as-event`](#rejection-as-event) | eventline | core | opinionated | info | structure |
+| [`hotspot-open`](#hotspot-open) | eventline | core | opinionated | info | hints |
+| [`dependency-cycle`](#dependency-cycle) | eventline | core | opinionated | warn | order |
+| [`slice-no-scenario`](#slice-no-scenario) | eventline | core | opinionated | info | scenarios |
+| [`id-coverage`](#id-coverage) | eventline | core | opinionated | info | hints |
+| [`translation-no-dedupe`](#translation-no-dedupe) | eventline | core | opinionated | info | fields |
+| [`many-events`](#many-events) | eventline | core | opinionated | info | hints |
+| [`event-declared-unused`](#event-declared-unused) | eventline | core | opinionated | info | hints |
+| [`cross-context-read`](#cross-context-read) | eventline | core | opinionated | info | references |
+| [`worker-undeclared`](#worker-undeclared) | eventline | core | opinionated | info | references |
+| [`view-many-sources`](#view-many-sources) | eventline | core | opinionated | info | hints |
 | [`rejection-uncovered`](#rejection-uncovered) | eventline | core | slicerm | warn | scenarios |
 | [`route-duplicate`](#route-duplicate) | eventline | core | slicerm | warn | routes |
 
@@ -262,27 +261,6 @@ Read models are folds over events.
 A read model cannot be built from another read model.
 
 How to fix it: List the events the second read model needs, not the read model.
-
-### view-sources
-
-**A read model has no source events.**
-Severity: warn.
-Category: structure.
-
-A read model with no events folds nothing.
-
-How to fix it: List the events it projects from between the brackets.
-
-### no-events
-
-**A command never records an event.**
-Severity: warn.
-Category: structure.
-
-Every command records at least one event on its happy path, or nothing happened.
-Its always events count unless every outcome refuses.
-
-How to fix it: Add events to the --[default]--> branch.
 
 ### missing-default
 
@@ -451,16 +429,6 @@ user -> choose(id)
   --[default]--> [later-made { id }]
 ```
 
-### rejection-as-event
-
-**A rejection written as an event.**
-Severity: info.
-Category: structure.
-
-An event named ...-rejected usually means nothing was recorded, and then it is a refusal, not an event.
-
-How to fix it: Write --[guard]--> reject CODE when nothing is recorded.
-
 ### optional-on
 
 **An on fact marked optional.**
@@ -473,37 +441,6 @@ A * fact reads every matching event and may read none, so it needs no @optional 
 How to fix it: To decide on something that may not have happened, read it as a * fact and branch on its count, as in username-claimed*(username) with --[count(username-claimed) > 0]-->.
 Or read a read model with from [...].
 On a * fact, drop @optional.
-
-### command-inputs
-
-**A command lists no facts it needs.**
-Severity: info.
-Category: structure.
-
-Fine for a command that starts something.
-Worth a look for one that should depend on what happened before.
-
-How to fix it: Add on [...] or from [...], or leave it if the command creates something.
-
-### command-boundary
-
-**A command states no boundary, tag query or append condition.**
-Severity: info.
-Category: boundary.
-
-When the model has boundaries, each command should state the consistency scope of its decision: a boundary, a tag query, which in a dynamic consistency boundary is the decision's boundary, or an append condition.
-
-How to fix it: Add in BoundaryName(key), query the events it decides from by tag: on [event*(#tag: value)], or state @append(...).
-
-### boundaries
-
-**No boundary, tag query or append condition declared.**
-Severity: info.
-Category: boundary.
-
-Commands have no stated consistency scope: no boundary is declared, no command queries events by tag and none states an append condition.
-
-How to fix it: Add boundary Name(key) and put commands in it, query the events a decision reads by tag: on [event*(#tag: value)], or state @append(...).
 
 ### unknown-actor
 
@@ -560,26 +497,6 @@ user -> message(swiperId, targetId, text)
   --[default]--> [message-sent { swiperId, targetId, text }]
 ```
 
-### freshness
-
-**A read model is read without a freshness stance.**
-Severity: info.
-Category: references.
-
-A command that reads a read model decides on something that may be stale.
-
-How to fix it: Add @fresh<10s>, @eventual or @strong to the fact.
-
-### policy-guard
-
-**A policy rule has no guard.**
-Severity: info.
-Category: structure.
-
-An event-triggered rule with no guard runs on every occurrence.
-
-How to fix it: Add --[condition]--> or leave it if that is intended.
-
 ### unpublished-event
 
 **An event crosses a context without being published.**
@@ -590,17 +507,6 @@ A context reads an event that another context records and leaves out of its publ
 A context without that list is not checked.
 
 How to fix it: Add the event to publishes of the context that records it, or stop reading it.
-
-### assumed-events
-
-**Events nothing records.**
-Severity: info.
-Category: references.
-
-No command or policy records these, so the model assumes the facts exist.
-
-How to fix it: Fine for facts from outside.
-Otherwise add the command that records them.
 
 ### event-naming
 
@@ -750,17 +656,6 @@ user -> place(id) @id(place-order)
 admin -> place(id) @id(place-order)
   --[default]--> [order-placed { id }]
 ```
-
-### command-trigger
-
-**A command does not say what is used to reach it.**
-Severity: info.
-Category: triggers.
-
-Other commands in the model say.
-This one does not, and no policy calls it.
-
-How to fix it: Add @trigger(type=ui, name="...").
 
 ### trigger-name
 
@@ -1596,6 +1491,34 @@ user -> swipeRight(swiperId, targetId) in Swiper(swiperId) @position
 readmodel Matches(swiperId) = [pair-matched*(swiperId)] => { targetId } @update(async) @awaits(swipeRight)
 ```
 
+### event-contract-mismatch
+
+**A recording does not match its event declaration.**
+Severity: warn.
+Category: fields.
+
+An event declared with a field list has one payload.
+Each place that records it must carry every declared field and no plain field the declaration lacks.
+A computed field (name: expression) counts as carrying the declared field of that name, and computed fields the declaration lacks are allowed.
+
+How to fix it: Change the recording to carry the declared fields, or change the declaration.
+
+Instead of:
+
+```text
+event item-added { cartId, sku }
+user -> add(cartId, colour)
+  --[default]--> [item-added { cartId, colour }]
+```
+
+write:
+
+```text
+event item-added { cartId, sku }
+user -> add(cartId, sku)
+  --[default]--> [item-added { cartId, sku }]
+```
+
 ### unknown-annotation
 
 **An annotation eventline does not know.**
@@ -1616,32 +1539,52 @@ eventline keeps @ns.name annotations and extension ns { ... } blocks for the ext
 
 How to fix it: Load the extension to check them, or leave them for the tool that reads them.
 
-## Guideline rules
+## Event Modeling rules
 
-These are eventline's guidelines, some of them drawn from Event Modeling.
+These are drawn from [Event Modeling](https://eventmodeling.org).
 Turn them on with `--profile eventmodeling`.
-They check that information has a source, that work has an order, and that a slice holds what a slice should.
-
-Drawn from [Event Modeling](https://eventmodeling.org): [`unsourced-event-field`](#unsourced-event-field), [`unsourced-view-field`](#unsourced-view-field), [`slice-multiple-commands`](#slice-multiple-commands), [`slice-multiple-views`](#slice-multiple-views), [`automation-reads-event`](#automation-reads-event), [`slice-no-scenario`](#slice-no-scenario).
+Every one is a hint, because a model may still be on its way.
 Each of them links to the place that describes the idea; the check and its wording are eventline's.
 
-eventline's own: [`hotspot-open`](#hotspot-open), [`event-contract-mismatch`](#event-contract-mismatch), [`dependency-cycle`](#dependency-cycle), [`id-coverage`](#id-coverage), [`translation-no-dedupe`](#translation-no-dedupe), [`many-events`](#many-events), [`event-declared-unused`](#event-declared-unused), [`cross-context-read`](#cross-context-read), [`worker-undeclared`](#worker-undeclared), [`view-many-sources`](#view-many-sources).
+### no-events
 
-### hotspot-open
+**A command never records an event.**
+Severity: info, warn with `--profile opinionated`.
+Category: structure.
+Origin: Event Modeling, [Command Pattern](https://eventmodeling.org/posts/event-modeling-cheatsheet/#command-pattern).
 
-**A hotspot is still open.**
+Every command records at least one event on its happy path, or nothing happened.
+Its always events count unless every outcome refuses.
+
+How to fix it: Add events to the --[default]--> branch.
+
+### view-sources
+
+**A read model has no source events.**
+Severity: info, warn with `--profile opinionated`.
+Category: structure.
+Origin: Event Modeling, [View Pattern](https://eventmodeling.org/posts/event-modeling-cheatsheet/#view-pattern).
+
+A read model with no events folds nothing.
+
+How to fix it: List the events it projects from between the brackets.
+
+### assumed-events
+
+**Events nothing records.**
 Severity: info.
-Category: hints.
-Origin: eventline.
+Category: references.
+Origin: Event Modeling, [Completeness Check](https://eventmodeling.org/posts/what-is-event-modeling/#completeness-check).
 
-Someone wrote down something the model does not answer yet.
+No command or policy records these, so the model assumes the facts exist.
 
-How to fix it: Answer it in the model, then set status=resolved, or keep it as a known gap.
+How to fix it: Fine for facts from outside.
+Otherwise add the command that records them.
 
 ### unsourced-event-field
 
 **An event carries a field nothing supplies.**
-Severity: warn.
+Severity: info, warn with `--profile opinionated`.
 Category: fields.
 Origin: Event Modeling, [Completeness Check](https://eventmodeling.org/posts/what-is-event-modeling/#completeness-check).
 
@@ -1672,7 +1615,7 @@ user -> addItem(cartId, sku) in Cart(cartId)
 ### unsourced-view-field
 
 **A read model shows a field no event carries.**
-Severity: warn.
+Severity: info, warn with `--profile opinionated`.
 Category: fields.
 Origin: Event Modeling, [Completeness Check](https://eventmodeling.org/posts/what-is-event-modeling/#completeness-check).
 
@@ -1698,53 +1641,10 @@ user -> addItem(cartId, sku)
 readmodel Cart(cartId) = [item-added*(cartId)] => { cartId, items: count(item-added*(cartId)) }
 ```
 
-### event-contract-mismatch
-
-**A recording does not match its event declaration.**
-Severity: warn, warn with `--profile slicerm`.
-Category: fields.
-Origin: eventline.
-
-An event declared with a field list has one payload.
-Each place that records it must carry every declared field and no plain field the declaration lacks.
-A computed field (name: expression) counts as carrying the declared field of that name, and computed fields the declaration lacks are allowed.
-
-How to fix it: Change the recording to carry the declared fields, or change the declaration.
-
-Instead of:
-
-```text
-event item-added { cartId, sku }
-user -> add(cartId, colour)
-  --[default]--> [item-added { cartId, colour }]
-```
-
-write:
-
-```text
-event item-added { cartId, sku }
-user -> add(cartId, sku)
-  --[default]--> [item-added { cartId, sku }]
-```
-
-### dependency-cycle
-
-**Commands depend on each other in a loop.**
-Severity: warn.
-Category: order.
-Origin: eventline.
-
-Commands and policies wait for events that others record.
-When all of a loop wait on each other and nothing outside it starts one of them, none can ever run.
-A to-do read model that the outcome of its automation ticks off is fine, and so is a * fact, which may read none.
-A command that reads events it records itself is fine too: that is how a decision checks what already happened.
-
-How to fix it: Break the loop with an event that does not depend on the others, or read with * what may not have happened yet.
-
 ### slice-multiple-commands
 
 **One slice holds several commands.**
-Severity: warn.
+Severity: info, warn with `--profile opinionated`.
 Category: slices.
 Origin: Event Modeling, [Slicing](https://eventmodeling.org/posts/event-modeling-cheatsheet/#slicing).
 
@@ -1797,12 +1697,102 @@ readmodel Todo(id) = [x-happened*(id)] => { id }
 x-happened from [Todo] -> w -> go(id)
 ```
 
+## Opinionated rules
+
+These are eventline's own opinions about a good model, on top of Event Modeling.
+Turn them on with `--profile opinionated`, which includes the Event Modeling rules and raises some of them to a warning.
+Event Modeling asks for none of them, so a model without them can be a sound event model.
+
+### command-inputs
+
+**A command lists no facts it needs.**
+Severity: info.
+Category: structure.
+
+Fine for a command that starts something.
+Worth a look for one that should depend on what happened before.
+
+How to fix it: Add on [...] or from [...], or leave it if the command creates something.
+
+### command-boundary
+
+**A command states no boundary, tag query or append condition.**
+Severity: info.
+Category: boundary.
+
+When the model has boundaries, each command should state the consistency scope of its decision: a boundary, a tag query, which in a dynamic consistency boundary is the decision's boundary, or an append condition.
+
+How to fix it: Add in BoundaryName(key), query the events it decides from by tag: on [event*(#tag: value)], or state @append(...).
+
+### boundaries
+
+**No boundary, tag query or append condition declared.**
+Severity: info.
+Category: boundary.
+
+Commands have no stated consistency scope: no boundary is declared, no command queries events by tag and none states an append condition.
+
+How to fix it: Add boundary Name(key) and put commands in it, query the events a decision reads by tag: on [event*(#tag: value)], or state @append(...).
+
+### freshness
+
+**A read model is read without a freshness stance.**
+Severity: info.
+Category: references.
+
+A command that reads a read model decides on something that may be stale.
+
+How to fix it: Add @fresh<10s>, @eventual or @strong to the fact.
+
+### command-trigger
+
+**A command does not say what is used to reach it.**
+Severity: info.
+Category: triggers.
+
+Other commands in the model say.
+This one does not, and no policy calls it.
+
+How to fix it: Add @trigger(type=ui, name="...").
+
+### rejection-as-event
+
+**A rejection written as an event.**
+Severity: info.
+Category: structure.
+
+An event named ...-rejected usually means nothing was recorded, and then it is a refusal, not an event.
+
+How to fix it: Write --[guard]--> reject CODE when nothing is recorded.
+
+### hotspot-open
+
+**A hotspot is still open.**
+Severity: info.
+Category: hints.
+
+Someone wrote down something the model does not answer yet.
+
+How to fix it: Answer it in the model, then set status=resolved, or keep it as a known gap.
+
+### dependency-cycle
+
+**Commands depend on each other in a loop.**
+Severity: warn.
+Category: order.
+
+Commands and policies wait for events that others record.
+When all of a loop wait on each other and nothing outside it starts one of them, none can ever run.
+A to-do read model that the outcome of its automation ticks off is fine, and so is a * fact, which may read none.
+A command that reads events it records itself is fine too: that is how a decision checks what already happened.
+
+How to fix it: Break the loop with an event that does not depend on the others, or read with * what may not have happened yet.
+
 ### slice-no-scenario
 
 **Commands and read models have no scenario.**
 Severity: info.
 Category: scenarios.
-Origin: Event Modeling, [Elaborate Scenarios](https://eventmodeling.org/posts/what-is-event-modeling/#elaborate-scenarios).
 
 A slice is specified with a given, when, then example.
 This counts the commands and read models that have none.
@@ -1815,7 +1805,6 @@ How to fix it: Add scenario "name" { ... } under the command or read model.
 **Some elements of a kind have ids, others do not.**
 Severity: info.
 Category: hints.
-Origin: eventline.
 
 Ids are optional, but a tool keyed by id loses track of the elements without one when they are renamed.
 This counts them once a model has started using ids for a kind.
@@ -1845,7 +1834,6 @@ user -> cancel(id) @id(cancel-order)
 **An outside fact has no deduplication key.**
 Severity: info.
 Category: fields.
-Origin: eventline.
 
 A command issued by an outside system is a fact someone else recorded.
 It can be delivered twice, so the model says which field tells a repeat from a new one. @dedupe names it, and @correlate names the field that ties the fact to something here.
@@ -1874,7 +1862,6 @@ carrier -> scanReceived(parcelId) @dedupe(scanId)
 **A happy path records several events.**
 Severity: info.
 Category: hints.
-Origin: eventline.
 
 Right when they are one fact told in parts.
 If they are two steps, a policy can take the second.
@@ -1886,7 +1873,6 @@ How to fix it: Keep them if they are one fact, otherwise split the second into a
 **A declared event nothing uses.**
 Severity: info.
 Category: hints.
-Origin: eventline.
 
 event name { fields } writes an event down before anything records it.
 Nothing records this one, checks it with on [...], folds it in a read model or starts an automation from it yet.
@@ -1914,7 +1900,6 @@ user -> addItem(cartId, sku)
 **A context reads another context's read model.**
 Severity: info.
 Category: references.
-Origin: eventline.
 
 Contexts usually share published events, each keeping its own read models.
 
@@ -1950,7 +1935,6 @@ context B {
 **A policy runs a worker that is not declared.**
 Severity: info.
 Category: references.
-Origin: eventline.
 
 The model declares some workers, so a worker name it does not declare, as a worker or as a service, is likely a typo or a worker left out.
 Only checked when the model declares at least one worker.
@@ -1981,7 +1965,6 @@ invoice-paid { invoiceId } -> fanout-worker -> fanOut(invoiceId)
 **Four or more events feed one read model.**
 Severity: info.
 Category: hints.
-Origin: eventline.
 
 Combining streams is fine, but each event ties the read model to the command that records it, so fewer is easier to change.
 
@@ -1990,9 +1973,9 @@ How to fix it: Check that every source is needed.
 ## Stricter rules
 
 These are for tools where a slice is one unit of delivery, such as SliceRM.
-Turn them on with `--profile slicerm`, which includes the guideline rules.
+Turn them on with `--profile slicerm`, which includes the opinionated rules.
 The rules in this section are eventline's own.
-The profile also raises a few guideline rules from a hint to a warning.
+The profile also raises two Event Modeling rules from a hint to a warning.
 
 ### rejection-uncovered
 

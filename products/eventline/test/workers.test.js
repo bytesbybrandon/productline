@@ -129,8 +129,8 @@ invoice-paid { invoiceId } -> mailer -> mail(invoiceId)
 invoice-paid { invoiceId } -> other -> a(invoiceId)
   -> other -> b(invoiceId)`;
 
-test('worker-undeclared under eventmodeling, once per policy and worker', () => {
-  const found = rules(UNDECLARED, 'eventmodeling').filter((i) => i.rule === 'worker-undeclared');
+test('worker-undeclared under opinionated, once per policy and worker', () => {
+  const found = rules(UNDECLARED, 'opinionated').filter((i) => i.rule === 'worker-undeclared');
   assert.deepEqual(found.map((i) => [i.severity, i.line, i.message]), [
     ['info', 4, 'policy NotifyOnPayment runs fanout-worker, which is not declared'],
     ['info', 7, 'policy on "invoice-paid" runs other, which is not declared'],
@@ -214,7 +214,7 @@ test('each worker rule has a bad example that reports it and a good one that doe
   for (const id of ['worker-kind-conflict', 'worker-unused', 'worker-undeclared']) {
     const r = RULES.find((x) => x.id === id);
     assert.ok(r, id);
-    const profile = r.profile === 'core' ? 'core' : 'eventmodeling';
+    const profile = r.profile === 'core' ? 'core' : 'opinionated';
     assert.ok(check(parse(r.example.bad), { profile }).some((i) => i.rule === id), `${id} bad`);
     assert.ok(!check(parse(r.example.good), { profile }).some((i) => i.rule === id), `${id} good`);
   }
@@ -235,7 +235,7 @@ test('the unused worker box renders in every format, with its notes as the SVG t
 
 test('worker-undeclared names a from [...] policy by its read models', () => {
   const text = 'worker known\nview Todo(id) = [x-done*(id)] => { id }\nfrom [Todo] -> stray -> go(id)';
-  assert.deepEqual(rules(text, 'eventmodeling').filter((i) => i.rule === 'worker-undeclared').map((i) => i.message), ['policy from [Todo] runs stray, which is not declared']);
+  assert.deepEqual(rules(text, 'opinionated').filter((i) => i.rule === 'worker-undeclared').map((i) => i.message), ['policy from [Todo] runs stray, which is not declared']);
 });
 
 /* ------------------------------------------------------------ stable ids (#154) */
@@ -259,6 +259,6 @@ test('a malformed or repeated @id on a worker is a parse error', () => {
 test('the id rules count workers', () => {
   assert.deepEqual(idFindings('worker a @id(shared)\nservice S @id(shared)\nx-done { id } -> a -> go(id)').map(([r, l]) => [r, l]), [['duplicate-id', 2]]);
   assert.match(idFindings('worker a @id(shared)\nservice S @id(shared)\nx-done { id } -> a -> go(id)')[0][2], /worker a \(line 1\)/);
-  const cov = idFindings('worker a @id(one)\nworker b\nx-done { id } -> a -> go(id)\nx-done { id } -> b -> go(id)', 'eventmodeling');
+  const cov = idFindings('worker a @id(one)\nworker b\nx-done { id } -> a -> go(id)\nx-done { id } -> b -> go(id)', 'opinionated');
   assert.deepEqual(cov, [['id-coverage', 2, '1 of 2 workers has no id, starting with worker b (line 2)']]);
 });

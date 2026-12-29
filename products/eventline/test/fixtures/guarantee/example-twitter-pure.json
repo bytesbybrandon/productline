@@ -1038,256 +1038,13 @@
   "declarations": []
  },
  "check": {
-  "core": [
-   {
-    "severity": "info",
-    "rule": "rejection-as-event",
-    "category": "structure",
-    "profile": "core",
-    "message": "Command \"user -> postTweet\" emits \"tweet-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
-    "line": 34,
-    "endLine": 34,
-    "subject": {
-     "kind": "command",
-     "name": "postTweet",
-     "line": 32,
-     "endLine": 37
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#rejection-as-event",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "rejection-as-event",
-    "category": "structure",
-    "profile": "core",
-    "message": "Command \"user -> followUser\" emits \"follow-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
-    "line": 41,
-    "endLine": 41,
-    "subject": {
-     "kind": "command",
-     "name": "followUser",
-     "line": 39,
-     "endLine": 44
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#rejection-as-event",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "rejection-as-event",
-    "category": "structure",
-    "profile": "core",
-    "message": "Command \"user -> likeTweet\" emits \"like-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
-    "line": 48,
-    "endLine": 48,
-    "subject": {
-     "kind": "command",
-     "name": "likeTweet",
-     "line": 46,
-     "endLine": 51
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#rejection-as-event",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "rejection-as-event",
-    "category": "structure",
-    "profile": "core",
-    "message": "Command \"user -> retweet\" emits \"retweet-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
-    "line": 55,
-    "endLine": 55,
-    "subject": {
-     "kind": "command",
-     "name": "retweet",
-     "line": 53,
-     "endLine": 58
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#rejection-as-event",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "rejection-as-event",
-    "category": "structure",
-    "profile": "core",
-    "message": "Command \"user -> deleteTweet\" emits \"delete-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
-    "line": 62,
-    "endLine": 62,
-    "subject": {
-     "kind": "command",
-     "name": "deleteTweet",
-     "line": 60,
-     "endLine": 65
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#rejection-as-event",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
-    "message": "Policy on \"tweet-liked\" has an unguarded rule",
-    "line": 73,
-    "endLine": 73,
-    "subject": {
-     "kind": "policy",
-     "name": "tweet-liked",
-     "line": 72,
-     "endLine": 73
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#policy-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   },
+  "core": [],
+  "eventmodeling": [
    {
     "severity": "info",
     "rule": "assumed-events",
     "category": "references",
-    "profile": "core",
-    "message": "No command or policy emits: user-authenticated, user-exists, tweet-exists, user-created, user-updated. The model assumes these facts.",
-    "line": "",
-    "endLine": null,
-    "subject": null,
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#assumed-events",
-    "namespace": "eventline",
-    "tier": "core"
-   }
-  ],
-  "workshop": [
-   {
-    "severity": "info",
-    "rule": "rejection-as-event",
-    "category": "structure",
-    "profile": "core",
-    "message": "Command \"user -> postTweet\" emits \"tweet-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
-    "line": 34,
-    "endLine": 34,
-    "subject": {
-     "kind": "command",
-     "name": "postTweet",
-     "line": 32,
-     "endLine": 37
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#rejection-as-event",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "rejection-as-event",
-    "category": "structure",
-    "profile": "core",
-    "message": "Command \"user -> followUser\" emits \"follow-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
-    "line": 41,
-    "endLine": 41,
-    "subject": {
-     "kind": "command",
-     "name": "followUser",
-     "line": 39,
-     "endLine": 44
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#rejection-as-event",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "rejection-as-event",
-    "category": "structure",
-    "profile": "core",
-    "message": "Command \"user -> likeTweet\" emits \"like-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
-    "line": 48,
-    "endLine": 48,
-    "subject": {
-     "kind": "command",
-     "name": "likeTweet",
-     "line": 46,
-     "endLine": 51
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#rejection-as-event",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "rejection-as-event",
-    "category": "structure",
-    "profile": "core",
-    "message": "Command \"user -> retweet\" emits \"retweet-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
-    "line": 55,
-    "endLine": 55,
-    "subject": {
-     "kind": "command",
-     "name": "retweet",
-     "line": 53,
-     "endLine": 58
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#rejection-as-event",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "rejection-as-event",
-    "category": "structure",
-    "profile": "core",
-    "message": "Command \"user -> deleteTweet\" emits \"delete-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
-    "line": 62,
-    "endLine": 62,
-    "subject": {
-     "kind": "command",
-     "name": "deleteTweet",
-     "line": 60,
-     "endLine": 65
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#rejection-as-event",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
-    "message": "Policy on \"tweet-liked\" has an unguarded rule",
-    "line": 73,
-    "endLine": 73,
-    "subject": {
-     "kind": "policy",
-     "name": "tweet-liked",
-     "line": 72,
-     "endLine": 73
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#policy-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "assumed-events",
-    "category": "references",
-    "profile": "core",
+    "profile": "eventmodeling",
     "message": "No command or policy emits: user-authenticated, user-exists, tweet-exists, user-created, user-updated. The model assumes these facts.",
     "line": "",
     "endLine": null,
@@ -1313,25 +1070,6 @@
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unsourced-view-field",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "slice-no-scenario",
-    "category": "scenarios",
-    "profile": "eventmodeling",
-    "message": "8 of 8 commands and read models have no scenario, starting with \"postTweet\"",
-    "line": 32,
-    "endLine": 37,
-    "subject": {
-     "kind": "command",
-     "name": "postTweet",
-     "line": 32,
-     "endLine": 37
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
     "namespace": "eventline",
     "tier": "core"
    },
@@ -1374,12 +1112,12 @@
     "tier": "core"
    }
   ],
-  "eventmodeling": [
+  "opinionated": [
    {
     "severity": "info",
     "rule": "rejection-as-event",
     "category": "structure",
-    "profile": "core",
+    "profile": "opinionated",
     "message": "Command \"user -> postTweet\" emits \"tweet-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
     "line": 34,
     "endLine": 34,
@@ -1398,7 +1136,7 @@
     "severity": "info",
     "rule": "rejection-as-event",
     "category": "structure",
-    "profile": "core",
+    "profile": "opinionated",
     "message": "Command \"user -> followUser\" emits \"follow-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
     "line": 41,
     "endLine": 41,
@@ -1417,7 +1155,7 @@
     "severity": "info",
     "rule": "rejection-as-event",
     "category": "structure",
-    "profile": "core",
+    "profile": "opinionated",
     "message": "Command \"user -> likeTweet\" emits \"like-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
     "line": 48,
     "endLine": 48,
@@ -1436,7 +1174,7 @@
     "severity": "info",
     "rule": "rejection-as-event",
     "category": "structure",
-    "profile": "core",
+    "profile": "opinionated",
     "message": "Command \"user -> retweet\" emits \"retweet-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
     "line": 55,
     "endLine": 55,
@@ -1455,7 +1193,7 @@
     "severity": "info",
     "rule": "rejection-as-event",
     "category": "structure",
-    "profile": "core",
+    "profile": "opinionated",
     "message": "Command \"user -> deleteTweet\" emits \"delete-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
     "line": 62,
     "endLine": 62,
@@ -1472,28 +1210,9 @@
    },
    {
     "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
-    "message": "Policy on \"tweet-liked\" has an unguarded rule",
-    "line": 73,
-    "endLine": 73,
-    "subject": {
-     "kind": "policy",
-     "name": "tweet-liked",
-     "line": 72,
-     "endLine": 73
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#policy-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
     "rule": "assumed-events",
     "category": "references",
-    "profile": "core",
+    "profile": "eventmodeling",
     "message": "No command or policy emits: user-authenticated, user-exists, tweet-exists, user-created, user-updated. The model assumes these facts.",
     "line": "",
     "endLine": null,
@@ -1524,25 +1243,6 @@
    },
    {
     "severity": "info",
-    "rule": "slice-no-scenario",
-    "category": "scenarios",
-    "profile": "eventmodeling",
-    "message": "8 of 8 commands and read models have no scenario, starting with \"postTweet\"",
-    "line": 32,
-    "endLine": 37,
-    "subject": {
-     "kind": "command",
-     "name": "postTweet",
-     "line": 32,
-     "endLine": 37
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
@@ -1576,6 +1276,25 @@
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "slice-no-scenario",
+    "category": "scenarios",
+    "profile": "opinionated",
+    "message": "8 of 8 commands and read models have no scenario, starting with \"postTweet\"",
+    "line": 32,
+    "endLine": 37,
+    "subject": {
+     "kind": "command",
+     "name": "postTweet",
+     "line": 32,
+     "endLine": 37
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
     "namespace": "eventline",
     "tier": "core"
    }
@@ -1585,7 +1304,7 @@
     "severity": "info",
     "rule": "rejection-as-event",
     "category": "structure",
-    "profile": "core",
+    "profile": "opinionated",
     "message": "Command \"user -> postTweet\" emits \"tweet-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
     "line": 34,
     "endLine": 34,
@@ -1604,7 +1323,7 @@
     "severity": "info",
     "rule": "rejection-as-event",
     "category": "structure",
-    "profile": "core",
+    "profile": "opinionated",
     "message": "Command \"user -> followUser\" emits \"follow-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
     "line": 41,
     "endLine": 41,
@@ -1623,7 +1342,7 @@
     "severity": "info",
     "rule": "rejection-as-event",
     "category": "structure",
-    "profile": "core",
+    "profile": "opinionated",
     "message": "Command \"user -> likeTweet\" emits \"like-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
     "line": 48,
     "endLine": 48,
@@ -1642,7 +1361,7 @@
     "severity": "info",
     "rule": "rejection-as-event",
     "category": "structure",
-    "profile": "core",
+    "profile": "opinionated",
     "message": "Command \"user -> retweet\" emits \"retweet-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
     "line": 55,
     "endLine": 55,
@@ -1661,7 +1380,7 @@
     "severity": "info",
     "rule": "rejection-as-event",
     "category": "structure",
-    "profile": "core",
+    "profile": "opinionated",
     "message": "Command \"user -> deleteTweet\" emits \"delete-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
     "line": 62,
     "endLine": 62,
@@ -1678,28 +1397,9 @@
    },
    {
     "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
-    "message": "Policy on \"tweet-liked\" has an unguarded rule",
-    "line": 73,
-    "endLine": 73,
-    "subject": {
-     "kind": "policy",
-     "name": "tweet-liked",
-     "line": 72,
-     "endLine": 73
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#policy-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
     "rule": "assumed-events",
     "category": "references",
-    "profile": "core",
+    "profile": "eventmodeling",
     "message": "No command or policy emits: user-authenticated, user-exists, tweet-exists, user-created, user-updated. The model assumes these facts.",
     "line": "",
     "endLine": null,
@@ -1725,25 +1425,6 @@
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unsourced-view-field",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "slice-no-scenario",
-    "category": "scenarios",
-    "profile": "eventmodeling",
-    "message": "8 of 8 commands and read models have no scenario, starting with \"postTweet\"",
-    "line": 32,
-    "endLine": 37,
-    "subject": {
-     "kind": "command",
-     "name": "postTweet",
-     "line": 32,
-     "endLine": 37
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
     "namespace": "eventline",
     "tier": "core"
    },
@@ -1782,6 +1463,25 @@
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "slice-no-scenario",
+    "category": "scenarios",
+    "profile": "opinionated",
+    "message": "8 of 8 commands and read models have no scenario, starting with \"postTweet\"",
+    "line": 32,
+    "endLine": 37,
+    "subject": {
+     "kind": "command",
+     "name": "postTweet",
+     "line": 32,
+     "endLine": 37
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
     "namespace": "eventline",
     "tier": "core"
    }

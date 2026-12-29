@@ -886,25 +886,6 @@
  "check": {
   "core": [
    {
-    "severity": "info",
-    "rule": "command-inputs",
-    "category": "structure",
-    "profile": "core",
-    "message": "Command \"user -> addItem\" lists no facts it needs (fine for a command that creates something)",
-    "line": 17,
-    "endLine": 19,
-    "subject": {
-     "kind": "command",
-     "name": "addItem",
-     "line": 17,
-     "endLine": 19
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#command-inputs",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
     "severity": "warn",
     "rule": "lagging-guard",
     "category": "references",
@@ -920,134 +901,6 @@
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#lagging-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "command-trigger",
-    "category": "triggers",
-    "profile": "core",
-    "message": "Command \"user -> placeOrder\" does not say what is used to reach it (add: @trigger(type=ui, name=\"...\"))",
-    "line": 26,
-    "endLine": 30,
-    "subject": {
-     "kind": "command",
-     "name": "placeOrder",
-     "line": 26,
-     "endLine": 30
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#command-trigger",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "command-trigger",
-    "category": "triggers",
-    "profile": "core",
-    "message": "Command \"stripe-webhook -> capture\" does not say what is used to reach it (add: @trigger(type=ui, name=\"...\"))",
-    "line": 34,
-    "endLine": 36,
-    "subject": {
-     "kind": "command",
-     "name": "capture",
-     "line": 34,
-     "endLine": 36
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#command-trigger",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
-    "message": "Policy on \"order-placed\" has an unguarded rule",
-    "line": 43,
-    "endLine": 43,
-    "subject": {
-     "kind": "policy",
-     "name": "order-placed",
-     "line": 43,
-     "endLine": 43
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#policy-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
-    "message": "Policy on \"payment-captured\" has an unguarded rule",
-    "line": 44,
-    "endLine": 44,
-    "subject": {
-     "kind": "policy",
-     "name": "payment-captured",
-     "line": 44,
-     "endLine": 44
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#policy-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
-    "message": "Policy Notify has an unguarded rule",
-    "line": 49,
-    "endLine": 49,
-    "subject": {
-     "kind": "policy",
-     "name": "policy Notify",
-     "line": 48,
-     "endLine": 49
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#policy-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
-    "message": "Policy on \"readmodel\" has an unguarded rule",
-    "line": 55,
-    "endLine": 55,
-    "subject": {
-     "kind": "policy",
-     "name": "readmodel",
-     "line": 55,
-     "endLine": 55
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#policy-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "assumed-events",
-    "category": "references",
-    "profile": "core",
-    "message": "No command or policy emits: readmodel. The model assumes these facts.",
-    "line": "",
-    "endLine": null,
-    "subject": null,
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#assumed-events",
     "namespace": "eventline",
     "tier": "core"
    },
@@ -1124,374 +977,203 @@
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#link-target",
-    "namespace": "eventline",
-    "tier": "core"
-   }
-  ],
-  "workshop": [
-   {
-    "severity": "info",
-    "rule": "command-inputs",
-    "category": "structure",
-    "profile": "core",
-    "message": "Command \"user -> addItem\" lists no facts it needs (fine for a command that creates something)",
-    "line": 17,
-    "endLine": 19,
-    "subject": {
-     "kind": "command",
-     "name": "addItem",
-     "line": 17,
-     "endLine": 19
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#command-inputs",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "warn",
-    "rule": "lagging-guard",
-    "category": "references",
-    "profile": "core",
-    "message": "Command \"user -> placeOrder\" decides \"cart.empty\" from read model \"CartView\", which may lag its events, so two requests can both pass. Read the events with a * fact in on [...] and branch on count(...), or mark the read @strong if CartView is updated in the same write",
-    "line": 26,
-    "endLine": 30,
-    "subject": {
-     "kind": "command",
-     "name": "placeOrder",
-     "line": 26,
-     "endLine": 30
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#lagging-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "command-trigger",
-    "category": "triggers",
-    "profile": "core",
-    "message": "Command \"user -> placeOrder\" does not say what is used to reach it (add: @trigger(type=ui, name=\"...\"))",
-    "line": 26,
-    "endLine": 30,
-    "subject": {
-     "kind": "command",
-     "name": "placeOrder",
-     "line": 26,
-     "endLine": 30
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#command-trigger",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "command-trigger",
-    "category": "triggers",
-    "profile": "core",
-    "message": "Command \"stripe-webhook -> capture\" does not say what is used to reach it (add: @trigger(type=ui, name=\"...\"))",
-    "line": 34,
-    "endLine": 36,
-    "subject": {
-     "kind": "command",
-     "name": "capture",
-     "line": 34,
-     "endLine": 36
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#command-trigger",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
-    "message": "Policy on \"order-placed\" has an unguarded rule",
-    "line": 43,
-    "endLine": 43,
-    "subject": {
-     "kind": "policy",
-     "name": "order-placed",
-     "line": 43,
-     "endLine": 43
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#policy-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
-    "message": "Policy on \"payment-captured\" has an unguarded rule",
-    "line": 44,
-    "endLine": 44,
-    "subject": {
-     "kind": "policy",
-     "name": "payment-captured",
-     "line": 44,
-     "endLine": 44
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#policy-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
-    "message": "Policy Notify has an unguarded rule",
-    "line": 49,
-    "endLine": 49,
-    "subject": {
-     "kind": "policy",
-     "name": "policy Notify",
-     "line": 48,
-     "endLine": 49
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#policy-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
-    "message": "Policy on \"readmodel\" has an unguarded rule",
-    "line": 55,
-    "endLine": 55,
-    "subject": {
-     "kind": "policy",
-     "name": "readmodel",
-     "line": 55,
-     "endLine": 55
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#policy-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "assumed-events",
-    "category": "references",
-    "profile": "core",
-    "message": "No command or policy emits: readmodel. The model assumes these facts.",
-    "line": "",
-    "endLine": null,
-    "subject": null,
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#assumed-events",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "warn",
-    "rule": "link-url",
-    "category": "links",
-    "profile": "core",
-    "message": "read model CartView has an @link with url \"ftp-ish\". Use an http(s) address or a path.",
-    "line": 39,
-    "endLine": 39,
-    "subject": {
-     "kind": "view",
-     "name": "CartView",
-     "line": 39,
-     "endLine": 39
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#link-url",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "warn",
-    "rule": "link-target",
-    "category": "links",
-    "profile": "core",
-    "message": "policy Notify has an @link to \"nonsense\", which is not a diagram. Choose one of: eventmodel, context, contextmap, flow.",
-    "line": 48,
-    "endLine": 49,
-    "subject": {
-     "kind": "policy",
-     "name": "policy Notify",
-     "line": 48,
-     "endLine": 49
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#link-target",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "warn",
-    "rule": "link-target",
-    "category": "links",
-    "profile": "core",
-    "message": "policy cron \"0 * * * *\" has an @link to \"cmd:nope\", which is not a box on the event model.",
-    "line": 53,
-    "endLine": 54,
-    "subject": {
-     "kind": "policy",
-     "name": "cron \"0 * * * *\"",
-     "line": 53,
-     "endLine": 54
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#link-target",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "warn",
-    "rule": "link-target",
-    "category": "links",
-    "profile": "core",
-    "message": "boundary Cart has an @link with neither to=\"...\" nor url=\"...\".",
-    "line": 7,
-    "endLine": 7,
-    "subject": {
-     "kind": "boundary",
-     "name": "Cart",
-     "line": 7,
-     "endLine": 7
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#link-target",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "unsourced-view-field",
-    "category": "fields",
-    "profile": "eventmodeling",
-    "message": "Read model \"Activity\" shows \"n\", which no event it projects from carries. Add it to an event, or compute it (name: expression)",
-    "line": 41,
-    "endLine": 41,
-    "subject": {
-     "kind": "view",
-     "name": "Activity",
-     "line": 41,
-     "endLine": 41
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unsourced-view-field",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "slice-no-scenario",
-    "category": "scenarios",
-    "profile": "eventmodeling",
-    "message": "5 of 6 commands and read models have no scenario, starting with \"placeOrder\"",
-    "line": 26,
-    "endLine": 30,
-    "subject": {
-     "kind": "command",
-     "name": "placeOrder",
-     "line": 26,
-     "endLine": 30
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "translation-no-dedupe",
-    "category": "fields",
-    "profile": "eventmodeling",
-    "message": "Command \"capture\" comes from outside system \"stripe-webhook\", which can deliver the same fact twice. Say which field tells a repeat from a new one: @dedupe(eventId)",
-    "line": 34,
-    "endLine": 36,
-    "subject": {
-     "kind": "command",
-     "name": "capture",
-     "line": 34,
-     "endLine": 36
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#translation-no-dedupe",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "automation-reads-event",
-    "category": "slices",
-    "profile": "eventmodeling",
-    "message": "Automation on \"order-placed\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingFulfilmentWorker(...) fed by order-placed, and start from it: \"order-placed from [PendingFulfilmentWorker] -> ...\" or \"from [PendingFulfilmentWorker] -> ...\"",
-    "line": 43,
-    "endLine": 43,
-    "subject": {
-     "kind": "policy",
-     "name": "order-placed",
-     "line": 43,
-     "endLine": 43
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "automation-reads-event",
-    "category": "slices",
-    "profile": "eventmodeling",
-    "message": "Automation on \"item-added\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingGiftWorker(...) fed by item-added, and start from it: \"item-added from [PendingGiftWorker] -> ...\" or \"from [PendingGiftWorker] -> ...\"",
-    "line": 46,
-    "endLine": 47,
-    "subject": {
-     "kind": "policy",
-     "name": "item-added",
-     "line": 46,
-     "endLine": 47
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "automation-reads-event",
-    "category": "slices",
-    "profile": "eventmodeling",
-    "message": "Automation policy Notify on \"order-placed\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingNotify(...) fed by order-placed, and start from it: \"policy Notify = order-placed from [PendingNotify] -> ...\" or \"policy Notify = from [PendingNotify] -> ...\"",
-    "line": 48,
-    "endLine": 49,
-    "subject": {
-     "kind": "policy",
-     "name": "policy Notify",
-     "line": 48,
-     "endLine": 49
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
     "namespace": "eventline",
     "tier": "core"
    }
   ],
   "eventmodeling": [
    {
+    "severity": "warn",
+    "rule": "lagging-guard",
+    "category": "references",
+    "profile": "core",
+    "message": "Command \"user -> placeOrder\" decides \"cart.empty\" from read model \"CartView\", which may lag its events, so two requests can both pass. Read the events with a * fact in on [...] and branch on count(...), or mark the read @strong if CartView is updated in the same write",
+    "line": 26,
+    "endLine": 30,
+    "subject": {
+     "kind": "command",
+     "name": "placeOrder",
+     "line": 26,
+     "endLine": 30
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#lagging-guard",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "assumed-events",
+    "category": "references",
+    "profile": "eventmodeling",
+    "message": "No command or policy emits: readmodel. The model assumes these facts.",
+    "line": "",
+    "endLine": null,
+    "subject": null,
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#assumed-events",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "warn",
+    "rule": "link-url",
+    "category": "links",
+    "profile": "core",
+    "message": "read model CartView has an @link with url \"ftp-ish\". Use an http(s) address or a path.",
+    "line": 39,
+    "endLine": 39,
+    "subject": {
+     "kind": "view",
+     "name": "CartView",
+     "line": 39,
+     "endLine": 39
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#link-url",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "warn",
+    "rule": "link-target",
+    "category": "links",
+    "profile": "core",
+    "message": "policy Notify has an @link to \"nonsense\", which is not a diagram. Choose one of: eventmodel, context, contextmap, flow.",
+    "line": 48,
+    "endLine": 49,
+    "subject": {
+     "kind": "policy",
+     "name": "policy Notify",
+     "line": 48,
+     "endLine": 49
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#link-target",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "warn",
+    "rule": "link-target",
+    "category": "links",
+    "profile": "core",
+    "message": "policy cron \"0 * * * *\" has an @link to \"cmd:nope\", which is not a box on the event model.",
+    "line": 53,
+    "endLine": 54,
+    "subject": {
+     "kind": "policy",
+     "name": "cron \"0 * * * *\"",
+     "line": 53,
+     "endLine": 54
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#link-target",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "warn",
+    "rule": "link-target",
+    "category": "links",
+    "profile": "core",
+    "message": "boundary Cart has an @link with neither to=\"...\" nor url=\"...\".",
+    "line": 7,
+    "endLine": 7,
+    "subject": {
+     "kind": "boundary",
+     "name": "Cart",
+     "line": 7,
+     "endLine": 7
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#link-target",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "unsourced-view-field",
+    "category": "fields",
+    "profile": "eventmodeling",
+    "message": "Read model \"Activity\" shows \"n\", which no event it projects from carries. Add it to an event, or compute it (name: expression)",
+    "line": 41,
+    "endLine": 41,
+    "subject": {
+     "kind": "view",
+     "name": "Activity",
+     "line": 41,
+     "endLine": 41
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unsourced-view-field",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "automation-reads-event",
+    "category": "slices",
+    "profile": "eventmodeling",
+    "message": "Automation on \"order-placed\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingFulfilmentWorker(...) fed by order-placed, and start from it: \"order-placed from [PendingFulfilmentWorker] -> ...\" or \"from [PendingFulfilmentWorker] -> ...\"",
+    "line": 43,
+    "endLine": 43,
+    "subject": {
+     "kind": "policy",
+     "name": "order-placed",
+     "line": 43,
+     "endLine": 43
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "automation-reads-event",
+    "category": "slices",
+    "profile": "eventmodeling",
+    "message": "Automation on \"item-added\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingGiftWorker(...) fed by item-added, and start from it: \"item-added from [PendingGiftWorker] -> ...\" or \"from [PendingGiftWorker] -> ...\"",
+    "line": 46,
+    "endLine": 47,
+    "subject": {
+     "kind": "policy",
+     "name": "item-added",
+     "line": 46,
+     "endLine": 47
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "automation-reads-event",
+    "category": "slices",
+    "profile": "eventmodeling",
+    "message": "Automation policy Notify on \"order-placed\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingNotify(...) fed by order-placed, and start from it: \"policy Notify = order-placed from [PendingNotify] -> ...\" or \"policy Notify = from [PendingNotify] -> ...\"",
+    "line": 48,
+    "endLine": 49,
+    "subject": {
+     "kind": "policy",
+     "name": "policy Notify",
+     "line": 48,
+     "endLine": 49
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
+    "namespace": "eventline",
+    "tier": "core"
+   }
+  ],
+  "opinionated": [
+   {
     "severity": "info",
     "rule": "command-inputs",
     "category": "structure",
-    "profile": "core",
+    "profile": "opinionated",
     "message": "Command \"user -> addItem\" lists no facts it needs (fine for a command that creates something)",
     "line": 17,
     "endLine": 19,
@@ -1529,7 +1211,7 @@
     "severity": "info",
     "rule": "command-trigger",
     "category": "triggers",
-    "profile": "core",
+    "profile": "opinionated",
     "message": "Command \"user -> placeOrder\" does not say what is used to reach it (add: @trigger(type=ui, name=\"...\"))",
     "line": 26,
     "endLine": 30,
@@ -1548,7 +1230,7 @@
     "severity": "info",
     "rule": "command-trigger",
     "category": "triggers",
-    "profile": "core",
+    "profile": "opinionated",
     "message": "Command \"stripe-webhook -> capture\" does not say what is used to reach it (add: @trigger(type=ui, name=\"...\"))",
     "line": 34,
     "endLine": 36,
@@ -1565,85 +1247,9 @@
    },
    {
     "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
-    "message": "Policy on \"order-placed\" has an unguarded rule",
-    "line": 43,
-    "endLine": 43,
-    "subject": {
-     "kind": "policy",
-     "name": "order-placed",
-     "line": 43,
-     "endLine": 43
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#policy-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
-    "message": "Policy on \"payment-captured\" has an unguarded rule",
-    "line": 44,
-    "endLine": 44,
-    "subject": {
-     "kind": "policy",
-     "name": "payment-captured",
-     "line": 44,
-     "endLine": 44
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#policy-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
-    "message": "Policy Notify has an unguarded rule",
-    "line": 49,
-    "endLine": 49,
-    "subject": {
-     "kind": "policy",
-     "name": "policy Notify",
-     "line": 48,
-     "endLine": 49
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#policy-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
-    "message": "Policy on \"readmodel\" has an unguarded rule",
-    "line": 55,
-    "endLine": 55,
-    "subject": {
-     "kind": "policy",
-     "name": "readmodel",
-     "line": 55,
-     "endLine": 55
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#policy-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
     "rule": "assumed-events",
     "category": "references",
-    "profile": "core",
+    "profile": "eventmodeling",
     "message": "No command or policy emits: readmodel. The model assumes these facts.",
     "line": "",
     "endLine": null,
@@ -1750,44 +1356,6 @@
    },
    {
     "severity": "info",
-    "rule": "slice-no-scenario",
-    "category": "scenarios",
-    "profile": "eventmodeling",
-    "message": "5 of 6 commands and read models have no scenario, starting with \"placeOrder\"",
-    "line": 26,
-    "endLine": 30,
-    "subject": {
-     "kind": "command",
-     "name": "placeOrder",
-     "line": 26,
-     "endLine": 30
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "translation-no-dedupe",
-    "category": "fields",
-    "profile": "eventmodeling",
-    "message": "Command \"capture\" comes from outside system \"stripe-webhook\", which can deliver the same fact twice. Say which field tells a repeat from a new one: @dedupe(eventId)",
-    "line": 34,
-    "endLine": 36,
-    "subject": {
-     "kind": "command",
-     "name": "capture",
-     "line": 34,
-     "endLine": 36
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#translation-no-dedupe",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
@@ -1840,6 +1408,44 @@
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "slice-no-scenario",
+    "category": "scenarios",
+    "profile": "opinionated",
+    "message": "5 of 6 commands and read models have no scenario, starting with \"placeOrder\"",
+    "line": 26,
+    "endLine": 30,
+    "subject": {
+     "kind": "command",
+     "name": "placeOrder",
+     "line": 26,
+     "endLine": 30
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "translation-no-dedupe",
+    "category": "fields",
+    "profile": "opinionated",
+    "message": "Command \"capture\" comes from outside system \"stripe-webhook\", which can deliver the same fact twice. Say which field tells a repeat from a new one: @dedupe(eventId)",
+    "line": 34,
+    "endLine": 36,
+    "subject": {
+     "kind": "command",
+     "name": "capture",
+     "line": 34,
+     "endLine": 36
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#translation-no-dedupe",
     "namespace": "eventline",
     "tier": "core"
    }
@@ -1849,7 +1455,7 @@
     "severity": "info",
     "rule": "command-inputs",
     "category": "structure",
-    "profile": "core",
+    "profile": "opinionated",
     "message": "Command \"user -> addItem\" lists no facts it needs (fine for a command that creates something)",
     "line": 17,
     "endLine": 19,
@@ -1887,7 +1493,7 @@
     "severity": "info",
     "rule": "command-trigger",
     "category": "triggers",
-    "profile": "core",
+    "profile": "opinionated",
     "message": "Command \"user -> placeOrder\" does not say what is used to reach it (add: @trigger(type=ui, name=\"...\"))",
     "line": 26,
     "endLine": 30,
@@ -1906,7 +1512,7 @@
     "severity": "info",
     "rule": "command-trigger",
     "category": "triggers",
-    "profile": "core",
+    "profile": "opinionated",
     "message": "Command \"stripe-webhook -> capture\" does not say what is used to reach it (add: @trigger(type=ui, name=\"...\"))",
     "line": 34,
     "endLine": 36,
@@ -1923,85 +1529,9 @@
    },
    {
     "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
-    "message": "Policy on \"order-placed\" has an unguarded rule",
-    "line": 43,
-    "endLine": 43,
-    "subject": {
-     "kind": "policy",
-     "name": "order-placed",
-     "line": 43,
-     "endLine": 43
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#policy-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
-    "message": "Policy on \"payment-captured\" has an unguarded rule",
-    "line": 44,
-    "endLine": 44,
-    "subject": {
-     "kind": "policy",
-     "name": "payment-captured",
-     "line": 44,
-     "endLine": 44
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#policy-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
-    "message": "Policy Notify has an unguarded rule",
-    "line": 49,
-    "endLine": 49,
-    "subject": {
-     "kind": "policy",
-     "name": "policy Notify",
-     "line": 48,
-     "endLine": 49
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#policy-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
-    "message": "Policy on \"readmodel\" has an unguarded rule",
-    "line": 55,
-    "endLine": 55,
-    "subject": {
-     "kind": "policy",
-     "name": "readmodel",
-     "line": 55,
-     "endLine": 55
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#policy-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
     "rule": "assumed-events",
     "category": "references",
-    "profile": "core",
+    "profile": "eventmodeling",
     "message": "No command or policy emits: readmodel. The model assumes these facts.",
     "line": "",
     "endLine": null,
@@ -2107,44 +1637,6 @@
     "tier": "core"
    },
    {
-    "severity": "info",
-    "rule": "slice-no-scenario",
-    "category": "scenarios",
-    "profile": "eventmodeling",
-    "message": "5 of 6 commands and read models have no scenario, starting with \"placeOrder\"",
-    "line": 26,
-    "endLine": 30,
-    "subject": {
-     "kind": "command",
-     "name": "placeOrder",
-     "line": 26,
-     "endLine": 30
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "translation-no-dedupe",
-    "category": "fields",
-    "profile": "eventmodeling",
-    "message": "Command \"capture\" comes from outside system \"stripe-webhook\", which can deliver the same fact twice. Say which field tells a repeat from a new one: @dedupe(eventId)",
-    "line": 34,
-    "endLine": 36,
-    "subject": {
-     "kind": "command",
-     "name": "capture",
-     "line": 34,
-     "endLine": 36
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#translation-no-dedupe",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
     "severity": "warn",
     "rule": "automation-reads-event",
     "category": "slices",
@@ -2198,6 +1690,44 @@
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "slice-no-scenario",
+    "category": "scenarios",
+    "profile": "opinionated",
+    "message": "5 of 6 commands and read models have no scenario, starting with \"placeOrder\"",
+    "line": 26,
+    "endLine": 30,
+    "subject": {
+     "kind": "command",
+     "name": "placeOrder",
+     "line": 26,
+     "endLine": 30
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "translation-no-dedupe",
+    "category": "fields",
+    "profile": "opinionated",
+    "message": "Command \"capture\" comes from outside system \"stripe-webhook\", which can deliver the same fact twice. Say which field tells a repeat from a new one: @dedupe(eventId)",
+    "line": 34,
+    "endLine": 36,
+    "subject": {
+     "kind": "command",
+     "name": "capture",
+     "line": 34,
+     "endLine": 36
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#translation-no-dedupe",
     "namespace": "eventline",
     "tier": "core"
    },

@@ -53,7 +53,7 @@ test('US2: misuse of always is a parse error on its line', () => {
 });
 
 test('US3: checks treat always events as recorded', () => {
-  for (const profile of ['core', 'eventmodeling']) {
+  for (const profile of ['core', 'eventmodeling', 'opinionated']) {
     const rules = (text) => check(parse(text), { profile }).filter((f) => f.rule !== 'many-events').map((f) => `${f.rule}: ${f.message}`).sort();
     const noMissing = (list) => list.filter((r) => !r.startsWith('missing-default'));
     assert.deepEqual(rules(nav), noMissing(rules(repeated)), `${profile}: same findings as repeating the event in each branch, apart from many-events and missing-default (#185)`);
@@ -62,11 +62,11 @@ test('US3: checks treat always events as recorded', () => {
   const unsourced = check(parse(HEAD + CMD + '  --[always]--> [navigation-attempted { key, who }]\n' + branches()), { profile: 'eventmodeling' });
   const f = unsourced.find((x) => x.rule === 'unsourced-event-field');
   assert.ok(f && f.line === 7 && /who/.test(f.message), 'unsourced-event-field reports on the always line');
-  const refusing = check(parse('a -> go()\n  --[always]--> [x]\n  --[no]--> reject NO\n  --[default]--> reject LATER'));
+  const refusing = check(parse('a -> go()\n  --[always]--> [x]\n  --[no]--> reject NO\n  --[default]--> reject LATER'), { profile: 'eventmodeling' });
   assert.ok(refusing.some((x) => x.rule === 'no-events' && /every outcome refuses, so its always events are never recorded/.test(x.message)));
   const noDefault = check(parse(nav));
   assert.ok(!noDefault.some((x) => x.rule === 'missing-default'), 'always works like finally, so no default is needed (#185)');
-  const hints = check(parse('event x { id }\na -> go(id)\n  --[always]--> [x { id }]\n  --[default]--> [y { id }]'), { profile: 'eventmodeling' });
+  const hints = check(parse('event x { id }\na -> go(id)\n  --[always]--> [x { id }]\n  --[default]--> [y { id }]'), { profile: 'opinionated' });
   assert.ok(!hints.some((x) => x.rule === 'many-events'), 'many-events ignores always events');
 });
 
@@ -103,7 +103,7 @@ User -> requestRefund(orderId, details, requestId: orderId)
   -[details.amount > $50.00]-> [refund-maximum-exceeded { requestId }]
   -[always]-> [refund-requested { requestId, orderId, details }]
 `;
-const rules185 = (text) => check(parse(text)).filter((f) => ['missing-default', 'always-repeated', 'no-events', 'unknown-return', 'unsourced-return-field'].includes(f.rule));
+const rules185 = (text) => check(parse(text), { profile: 'eventmodeling' }).filter((f) => ['missing-default', 'always-repeated', 'no-events', 'unknown-return', 'unsourced-return-field'].includes(f.rule));
 
 test('#185 US1: a guarded branch plus always needs no default', () => {
   assert.deepEqual(rules185(REFUND), []);

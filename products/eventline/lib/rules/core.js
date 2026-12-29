@@ -76,7 +76,7 @@ function namingIssues(model) {
 function inputIssues(cmd, id) {
   const out = [];
   if (!cmd.on.length && !cmd.from.length) out.push(finding('info', 'command-inputs', `Command "${id}" lists no facts it needs (fine for a command that creates something)`, cmd.line));
-  if (!Model.recordedEvents(cmd).size) out.push(finding('warn', 'no-events', cmd.always ? `Command "${id}" never records an event: every outcome refuses, so its always events are never recorded` : `Command "${id}" never records an event; every command records at least one on its happy path`, cmd.line));
+  if (!Model.recordedEvents(cmd).size) out.push(finding('info', 'no-events', cmd.always ? `Command "${id}" never records an event: every outcome refuses, so its always events are never recorded` : `Command "${id}" never records an event; every command records at least one on its happy path`, cmd.line));
   return out;
 }
 
@@ -271,7 +271,7 @@ function queryIssues(view) {
 /* Every read model rule, in order. */
 function viewIssues(model, f) {
   return model.views.flatMap((view) => [
-    ...(view.sources.length ? [] : [finding('warn', 'view-sources', `Read model "${view.name}" has no source events`, view.line)]),
+    ...(view.sources.length ? [] : [finding('info', 'view-sources', `Read model "${view.name}" has no source events`, view.line)]),
     ...triggerIssues(view.triggers, `Read model "${view.name}"`, view.line),
     ...queryIssues(view),
     ...scenarioIssues(view.scenarios, `Read model "${view.name}"`),
@@ -304,15 +304,10 @@ function inlineIssues(model, view, f) {
 
 /* How a policy's findings name it. */
 
-/* from-facts and policy-guard for every policy. */
-function policyIssues(model, f) {
-  return model.policies.flatMap((pol) => {
-    const who = policyWho(pol);
-    return [
-      ...pol.from.filter((x) => !x.target && !x.matches.length && !x.lost).map((x) => finding('warn', 'from-facts', `Policy ${who} reads "${x.name}" in from [...], but no such read model is declared`, pol.line)),
-      ...(pol.trigger.event ? pol.rules.filter((r) => !r.guard).map((r) => finding('info', 'policy-guard', `Policy ${who} has an unguarded rule`, r.line)) : []),
-    ];
-  });
+/* from-facts for every policy. */
+function policyIssues(model) {
+  return model.policies.flatMap((pol) => pol.from.filter((x) => !x.target && !x.matches.length && !x.lost)
+    .map((x) => finding('warn', 'from-facts', `Policy ${policyWho(pol)} reads "${x.name}" in from [...], but no such read model is declared`, pol.line)));
 }
 
 /* unpublished-event: a context reads an event that another context emits and leaves out of its publishes list; a context without that list is only a lane. */
@@ -775,7 +770,7 @@ function signatureIssues(model) {
 
 function check(model) {
   const f = facts(model);
-  return [...namingIssues(model), ...nameIssues(model), ...commandIssues(model, f), ...signatureIssues(model), ...viewIssues(model, f), ...policyIssues(model, f), ...contextIssues(model), ...modelIssues(model), ...tagIssues(model), ...confidenceIssues(model), ...tagQueryIssues(model), ...appendIssues(model), ...returnIssues(model), ...awaitIssues(model), ...serviceIssues(model), ...workerIssues(model), ...splitIssues(model), ...idIssues(model)];
+  return [...namingIssues(model), ...nameIssues(model), ...commandIssues(model, f), ...signatureIssues(model), ...viewIssues(model, f), ...policyIssues(model), ...contextIssues(model), ...modelIssues(model), ...tagIssues(model), ...confidenceIssues(model), ...tagQueryIssues(model), ...appendIssues(model), ...returnIssues(model), ...awaitIssues(model), ...serviceIssues(model), ...workerIssues(model), ...splitIssues(model), ...idIssues(model)];
 }
 
 module.exports = { coreIssues: check };

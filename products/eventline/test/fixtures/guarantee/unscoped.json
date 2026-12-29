@@ -158,25 +158,6 @@
   "core": [
    {
     "severity": "info",
-    "rule": "command-inputs",
-    "category": "structure",
-    "profile": "core",
-    "message": "Command \"user -> go\" lists no facts it needs (fine for a command that creates something)",
-    "line": 2,
-    "endLine": 3,
-    "subject": {
-     "kind": "command",
-     "name": "go",
-     "line": 2,
-     "endLine": 3
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#command-inputs",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
     "rule": "unknown-actor",
     "category": "references",
     "profile": "core",
@@ -191,150 +172,6 @@
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unknown-actor",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
-    "message": "Policy on \"x-done\" has an unguarded rule",
-    "line": 5,
-    "endLine": 5,
-    "subject": {
-     "kind": "policy",
-     "name": "x-done",
-     "line": 5,
-     "endLine": 5
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#policy-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "boundaries",
-    "category": "boundary",
-    "profile": "core",
-    "message": "No boundary declared and no command queries events by tag or states an append condition; state a boundary, a tag query or an append condition to give commands a consistency scope",
-    "line": "",
-    "endLine": null,
-    "subject": null,
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#boundaries",
-    "namespace": "eventline",
-    "tier": "core"
-   }
-  ],
-  "workshop": [
-   {
-    "severity": "info",
-    "rule": "command-inputs",
-    "category": "structure",
-    "profile": "core",
-    "message": "Command \"user -> go\" lists no facts it needs (fine for a command that creates something)",
-    "line": 2,
-    "endLine": 3,
-    "subject": {
-     "kind": "command",
-     "name": "go",
-     "line": 2,
-     "endLine": 3
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#command-inputs",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "unknown-actor",
-    "category": "references",
-    "profile": "core",
-    "message": "\"user\" in \"go\" is neither a declared actor nor a system external",
-    "line": 2,
-    "endLine": 3,
-    "subject": {
-     "kind": "command",
-     "name": "go",
-     "line": 2,
-     "endLine": 3
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unknown-actor",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
-    "message": "Policy on \"x-done\" has an unguarded rule",
-    "line": 5,
-    "endLine": 5,
-    "subject": {
-     "kind": "policy",
-     "name": "x-done",
-     "line": 5,
-     "endLine": 5
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#policy-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "boundaries",
-    "category": "boundary",
-    "profile": "core",
-    "message": "No boundary declared and no command queries events by tag or states an append condition; state a boundary, a tag query or an append condition to give commands a consistency scope",
-    "line": "",
-    "endLine": null,
-    "subject": null,
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#boundaries",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "slice-no-scenario",
-    "category": "scenarios",
-    "profile": "eventmodeling",
-    "message": "2 of 2 commands and read models have no scenario, starting with \"go\"",
-    "line": 2,
-    "endLine": 3,
-    "subject": {
-     "kind": "command",
-     "name": "go",
-     "line": 2,
-     "endLine": 3
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "automation-reads-event",
-    "category": "slices",
-    "profile": "eventmodeling",
-    "message": "Automation on \"x-done\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingW(...) fed by x-done, and start from it: \"x-done from [PendingW] -> ...\" or \"from [PendingW] -> ...\"",
-    "line": 5,
-    "endLine": 5,
-    "subject": {
-     "kind": "policy",
-     "name": "x-done",
-     "line": 5,
-     "endLine": 5
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
     "namespace": "eventline",
     "tier": "core"
    }
@@ -342,9 +179,49 @@
   "eventmodeling": [
    {
     "severity": "info",
+    "rule": "unknown-actor",
+    "category": "references",
+    "profile": "core",
+    "message": "\"user\" in \"go\" is neither a declared actor nor a system external",
+    "line": 2,
+    "endLine": 3,
+    "subject": {
+     "kind": "command",
+     "name": "go",
+     "line": 2,
+     "endLine": 3
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unknown-actor",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "automation-reads-event",
+    "category": "slices",
+    "profile": "eventmodeling",
+    "message": "Automation on \"x-done\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingW(...) fed by x-done, and start from it: \"x-done from [PendingW] -> ...\" or \"from [PendingW] -> ...\"",
+    "line": 5,
+    "endLine": 5,
+    "subject": {
+     "kind": "policy",
+     "name": "x-done",
+     "line": 5,
+     "endLine": 5
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
+    "namespace": "eventline",
+    "tier": "core"
+   }
+  ],
+  "opinionated": [
+   {
+    "severity": "info",
     "rule": "command-inputs",
     "category": "structure",
-    "profile": "core",
+    "profile": "opinionated",
     "message": "Command \"user -> go\" lists no facts it needs (fine for a command that creates something)",
     "line": 2,
     "endLine": 3,
@@ -380,53 +257,15 @@
    },
    {
     "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
-    "message": "Policy on \"x-done\" has an unguarded rule",
-    "line": 5,
-    "endLine": 5,
-    "subject": {
-     "kind": "policy",
-     "name": "x-done",
-     "line": 5,
-     "endLine": 5
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#policy-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
     "rule": "boundaries",
     "category": "boundary",
-    "profile": "core",
+    "profile": "opinionated",
     "message": "No boundary declared and no command queries events by tag or states an append condition; state a boundary, a tag query or an append condition to give commands a consistency scope",
     "line": "",
     "endLine": null,
     "subject": null,
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#boundaries",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "slice-no-scenario",
-    "category": "scenarios",
-    "profile": "eventmodeling",
-    "message": "2 of 2 commands and read models have no scenario, starting with \"go\"",
-    "line": 2,
-    "endLine": 3,
-    "subject": {
-     "kind": "command",
-     "name": "go",
-     "line": 2,
-     "endLine": 3
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
     "namespace": "eventline",
     "tier": "core"
    },
@@ -446,6 +285,25 @@
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "slice-no-scenario",
+    "category": "scenarios",
+    "profile": "opinionated",
+    "message": "2 of 2 commands and read models have no scenario, starting with \"go\"",
+    "line": 2,
+    "endLine": 3,
+    "subject": {
+     "kind": "command",
+     "name": "go",
+     "line": 2,
+     "endLine": 3
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
     "namespace": "eventline",
     "tier": "core"
    }
@@ -455,7 +313,7 @@
     "severity": "info",
     "rule": "command-inputs",
     "category": "structure",
-    "profile": "core",
+    "profile": "opinionated",
     "message": "Command \"user -> go\" lists no facts it needs (fine for a command that creates something)",
     "line": 2,
     "endLine": 3,
@@ -491,53 +349,15 @@
    },
    {
     "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
-    "message": "Policy on \"x-done\" has an unguarded rule",
-    "line": 5,
-    "endLine": 5,
-    "subject": {
-     "kind": "policy",
-     "name": "x-done",
-     "line": 5,
-     "endLine": 5
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#policy-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
     "rule": "boundaries",
     "category": "boundary",
-    "profile": "core",
+    "profile": "opinionated",
     "message": "No boundary declared and no command queries events by tag or states an append condition; state a boundary, a tag query or an append condition to give commands a consistency scope",
     "line": "",
     "endLine": null,
     "subject": null,
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#boundaries",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "slice-no-scenario",
-    "category": "scenarios",
-    "profile": "eventmodeling",
-    "message": "2 of 2 commands and read models have no scenario, starting with \"go\"",
-    "line": 2,
-    "endLine": 3,
-    "subject": {
-     "kind": "command",
-     "name": "go",
-     "line": 2,
-     "endLine": 3
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
     "namespace": "eventline",
     "tier": "core"
    },
@@ -557,6 +377,25 @@
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "slice-no-scenario",
+    "category": "scenarios",
+    "profile": "opinionated",
+    "message": "2 of 2 commands and read models have no scenario, starting with \"go\"",
+    "line": 2,
+    "endLine": 3,
+    "subject": {
+     "kind": "command",
+     "name": "go",
+     "line": 2,
+     "endLine": 3
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
     "namespace": "eventline",
     "tier": "core"
    }

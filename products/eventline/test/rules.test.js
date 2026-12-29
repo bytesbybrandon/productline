@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { parse, check, RULES } = require('../lib');
 const { CATEGORIES, PROFILES } = require('../lib/rules');
+const { resolve } = require('../lib/rules/profiles');
 
 const found = (text, profile = 'slicerm') => check(parse(text), { profile });
 const ids = (text, profile) => found(text, profile).map((i) => i.rule);
@@ -26,15 +27,15 @@ test('the default profile is core, and each profile includes the one before it',
   assert.throws(() => check(parse(SHOP), { profile: 'nope' }), /Unknown profile "nope"/);
 });
 
-test('every rule that can report is in the catalogue, with its own text, and reports the severity the catalogue gives it', () => {
+test('every rule that can report is in the catalogue, with its own text, and reports a severity a profile gives it', () => {
   const seen = new Set();
   const texts = [...['twitter-pure', 'billing', 'rate-limiter', 'payment-webhook'].map(example), SHOP.replace('sku }', 'sku, x }')];
-  for (const text of texts) for (const profile of PROFILES.filter((p) => p !== 'workshop')) for (const i of found(text, profile)) seen.add(`${i.rule}:${i.severity}`);
+  for (const text of texts) for (const profile of PROFILES) for (const i of found(text, profile)) seen.add(`${i.rule}:${i.severity}`);
   const byId = new Map(RULES.map((r) => [r.id, r]));
   for (const key of seen) {
     const [id, severity] = key.split(':');
     assert.ok(byId.has(id), `${id} reports but is not in lib/rules/catalogue.js`);
-    assert.ok(severity === byId.get(id).severity || severity === byId.get(id).slicerm, `${id} reports ${severity}, the catalogue says ${byId.get(id).severity}`);
+    assert.ok(PROFILES.some((p) => resolve([p]).severity('eventline', id) === severity), `${id} reports ${severity}, the catalogue says ${byId.get(id).severity}`);
   }
   assert.equal(new Set(RULES.map((r) => r.id)).size, RULES.length, 'rule ids are unique');
   for (const r of RULES) {
@@ -70,10 +71,10 @@ test('unsourced fields: an event holds only what its command was given, and comp
 
 test('dependency-cycle finds commands that wait on each other in a loop', () => {
   const loop = 'user -> a(id)\non [b-done(id)]\n  --[default]--> [a-done { id }]\nuser -> b(id)\non [a-done(id)]\n  --[default]--> [b-done { id }]\n';
-  const [i] = found(loop, 'eventmodeling').filter((x) => x.rule === 'dependency-cycle');
+  const [i] = found(loop, 'opinionated').filter((x) => x.rule === 'dependency-cycle');
   assert.match(i.message, /command "a", command "b" wait on each other/);
   const chain = 'user -> a(id)\n  --[default]--> [a-done { id }]\nuser -> b(id)\non [a-done(id)]\n  --[default]--> [b-done { id }]\n';
-  assert.ok(!ids(chain, 'eventmodeling').includes('dependency-cycle'));
+  assert.ok(!ids(chain, 'opinionated').includes('dependency-cycle'));
   for (const name of ['twitter-pure', 'billing', 'rate-limiter', 'payment-webhook']) assert.ok(!ids(example(name), 'slicerm').includes('dependency-cycle'), name);
 });
 
@@ -123,9 +124,9 @@ test('routes: two things on one route in one context are reported, two triggers 
 
 test('hints stay quiet unless something is unusual, and the examples do not trip any rule above info beyond known gaps', () => {
   const many = 'user -> go(id)\n  --[default]--> [a-done { id }, b-done { id }]\n';
-  assert.ok(ids(many, 'eventmodeling').includes('many-events'));
-  assert.ok(!ids(SHOP, 'eventmodeling').includes('many-events'));
-  assert.ok(ids('view V(id) = [a*(id), b*(id), c*(id), d*(id)] => { id }', 'eventmodeling').includes('view-many-sources'));
+  assert.ok(ids(many, 'opinionated').includes('many-events'));
+  assert.ok(!ids(SHOP, 'opinionated').includes('many-events'));
+  assert.ok(ids('view V(id) = [a*(id), b*(id), c*(id), d*(id)] => { id }', 'opinionated').includes('view-many-sources'));
 });
 
 test('the rules reference is the one the catalogue produces', () => {
@@ -153,25 +154,25 @@ const CMD2 = 'user -> go(id) %A%\n  --[default]--> [a-done { id }, b-done { id }
 const withAnn = (a) => CMD2.replace('%A%', a);
 
 test('@accept keeps a finding in the list, marked with its reason, and does not change its severity', () => {
-  const plain = found(withAnn(''), 'eventmodeling').find((i) => i.rule === 'many-events');
-  const acc = found(withAnn('@accept(rule="many-events", reason="One fact told in two parts")'), 'eventmodeling').find((i) => i.rule === 'many-events');
+  const plain = found(withAnn(''), 'opinionated').find((i) => i.rule === 'many-events');
+  const acc = found(withAnn('@accept(rule="many-events", reason="One fact told in two parts")'), 'opinionated').find((i) => i.rule === 'many-events');
   assert.equal(acc.severity, plain.severity);
   assert.equal(acc.accepted.reason, 'One fact told in two parts');
   assert.equal(plain.accepted, undefined);
 });
 
 test('@accept needs a real rule and a reason, and one that accepts nothing is reported', () => {
-  const r = (a) => ids(withAnn(a), 'eventmodeling').filter((x) => x.startsWith('accept'));
+  const r = (a) => ids(withAnn(a), 'opinionated').filter((x) => x.startsWith('accept'));
   assert.deepEqual(r('@accept(rule="many-events", reason="x")'), []);
   assert.deepEqual(r('@accept(rule="many-events")'), ['accept-invalid']);
   assert.deepEqual(r('@accept(rule="nonsense", reason="x")'), ['accept-invalid']);
   assert.deepEqual(r('@accept(reason="x")'), ['accept-invalid']);
-  assert.match(found(withAnn('@accept'), 'eventmodeling').find((x) => x.rule === 'accept-invalid').message, /needs rule="\.\.\." naming a rule in the catalogue$/);
+  assert.match(found(withAnn('@accept'), 'opinionated').find((x) => x.rule === 'accept-invalid').message, /needs rule="\.\.\." naming a rule in the catalogue$/);
   assert.deepEqual(r('@accept(rule="view-many-sources", reason="x")'), ['accept-unused']);
 });
 
 test('@hotspot is an open question: reported while open, quiet when resolved, and checked for its kind, category and status', () => {
-  const r = (a, p = 'eventmodeling') => ids(withAnn(a), p).filter((x) => x.startsWith('hotspot'));
+  const r = (a, p = 'opinionated') => ids(withAnn(a), p).filter((x) => x.startsWith('hotspot'));
   assert.deepEqual(r('@hotspot("Does the guest lose the deposit?")'), ['hotspot-open']);
   assert.deepEqual(r('@hotspot("Q", kind=assumption, category=rule, status=resolved)'), []);
   assert.deepEqual(r('@hotspot("Q", kind=nope)'), ['hotspot-invalid']);
@@ -182,25 +183,25 @@ test('@hotspot is an open question: reported while open, quiet when resolved, an
   assert.ok(r('@hotspot').includes('hotspot-invalid'), 'a bare @hotspot has no question');
 });
 
-test('workshop runs the guidelines and reports every one of them as info', () => {
-  const list = found(SHOP.replace('sku }', 'sku, x }'), 'workshop');
+test('eventmodeling reports what it adds as info, and opinionated raises it', () => {
+  const list = found(SHOP.replace('sku }', 'sku, x }'), 'eventmodeling');
   assert.ok(list.some((i) => i.rule === 'unsourced-event-field'));
   assert.ok(list.filter((i) => i.profile !== 'core').every((i) => i.severity === 'info'));
-  assert.equal(found(SHOP.replace('sku }', 'sku, x }'), 'eventmodeling').find((i) => i.rule === 'unsourced-event-field').severity, 'warn');
+  assert.equal(found(SHOP.replace('sku }', 'sku, x }'), 'opinionated').find((i) => i.rule === 'unsourced-event-field').severity, 'warn');
 });
 
 test('@dedupe and @correlate name keys of outside facts: they count as supplied, and an outside command without one is hinted', () => {
   const ext = (a) => `system S { external: carrier (translator) }\ncarrier -> scanReceived(parcelId) ${a}\n  --[default]--> [parcel-scanned { parcelId, scanId }]\n`;
-  assert.ok(ids(ext(''), 'eventmodeling').includes('unsourced-event-field'));
-  assert.ok(!ids(ext('@dedupe(scanId)'), 'eventmodeling').includes('unsourced-event-field'));
-  assert.ok(!ids(ext('@correlate(scanId)'), 'eventmodeling').includes('unsourced-event-field'));
-  assert.ok(ids(ext(''), 'eventmodeling').includes('translation-no-dedupe'));
-  assert.ok(!ids(ext('@dedupe(scanId)'), 'eventmodeling').includes('translation-no-dedupe'));
+  assert.ok(ids(ext(''), 'opinionated').includes('unsourced-event-field'));
+  assert.ok(!ids(ext('@dedupe(scanId)'), 'opinionated').includes('unsourced-event-field'));
+  assert.ok(!ids(ext('@correlate(scanId)'), 'opinionated').includes('unsourced-event-field'));
+  assert.ok(ids(ext(''), 'opinionated').includes('translation-no-dedupe'));
+  assert.ok(!ids(ext('@dedupe(scanId)'), 'opinionated').includes('translation-no-dedupe'));
   const inbox = 'view Inbox(id) = [parcel-scanned*(id)] => { id, scanId }\n' + ext('@dedupe(scanId)');
-  assert.ok(!ids(inbox, 'eventmodeling').includes('unsourced-view-field'));
+  assert.ok(!ids(inbox, 'opinionated').includes('unsourced-view-field'));
   const view = 'view Inbox(id) = [parcel-scanned*(id)] => { id, deliveryId } @dedupe(deliveryId)\n' + ext('@dedupe(scanId)');
-  assert.ok(!ids(view, 'eventmodeling').includes('unsourced-view-field'), 'on a view, a key of the delivery counts for it');
-  assert.ok(!ids('user -> a(id)\n  --[default]--> [a-done { id }]\n', 'eventmodeling').includes('translation-no-dedupe'), 'only outside commands');
+  assert.ok(!ids(view, 'opinionated').includes('unsourced-view-field'), 'on a view, a key of the delivery counts for it');
+  assert.ok(!ids('user -> a(id)\n  --[default]--> [a-done { id }]\n', 'opinionated').includes('translation-no-dedupe'), 'only outside commands');
 });
 
 const STEPPED = (body) => `user -> pay(id)\n  --[too poor]--> reject NO_FUNDS\n  --[default]--> [paid { id }]\n  scenario "s" {\n${body}\n  }\n`;
@@ -368,10 +369,9 @@ test('no rule text people read says view where it means a read model', () => {
 
 test('event-declared-unused hints at a declaration nothing uses', () => {
   const t = 'event ghost-seen { id }\nevent x-done { id }\nuser -> go(id)\n  --[default]--> [x-done { id }]';
-  const hits = found(t, 'eventmodeling').filter((i) => i.rule === 'event-declared-unused');
+  const hits = found(t, 'opinionated').filter((i) => i.rule === 'event-declared-unused');
   assert.equal(hits.length, 1); assert.match(hits[0].message, /ghost-seen/); assert.equal(hits[0].severity, 'info'); assert.equal(hits[0].line, 1);
-  assert.ok(ids(t, 'workshop').includes('event-declared-unused'));
-  assert.ok(!ids(t, 'core').includes('event-declared-unused'));
+  for (const p of ['core', 'eventmodeling']) assert.ok(!ids(t, p).includes('event-declared-unused'), p);
 });
 
 test('a declared event is not assumed, and its declared fields feed unsourced-view-field', () => {
@@ -387,15 +387,15 @@ test('event-contract-mismatch checks each recording against the declaration', ()
   const good = base + 'user -> add(cartId, sku)\n  --[default]--> [item-added { cartId, sku, addedAt: clock.wall(), note: "x" }]';
   const bad = base + 'user -> add(cartId, sku)\n  --[default]--> [item-added { cartId, sku, addedAt: clock.wall() }]\nuser -> add2(cartId, colour)\n  --[default]--> [item-added { cartId, colour }]';
   assert.ok(!ids(good, 'slicerm').includes('event-contract-mismatch'));
-  const hits = found(bad, 'eventmodeling').filter((i) => i.rule === 'event-contract-mismatch');
+  const hits = found(bad, 'opinionated').filter((i) => i.rule === 'event-contract-mismatch');
   assert.equal(hits.length, 1); assert.equal(hits[0].line, 5); assert.equal(hits[0].severity, 'warn');
   assert.match(hits[0].message, /colour/); assert.match(hits[0].message, /sku/); assert.match(hits[0].message, /addedAt/);
-  assert.ok(!ids(bad, 'core').includes('event-contract-mismatch'));
+  assert.ok(ids(bad, 'core').includes('event-contract-mismatch'), 'a recording that contradicts its declaration is wrong under every set');
   const noList = 'event item-added\nuser -> add(cartId)\n  --[default]--> [item-added { cartId }]';
   const noPayload = base + 'user -> add(cartId)\n  --[default]--> [item-added]';
   for (const t of [noList, noPayload]) assert.ok(!ids(t, 'slicerm').includes('event-contract-mismatch'));
   const policyRecords = base + 'x-done { id } -> w -> [item-added { cartId }]';
-  assert.ok(ids(policyRecords, 'eventmodeling').includes('event-contract-mismatch'));
+  assert.ok(ids(policyRecords, 'opinionated').includes('event-contract-mismatch'));
 });
 test('a read model reading an undeclared field is reported by unsourced-view-field', () => {
   const t = 'event item-added { cartId }\nuser -> add(cartId)\n  --[default]--> [item-added { cartId }]\nreadmodel Cart(cartId) = [item-added*(cartId)] => { cartId, sku }';
@@ -422,18 +422,15 @@ test('event-contract-mismatch separates the extra and the missing fields with a 
   assert.match(hit.message, /which the declaration lacks; does not carry "sku"/);
 });
 test('messages about a named policy call it policy Name', () => {
-  const msgs = (t, p = 'eventmodeling') => found(t, p).map((i) => i.message).join('\n');
+  const msgs = (t, p = 'opinionated') => found(t, p).map((i) => i.message).join('\n');
   const named = 'policy NotifyLiker = tweet-liked { tweetId } -> w -> notify(tweetId)\n';
   const all = [
     msgs('policy ShipOrders = from [Missing] -> w -> ship(id)\n', 'core'),
-    msgs(named, 'core'),
     msgs('policy NotifyLiker = tweet-liked { tweetId } -> [noted { userId }]\n'),
     msgs(named.replace('} ->', '} @hotspot("Q", kind=nope) ->')),
     msgs(named.replace('} ->', '} @accept(rule="many-events") ->')),
   ];
   for (const m of all) { assert.match(m, /[Pp]olicy (ShipOrders|NotifyLiker)\b/); assert.doesNotMatch(m, /"(ShipOrders|NotifyLiker)"/); }
-  const guard = found(named, 'core').find((i) => i.rule === 'policy-guard');
-  assert.equal(guard.message, 'Policy NotifyLiker has an unguarded rule');
 });
 test('automation-reads-event keeps a named policy in its message and suggested rewrite', () => {
   const rec = 'user -> like(tweetId)\n  --[default]--> [tweet-liked { tweetId }]\n';
@@ -472,7 +469,7 @@ view Z(id) = [] => { id }
 view Q(id) = [x-done(id)] => { id } @query(key=id)
 `;
   const rules = ['trigger-name', 'trigger-type', 'trigger-route', 'scenario-name', 'scenario-empty', 'scenario-duplicate', 'query-returns', 'projection-trigger', 'view-from-view', 'view-sources'];
-  const found = check(parse(text)).filter((i) => rules.includes(i.rule)).map((i) => `${i.rule} ${i.line}`);
+  const found = check(parse(text), { profile: 'eventmodeling' }).filter((i) => rules.includes(i.rule)).map((i) => `${i.rule} ${i.line}`);
   assert.deepEqual(found, ['trigger-name 1', 'trigger-route 1', 'trigger-type 1', 'scenario-name 3', 'scenario-empty 6', 'scenario-duplicate 8', 'query-returns 11', 'projection-trigger 11', 'view-from-view 12', 'view-sources 13', 'query-returns 14']);
 });
 
@@ -533,7 +530,7 @@ test('the always edge is not a branch, a default or a guard', () => {
   assert.deepEqual(branchFindings('user -> choose(id)\n  --[always]--> [b-made { id }]\n  --[x]--> [a-made { id }]\n  --[x]--> [c-made { id }]\n  --[default]--> [a-made { id }]\n').map((f) => f.slice(0, 2)), [['duplicate-guard', 4]]);
 });
 
-test('an empty guard gets empty-guard, in every spelling, and policies keep policy-guard', () => {
+test('an empty guard gets empty-guard, in every spelling, and policies do not', () => {
   const msg = (n) => `${C} has an empty guard --[]--> (branch ${n}, recording [a-made]); write the condition, or --[default]--> for the happy path.`;
   for (const g of ['--[]-->', '--[ ]-->', '-[]->', '--[ /* x */ ]-->']) {
     assert.deepEqual(branchFindings(`user -> choose(id)\n  ${g} [a-made { id }]\n  --[default]--> [b-made { id }]\n`), [['empty-guard', 2, msg(1)]], g);
@@ -541,7 +538,6 @@ test('an empty guard gets empty-guard, in every spelling, and policies keep poli
   const alone = ids('user -> choose(id) --[]--> [a-made { id }]\n', 'core');
   assert.ok(alone.includes('empty-guard') && alone.includes('missing-default'));
   const policy = ids('user -> one(id) --[default]--> [x-done { id }]\npolicy P = x-done { id } --[]--> w -> two(id)\nw -> two(id) --[default]--> [y-done { id }]\n', 'core');
-  assert.ok(policy.includes('policy-guard'));
   assert.ok(!policy.some((r) => BRANCH_RULES.includes(r)));
 });
 

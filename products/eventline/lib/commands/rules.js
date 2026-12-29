@@ -40,6 +40,6 @@ module.exports = {
     }
     if (opts.format === 'json') { console.log(fmt.json(rules)); return; }
     console.log(fmt.formatOutput('rules', rules, ['id', 'namespace', 'tier', 'profile', 'severity', 'category', 'title']));
-    console.log(Formatter.hints(['Run `eventline-axi validate <file> --profile eventmodeling` to apply the guidelines']).join('\n') + '\n');
+    console.log(Formatter.hints(['Run `eventline-axi validate <file> --profile eventmodeling` for what Event Modeling asks for, or `--profile opinionated` for eventline\'s own opinions too']).join('\n') + '\n');
   },
 };

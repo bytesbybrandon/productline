@@ -251,7 +251,7 @@ function knownPayload(model) {
   };
 }
 
-/* ---------------------------------------------------------- eventmodeling */
+/* ---------------------------------------------------------- the sets over core, and event-contract-mismatch of core */
 
 /* Adds the names that facts bring: their arguments, their alias and the fields of what they read. */
 const supply = (supplied, facts, fieldsOf) => {
@@ -510,7 +510,7 @@ function hotspotProblem(h) {
   return !q ? 'has no question' : o.kind && !KINDS.includes(o.kind) ? `has kind "${o.kind}", which is not one of ${KINDS.join(', ')}` : o.category && !CATEGORIES.includes(o.category) ? `has category "${o.category}", which is not one of ${CATEGORIES.join(', ')}` : o.status && !STATUSES.includes(o.status) ? `has status "${o.status}", which is not open or resolved` : o.kind === 'request' && !o.concerns ? 'is a request, which says what must change with concerns="..."' : o.kind !== 'request' && o.concerns ? 'has concerns, which only a request has' : null;
 }
 /**
- * Reports malformed @hotspot annotations (core); open ones are hotspot-open, in the eventmodeling set (#161).
+ * Reports malformed @hotspot annotations (core); open ones are hotspot-open, in the opinionated set.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
@@ -531,7 +531,7 @@ function hotspotIssues(model) {
   return out;
 }
 /**
- * hotspot-open: every well-formed @hotspot whose status is open, the first rule of the eventmodeling set (#161).
+ * hotspot-open: every well-formed @hotspot whose status is open, in the opinionated set.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
@@ -686,19 +686,31 @@ const automationReadsEvent = (model) => model.policies.filter((p) => Model.needs
 module.exports = {
   names,
   keys,
-  scheduleIssues, scenarioStepIssues, scenarioFieldIssues, hotspotIssues, hotspotOpen, acceptIssues,
+  scheduleIssues, scenarioStepIssues, scenarioFieldIssues, hotspotIssues, acceptIssues, eventContract,
   /**
-   * All eventmodeling-profile rules.
+   * The eventmodeling rules that are not checked in core.js, where no-events, view-sources and assumed-events are.
    *
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
-   * - Complexity: O((c + v)² + c·o·w·p + p·f·v) where c = commands, v = read models, p = policies, e = distinct events, o = on facts, w = emitters per event, f = from reads (scenarioCoverage, dependencyCycles and automationReadsEvent rescan lists per item); budget O(model size) (derived by reading the code)
+   * - Complexity: O(c·o + v + p·f·v) where c = commands, v = read models, p = policies, o = on facts, f = from reads (automationReadsEvent rescans lists per policy); budget O(model size) (derived by reading the code)
    * - Cyclomatic Complexity (CC): 1 measured; target <= 8
    * - Branch Coverage: 100% measured; target >= 90%
    * - CRAP Score: 1.0 measured; threshold <= 10
    * - Caching: none
    */
-  eventmodelingIssues: (model) => [...unsourcedEventFields(model), ...unsourcedViewFields(model), ...eventContract(model), ...dependencyCycles(model), ...sliceShapes(model), ...scenarioCoverage(model), ...dedupeCoverage(model), ...automationReadsEvent(model), ...workerUndeclared(model), ...crossContextReads(model), ...hints(model), ...idCoverage(model)],
+  eventmodelingIssues: (model) => [...unsourcedEventFields(model), ...unsourcedViewFields(model), ...sliceShapes(model), ...automationReadsEvent(model)],
+  /**
+   * The opinionated rules that are not checked in core.js, where the six about what a command states are.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O((c + v)² + c·o·w·p) where c = commands, v = read models, p = policies, o = on facts, w = emitters per event (scenarioCoverage and dependencyCycles rescan lists per item); budget O(model size) (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 1.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  opinionatedIssues: (model) => [...hotspotOpen(model), ...dependencyCycles(model), ...scenarioCoverage(model), ...dedupeCoverage(model), ...workerUndeclared(model), ...crossContextReads(model), ...hints(model), ...idCoverage(model)],
   /**
    * All slicerm-profile rules.
    *

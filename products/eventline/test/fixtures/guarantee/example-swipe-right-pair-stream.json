@@ -262,33 +262,13 @@
  },
  "check": {
   "core": [],
-  "workshop": [
+  "eventmodeling": [],
+  "opinionated": [
    {
     "severity": "info",
     "rule": "slice-no-scenario",
     "category": "scenarios",
-    "profile": "eventmodeling",
-    "message": "1 of 1 commands and read models have no scenario, starting with \"swipeRight\"",
-    "line": 6,
-    "endLine": 10,
-    "subject": {
-     "kind": "command",
-     "name": "swipeRight",
-     "line": 6,
-     "endLine": 10
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
-    "namespace": "eventline",
-    "tier": "core"
-   }
-  ],
-  "eventmodeling": [
-   {
-    "severity": "info",
-    "rule": "slice-no-scenario",
-    "category": "scenarios",
-    "profile": "eventmodeling",
+    "profile": "opinionated",
     "message": "1 of 1 commands and read models have no scenario, starting with \"swipeRight\"",
     "line": 6,
     "endLine": 10,
@@ -309,7 +289,7 @@
     "severity": "info",
     "rule": "slice-no-scenario",
     "category": "scenarios",
-    "profile": "eventmodeling",
+    "profile": "opinionated",
     "message": "1 of 1 commands and read models have no scenario, starting with \"swipeRight\"",
     "line": 6,
     "endLine": 10,

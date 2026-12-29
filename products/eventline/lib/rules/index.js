@@ -8,7 +8,7 @@ const { acceptRule, canAccept } = require('@productline/kernel/diagnostics');
 const { coreIssues } = require('./core');
 const { flowIssues } = require('./flows');
 const { annotationIssues } = require('./annotations');
-const { scheduleIssues, scenarioStepIssues, scenarioFieldIssues, hotspotIssues, acceptIssues, sliceOf } = require('./profile');
+const { scheduleIssues, scenarioStepIssues, scenarioFieldIssues, hotspotIssues, acceptIssues, eventContract, sliceOf } = require('./profile');
 
 const DOCS = 'https://bytesbybrandon.github.io/productline/eventline/docs/rules/#';
 
@@ -153,14 +153,13 @@ function ruleFinding(f, list) {
  * - CRAP Score: at least 18.0 derived; threshold <= 10, over budget
  * - Caching: none
  */
-function accepted(model, issues, list, rule, loaded) {
+function accepted(model, issues, list, takes) {
   const marks = new Map();
   for (const x of [...model.commands, ...model.views, ...model.policies, ...model.boundaries, ...model.workers]) {
     const refs = [];
     for (const a of [].concat((x.annotations && x.annotations.accept) || [])) {
       const ref = a && typeof a === 'object' && String(a.reason || '').trim() ? acceptRule(a.rule) : null;
-      const known = ref && loaded.has(ref.namespace) && rule(ref.namespace, ref.rule);
-      if (known && canAccept(known)) refs.push({ ...ref, reason: a.reason, name: ref.namespace === 'eventline' ? ref.rule : `${ref.namespace}.${ref.rule}` });
+      if (ref && takes(ref)) refs.push({ ...ref, reason: a.reason, name: ref.namespace === 'eventline' ? ref.rule : `${ref.namespace}.${ref.rule}` });
     }
     if (refs.length) marks.set(x.line, refs);
   }
@@ -184,7 +183,7 @@ const ONLY_EVENTLINE = new Set(['eventline']);
 
 /*
  * What is wrong with a model. opts.profile names one profile, opts.profiles a list applied in order, later entries winning (#160);
- * a bare name means eventline:<name>. eventline's are core (default), workshop, eventmodeling and slicerm.
+ * a bare name means eventline:<name>. eventline's are core (default), eventmodeling, opinionated and slicerm.
  * Every finding says what kind of problem it is, which namespace and tier its rule has, which statement it belongs to, and where that statement ends.
  * opts.extensions, a list of @productline/kernel extension definitions, loads their annotations, blocks, sidecars, rules and profiles (#157 to #160); Node only.
  */
@@ -208,11 +207,18 @@ function check(model, opts = {}) {
   const loaded = ext ? new Set(['eventline', ...ext.loaded]) : ONLY_EVENTLINE;
   // eventline's rule sets (#161): the kernel ran them with the extensions' rules, or runSets runs them here without the registry
   const sets = ext ? ext.sets : runSets(model, profiles);
-  const found = [...coreIssues(model), ...flowIssues(model), ...scheduleIssues(model), ...scenarioStepIssues(model), ...scenarioFieldIssues(model), ...hotspotIssues(model), ...acceptIssues(model, rule, loaded), ...annotationIssues(model, ext && ext.loaded), ...sets.found];
+  const found = [...coreIssues(model), ...flowIssues(model), ...scheduleIssues(model), ...scenarioStepIssues(model), ...scenarioFieldIssues(model), ...hotspotIssues(model), ...eventContract(model), ...acceptIssues(model, rule, loaded), ...annotationIssues(model, ext && ext.loaded)]
+    .filter((f) => !BY_ID.has(f.rule) || profiles.active('eventline', f.rule)); // core.js also finds nine rules of the sets; enrich refuses an unknown one
+  found.push(...sets.found);
   const list = statements(model);
   const issues = found.map((f) => enrich(f, list, profiles));
   if (ext) for (const f of ext.ruleFindings) issues.push(ruleFinding(f, list));
-  const out = accepted(model, issues, list, rule, loaded);
+  // an @accept of a rule that is off is neither used nor unused
+  const takes = (ref) => {
+    const known = loaded.has(ref.namespace) && rule(ref.namespace, ref.rule);
+    return known && canAccept(known) && profiles.active(ref.namespace, ref.rule);
+  };
+  const out = accepted(model, issues, list, takes);
   if (ext) for (const f of ext.findings) out.push(extensionFinding(f, list)); // invariants, after accepted(): nothing accepts them
   out.push(...sets.failed); // a set check that threw, where the kernel path puts it
   return out;
