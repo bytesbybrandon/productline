@@ -1,10 +1,20 @@
 # Implementation Plan: a faithful Event Modeling base
 
-**Spec**: [spec.md](./spec.md) | **Date**: 2026-12-29 | **Status**: Draft, for the lead's review
+**Spec**: [spec.md](./spec.md) | **Date**: 2026-12-29 | **Status**: Approved on 2026-12-29
 
-Thirteen small pull requests and two releases of `eventline-axi`, each branched from `main` after what it needs is merged.
-1 to 9 can start now.
+Thirteen parts and one or two releases of `eventline-axi`.
 10, 11 and 12 wait for the owner's answers to questions 3, 4 and 5, and do not depend on each other.
+
+Parts that touch the same docs share a pull request, one commit for each part:
+
+- the first has 1, 2, 3 and 5;
+- the second has 4 and 6;
+- the third has 7;
+- every other part has its own.
+
+9 is built by the lane that works on the app's address.
+When the owner says yes to 11 or 12 before release A, they are built before it, and one release and one new pin are enough: release B and 13 fall away.
+The rules do not wait for that answer.
 
 ## Why there are releases in it
 
@@ -25,7 +35,7 @@ In between, productline still offers the four old sets with the old engine, whic
 
 ## Order
 
-| # | Pull request | Needs |
+| # | Part | Needs |
 |---|---|---|
 | 1 | productline's tests compare with the engine that it uses | |
 | 2 | Rules stop calling a right model wrong | 1 |
@@ -34,7 +44,7 @@ In between, productline still offers the four old sets with the old engine, whic
 | 5 | Specifications for views and automations | 1 |
 | 6 | A translation reads one system | 4 |
 | 7 | The proof | 2 to 6 |
-| | **Release A, by the lead** | 7 |
+| | **Release A, by the lead**: 2.0.0, because a set and a rule go away | 7 |
 | 8 | The products take release A | A |
 | 9 | A chosen set survives a reload | |
 | 10 | The start set (question 3) | 8, 9 |

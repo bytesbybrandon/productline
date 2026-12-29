@@ -104,31 +104,43 @@ function scheduleIssues(model) {
   return out;
 }
 
-/* Scenarios written as steps are checked against the command they sit under. */
+/* A scenario under a read model: the events that are given, and what the read model then shows. */
+function viewScenario(view, sc, out) {
+  const { when, then } = sc.steps;
+  const steps = (message, line = sc.line) => out.push(issue('scenario-steps', `Scenario "${sc.name}" ${message}`, line));
+  const wrong = (what) => out.push(issue('scenario-then-mismatch', `Scenario "${sc.name}" expects ${what}, but it sits under read model "${view.name}"`, then.line));
+  if (!/^\s*given\b/m.test(sc.text)) steps('has no given step');
+  if (when) steps('has a when step, which a scenario under a read model does not take', when.line);
+  if (!then) steps('has no then step');
+  else if (then.reject) wrong(`rejection ${then.reject}`);
+  else for (const e of then.events) if (e.event !== view.name) wrong(`"${e.event}"`);
+}
+
 /**
- * Checks scenarios written as steps against the command they sit under.
+ * Checks scenarios written as steps against the command or read model they sit under.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(q·c + g) where q = step scenarios, c = commands (each scenario filters all commands), g = given and then steps; budget O(q + c + g) (derived by reading the code)
+ * - Complexity: O(v + q·c + g) where v = read models, q = step scenarios, c = commands (each scenario of a command filters all commands), g = given and then steps; budget O(q + c + g) (derived by reading the code)
  * - Cyclomatic Complexity (CC): 3 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 3.0 measured; threshold <= 10
- * - Largest nested function: CC 17 measured (branch cov 96%, CRAP 17.0), `const check = (owner, kind) =>`
+ * - Largest nested function: CC 18 measured (branch cov 100%, CRAP 18.0), `const check = (owner, kind) =>`
  * - Caching: none
  */
 function scenarioStepIssues(model) {
   const out = [];
+  const known = (e) => model.events.has(e);
+  const views = new Set(model.views.map((v) => v.name)); // a given step may name a read model; an event of that name comes first
   const check = (owner, kind) => {
     for (const sc of owner.scenarios) {
       const st = sc.steps;
       if (!st) continue;
-      if (kind === 'view') { out.push(issue('scenario-steps', `Scenario "${sc.name}" on read model "${owner.name}" is written as steps, which a read model does not take yet. Write it as prose`, sc.line)); continue; }
+      for (const g of st.given) if (!known(g.event) && !views.has(g.event)) out.push(issue('scenario-unknown-event', `Scenario "${sc.name}" gives "${g.event}", which no command or policy records or reads`, g.line));
+      if (kind === 'view') { viewScenario(owner, sc, out); continue; }
       if (!st.when) out.push(issue('scenario-steps', `Scenario "${sc.name}" has no when step`, sc.line));
       else if (st.when.name !== owner.name) out.push(issue('scenario-steps', `Scenario "${sc.name}" sits under "${owner.name}" but its when step runs "${st.when.name}"`, st.when.line));
       if (!st.then) out.push(issue('scenario-steps', `Scenario "${sc.name}" has no then step`, sc.line));
-      const known = (e) => model.events.has(e);
-      for (const g of st.given) if (!known(g.event)) out.push(issue('scenario-unknown-event', `Scenario "${sc.name}" gives "${g.event}", which no command or policy records or reads`, g.line));
       if (st.then && st.when && st.when.name === owner.name) {
         const same = model.commands.filter((c) => c.name === owner.name && c.actor === owner.actor);
         const emits = new Set(same.flatMap((c) => Model.recordings(c).flatMap((b) => b.emits.map((e) => e.event))));
@@ -161,6 +173,9 @@ function statedFields(model) {
   return new Map([...fields].filter(([event]) => declared.has(event) || listed.has(event)));
 }
 
+/* The names a read model shows: its keys and its shape. One without a shape is absent, because it does not state them. */
+const viewFields = (model) => new Map(model.views.filter((v) => v.shape.length).map((v) => [v.name, new Set([...v.params.map(bare), ...v.shape.map((f) => f.name)])]));
+
 /* Three dots in a list say "and more", so its names are not all stated. */
 const MORE = /\.{3}|…/;
 
@@ -187,7 +202,7 @@ function insteadOf(name, have) {
 }
 
 /**
- * Checks the names that scenarios written as steps give values to: the fields of the events in given and then, and the arguments of when.
+ * Checks the names that scenarios written as steps give values to: the fields of the events and read models in given and then, and the arguments of when.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
@@ -198,11 +213,12 @@ function insteadOf(name, have) {
  * - Caching: statedFields and commandInputs build their maps once per call
  */
 function scenarioFieldIssues(model) {
-  const stepped = model.commands.flatMap((c) => c.scenarios.filter((sc) => sc.steps).map((sc) => [c, sc]));
+  const stepped = [...model.commands, ...model.views].flatMap((c) => c.scenarios.filter((sc) => sc.steps).map((sc) => [c, sc]));
   if (!stepped.length) return [];
   const out = [];
   const fields = statedFields(model);
   const inputs = commandInputs(model);
+  const shapes = viewFields(model);
   const look = (sc, given, have, what, line) => {
     if (!have) return;
     for (const { name } of given) {
@@ -211,7 +227,7 @@ function scenarioFieldIssues(model) {
   };
   for (const [c, sc] of stepped) {
     const { given, when, then } = sc.steps;
-    const event = (e, line) => look(sc, e.fields, fields.get(e.event), `event "${e.event}"`, line);
+    const event = (e, line) => (model.events.has(e.event) ? look(sc, e.fields, fields.get(e.event), `event "${e.event}"`, line) : look(sc, e.fields, shapes.get(e.event), `read model "${e.event}"`, line));
     for (const g of given) event(g, g.line);
     if (when && when.name === c.name) look(sc, when.fields, inputs.get(caller(c)), `command "${c.name}"`, when.line);
     if (then) for (const e of then.events) event(e, then.line);

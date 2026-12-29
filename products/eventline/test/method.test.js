@@ -110,3 +110,35 @@ test('an outside event that only a read model uses has a box just before it, and
   assert.ok(colOf(b, 'view:Rooms') < colOf(b, 'cmd:look'));
   assert.deepEqual(node(b, 'view:Rooms').notes, []);
 });
+
+/* Given and then for a read model, as the seventh step of the workshop writes them. */
+const ROOMS = (body, shape = ' roomId, free ') => `manager -> addRoom(roomId)${OUT}[room-added { roomId }]
+readmodel Rooms(day) = [room-added*] => {${shape}}
+  scenario "s" {
+${body.map((l) => `    ${l}\n`).join('')}  }
+guest -> book(roomId)
+  from [Rooms(day)]${OUT}[room-booked { roomId }]
+`;
+const scenario = (text) => check(parse(text)).filter((i) => i.rule.startsWith('scenario')).map((i) => [i.rule, i.line]);
+
+test('a scenario under a read model says which events are given and what it then shows', () => {
+  const given = 'given [room-added { roomId: 1 }]';
+  assert.deepEqual(scenario(ROOMS([given, 'then [Rooms { roomId: 1, free: true }]'])), []);
+  assert.deepEqual(scenario(ROOMS([given, 'then [Rooms { day: 2, roomId: 1 }, Rooms { roomId: 2 }]'])), [], 'its key, and more than one row');
+  assert.deepEqual(scenario(ROOMS(['given []', 'then [Rooms]'])), [], 'nothing happened yet');
+  assert.deepEqual(scenario(ROOMS(['then [Rooms]'])), [['scenario-steps', 4]], 'no given');
+  assert.deepEqual(scenario(ROOMS([given])), [['scenario-steps', 4]], 'no then');
+  assert.deepEqual(scenario(ROOMS([given, 'when addRoom(roomId: 1)', 'then [Rooms]'])), [['scenario-steps', 6]], 'a when');
+  assert.deepEqual(scenario(ROOMS([given, 'then [Room]'])), [['scenario-then-mismatch', 6]]);
+  assert.deepEqual(scenario(ROOMS([given, 'then reject FULL'])), [['scenario-then-mismatch', 6]]);
+  assert.deepEqual(scenario(ROOMS(['given [ghost]', 'then [Rooms]'])), [['scenario-unknown-event', 5]]);
+  assert.deepEqual(scenario(ROOMS(['given [room-added { room: 1 }]', 'then [Rooms { fre: 1 }]'])), [['scenario-unknown-field', 5], ['scenario-unknown-field', 6]]);
+  assert.deepEqual(scenario(ROOMS([given, 'then [Rooms { fre: 1 }]'], '')), [], 'a read model without a shape states no fields');
+});
+
+test('a given step of a command may name the read model that the command reads', () => {
+  const book = (given) => `${ROOMS(['given []', 'then [Rooms]'])}  scenario "b" {\n    given [${given}]\n    when book(roomId: 1)\n    then [room-booked { roomId: 1 }]\n  }\n`;
+  assert.deepEqual(scenario(book('Rooms { roomId: 1, free: true }')), []);
+  assert.deepEqual(scenario(book('Rooms { roomId: 1, fre: true }')), [['scenario-unknown-field', 12]]);
+  assert.deepEqual(scenario(book('Romos { roomId: 1 }')), [['scenario-unknown-event', 12]]);
+});

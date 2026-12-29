@@ -1046,10 +1046,10 @@ How to fix it: Write https://... or a path.
 Severity: warn.
 Category: scenarios.
 
-A scenario written as steps has any number of given steps, exactly one when naming the command it sits under, and one then.
-Read models and policies take prose scenarios for now.
+Under a command, a scenario written as steps has any number of given steps, exactly one when naming that command, and one then.
+Under a read model it has given and then, and no when, because nothing is asked of the system: the events are given and the read model shows the result.
 
-How to fix it: Add the missing step, or point when at the command above.
+How to fix it: Add the missing step, point when at the command above, or remove when under a read model.
 
 ### scenario-unknown-event
 
@@ -1058,6 +1058,7 @@ Severity: warn.
 Category: scenarios.
 
 A given or then step lists an event that no command or policy records or reads.
+A given step may also name a read model.
 
 How to fix it: Fix the name, or add the command that records the event.
 
@@ -1068,6 +1069,7 @@ Severity: warn.
 Category: scenarios.
 
 then lists an event the command never records, or rejects with a code the command does not have.
+Under a read model, then names something other than that read model.
 
 How to fix it: Fix the then step, or add the branch to the command.
 
@@ -1103,8 +1105,8 @@ user -> go(id)
 Severity: warn.
 Category: scenarios.
 
-A step gives a value to a field the model never states for that event, or to an argument the command does not have, so the example says nothing about the real one.
-An event whose fields the model does not fully state is not checked.
+A step gives a value to a field the model never states for that event or read model, or to an argument the command does not have, so the example says nothing about the real one.
+An event or read model whose fields the model does not fully state is not checked.
 
 How to fix it: Fix the name, or add the field to the event or the parameter to the command.
 
