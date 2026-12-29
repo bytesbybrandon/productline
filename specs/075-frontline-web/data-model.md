@@ -7,7 +7,7 @@ What `runFrontline(text)` in `src/lib/frontline.ts` returns.
 | Field | Type | From |
 |---|---|---|
 | `ok` | boolean | false when the engine threw |
-| `message` | string, only when `ok` is false | the parser's message, which ends with its line, or `frontline hit an unexpected error: <message>`, as the CLI words that one |
+| `message` | string, only when `ok` is false | `parse failed: model.dsl:<line>: <message>`, or `frontline hit an unexpected error: <message>`, as the CLI words them |
 | `counts` | `{ stated_screens, suggested_screens, coverage, gaps, errors, warnings, infos }` | `countsOf` |
 | `screens` | `[{ name, kind, used_by, parts }]` | `screenRows().screens` |
 | `copy` | `[{ screen, trigger }]` | `screenRows().copy` |

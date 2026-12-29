@@ -602,7 +602,7 @@
   /* The playground itself lives in playground.js. */
   EventlinePlayground.mount(document.querySelector('#play'), { address: 'home', load: 'visible' });
 
-  /* The Event Modeling board pans only when it is wider than the screen. On a very
+  /* The event model board pans only when it is wider than the screen. On a very
      wide screen it would pin and hold a still frame, so it lays out flat instead. */
   const model = $('#model');
   const rail = $('.pf-board__rail', model);

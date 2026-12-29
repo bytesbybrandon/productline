@@ -178,7 +178,7 @@ user -> postTweet(content, media?) in UserTimeline(userId)
   --[default]--> [tweet-created { tweetId, userId, content }]
 ```
 
-Tools use the clause to bracket the command and its events on an Event Modeling board.
+Tools use the clause to bracket the command and its events on the event model board.
 Without it a model still parses, and `eventline-axi validate` notes that the command does not state a boundary, a tag query or an append condition.
 A [tag query](#tag-query) also states a decision's boundary, because in a dynamic consistency boundary the boundary is the query a decision reads.
 The decision's [append condition](#append-condition) checks its write against that read.
@@ -296,6 +296,7 @@ A scheduled job is a [timer](#timer), not a trigger.
 
 One step of the process: a state change (a trigger, one command, the events it records), a state view (a read model and what shows it), an automation, or a translation.
 `@slice("name")` names the slice a command, read model or policy belongs to.
+The name is optional, and the board is drawn the same without it.
 A slice has one command and defines one read model, but it may read any number of read models that other slices define.
 
 ### Link
@@ -327,7 +328,7 @@ It is prose, or `given`, `when` and `then` steps that `validate` checks against 
 See [Scenarios](./LANGUAGE.md#scenarios).
 ### Profile
 
-A named set of validation rules: `core` (always on), `workshop` (the guidelines, all as hints), `eventmodeling` (the Event Modeling guidelines) and `slicerm` (stricter, for tools where a slice is one unit of delivery).
+A named set of validation rules: `core` (always on), `workshop` (the guidelines, all as hints), `eventmodeling` (eventline's guidelines, some drawn from Event Modeling) and `slicerm` (stricter, for tools where a slice is one unit of delivery).
 Each includes the one before it.
 See [the rules reference](./RULES.md).
 

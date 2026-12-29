@@ -9,7 +9,7 @@ Each finding says what is wrong, where, and why it matters.
 | :--- | :--- | :--- |
 | `core` (default) | the language rules | You want to know the file is sound |
 | `workshop` | core, plus the guidelines, all as info | You are still exploring and want hints, not warnings |
-| `eventmodeling` | core, plus the guidelines | You are designing a system and want the method checked |
+| `eventmodeling` | core, plus the guidelines | You are designing a system and want it checked against eventline's guidelines, some of them drawn from Event Modeling |
 | `slicerm` | eventmodeling, stricter | A slice is a unit of delivery that someone plans and builds |
 
 ```bash
@@ -182,6 +182,7 @@ An `@accept` for a namespace that is not loaded is counted in `unchecked-namespa
 
 These are always on.
 They report a language that is wrong or inconsistent: a statement that cannot mean what it says.
+They are about the notation, so they are eventline's own.
 
 ### on-facts
 
@@ -1611,17 +1612,23 @@ eventline keeps @ns.name annotations and extension ns { ... } blocks for the ext
 
 How to fix it: Load the extension to check them, or leave them for the tool that reads them.
 
-## Event Modeling rules
+## Guideline rules
 
-These apply the Event Modeling guidelines.
+These are eventline's guidelines, some of them drawn from Event Modeling.
 Turn them on with `--profile eventmodeling`.
 They check that information has a source, that work has an order, and that a slice holds what a slice should.
+
+Drawn from [Event Modeling](https://eventmodeling.org): [`unsourced-event-field`](#unsourced-event-field), [`unsourced-view-field`](#unsourced-view-field), [`slice-multiple-commands`](#slice-multiple-commands), [`slice-multiple-views`](#slice-multiple-views), [`automation-reads-event`](#automation-reads-event), [`slice-no-scenario`](#slice-no-scenario).
+Each of them links to the place that describes the idea; the check and its wording are eventline's.
+
+eventline's own: [`hotspot-open`](#hotspot-open), [`event-contract-mismatch`](#event-contract-mismatch), [`dependency-cycle`](#dependency-cycle), [`id-coverage`](#id-coverage), [`translation-no-dedupe`](#translation-no-dedupe), [`many-events`](#many-events), [`event-declared-unused`](#event-declared-unused), [`cross-context-read`](#cross-context-read), [`worker-undeclared`](#worker-undeclared), [`view-many-sources`](#view-many-sources).
 
 ### hotspot-open
 
 **A hotspot is still open.**
 Severity: info.
 Category: hints.
+Origin: eventline.
 
 Someone wrote down something the model does not answer yet.
 
@@ -1632,6 +1639,7 @@ How to fix it: Answer it in the model, then set status=resolved, or keep it as a
 **An event carries a field nothing supplies.**
 Severity: warn.
 Category: fields.
+Origin: Event Modeling, [Completeness Check](https://eventmodeling.org/posts/what-is-event-modeling/#completeness-check).
 
 Information flows one way.
 An event can only hold what its command was given: its parameters, the boundary key, the facts it needs, or a value it computes.
@@ -1661,6 +1669,7 @@ user -> addItem(cartId, sku) in Cart(cartId)
 **A read model shows a field no event carries.**
 Severity: warn.
 Category: fields.
+Origin: Event Modeling, [Completeness Check](https://eventmodeling.org/posts/what-is-event-modeling/#completeness-check).
 
 A read model is a fold over events, so every plain field must be in the payload of an event it projects from.
 Computed fields are exempt.
@@ -1688,6 +1697,7 @@ readmodel Cart(cartId) = [item-added*(cartId)] => { cartId, items: count(item-ad
 **A recording does not match its event declaration.**
 Severity: warn, warn with `--profile slicerm`.
 Category: fields.
+Origin: eventline.
 
 An event declared with a field list has one payload.
 Each place that records it must carry every declared field and no plain field the declaration lacks.
@@ -1716,6 +1726,7 @@ user -> add(cartId, sku)
 **Commands depend on each other in a loop.**
 Severity: warn.
 Category: order.
+Origin: eventline.
 
 Commands wait for events that others record.
 If they wait on each other in a loop, no order of work can start.
@@ -1728,6 +1739,7 @@ How to fix it: Break the loop with an event that does not depend on the others, 
 **One slice holds several commands.**
 Severity: warn.
 Category: slices.
+Origin: Event Modeling, [Slicing](https://eventmodeling.org/posts/event-modeling-cheatsheet/#slicing).
 
 A write slice has one command.
 A command can record several events.
@@ -1740,6 +1752,7 @@ How to fix it: Give each command its own @slice name.
 **One slice defines several read models.**
 Severity: info, warn with `--profile slicerm`.
 Category: slices.
+Origin: Event Modeling, [Slicing](https://eventmodeling.org/posts/event-modeling-cheatsheet/#slicing).
 
 A slice owns one query.
 Several read models in one slice invite several queries where one shaped for the reader would do.
@@ -1752,6 +1765,7 @@ How to fix it: Fold them into one read model shaped for how it is read, or give 
 **An automation starts straight from an event.**
 Severity: info, warn with `--profile slicerm`.
 Category: slices.
+Origin: Event Modeling, [Automation Pattern](https://eventmodeling.org/posts/event-modeling-cheatsheet/#automation-pattern).
 
 Event Modeling starts an automation from a to-do read model that lists the pending work, so the work is visible and the automation can resume it after a failure or a restart.
 Starting straight from the event is valid, because the command the automation calls checks consistency against events, but the pending work is then visible nowhere.
@@ -1780,6 +1794,7 @@ x-happened from [Todo] -> w -> go(id)
 **Commands and read models have no scenario.**
 Severity: info.
 Category: scenarios.
+Origin: Event Modeling, [Elaborate Scenarios](https://eventmodeling.org/posts/what-is-event-modeling/#elaborate-scenarios).
 
 A slice is specified with a given, when, then example.
 This counts the commands and read models that have none.
@@ -1792,6 +1807,7 @@ How to fix it: Add scenario "name" { ... } under the command or read model.
 **Some elements of a kind have ids, others do not.**
 Severity: info.
 Category: hints.
+Origin: eventline.
 
 Ids are optional, but a tool keyed by id loses track of the elements without one when they are renamed.
 This counts them once a model has started using ids for a kind.
@@ -1821,6 +1837,7 @@ user -> cancel(id) @id(cancel-order)
 **An outside fact has no deduplication key.**
 Severity: info.
 Category: fields.
+Origin: eventline.
 
 A command issued by an outside system is a fact someone else recorded.
 It can be delivered twice, so the model says which field tells a repeat from a new one. @dedupe names it, and @correlate names the field that ties the fact to something here.
@@ -1849,6 +1866,7 @@ carrier -> scanReceived(parcelId) @dedupe(scanId)
 **A happy path records several events.**
 Severity: info.
 Category: hints.
+Origin: eventline.
 
 Right when they are one fact told in parts.
 If they are two steps, a policy can take the second.
@@ -1860,6 +1878,7 @@ How to fix it: Keep them if they are one fact, otherwise split the second into a
 **A declared event nothing uses.**
 Severity: info.
 Category: hints.
+Origin: eventline.
 
 event name { fields } writes an event down before anything records it.
 Nothing records this one, checks it with on [...], folds it in a read model or starts an automation from it yet.
@@ -1887,6 +1906,7 @@ user -> addItem(cartId, sku)
 **A context reads another context's read model.**
 Severity: info.
 Category: references.
+Origin: eventline.
 
 Contexts usually share published events, each keeping its own read models.
 
@@ -1922,6 +1942,7 @@ context B {
 **A policy runs a worker that is not declared.**
 Severity: info.
 Category: references.
+Origin: eventline.
 
 The model declares some workers, so a worker name it does not declare, as a worker or as a service, is likely a typo or a worker left out.
 Only checked when the model declares at least one worker.
@@ -1952,6 +1973,7 @@ invoice-paid { invoiceId } -> fanout-worker -> fanOut(invoiceId)
 **Four or more events feed one read model.**
 Severity: info.
 Category: hints.
+Origin: eventline.
 
 Combining streams is fine, but each event ties the read model to the command that records it, so fewer is easier to change.
 
@@ -1960,8 +1982,9 @@ How to fix it: Check that every source is needed.
 ## Stricter rules
 
 These are for tools where a slice is one unit of delivery, such as SliceRM.
-Turn them on with `--profile slicerm`, which includes the Event Modeling rules.
-The profile also raises a few Event Modeling rules from a hint to a warning.
+Turn them on with `--profile slicerm`, which includes the guideline rules.
+The rules in this section are eventline's own.
+The profile also raises a few guideline rules from a hint to a warning.
 
 ### rejection-uncovered
 
