@@ -57,9 +57,9 @@ function Did({ fixes, undoRef, error, line }: { fixes: Fixes; undoRef: React.Ref
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(f) per render where f = findings
- * - Cyclomatic Complexity (CC): 12 measured by ESLint's complexity rule, its focus effect 10; target <= 15
+ * - Cyclomatic Complexity (CC): 13 measured by ESLint's complexity rule, its focus effect 10; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 12.0 at full coverage; threshold <= 25
+ * - CRAP Score: 13.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 export function Coverage({ shown, fixes, off, error, errorLine, onFind, only }: Props) {
@@ -90,7 +90,8 @@ export function Coverage({ shown, fixes, off, error, errorLine, onFind, only }: 
     <section ref={panel} className="cover" id="cover" aria-labelledby="cover-h">
       <h2 id="cover-h" tabIndex={-1}>{total ? `${total} ${total === 1 ? "gap" : "gaps"}${only ? ` in ${only.name}` : ""}` : `Everything ${only ? `in ${only.name} ` : ""}is covered`}</h2>
       <Did fixes={fixes} undoRef={undo} error={error} line={errorLine} />
-      {c.checks > 0 && <div className="cells" aria-hidden="true">{checksOf(shown).map((ok, i) => <i key={i} className={ok ? "" : "is-gap"} />)}</div>}
+      {/* Of the whole project, so they would stand before the list of one context. */}
+      {!only && c.checks > 0 && <div className="cells" aria-hidden="true">{checksOf(shown).map((ok, i) => <i key={i} className={ok ? "" : "is-gap"} />)}</div>}
       <p>
         {only && "The whole project: "}
         {c.checks > 0 && <b className="score">{c.checks_passed} of {c.checks} checks pass{gaps.length > 0 && `, and ${gaps.length} other ${gaps.length === 1 ? "gap" : "gaps"}`}.</b>}{" "}

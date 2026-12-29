@@ -26,8 +26,9 @@ A project opens whatever state its parts are in: a problem in Architecture never
 
 `app/` is archline's React app, built three times from one source.
 `npm run build` there writes archline's app to `dist/`, productline's to `dist-productline/` and frontline's to `dist-frontline/`.
-It also writes productline's landing page, from `app/landing/`, to `dist-landing/`: plain HTML with the billing example drawn by the three engines during the build, and one small script.
-That build fails when an engine refuses the example or no longer draws a name that the page marks.
+It also writes productline's landing page and its docs, from `app/landing/`, to `dist-landing/`: plain HTML with the billing example drawn by the three engines during the build, and one small script on each page.
+That script loads the Room, the example as blocks on a canvas, when its place is about to be seen; `app/landing/room.ts` places the blocks by hand, and a test compares their names with the example.
+That build fails when an engine refuses the example, no longer draws a name that a page marks, or reads the docs' examples in another way than the page says.
 productline's build opens a project from this store and shows its Model: the text beside its drawing.
 A model with several contexts and more than 60 names opens on a card for each context, and is then drawn one context at a time.
 Under the text, eventline's checks say what they find and how to fix it, and each finding leads to its lines and its box.

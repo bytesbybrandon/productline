@@ -1,0 +1,10 @@
+<!-- The saved mode goes on the page before anything is drawn, as in the app (spec 078 FR-066). What needs a script shows only with one. -->
+    <script>
+      document.documentElement.classList.add("js");
+      try {
+        if (localStorage.getItem("productline.v1.ui.mode") === "dark") {
+          document.documentElement.dataset.mode = "dark";
+          document.querySelector("meta[name=color-scheme]").content = "dark";
+        }
+      } catch { /* Storage is blocked: the page opens light. */ }
+    </script>

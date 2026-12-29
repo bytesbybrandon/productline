@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
+import type { EditorHandle } from "@/components/model/ModelEditor";
 import { LOOSE, useShown } from "@/components/model/use-places";
 import { later } from "@/hooks/use-later";
 import { OPENS_AT, type ModelView } from "@/hooks/use-model-view";
 import type { ProjectTab } from "@/hooks/use-project";
 import { loadEngine } from "@/lib/eventline-app";
+import { litLines } from "@/lib/model/board-lines";
 import type { Drawable } from "@/lib/model/board-view";
 import { contextsIn, EVERYTHING, OVERVIEW, placeOf, type ContextRow, type Shown } from "@/lib/model/contexts-view";
 import { boxesIn } from "@/lib/model/names";
@@ -38,7 +40,7 @@ const useKit = later(() => Promise.all([import("@/components/productline/Where")
  * - CRAP Score: 9.0 at full coverage; threshold <= 25
  * - Caching: the contexts, on the model
  */
-export function useWhere(p: ProjectTab, v: ModelView, onFind?: () => void) {
+export function useWhere(p: ProjectTab, v: ModelView, editor: React.RefObject<EditorHandle | null>, onFind?: () => void) {
   const [kit, retry] = useKit();
   const engine = typeof kit === "object" ? kit.engine : null;
   const model = p.names as Drawable | null;
@@ -82,9 +84,19 @@ export function useWhere(p: ProjectTab, v: ModelView, onFind?: () => void) {
       go(shown === EVERYTHING || (shown && homes(place.id).includes(shown)) ? shown : place.context, place.id);
     },
   };
+  // A context chosen in the row or by its card also brings its first line into view, as on the Model side.
+  const chosen: Where = {
+    ...where,
+    open: (context) => {
+      where.open(context);
+      const line = model?.contexts.find((c) => c.name === context)?.line;
+      const now = line && litLines([[line, line]], p.record.text, p.namesText)[0];
+      if (now) editor.current?.reveal(now);
+    },
+  };
   const row =
     typeof kit === "object" ? (
-      model && <kit.Row where={where} model={model} />
+      model && <kit.Row where={chosen} model={model} />
     ) : (
       kit === "failed" && (
         <p role="alert" className="text-xs">
@@ -95,6 +107,6 @@ export function useWhere(p: ProjectTab, v: ModelView, onFind?: () => void) {
         </p>
       )
     );
-  const overview = shown !== OVERVIEW ? null : typeof kit === "object" ? <kit.Cards where={where} /> : <p role="status" className="mp-note text-sm text-muted-foreground">Loading the contexts.</p>;
+  const overview = shown !== OVERVIEW ? null : typeof kit === "object" ? <kit.Cards where={chosen} /> : <p role="status" className="mp-note text-sm text-muted-foreground">Loading the contexts.</p>;
   return { ...where, row, overview };
 }
