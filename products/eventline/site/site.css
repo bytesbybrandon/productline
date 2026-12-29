@@ -4,7 +4,7 @@
 body { background: var(--sc-canvas); font-weight: 400; }
 .sc-display { font-weight: 650; }
 .sc-lede { font-weight: 450; }
-code, pre, kbd { font-family: var(--sc-font-mono); }
+code, pre, kbd { font-family: var(--sc-font-mono); font-variant-ligatures: none; }
 
 /* ------------------------------------------------------------- scenes -- */
 .scene { color: var(--sc-ink); background: var(--sc-canvas); position: relative; }
@@ -148,7 +148,8 @@ code, pre, kbd { font-family: var(--sc-font-mono); }
 .pf-lane__track { position: absolute; inset: 0; will-change: transform; }
 .pf-lane__future {
   position: absolute; top: 0; bottom: 0; left: calc(var(--ph, 66) * 1%); right: 0; pointer-events: none;
-  background: repeating-linear-gradient(135deg, transparent 0 8px, color-mix(in oklab, var(--sc-ink) 6%, transparent) 8px 9px);
+  /* The opacity is not in the stripe's colour, because Firefox fills the whole block with a stripe of color-mix(). */
+  background: repeating-linear-gradient(135deg, transparent 0 8px, var(--sc-ink) 8px 9px); opacity: 0.06;
 }
 .pf-play {
   position: absolute; top: 0; bottom: 0; left: calc(var(--ph, 66) * 1%); width: 44px; margin-left: -22px; z-index: 3; cursor: ew-resize; outline: none;
@@ -259,7 +260,7 @@ code, pre, kbd { font-family: var(--sc-font-mono); }
   mask-image: linear-gradient(to bottom, transparent 0, #000 7%, #000 93%, transparent 100%);
 }
 .pf-code__inner {
-  padding: var(--sc-6) var(--sc-5); font-family: var(--sc-font-mono); font-size: var(--sc-t-xs); line-height: 1.7;
+  padding: var(--sc-6) var(--sc-5); font-family: var(--sc-font-mono); font-size: var(--sc-t-xs); line-height: 1.7; font-variant-ligatures: none;
   transition: transform 280ms var(--sc-ease-out), opacity 240ms var(--sc-ease-out); will-change: transform;
 }
 .blk { margin: 0 0 var(--sc-4); padding-inline: 0.75rem; margin-inline: -0.75rem; border-radius: 4px; color: var(--code-dim); white-space: pre; transition: color 240ms var(--sc-ease-out); }
