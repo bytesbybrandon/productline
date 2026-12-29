@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { encodeDocument, metrics, parse, project as projectView, type ArchDocument } from "@/lib/archline";
 import { useEngine } from "@/hooks/use-engine";
 import {
@@ -102,6 +102,8 @@ interface Tab {
   /** How the link asks to look at the project (spec 084 FR-005). */
   opensAt: Partial<LinkView>;
   refused: Refusal | null;
+  /** What was on screen when it was last downloaded: leaving that loses nothing. */
+  downloaded: ProjectRecord | Draft | null;
 }
 
 /** The open project's saved state in words, the first that applies (spec 074 FR-017). */
@@ -178,7 +180,9 @@ function askedFor(record: ProjectRecord | Draft, link?: string): ReturnType<type
   return id === record.id ? { view: {}, side, place: placeIn(window.location.hash) } : { view: {}, side: null, place: "" };
 }
 // What is on screen is not in storage, and only the person can settle it.
-const unkept = (t: Tab | null) => ["conflict", "deleted", "storage"].includes(t?.notice?.kind ?? "");
+const unsaved = (t: Tab | null) => ["conflict", "deleted", "storage"].includes(t?.notice?.kind ?? "");
+// Nor has the person a file of it, so leaving it would lose it.
+const unkept = (t: Tab | null) => unsaved(t) && t!.downloaded !== t!.record;
 /** The address of what is on screen. */
 const addressOf = (t: Tab) => (saved(t.record) ? writeAddress(t.record.id, t.side, t.place) : (t.link ?? window.location.pathname + window.location.search));
 const showAddress = (t: Tab) => window.history.replaceState(null, "", addressOf(t));
@@ -220,6 +224,8 @@ export function useProject() {
   // The editor takes focus when it next appears (spec 074 FR-013, FR-016).
   const focus = useRef(false);
   const sync = render;
+  // The last thing that did not happen because nothing can be saved; a new one each time, so that every press is answered.
+  const [stopped, setStopped] = useState<{ what: string; why: string } | null>(null);
 
   const fail = useCallback((r: Failure, held: ProjectRecord | Draft) => {
     const t = tab.current!;
@@ -334,6 +340,7 @@ export function useProject() {
         link: saved(record) ? null : (opts.link ?? null),
         opensAt: asked.view,
         refused: null,
+        downloaded: null,
       };
       if (saved(record)) store.setMeta({ last: record.id });
       showAddress(tab.current);
@@ -394,6 +401,16 @@ export function useProject() {
     }
     return true;
   }, [fail]);
+
+  // Before another project takes the place of this one: false, with a message, when what is on screen would be lost.
+  const mayLeave = useCallback(
+    (what: string) => {
+      const may = flushFirst() && !unkept(tab.current);
+      if (!may) setStopped({ what, why: "what is on screen is not saved, and it would be lost" });
+      return may;
+    },
+    [flushFirst],
+  );
 
   // A new project is saved on its first change, before any burst starts (research R7).
   const ensureSaved = useCallback((): ProjectRecord | null => {
@@ -461,12 +478,17 @@ export function useProject() {
   }, [flushFirst, redraw, sync]);
 
   // A step of its own: flush, write from the base, record the step only when the write worked.
+  // `what` says what did not happen when storage takes nothing; the other reasons have a notice that asks for a choice.
   const change = useCallback(
-    (make: (current: ProjectRecord) => ProjectRecord) => {
+    (make: (current: ProjectRecord) => ProjectRecord, what?: string) => {
       const t = tab.current!;
-      if (t.readOnly || !flushFirst()) return void sync();
-      const current = ensureSaved();
-      if (!current) return void sync();
+      const stop = () => {
+        if (what && t.notice?.kind === "storage") setStopped({ what, why: REASONS.storage });
+        sync();
+      };
+      if (t.readOnly) return void sync();
+      const current = flushFirst() ? ensureSaved() : null;
+      if (!current) return void stop();
       const after = make(tab.current!.record as ProjectRecord);
       const r = store.write(t.base ?? current, after);
       if (r.ok) {
@@ -475,7 +497,7 @@ export function useProject() {
         t.fixed = [];
         adopt(r.record);
       } else fail(r, after);
-      sync();
+      stop();
       return r;
     },
     [flushFirst, ensureSaved, adopt, fail, sync],
@@ -485,7 +507,7 @@ export function useProject() {
   const correct = useCallback(
     (text: string) => {
       const { fixed, record } = tab.current!;
-      const r = change((c) => ({ ...c, text, name: c.name === modelName(c.text) ? modelName(text) : c.name }));
+      const r = change((c) => ({ ...c, text, name: c.name === modelName(c.text) ? modelName(text) : c.name }), "The correction was not made");
       if (r?.ok) tab.current!.fixed = [...fixed, record.text];
     },
     [change],
@@ -520,15 +542,15 @@ export function useProject() {
   );
 
   const addArchitecture = useCallback(() => {
-    if (change((r) => turnOn(r))?.ok) showSide("architecture");
+    if (change((r) => turnOn(r), "Architecture was not added")?.ok) showSide("architecture");
   }, [change, showSide]);
-  const hideArchitecture = useCallback(() => change((r) => hide(r)), [change]);
+  const hideArchitecture = useCallback(() => change((r) => hide(r), "Architecture was not hidden"), [change]);
   const addScreens = useCallback(() => {
-    if (change(addScreensTo)?.ok) showSide("screens");
+    if (change(addScreensTo, "Screens was not added")?.ok) showSide("screens");
   }, [change, showSide]);
-  const hideScreens = useCallback(() => change(hideScreensOf), [change]);
-  /** The Screens side's tokens file, or null for none; false when it could not be saved, which the page says. */
-  const setTokens = useCallback((tokens: string | null) => change((r) => setTokensOf(r, tokens))?.ok === true, [change]);
+  const hideScreens = useCallback(() => change(hideScreensOf, "Screens was not hidden"), [change]);
+  /** The Screens side's tokens file, or null for none; false when it could not be saved, which a message says. */
+  const setTokens = useCallback((tokens: string | null) => change((r) => setTokensOf(r, tokens), "The tokens file was not changed")?.ok === true, [change]);
 
   // An Architecture change from the workspace, mapped onto the project (research R6, data-model.md).
   const commit = useCallback(
@@ -542,7 +564,7 @@ export function useProject() {
         // A moved part leaves the text as it was typed, which may have an error the drawing does not.
         const text = arch === from?.arch ? a.text : arch;
         return { ...current, project: { ...current.project!, architecture: { ...a, text, positions, timeline } } };
-      });
+      }, "The change was not made");
     },
     [change],
   );
@@ -573,19 +595,19 @@ export function useProject() {
 
   const pick = useCallback(
     (id: string) => {
-      if (!flushFirst()) return sync();
+      if (!mayLeave("The project was not opened")) return sync();
       focus.current = true;
       if (!open(id, true)) show(emptyDraft());
       sync();
     },
-    [flushFirst, open, show, sync],
+    [mayLeave, open, show, sync],
   );
   const newProject = useCallback(() => {
-    if (!flushFirst()) return sync();
+    if (!mayLeave("No new project was started")) return sync();
     focus.current = true;
     show(emptyDraft());
     sync();
-  }, [flushFirst, show, sync]);
+  }, [mayLeave, show, sync]);
 
   /**
    * The projects menu's actions on any listed project (spec 074 FR-014 to FR-016); each returns why it did not happen.
@@ -764,15 +786,20 @@ export function useProject() {
     const { record } = onScreen();
     const all = store.records();
     const t = tab.current!;
-    if (t.storageOk && !unkept(t)) return all;
+    if (t.storageOk && !unsaved(t)) return all;
     // Another tab's version stays beside this one.
     const both = t.notice?.kind === "conflict";
     return [...all.filter((r) => both || r.id !== record.id), record];
   }, [onScreen]);
+  /** The person has a file with what was on screen. */
+  const downloaded = useCallback((record: ProjectRecord | Draft) => {
+    tab.current!.downloaded = record;
+  }, []);
   const exported = useCallback(() => {
     store.setMeta({ exportedAt: Date.now() });
+    downloaded(tab.current!.record);
     sync();
-  }, [sync]);
+  }, [downloaded, sync]);
 
   // Another tab saved: end this tab's burst, then take the stored record and redraw at once (research R7, FR-043).
   useEffect(() => {
@@ -834,7 +861,10 @@ export function useProject() {
         t.switched = false;
         t.place = placeIn(window.location.hash);
         flushFirst();
-      } else if (flushFirst() && !open(id, true)) show(emptyDraft());
+      } else if (!flushFirst() || unkept(t)) {
+        t.refused = "unsaved";
+        showAddress(t);
+      } else if (!open(id, true)) show(emptyDraft());
       sync();
     };
     window.addEventListener("hashchange", onHash);
@@ -906,6 +936,8 @@ export function useProject() {
     archlineOffer: () => archlineOffer(store)?.name ?? null,
     bringIn,
     everyProject,
+    downloaded,
+    stopped,
     exported,
     exportedAt: store.meta().exportedAt,
     focus: focus.current,
