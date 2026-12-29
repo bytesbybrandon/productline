@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { DEFAULT_ARCH } from "archline-axi";
 import fs from "node:fs";
 import { box, modelText, nodes, nodeNamed, record, seed, selected, withArchitecture } from "./helpers";
 
@@ -200,4 +201,62 @@ test("a context whose name is retyped stays the one that is shown, also while th
   await expect(page.getByText(/line \d+/i).first()).toBeVisible();
   await expect(contextList(page)).toHaveValue("in:Sales");
   await expect(nodeNamed(page, "CurrentOrders")).toBeVisible();
+});
+
+test("dark: the row, the cards and one context have no serious axe finding on Architecture and Screens", async ({ page }) => {
+  await all(page);
+  await page.evaluate(() => localStorage.setItem("productline.v1.ui.mode", "dark"));
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "dark");
+  for (const to of ["Architecture", "Screens"]) {
+    await side(page, to);
+    await expect(cards(page)).toHaveCount(20);
+    await expectClean(page);
+    await contextList(page).selectOption("Orders");
+    await expect(page.getByRole("group", { name: "Used by" })).toBeVisible();
+    await expectClean(page);
+    await contextList(page).selectOption("overview");
+  }
+});
+
+test("a read-only project has the contexts and Find a name on every side", async ({ page }) => {
+  const project = { v: 1, architecture: { on: true, rev: 1, text: DEFAULT_ARCH }, screens: { on: true } };
+  await seed(page, [record("a", large, { project, practice: { status: "finished" } })], "#project=a");
+  await card(page, "Orders").click();
+  await side(page, "Architecture");
+  await expect(nodeNamed(page, "CurrentOrders")).toBeVisible();
+  await expect(nodeNamed(page, "CurrentShipments")).toHaveCount(0);
+  await side(page, "Screens");
+  await find(page, "addShipment");
+  await expect(contextList(page)).toHaveValue("in:Shipping");
+  await expect(screenTabs(page).filter({ hasText: "ShipmentPage" })).toHaveAttribute("aria-pressed", "true");
+});
+
+const FLOW = `context Sales {
+  boundary Order(orderId)
+  Buyer -> place(orderId: id) in Order(orderId)
+    @trigger(type=ui, name="Shop")
+    --[default]--> [placed { orderId }]
+}
+context Depot {
+  boundary Parcel(orderId)
+  Packer -> pack(orderId: id) in Parcel(orderId)
+    @trigger(type=ui, name="Bench")
+    --[default]--> [packed { orderId }]
+}
+flow Sell { place, pack }
+`;
+
+test("a flow plays over the screens of every context, and leaving it shows the context of the screen it stopped at", async ({ page }) => {
+  await seed(page, [record("a", FLOW)], "#project=a");
+  await page.getByRole("button", { name: "Add Screens" }).click();
+  await contextList(page).selectOption("Sales");
+  await expect(thumbs(page)).toHaveText(["Shop"]);
+  await page.getByRole("button", { name: /^Play/ }).click();
+  await expect(contextList(page)).toHaveCount(0);
+  await page.locator(".board .one").getByRole("link", { name: "Place", exact: true }).click();
+  await expect(page.locator(".board .one")).toContainText("Pack");
+  await page.getByRole("button", { name: "Exit" }).click();
+  await expect(contextList(page)).toHaveValue("in:Depot");
+  await expect(screenTabs(page).filter({ hasText: "Bench" })).toHaveAttribute("aria-pressed", "true");
 });
