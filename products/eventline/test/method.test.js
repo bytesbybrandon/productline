@@ -38,6 +38,32 @@ test('a loop is reported only when nothing in it can ever start', () => {
   for (const [name, text] of Object.entries(stuck)) assert.ok(has(text, 'dependency-cycle'), name);
 });
 
+/* A sync in both directions: the CRM reports a change, and our own merge records one too. */
+const SYNC = (source) => `event contact-changed${source}
+readmodel ToCopy() = [contact-changed*] => {}
+from [ToCopy] -> copier -> copyContact()
+copier -> copyContact()${OUT}[contact-copied]
+contact-copied -> merger -> mergeContact()
+merger -> mergeContact()${OUT}[contact-changed]
+`;
+
+test('a loop whose event also comes from outside is silent; one with no start in the model is a hint, and a warning for the opinionated', () => {
+  const at = (text, profile) => check(parse(text), { profile }).filter((f) => f.rule === 'dependency-cycle').map((f) => f.severity);
+  const levels = (text) => ['core', 'eventmodeling', 'opinionated', 'slicerm'].map((p) => at(text, p).join());
+  const renewal = `readmodel Ending() = [period-started*] => {}\nfrom [Ending] -> renewer -> renew()\nrenewer -> renew()${OUT}[period-started]\n`;
+  const deadlock = `guest -> a()\n  on [b-done]${OUT}[a-done]\nguest -> b()\n  on [a-done]${OUT}[b-done]\n`;
+  const HINT = ['info', 'info', 'warn', 'warn'];
+  const NONE = ['', '', '', ''];
+  assert.deepEqual(levels(SYNC(' @source(system="CRM")')), NONE);
+  assert.deepEqual(levels(SYNC('')), HINT, 'the model does not say that it comes from outside');
+  assert.deepEqual(levels(SYNC(' @source(version="v2")')), HINT, 'no system is named');
+  assert.deepEqual(levels(renewal), HINT, 'the step that starts the first period is missing');
+  assert.deepEqual(levels(`event period-started @source(system="Old shop")\n${renewal}`), NONE);
+  assert.deepEqual(levels(`guest -> subscribe()${OUT}[period-started]\n${renewal}`), NONE);
+  assert.deepEqual(levels(deadlock), HINT);
+  assert.equal(check(parse(deadlock)).find((f) => f.rule === 'dependency-cycle').message, 'command "a", command "b" wait on each other, and nothing in the model starts them. Add a first step, or @source(system="...") on an event that comes from outside');
+});
+
 test('fields are compared only where the model states them', () => {
   const view = (event) => `guest -> pay(amount)${OUT}[${event}]\nreadmodel Sales() = [payment-made*] => { total }\n`;
   assert.ok(!has(view('payment-made'), 'unsourced-view-field'), 'the event states no fields');
@@ -158,7 +184,7 @@ test('a given step of a command may name the read model that the command reads',
 /* The sets (spec 098): the method as hints, eventline's opinions on top, and the stricter set for tools. */
 const SETS = {
   eventmodeling: ['no-events', 'view-sources', 'assumed-events', 'unsourced-event-field', 'unsourced-view-field', 'automation-reads-event', 'slice-multiple-commands', 'slice-multiple-views', 'translation-many-systems'],
-  opinionated: ['command-inputs', 'command-boundary', 'boundaries', 'freshness', 'command-trigger', 'rejection-as-event', 'dependency-cycle', 'event-declared-unused', 'hotspot-open', 'translation-no-dedupe', 'many-events', 'view-many-sources', 'cross-context-read', 'worker-undeclared', 'slice-no-scenario', 'id-coverage'],
+  opinionated: ['command-inputs', 'command-boundary', 'boundaries', 'freshness', 'command-trigger', 'rejection-as-event', 'event-declared-unused', 'hotspot-open', 'translation-no-dedupe', 'many-events', 'view-many-sources', 'cross-context-read', 'worker-undeclared', 'slice-no-scenario', 'id-coverage'],
   slicerm: ['rejection-uncovered', 'route-duplicate'],
 };
 const EXAMPLES = Object.fromEntries(fs.readdirSync(path.join(__dirname, '..', 'examples')).filter((f) => f.endsWith('.dsl')).map((f) => [f.slice(0, -4), fs.readFileSync(path.join(__dirname, '..', 'examples', f), 'utf8')]));
@@ -174,7 +200,7 @@ test('the method is hints; the opinions and the stricter set raise some of them,
   const [method, opinionated, slicerm] = Object.keys(SETS).map((p) => resolve([p]));
   for (const id of SETS.eventmodeling) assert.equal(method.severity('eventline', id), 'info', id);
   const raised = (over, under) => RULES.map((r) => r.id).filter((id) => over.severity('eventline', id) !== under.severity('eventline', id)).sort();
-  assert.deepEqual(raised(opinionated, method), ['no-events', 'slice-multiple-commands', 'unsourced-event-field', 'unsourced-view-field', 'view-sources']);
+  assert.deepEqual(raised(opinionated, method), ['dependency-cycle', 'no-events', 'slice-multiple-commands', 'unsourced-event-field', 'unsourced-view-field', 'view-sources']);
   assert.deepEqual(raised(slicerm, opinionated), ['automation-reads-event', 'slice-multiple-views']);
   for (const r of RULES) assert.ok(RANK.indexOf(slicerm.severity('eventline', r.id)) >= RANK.indexOf(opinionated.severity('eventline', r.id)), r.id);
 });

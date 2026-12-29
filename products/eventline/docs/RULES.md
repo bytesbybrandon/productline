@@ -25,7 +25,7 @@ An extension can add its own profiles, such as `arch:design`, which can include 
 | :--- | :--- |
 | `eventline:core` | `{}` |
 | `eventline:eventmodeling` | `{}` |
-| `eventline:opinionated` | `{ includes: ['eventline:eventmodeling'], severity: { 'eventline.no-events': 'warn', 'eventline.view-sources': 'warn', 'eventline.unsourced-event-field': 'warn', 'eventline.unsourced-view-field': 'warn', 'eventline.slice-multiple-commands': 'warn' } }` |
+| `eventline:opinionated` | `{ includes: ['eventline:eventmodeling'], severity: { 'eventline.dependency-cycle': 'warn', 'eventline.no-events': 'warn', 'eventline.view-sources': 'warn', 'eventline.unsourced-event-field': 'warn', 'eventline.unsourced-view-field': 'warn', 'eventline.slice-multiple-commands': 'warn' } }` |
 | `eventline:slicerm` | `{ includes: ['eventline:opinionated'], severity: { 'eventline.slice-multiple-views': 'warn', 'eventline.automation-reads-event': 'warn' } }` |
 
 `includes` applies other profiles first, `severity` sets the level of a rule written `namespace.rule`, and `demote: 'info'`, for an extension's profile, reports every rule the includes turn on as info, leaving core rules alone.
@@ -128,6 +128,7 @@ An `@accept` for a namespace that is not loaded is counted in `unchecked-namespa
 | [`unknown-await`](#unknown-await) | eventline | core | core | error | references |
 | [`unrelated-await`](#unrelated-await) | eventline | core | core | warn | references |
 | [`inline-await`](#inline-await) | eventline | core | core | warn | references |
+| [`dependency-cycle`](#dependency-cycle) | eventline | core | core | info | order |
 | [`event-contract-mismatch`](#event-contract-mismatch) | eventline | core | core | warn | fields |
 | [`unknown-annotation`](#unknown-annotation) | eventline | core | core | warn | references |
 | [`unchecked-namespace`](#unchecked-namespace) | eventline | core | core | info | references |
@@ -147,7 +148,6 @@ An `@accept` for a namespace that is not loaded is counted in `unchecked-namespa
 | [`command-trigger`](#command-trigger) | eventline | core | opinionated | info | triggers |
 | [`rejection-as-event`](#rejection-as-event) | eventline | core | opinionated | info | structure |
 | [`hotspot-open`](#hotspot-open) | eventline | core | opinionated | info | hints |
-| [`dependency-cycle`](#dependency-cycle) | eventline | core | opinionated | warn | order |
 | [`slice-no-scenario`](#slice-no-scenario) | eventline | core | opinionated | info | scenarios |
 | [`id-coverage`](#id-coverage) | eventline | core | opinionated | info | hints |
 | [`translation-no-dedupe`](#translation-no-dedupe) | eventline | core | opinionated | info | fields |
@@ -1493,6 +1493,20 @@ user -> swipeRight(swiperId, targetId) in Swiper(swiperId) @position
 readmodel Matches(swiperId) = [pair-matched*(swiperId)] => { targetId } @update(async) @awaits(swipeRight)
 ```
 
+### dependency-cycle
+
+**Commands depend on each other in a loop.**
+Severity: info, warn with `--profile opinionated`.
+Category: order.
+
+Commands and policies wait for events that others record.
+When all of a loop wait on each other, the model does not say what starts the first one: a step is missing, an event comes from outside, or they block each other.
+A to-do read model that the outcome of its automation ticks off is fine, and so is a * fact, which may read none.
+A command that reads events it records itself is fine too: that is how a decision checks what already happened.
+An event declared with @source(system="...") can always happen, also when the model records it too.
+
+How to fix it: Add the step that starts the loop, declare the event that comes from outside with @source(system="..."), or read with * what may not have happened yet.
+
 ### event-contract-mismatch
 
 **A recording does not match its event declaration.**
@@ -1809,19 +1823,6 @@ Category: hints.
 Someone wrote down something the model does not answer yet.
 
 How to fix it: Answer it in the model, then set status=resolved, or keep it as a known gap.
-
-### dependency-cycle
-
-**Commands depend on each other in a loop.**
-Severity: warn.
-Category: order.
-
-Commands and policies wait for events that others record.
-When all of a loop wait on each other and nothing outside it starts one of them, none can ever run.
-A to-do read model that the outcome of its automation ticks off is fine, and so is a * fact, which may read none.
-A command that reads events it records itself is fine too: that is how a decision checks what already happened.
-
-How to fix it: Break the loop with an event that does not depend on the others, or read with * what may not have happened yet.
 
 ### slice-no-scenario
 

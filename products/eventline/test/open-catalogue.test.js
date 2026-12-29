@@ -42,8 +42,8 @@ test('RULES equals 1.22 apart from namespace, tier, the set and level of the rul
   const moved = {
     'no-events': { profile: 'eventmodeling', severity: 'info' }, 'view-sources': { profile: 'eventmodeling', severity: 'info' }, 'assumed-events': { profile: 'eventmodeling' },
     'unsourced-event-field': { severity: 'info' }, 'unsourced-view-field': { severity: 'info' }, 'slice-multiple-commands': { severity: 'info' },
-    'event-contract-mismatch': { profile: 'core', slicerm: undefined },
-    'rejection-as-event': opinion, 'command-inputs': opinion, 'command-boundary': opinion, boundaries: opinion, freshness: opinion, 'command-trigger': opinion, 'hotspot-open': opinion, 'dependency-cycle': opinion, 'slice-no-scenario': opinion,
+    'event-contract-mismatch': { profile: 'core', slicerm: undefined }, 'dependency-cycle': { profile: 'core', severity: 'info' },
+    'rejection-as-event': opinion, 'command-inputs': opinion, 'command-boundary': opinion, boundaries: opinion, freshness: opinion, 'command-trigger': opinion, 'hotspot-open': opinion, 'slice-no-scenario': opinion,
     'id-coverage': opinion, 'translation-no-dedupe': opinion, 'many-events': opinion, 'event-declared-unused': opinion, 'worker-undeclared': opinion, 'view-many-sources': opinion,
   };
   const keep = (r) => without(r, ...(reworded.has(r.id) ? ['why', 'fix'] : []));
