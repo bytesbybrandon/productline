@@ -350,7 +350,8 @@ for (const name of ["Shop", "BillingPlatform", "A rather long project name for a
 
 // productline draws its own line under every tab; in the design panel's bar it is at the left of the open one instead.
 test("the design panel's open tab has its line at the side, or below on a phone, and typed text stays between the two", async ({ page }) => {
-  await page.setViewportSize({ width: 800, height: 844 });
+  // Where the panel is open at first.
+  await page.setViewportSize({ width: 1280, height: 844 });
   await seed(page, [record("a", billing, { project: { v: 1, architecture: { on: true, rev: 1, text: DEFAULT_ARCH } } })], "#project=a&side=architecture");
   const tab = page.getByRole("tab", { name: "Model", exact: true });
   const line = () => tab.evaluate((e) => {

@@ -63,6 +63,7 @@ const TEXT_HEIGHT: Mask = {
 const PANEL = "the panel beside the diagram is the Model tab, whose text the diagram follows, where Dyad's has the Import model button";
 const PANEL_AND_PHONE = `${PANEL}; on a phone the diagram goes from the top down, with its legend in a row above it and without Snap and Auto-layout (spec 097)`;
 const TAB_NAME = "the first tab is called Model and has the icon of a text, where Dyad's is called Import model";
+const TAB_BAR = "the design panel's tabs are a bar beside the content, where Dyad's are a grid above it";
 const FAMILY = "the header and the footer lead to productline, eventline and frontline, which Dyad's do not";
 const WITHOUT_DYAD: Record<string, { reason: string; viewport?: Viewport[0] }> = {
   landing: { reason: FAMILY },
@@ -83,6 +84,8 @@ const WITHOUT_DYAD: Record<string, { reason: string; viewport?: Viewport[0] }> =
   "workspace-tab-load": { reason: TAB_NAME },
   "workspace-tab-services": { reason: TAB_NAME },
   "workspace-tab-data": { reason: TAB_NAME },
+  "workspace-statements": { reason: TAB_BAR, viewport: "desktop" },
+  "workspace-share": { reason: TAB_BAR, viewport: "desktop" },
 };
 export const comparedWithDyad = (scene: Scene, viewport: Viewport) => {
   const without = WITHOUT_DYAD[scene.name];
