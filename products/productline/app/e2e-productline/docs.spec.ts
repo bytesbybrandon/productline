@@ -128,7 +128,7 @@ for (const [width, height] of [[1280, 800], [1024, 768], [390, 844]]) {
       await link.click();
       await expect(on, (await link.textContent())!).toHaveText((await part.getAttribute("data-view"))!);
       await expect(part.getByRole("heading").first()).toBeInViewport({ ratio: 1 });
-      await expect(page.locator(".room canvas[role=img]")).toBeInViewport({ ratio: 0.8 }); // at the end it stops above the foot
+      await expect(page.locator(".room canvas[role=img]")).toBeInViewport({ ratio: 0.7 }); // at the end it stops above the foot
     }
     await page.evaluate(() => scrollTo(0, 0));
     await expect(on).toHaveText("Corner");

@@ -89,7 +89,10 @@ test("the Room loads after the page, and only when its place is about to be seen
   await page.goto("about:blank");
   await page.goto(site);
   await expect(room(page)).toBeVisible();
-  const [loaded, from] = await page.evaluate(() => [performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming, performance.getEntriesByType("resource").find((r) => /\/room-[^/]*\.js$/.test(r.name))!].map((e) => ("loadEventStart" in e ? e.loadEventStart : e.startTime)));
+  const [loaded, from] = await page.evaluate(() => [
+    (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming).loadEventStart,
+    performance.getEntriesByType("resource").find((r) => /\/room-[^/]*\.js$/.test(r.name))!.startTime,
+  ]);
   expect(from).toBeGreaterThanOrEqual(loaded);
 });
 
