@@ -71,9 +71,11 @@ const DISPLAY = '"Archivo", system-ui, sans-serif';
 const SANS = '"IBM Plex Sans", system-ui, sans-serif';
 
 const VIEWS = { Corner: [45, -32], Model: [0, 0], Architecture: [90, 0], Screens: [0, -90] } as const;
-type View = keyof typeof VIEWS;
-/** Where the room is looked at from: its turn and tilt in degrees, the scale, and the point in the middle of the canvas. */
-interface Camera { turn: number; tilt: number; scale: number; x: number; y: number }
+export type View = keyof typeof VIEWS;
+/** Where the room is looked at from: its turn and tilt in degrees, the scale, and the point in the middle of the canvas; and how much of Architecture is on its wall, from 0 to 1. */
+interface Camera { turn: number; tilt: number; scale: number; x: number; y: number; full: number }
+/** What a page says about the room: the block it is about, as it is called and runs there, and whether Architecture's wall is blank. */
+export interface About { id?: string; name?: string; runs?: string; blank?: boolean; says?: string }
 
 /** Where the room's three directions go on the canvas. */
 function axes(turn: number, tilt: number) {
@@ -82,22 +84,21 @@ function axes(turn: number, tilt: number) {
   return { ct, st, cl, sl, x: [ct, st * sl], y: [0, cl], z: [st, -ct * sl] };
 }
 
-/** The camera that shows the whole room, or one close to the chosen block. */
-function look(view: View, width: number, height: number, close: boolean): Camera {
+/** The camera that shows the whole room in a place of this size. A strip is too low for that, so it shows the names on the walls and lets the bottom go. */
+function look(view: View, width: number, height: number, below: number, strip: boolean): Omit<Camera, "full"> {
   const [turn, tilt] = VIEWS[view];
   const a = axes(turn, tilt);
   const at = (x: number, y: number, z: number): Point => [x * a.x[0] + z * a.z[0], x * a.x[1] + y * a.y[1] + z * a.z[1]];
-  if (view === "Corner" && close) {
-    const [x, y] = at(CHOSEN.x, CHOSEN.y, CHOSEN.z);
-    return { turn, tilt, scale: 0.5, x: x + 30, y: y + 95 };
-  }
   const points: Point[] = [at(-440, -TALL, -HALF), at(HALF, -TALL, -440), at(-440, TALL, 305)];
   for (const b of BLOCKS) for (const i of [-1, 1]) for (const j of [-1, 1]) for (const k of [-1, 1]) points.push(at(b.x + (i * W) / 2, b.y + (j * H) / 2, b.z + (k * D) / 2));
   if (view === "Model" || view === "Architecture") points.push(at(440, 372, -HALF), at(HALF, 0, 440));
   if (view === "Screens") points.push(at(0, 0, -450));
   const [xs, ys] = [points.map((p) => p[0]), points.map((p) => p[1])];
   const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const below = view === "Corner" ? 0 : 72; // the buttons stand under a flat wall
+  if (strip) {
+    const scale = Math.min((width * 0.96) / (right - left), height / 600);
+    return { turn, tilt, scale, x: (left + right) / 2, y: top + (height / 2 - 6) / scale };
+  }
   const scale = Math.min((width * 0.96) / (right - left), ((height - below) * 0.94) / (bottom - top), 0.95);
   return { turn, tilt, scale, x: (left + right) / 2, y: (top + bottom) / 2 + below / 2 / scale };
 }
@@ -126,15 +127,15 @@ function colors() {
  * - CRAP Score: 14.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-function draw(canvas: HTMLCanvasElement, g: CanvasRenderingContext2D, camera: Camera, color: ReturnType<typeof colors>, name: string, human: (name: string) => string, ratio = Math.min(devicePixelRatio, 2)) {
-  const { scale } = camera;
+function draw(canvas: HTMLCanvasElement, g: CanvasRenderingContext2D, camera: Camera, color: ReturnType<typeof colors>, { block: marked, name, runs: runsAs }: { block: Block; name: string; runs?: string }, human: (name: string) => string, ratio = Math.min(devicePixelRatio, 2)) {
+  const { scale, full } = camera;
   const a = axes(camera.turn, camera.tilt);
   const [width, height] = [canvas.clientWidth, canvas.clientHeight];
   if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
   }
-  const named = (b: Block) => (b === CHOSEN ? name : b.id);
+  const named = (b: Block) => (b === marked ? name : b.id);
 
   const at = ([x, y, z]: Spot): Point => [width / 2 + scale * (x * a.x[0] + z * a.z[0] - camera.x), height / 2 + scale * (x * a.x[1] + y * a.y[1] + z * a.z[1] - camera.y)];
   /** What is drawn next lies in the plane of two directions, from `origin`. */
@@ -157,7 +158,7 @@ function draw(canvas: HTMLCanvasElement, g: CanvasRenderingContext2D, camera: Ca
   };
   /** The places of the blocks on a wall, with the chosen one framed. */
   const prints = (blocks: Block[], along: "x" | "z", down: "y" | "z", w: number, h: number, fill: string, ring: string) => {
-    for (const b of blocks) rect(b[along] - w / 2, b[down] - h / 2, w, h, fill, b === CHOSEN ? ring : undefined, 6);
+    for (const b of blocks) rect(b[along] - w / 2, b[down] - h / 2, w, h, fill, b === marked ? ring : undefined, 6);
   };
   const arrows = (lines: Point[][], stroke: string) => {
     g.strokeStyle = g.fillStyle = stroke;
@@ -194,6 +195,8 @@ function draw(canvas: HTMLCanvasElement, g: CanvasRenderingContext2D, camera: Ca
     const { ground, soft } = color.architecture;
     plane("z", "y", [HALF, 0, 0]);
     rect(-HALF, -FAR, FAR, FAR + TALL, ground);
+    if (!full) return;
+    g.globalAlpha = full;
     g.strokeStyle = color.grid;
     g.lineWidth = 1.5;
     g.beginPath();
@@ -209,6 +212,7 @@ function draw(canvas: HTMLCanvasElement, g: CanvasRenderingContext2D, camera: Ca
     word("Admin", 180, -312, 22, soft);
     prints(BLOCKS, "z", "y", D, H, color.print, color.ring);
     arrows(ARCHITECTURE, soft);
+    g.globalAlpha = 1;
   };
   const screensFloor = () => {
     plane("x", "z", [0, TALL, 0]);
@@ -260,8 +264,11 @@ function draw(canvas: HTMLCanvasElement, g: CanvasRenderingContext2D, camera: Ca
       const ink = event ? "#0b0f1c" : "#fff";
       plane("z", "y", [left, top, back]);
       rect(0, 0, D, H, event ? "#e0b900" : "#0f3789", event ? "#0b0f1c" : "#cfe0ff", 2);
+      const alpha = g.globalAlpha;
+      g.globalAlpha = alpha * full;
       word(named(b), 14, 50, 26, ink, { weight: 600, wide: D - 28 });
-      word(runs, 14, 80, 21, ink);
+      word((b === marked && runsAs) || runs, 14, 80, 21, ink);
+      g.globalAlpha = alpha;
     }
     if (a.ct > 0.01) {
       plane("x", "y", [left, top, near]);
@@ -275,7 +282,7 @@ function draw(canvas: HTMLCanvasElement, g: CanvasRenderingContext2D, camera: Ca
     const [left, right, top, bottom, near, back] = [x - W / 2, x + W / 2, y - H / 2, y + H / 2, z + D / 2, z - D / 2];
     flat();
     g.lineJoin = "round";
-    g.strokeStyle = color.ring;
+    g.strokeStyle = a.ct > 0.02 ? color.ring : KIND.event[2]; // the blocks on Architecture's side are as dark as the ring
     g.lineWidth = 3;
     g.beginPath();
     for (const corner of [[left, top, back], [right, top, back], [right, top, near], [right, bottom, near], [left, bottom, near], [left, bottom, back]] as Spot[]) g.lineTo(...at(corner));
@@ -293,8 +300,11 @@ function draw(canvas: HTMLCanvasElement, g: CanvasRenderingContext2D, camera: Ca
 
   // The threads are behind the blocks, and only where all three sides are in view.
   const corner = Math.min(a.ct, a.st, a.cl, -a.sl) > 0.02;
-  const { x, y, z } = CHOSEN;
-  if (corner) for (const wall of [[x, y, -HALF], [HALF, y, z], [x, TALL, z]] as Spot[]) segment([x, y, z], wall, color.ring, 3);
+  const { x, y, z } = marked;
+  if (corner) for (const [wall, alpha] of [[[x, y, -HALF], 1], [[HALF, y, z], full], [[x, TALL, z], 1]] as [Spot, number][]) {
+    g.globalAlpha = alpha;
+    segment([x, y, z], wall, color.ring, 3);
+  }
 
   const depth = (b: Block) => -b.x * a.st * a.cl + b.y * a.sl + b.z * a.ct * a.cl;
   // From above, what is on no screen fades out.
@@ -303,17 +313,20 @@ function draw(canvas: HTMLCanvasElement, g: CanvasRenderingContext2D, camera: Ca
     g.globalAlpha = b.top ? 1 : seen;
     if (!g.globalAlpha) continue;
     block(b);
-    if (b === CHOSEN && corner) outline(b);
+    if (b === marked) outline(b);
   }
   g.globalAlpha = 1;
 }
 
 const TIME = 700;
+const STRIPS = 24;
 
-/** Puts the room into `box`, and returns what renames its command. `cut` shortens a name for a block, and `human` writes it as frontline does on a screen. */
+/** Puts the room into `box`, and returns what renames its command and what turns it. A turn that nobody asked for says how long it takes, and starts slowly too. `cut` shortens a name for a block, and `human` writes it as frontline does on a screen. */
 export async function show(box: HTMLElement, name: string, cut: (name: string) => string, human: (name: string) => string) {
   const canvas = box.querySelector("canvas")!;
   const buttons = [...box.querySelectorAll("button")];
+  // Where the room stands, when the canvas goes on behind the page's own words.
+  const stand = box.parentElement!.querySelector(".stand");
   const g = canvas.getContext("2d");
   if (!g) throw new Error("this browser draws no canvas");
   const phone = matchMedia("(max-width: 899px)");
@@ -323,13 +336,55 @@ export async function show(box: HTMLElement, name: string, cut: (name: string) =
 
   let view: View = "Corner";
   let color = colors();
+  let about: About = {};
   let camera: Camera | undefined;
   let frame = 0;
-  const paint = (ratio?: number) => { if (camera) draw(canvas, g, camera, color, cut(name), human, ratio); };
-  const target = () => look(view, canvas.clientWidth, canvas.clientHeight, phone.matches);
+  let late = false; // this device was slow in a turn before
+  const drawOn = (to: HTMLCanvasElement, on: CanvasRenderingContext2D, ratio?: number) => {
+    if (!camera) return;
+    const block = BLOCKS.find((b) => b.id === about.id) ?? CHOSEN;
+    draw(to, on, camera, color, { block, name: about.name ?? (block === CHOSEN ? cut(name) : block.id), runs: about.runs }, human, ratio);
+  };
+  // A slow device draws with fewer pixels. When the room stands still, a second canvas over the first gets the sharp picture, a strip at a time so that nothing waits for it.
+  const sharp = canvas.cloneNode() as HTMLCanvasElement;
+  sharp.removeAttribute("role");
+  sharp.ariaHidden = "true";
+  const idle = window.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 16)); // Safari has none
+  let picture = 0; // counts the pictures, so an old one is not finished
+  function sharpen(mine: number, strip = 0) {
+    if (mine !== picture) return;
+    if (strip === STRIPS) { sharp.style.visibility = "visible"; return; }
+    const on = sharp.getContext("2d")!;
+    on.save();
+    on.setTransform(1, 0, 0, 1, 0, 0);
+    on.beginPath();
+    on.rect(0, Math.floor((strip * sharp.height) / STRIPS), sharp.width, Math.ceil(sharp.height / STRIPS) + 1);
+    on.clip();
+    drawOn(sharp, on);
+    on.restore();
+    idle(() => sharpen(mine, strip + 1));
+  }
+  const paint = (moving = false) => {
+    picture++;
+    sharp.style.visibility = "hidden";
+    drawOn(canvas, g, late ? 1 : undefined);
+    if (!late || moving || devicePixelRatio <= 1) return;
+    if (!sharp.isConnected) canvas.after(sharp);
+    const mine = picture;
+    [sharp.width, sharp.height] = [canvas.clientWidth, canvas.clientHeight].map((size) => Math.round(size * Math.min(devicePixelRatio, 2)));
+    idle(() => sharpen(mine));
+  };
+  const target = (): Camera => {
+    const full = about.blank ? 0 : 1;
+    if (!stand) return { full, ...look(view, canvas.clientWidth, canvas.clientHeight, view === "Corner" || phone.matches ? 0 : 72, phone.matches) }; // the buttons stand under a flat wall
+    const [all, own] = [canvas.getBoundingClientRect(), stand.getBoundingClientRect()];
+    const to = look(view, own.width, own.height, 0, false);
+    const off = (from: number, size: number, ownFrom: number, ownSize: number) => (ownFrom + ownSize / 2 - from - size / 2) / to.scale;
+    return { ...to, full, x: to.x - off(all.left, all.width, own.left, own.width), y: to.y - off(all.top, all.height, own.top, own.height) };
+  };
   const stay = () => { cancelAnimationFrame(frame); camera = target(); paint(); };
-  const tell = () => canvas.setAttribute("aria-label", `The billing example as a room of blocks. ${name} records a fact on the Model wall, is part of the API Server on the Architecture wall, and is a form on the Screens floor.`);
-  function turn(to: View) {
+  const tell = () => canvas.setAttribute("aria-label", about.says ?? `The billing example as a room of blocks. ${name} records a fact on the Model wall, is part of the API Server on the Architecture wall, and is a form on the Screens floor.`);
+  function turn(to: View, time?: number) {
     view = to;
     for (const button of buttons) button.setAttribute("aria-pressed", String(button.textContent === to));
     if (calm.matches || !camera) return stay();
@@ -337,17 +392,16 @@ export async function show(box: HTMLElement, name: string, cut: (name: string) =
     const [from, end] = [camera, target()];
     let start: number | undefined;
     let last = Infinity;
-    let late = false;
     const step = (now: number) => {
       start ??= now;
-      const part = Math.min(1, (now - start) / TIME);
-      const eased = 1 - (1 - part) ** 3;
+      const part = Math.min(1, (now - start) / (time ?? TIME));
+      const eased = time ? part * part * (3 - 2 * part) : 1 - (1 - part) ** 3;
       const between = (key: keyof Camera) => from[key] + (end[key] - from[key]) * eased;
-      camera = { turn: between("turn"), tilt: between("tilt"), scale: between("scale"), x: between("x"), y: between("y") };
-      // Filling the pixels takes most of a frame, so a slow phone turns with fewer; the last frame is always sharp.
+      camera = part === 1 ? end : { turn: between("turn"), tilt: between("tilt"), scale: between("scale"), x: between("x"), y: between("y"), full: between("full") };
+      // Filling the pixels takes most of a frame.
       late ||= now - last > 25;
       last = now;
-      paint(late && part < 1 ? 1 : undefined);
+      paint(part < 1);
       if (part < 1) frame = requestAnimationFrame(step);
     };
     frame = requestAnimationFrame(step);
@@ -366,5 +420,7 @@ export async function show(box: HTMLElement, name: string, cut: (name: string) =
   tell();
   new ResizeObserver(stay).observe(canvas);
   new MutationObserver(() => { color = colors(); paint(); }).observe(document.documentElement, { attributeFilter: ["data-mode"] });
-  return (to: string) => { name = to; tell(); paint(); };
+  /** Shows what a part of a page says. The next turn takes the blank wall with it. */
+  const tellAbout = (to: About) => { about = to; tell(); paint(); };
+  return { turn, about: tellAbout, rename: (to: string) => { name = to; tell(); paint(); } };
 }
