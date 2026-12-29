@@ -1,23 +1,58 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "bd29035eca9c26e856f934680cb7359a1ca48d97b4360ab9097b331b79987a6f",
-  "source_fingerprint": "6b3e019d22853bcfc3868d4fe778f910d8695fd75ec98167f90e296ed3db0b2c",
-  "checkpoint_hash": "568714a6f3a402e8b5c23c612f07dc3b25c6669fcbff8c21de1faa9f6693df58",
+  "plan_hash": "99a378f7be7786ceff8df89fcd380149bf9331dd32b89ea269e0d95f7e93815d",
+  "source_fingerprint": "32c77787e33f5db9f2906ad52a39d8c1e0931e2ff35a6fa6e8f2dd6281b77cee",
+  "checkpoint_hash": "2e1b67c10b60a3f84f0437e60135719222a10a10a419000460d54dcbe32fb1d7",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "specs/094-productline-landing-and-docs/spec.md",
+      "path": "products/eventline/README.md",
       "status": "completed",
-      "output_hash": "e34a454644010b7d2d73420fa97cd8e4e4bb14c2a823689291e5fc421279ef35"
+      "output_hash": "c88bfdc6985c8d5e97b9d31e3032b12d26cfaa5b243962a284d5a842de8ea484"
     },
     {
       "id": "OP-002",
       "type": "edit",
-      "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
+      "path": "products/eventline/EVENTLINE-AXI.md",
       "status": "completed",
-      "output_hash": "1603fb4b22b2af30a72f7ab35eaafe41899db9daf81faa9aa7a029cbc3132589"
+      "output_hash": "8db4bf25a4861f03db047a816b5d366e975cf94d9e94769d29f9c8bf910ceb00"
+    },
+    {
+      "id": "OP-003",
+      "type": "edit",
+      "path": "products/eventline/docs/ARCHITECTURE.md",
+      "status": "completed",
+      "output_hash": "fb2a7d73eb1eaa0413133d6b9feffec5743ae7dfea63448de13c3465f6f19919"
+    },
+    {
+      "id": "OP-004",
+      "type": "edit",
+      "path": "products/eventline/docs/GLOSSARY.md",
+      "status": "completed",
+      "output_hash": "871ae085cdade16f6e9b310a1f65e9a3655674d560e74304ef02efe0d146e9d6"
+    },
+    {
+      "id": "OP-005",
+      "type": "edit",
+      "path": "products/eventline/docs/LANGUAGE.md",
+      "status": "completed",
+      "output_hash": "2701c0a2a27a34ca7578d94aace930f71ba311e06046f8e8fbfff23453af3f73"
+    },
+    {
+      "id": "OP-006",
+      "type": "edit",
+      "path": "products/eventline/docs/EVENT-MODELING.md",
+      "status": "completed",
+      "output_hash": "43d468cbfdb86f4a304a30cec3f9004a603933de35a63083795a91434c8e29a6"
+    },
+    {
+      "id": "OP-007",
+      "type": "edit",
+      "path": "products/eventline/docs/RULES.md",
+      "status": "completed",
+      "output_hash": "ba59bb878fc90d3286656fa936cc013c63879681023b624f1a8c1bf4d1c67512"
     }
   ]
 }

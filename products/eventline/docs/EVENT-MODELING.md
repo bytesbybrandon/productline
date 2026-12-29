@@ -2,7 +2,7 @@
 
 Three ideas come up together when people design event-driven systems: event storming, Event Modeling and Dynamic Consistency Boundaries (DCB).
 They solve different problems, and they fit together.
-This page says what each one is for, and where eventline sits.
+This page says what each one is for, where eventline sits, and how eventline differs from Event Modeling.
 
 ## Event storming: finding out what happens
 
@@ -22,11 +22,12 @@ It keeps the idea that a system is a series of events, and it adds what a team n
 
 An Event Modeling board is a timeline, read from left to right:
 
-- **Screens and actors** at the top: who or what starts something.
-- **Commands**: the requests an actor makes.
+- **Screens** at the top, drawn as wireframes: what a person sees and uses.
+- **Commands**: the requests to change something.
 - **Events**: the facts that are recorded as a result.
-- **Read models**: what a screen shows, built from events, updated in the write (`@update(inline)`) or after it by a projector (`@update(async)`).
-- **Automations**: work that starts when an event happens.
+- **Read models**, also called views: what a screen shows, built from events.
+- **Automations**, also at the top: a processor that works through a to-do list, without a person.
+- **Translations**: information that crosses from one system to another, put into words the receiving system uses.
 
 Every piece connects to the next one, so a gap shows up as a missing arrow.
 A team can work through the board one slice at a time, and each slice is small enough to build and test on its own.
@@ -35,7 +36,7 @@ The model is detailed enough to build from, which an event storm usually is not.
 Teams often do both.
 They storm to find the events and the questions, and then they model to settle the design.
 If you have run an event storm and asked "now what do we build from this?", Event Modeling is the usual next step.
-The [eventline language](./LANGUAGE.md) writes an Event Modeling board as text.
+The [eventline language](./LANGUAGE.md) draws on Event Modeling, and [some things differ](#how-eventline-differs-from-event-modeling).
 
 ## How eventline draws the board
 
@@ -69,6 +70,54 @@ This table maps them.
 
 Many practitioners say "view" for a screen, which is why eventline says read model for the data and screen for where it is shown.
 See [Read models and screens](./LANGUAGE.md#read-models-and-screens).
+
+## How eventline differs from Event Modeling
+
+eventline draws on Event Modeling and is not an implementation of it.
+This section describes eventline as it is today.
+What it says about Event Modeling comes from two pages on eventmodeling.org: [What is Event Modeling?](https://eventmodeling.org/posts/what-is-event-modeling/) and the [cheat sheet](https://eventmodeling.org/posts/event-modeling-cheatsheet/).
+
+### What is the same
+
+- A system is described as commands, events and read models, on a timeline read from left to right.
+- The four patterns of Event Modeling can each be written; [the language reference](./LANGUAGE.md#2-event-modeling-patterns-in-eventline) shows how.
+- Information needs an origin.
+  Where a model writes fields, `validate --profile eventmodeling` warns about a field of an event or a read model that nothing supplies.
+- Behaviour is specified with examples in the form given, when, then.
+
+### What is different
+
+| | Event Modeling | eventline |
+| :--- | :--- | :--- |
+| Form | A visual blueprint that a group builds together | Text, from which the board is drawn |
+| Slice | Each pattern on the board, such as one command or one view, can be seen as a slice, the smallest work to hand to a developer | `@slice("name")` is an optional label on a command, a read model or a policy; one label can hold a command and a read model, and the board is drawn the same without it |
+| Screens | Wireframes across the top, which can be split into swimlanes for different people | No row of screens: a screen is a name on the actor's arrow to a command, or the note `read in CartScreen` under a read model |
+| Paths | An example from start to finish, with no branching | A command has a branch for each outcome, each behind a guard, rejections included |
+| Order | The events are arranged in a line that tells a plausible story | The order is worked out from what each command, read model and policy uses |
+| Events | Arranged in swimlanes, for parts of the system that separate teams can own | One row of events; such parts are `context` blocks, with a diagram of their own (`contextmap`) |
+| Automations | A processor works through a to-do view, and the event it causes ticks the row off | A policy can read a to-do read model, and can also start straight from an event or on a schedule; when the resulting event also feeds the to-do read model, `--profile eventmodeling` reports a loop (`dependency-cycle`) |
+| Translations | The same chain as an automation: events of one other system, a view, a processor, a command | A call from an outside system can go straight to a command; the chain through a read model can be written too, and the board labels it an automation |
+| Consistency | The two pages do not describe Dynamic Consistency Boundaries | A command can state its boundary, and the board draws a bracket around it |
+
+### What eventline leaves out on purpose
+
+An eventline model is light by choice.
+Its job is to settle requirements and reach agreement quickly.
+Every extra detail distracts from that, and is one more thing to change.
+So where Event Modeling asks for wireframes, and for the origin and destination of every field, eventline asks for neither:
+
+- **Screens** are not drawn on the board.
+  A model can name a screen and the part of it that is used, and does not have to.
+- **Event properties** are not needed: `[order-placed]` is a complete event.
+  Fields can be written where they matter, as in `[order-placed { orderId, item }]`, and the check for an origin looks only at fields that are written.
+- **Table schemas** are not part of the language.
+  How events and read models are stored is settled elsewhere.
+
+### What eventline does not cover today
+
+- The workshop: Event Modeling has seven steps, from brainstorming to scenarios, and eventline does not say how a group should work.
+- The destination of information: no rule reports a written field that nothing reads.
+- Checked examples for read models: the tools check given, when, then steps under a command, and keep a scenario under a read model as plain text.
 
 ## DCB: how big a decision is
 
