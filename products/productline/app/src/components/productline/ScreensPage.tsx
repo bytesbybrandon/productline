@@ -26,20 +26,17 @@ export interface SideProps {
   onFull: (full: boolean) => void;
 }
 
-/** The side's own line: its name and question, its controls, the switch and "Hide text". */
-export function ScreensHead({ v, textless, onHide, out = false, inert, row, children }: Pick<SideProps, "v" | "textless" | "onHide"> & { out?: boolean; inert?: boolean; row?: React.ReactNode; children?: React.ReactNode }) {
+/** The side's own line: its name and question, its controls and the switch. */
+export function ScreensHead({ v, out = false, inert, row, children }: Pick<SideProps, "v"> & { out?: boolean; inert?: boolean; row?: React.ReactNode; children?: React.ReactNode }) {
   return (
     <div className="mp-head sc-head" inert={inert}>
-      <h1 className="text-sm font-semibold">Screens</h1>
-      <p className="mp-asks text-xs text-muted-foreground">What do people see?</p>
-      {children}
+      <div className="sc-tools">
+        <h1 className="text-sm font-semibold">Screens</h1>
+        <p className="mp-asks text-xs text-muted-foreground">What do people see?</p>
+        {children}
+      </div>
       <div className="mp-does">
         <SideSwitch v={v} />
-        {!out && (
-          <Button variant="outline" size="sm" className="h-8 rounded-xl text-xs" onClick={() => onHide(!textless)}>
-            {textless ? "Show text" : "Hide text"}
-          </Button>
-        )}
       </div>
       {!out && <div className="sc-where">{row}</div>}
     </div>
@@ -69,7 +66,7 @@ export function ScreensPanes({ textless, out = false, inert, className = "", tex
 type Held = React.RefObject<[number, number] | null>;
 
 /** The side before its code is here. Who types or stands on the switch when it arrives goes on there. */
-function Waiting({ p, v, textless, onHide, held, failed, onRetry }: Omit<SideProps, "full" | "onFull"> & { held: Held; failed: boolean; onRetry: () => void }) {
+function Waiting({ p, v, textless, held, failed, onRetry }: Omit<SideProps, "full" | "onFull"> & { held: Held; failed: boolean; onRetry: () => void }) {
   useLayoutEffect(
     () => () => {
       const at = document.activeElement;
@@ -81,7 +78,7 @@ function Waiting({ p, v, textless, onHide, held, failed, onRetry }: Omit<SidePro
   return (
     <ScreensPanes textless={textless} text={<><TextFiles p={p} v={v} /><ModelPanel p={p} /></>}>
       <section aria-label="Screens" className="sc-main">
-        <ScreensHead v={v} textless={textless} onHide={onHide} />
+        <ScreensHead v={v} />
         {failed ? (
           <div role="alert" className="mp-note text-sm" data-testid="screens-failed">
             <p>The screens did not load. The text works without them.</p>

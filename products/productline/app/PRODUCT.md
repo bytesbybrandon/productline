@@ -19,7 +19,7 @@ You say how much traffic arrives, what must keep working and how it runs, each a
 
 ## Status
 
-Early preview: free, works today, and will change.
+Free, with no account.
 Saved designs may stop opening when the document version changes.
 
 ## Out of scope for now
