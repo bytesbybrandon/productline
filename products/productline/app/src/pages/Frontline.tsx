@@ -13,6 +13,7 @@ import { useModelPane } from "@/hooks/use-model-pane";
 import { say, useRun } from "@/hooks/use-run";
 import { useSize } from "@/hooks/use-size";
 import { useUndoKeys } from "@/hooks/use-undo-keys";
+import { saveFile } from "@/lib/save-file";
 import { MOST, idOf, readAddress, wouldRecord, writeAddress, type Address, type Level } from "@/lib/frontline-view";
 import { readTokens, setBy } from "@/lib/frontline-design";
 import { NEW, fileName, isTokens, type Models } from "@/lib/frontline-models";
@@ -40,7 +41,7 @@ const EXAMPLES: Record<string, string> = { billing, "twitter-pure": twitterPure,
 const MODELS = Object.keys(EXAMPLES);
 const TOKENS: Record<string, string> = { billing: billingTokens, "tool-library": toolLibraryTokens };
 /** The page's header: the way home and to the docs, the models, the model pane's switch, and the level of detail. */
-function Top({ models, full, pane, level, look, play, off, onSay, onLevel, onLeave, onPick, onFiles, onDelete, onEdit }: { play: Play; off: boolean; onSay: (why: string) => void; models: Models; full: boolean; pane: ReturnType<typeof useModelPane>; level: Level; look: Look; onLevel: (l: Level) => void; onLeave: (e: React.MouseEvent) => void; onPick: (at: string) => void; onFiles: (files: File[]) => void; onDelete: (id: string) => void; onEdit?: () => void }) {
+function Top({ models, full, pane, level, look, play, off, onSay, onLevel, onLeave, onPick, onFiles, onDelete, onEdit, onRemove }: { onRemove: () => void; play: Play; off: boolean; onSay: (why: string) => void; models: Models; full: boolean; pane: ReturnType<typeof useModelPane>; level: Level; look: Look; onLevel: (l: Level) => void; onLeave: (e: React.MouseEvent) => void; onPick: (at: string) => void; onFiles: (files: File[]) => void; onDelete: (id: string) => void; onEdit?: () => void }) {
   return (
     <>
       <a className="skip" href="#stage">Skip to the screens</a>
@@ -53,7 +54,7 @@ function Top({ models, full, pane, level, look, play, off, onSay, onLevel, onLea
         <h1 className="sr">frontline: the screens an eventline model states</h1>
         <ModelsMenu models={models} examples={MODELS} onPick={onPick} onFiles={onFiles} onDelete={onDelete} />
         <button type="button" className="btn" hidden={play.stop !== null} aria-controls="model-pane" onClick={() => pane.hide(!pane.hidden)}>{pane.hidden ? "Show model" : "Hide model"}</button>
-        <LevelPick level={level} look={look} tokens={models.view.tokens} saveAs={fileName(models.view.name, "tokens.json")} onLevel={onLevel} onFiles={onFiles} onRemove={() => models.setTokens(null)} onEdit={onEdit} />
+        <LevelPick level={level} look={look} tokens={models.view.tokens} saveAs={fileName(models.view.name, "tokens.json")} onLevel={onLevel} onFiles={onFiles} onRemove={onRemove} onEdit={onEdit} />
         {play.stop === null && <PlayButton play={play} off={off} onSay={onSay} />}
       </header>
     </>
@@ -63,7 +64,8 @@ function Top({ models, full, pane, level, look, play, off, onSay, onLevel, onLea
 /** The undo of the model's text for a key pressed outside it: Chromium does it by itself, Firefox and Safari only in the text that has the focus. */
 const inText = (step: "undo" | "redo") => () => {
   const [had, y] = [document.activeElement as HTMLElement | null, window.scrollY];
-  const box = document.querySelector<HTMLElement>("#model-pane textarea")!;
+  const box = document.querySelector<HTMLElement>(".tokens-pane textarea") ?? document.querySelector<HTMLElement>("#model-pane textarea")!;
+  if (!box.offsetParent) return; // the tokens file is hidden with the pane
   box.focus({ preventScroll: true });
   document.execCommand(step);
   box.blur(); // the page itself can have had the focus, and takes none
@@ -140,9 +142,11 @@ const Frontline = () => {
     const read = await Promise.all(chosen.map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.slice(0, MOST + 1).arrayBuffer().catch(() => new ArrayBuffer(0))) })));
     let took = false;
     const add = () => { took = models.add(read); };
-    if (read.every(isTokens)) add(); // the model stays open
+    // The model stays open, but another tokens file takes the place of the one in the editor.
+    if (read.every(isTokens)) { if (edit.sure()) add(); }
     else swap(add);
     if (!took) return;
+    edit.unapplied.current = false;
     look.setPlain(false);
     setLevel("design");
     setSaid(setBy(readTokens(models.view.tokens!)));
@@ -184,7 +188,7 @@ const Frontline = () => {
   };
   return (
     <>
-      <Top play={play} off={off} onSay={setSaid} models={models} full={full} pane={pane} level={ui.level} look={look} onLevel={setLevel} onLeave={(e) => { if (!sure()) e.preventDefault(); }} onPick={pick} onFiles={onFiles} onDelete={remove} onEdit={edit.show} />
+      <Top play={play} off={off} onSay={setSaid} models={models} full={full} pane={pane} level={ui.level} look={look} onLevel={setLevel} onLeave={(e) => { if (!sure()) e.preventDefault(); }} onPick={pick} onFiles={onFiles} onDelete={remove} onEdit={edit.show} onRemove={() => { edit.unapplied.current = false; models.setTokens(null); }} />
       {!full && <DropFile onFiles={onFiles}>Drop a .dsl file to open it as a new model, or a tokens .json file to draw this one in its look</DropFile>}
       <main
         className={`work${full ? " is-full" : ""}${pane.hidden ? " no-model" : ""}${playing ? " is-playing" : ""}`}
@@ -197,7 +201,7 @@ const Frontline = () => {
           {shown && <Shown shown={shown} open={open} page={page} ui={ui} size={size} look={look} base={writeAddress({ ...ui, model: at, screen: null, state: "normal" })} full={full} error={error} play={play} onShow={(s) => (playing ? setSaid("Exit opens the other screens.") : show(s))} onPress={(p) => { if (!play.pressed(p)) setSaid(wouldRecord(shown.model, p)); }} onLeave={leave} />}
           {text.trim() === "" && <p className="blank">This model is empty. Paste or type an eventline model beside this, open a .dsl file, or pick an example from the menu.</p>}
           <div className="says">
-            <ModelNotice models={models} onKeep={() => answer(models.keepMine)} onLoad={() => answer(loadOther)} onSaveAsNew={() => answer(models.saveAsNew)} onDownload={save} onRestore={restore}><TokensNotice models={models} /></ModelNotice>
+            <ModelNotice models={models} onKeep={() => answer(models.keepMine)} onLoad={() => answer(loadOther)} onSaveAsNew={() => answer(models.saveAsNew)} onDownload={save} onRestore={restore}><TokensNotice models={models} onDownload={() => saveFile(fileName(name, "tokens.json"), models.view.tokens!, "application/json")} /></ModelNotice>
             <p className="say" role="status">{say(error, shown !== null, said)}</p>
           </div>
         </section>

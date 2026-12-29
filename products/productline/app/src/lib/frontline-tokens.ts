@@ -6,8 +6,7 @@ const isGroup = (v: Json | undefined): v is Group => typeof v === "object" && v 
 
 /** A value on one line. */
 function line(v: Json): string {
-  if (Array.isArray(v)) return `[${v.map(line).join(", ")}]`;
-  if (!isGroup(v)) return JSON.stringify(v);
+  if (!isGroup(v)) return JSON.stringify(v); // a list too, as writeTokens writes one
   const entries = Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${line(x)}`);
   return entries.length ? `{ ${entries.join(", ")} }` : "{}";
 }

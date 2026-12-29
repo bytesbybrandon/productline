@@ -133,7 +133,7 @@ export const Refused = ({ wrong, onClose }: { wrong: { file: string; problems: s
 );
 
 /** What the notice says of a tokens file: refused with each problem, not kept by the browser, or removed with Undo (FR-008, FR-010). */
-export function TokensNotice({ models }: { models: Models }) {
+export function TokensNotice({ models, onDownload }: { models: Models; onDownload: () => void }) {
   const { wrong, tokensKept, tokensGone } = models.view;
   const undo = () => {
     flushSync(models.undoTokens);
@@ -142,7 +142,7 @@ export function TokensNotice({ models }: { models: Models }) {
   return (
     <>
       {wrong && <Refused wrong={wrong} onClose={models.closeWrong} />}
-      {!tokensKept && <p>This browser could not keep the tokens file, so it is gone when the page closes.</p>}
+      {!tokensKept && <p>This browser could not keep the tokens file, so it is gone when the page closes. <button type="button" className="btn" onClick={onDownload}>Download</button></p>}
       {tokensGone && <p>Removed tokens.json. <button type="button" className="btn" id="undo-tokens" onClick={undo}>Undo</button></p>}
     </>
   );
