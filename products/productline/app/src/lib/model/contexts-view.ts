@@ -1,5 +1,5 @@
 // Which part of a model is drawn, and where a name is (spec 078 FR-040 to FR-042).
-import { renamed, type Box } from "./board-lines.ts";
+import { litLines, renamed, type Box } from "./board-lines.ts";
 import type { Diagram, Drawable } from "./board-view.ts";
 
 /** A row of the engine's `contexts(model)`; the one for what is in no context has no role. */
@@ -61,6 +61,12 @@ export function shownIn(rows: ContextRow[], names: string[], choice?: Choice): S
   if (!choice || !isSame(choice.names, names)) return opens;
   if (!choice.shown || now.includes(choice.shown)) return choice.shown;
   return choice.among.length === now.length ? now[choice.among.indexOf(choice.shown)] : opens;
+}
+
+/** The line that opens a context, in the text as it is now; undefined for the overview and for everything. */
+export function lineOfContext(model: Drawable | null, context: Shown | undefined, now: string, was: string): number | undefined {
+  const line = model?.contexts.find((c) => c.name === context)?.line;
+  return line ? litLines([[line, line]], now, was)[0] : undefined;
 }
 
 /** The context of the statement on a line, or of the line that opens one; undefined for any other line. */
