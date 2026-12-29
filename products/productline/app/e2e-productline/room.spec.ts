@@ -108,6 +108,20 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
   });
 }
 
+for (const at of ["", "docs/"]) test(`nothing makes /${at} wider than a phone of 320 px, and the Room's buttons keep their size`, async ({ page }) => {
+  for (const width of [320, 340, 360]) {
+    await page.setViewportSize({ width, height: 640 });
+    await page.goto(site + at);
+    await expect(room(page)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width}`).toBeLessThanOrEqual(0);
+    if (at) continue; // there a phone has no buttons
+    for (const button of await page.locator(".pause, .turn button").all()) {
+      const box = (await button.boundingBox())!;
+      expect(Math.min(box.width, box.height), `${await button.textContent()} at ${width}`).toBeGreaterThanOrEqual(40);
+    }
+  }
+});
+
 /* ---------- the turning (FR-007) ---------- */
 
 const ROUND = ["Model", "Architecture", "Screens", "Corner"];
