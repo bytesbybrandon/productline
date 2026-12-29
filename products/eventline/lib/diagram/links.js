@@ -172,7 +172,7 @@ function elements(model) {
     out.push({ what: `read model ${v.name}`, line: v.line, ranges: [[v.line, v.endLine]], links: linksOf(v.annotations), boxes: { eventmodel: [id] } });
   }
   for (const p of model.policies) {
-    const names = p.rules.map((r, i) => r.worker && Model.ruleBoxId(model, p, r, i)).filter(Boolean);
+    const names = p.rules.map((r, i) => r.worker && Model.ruleBoxId(model, p, i)).filter(Boolean);
     out.push({ what: `policy ${p.name || Model.policyLabel(p)}`, line: p.line, ranges: [[p.line, p.endLine]], links: linksOf(p.annotations), boxes: { eventmodel: p.name ? [`policy:${box('policy', p)}`] : [...new Set(names)] } });
   }
   for (const f of model.flows) f.steps.forEach((s, k) => out.push({ what: `flow ${f.name}`, line: s.line, ranges: [[s.line, s.line]], links: [], boxes: { flow: [`flow:${f.name}:${k + 1}`] } }));

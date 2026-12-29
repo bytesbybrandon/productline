@@ -305,7 +305,7 @@ const triggerArrow = (caller, box) => {
  * - Caching: none
  */
 function placeCommands(model, g, h, cmds, part) {
-  const senders = new Set(part.policies.flatMap((p) => p.rules.map((rule, i) => ruleBoxId(model, p, rule, i))));
+  const senders = new Set(part.policies.flatMap((p) => p.rules.map((_, i) => ruleBoxId(model, p, i))));
   cmds.forEach((cmd, col) => {
     const kind = model.actorKind(cmd.actor);
     const planned = !!cmd.annotations.planned;
@@ -614,14 +614,14 @@ const processorName = (pol, rule) => rule.worker || 'automation';
  */
 function placeProcessor(model, g, r) {
   const { pol, rule, i, gate, reads, placed, ranges } = r;
-  const wid = ruleBoxId(model, pol, rule, i);
+  const wid = ruleBoxId(model, pol, i);
   const after = Math.max(-1, ...[gate, ...reads.map((x) => x.node), ...placed.map((id) => g.nodes.get(id))].filter(Boolean).map((n) => n.col)); // live: inserts shift columns
   const look = { kind: 'policy', sub: processorSub(pol, rule), slice: 'automation', planned: !!pol.annotations.planned, fullNotes: pol.notes, notes: [] };
   let w = g.nodes.get(wid);
   if (!w) {
     placed.push(wid);
     w = g.put(wid, 'actor', pol.name ? wid.slice(7) : processorName(pol, rule), g.next('actor', after), look);
-  } else if (w.kind !== 'policy') Object.assign(w, look); // the actor above the command it sends is this processor
+  } else if (w.kind !== 'policy') Object.assign(w, look, { ranges: [] }); // the actor above the command it sends is this processor; the command's own lines stay with the command
   if (!pol.name || i === 0) (w.ranges = w.ranges || []).push(...ranges); // a named policy's box stands for its lines once
   g.bump(w.col);
   return w;

@@ -319,8 +319,9 @@ function senderBox(rule) {
   return Model.callerIds(target.box, actors)[actors.indexOf(rule.worker.toLowerCase())];
 }
 
-/* The board box of a policy rule: one box for every rule of a named policy; an unnamed rule gets the box above the command its worker sends (spec 098), else its worker's box, or its own. */
-Model.ruleBoxId = (model, pol, rule, i) => {
+/* The board box of rule i of a policy, public as ruleBoxId of the parser entry: one box for every rule of a named policy; an unnamed rule gets the box above the command its worker sends (spec 098), else its worker's box, or its own. */
+Model.ruleBoxId = (model, pol, i) => {
+  const rule = pol.rules[i];
   if (pol.name) return `policy:${Model.box(model, 'policy', pol)}`;
   return rule.worker ? senderBox(rule) || `pol:${rule.worker}` : `auto:${pol.line}:${i}`;
 };

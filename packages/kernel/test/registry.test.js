@@ -29,9 +29,9 @@ test('missing and out-of-range requirements', () => {
 });
 
 test('the host meets a requirement on its namespace by its version', () => {
-  assert.deepEqual(names(createRegistry([ext('arch', { requires: { eventline: '^1.22' } })], { host })), ['arch']);
-  assert.deepEqual(load([ext('arch', { requires: { eventline: '^1.23' } })], { host }), ['Extension arch requires eventline ^1.23, and eventline 1.22.0 is loaded']);
-  assert.deepEqual(names(createRegistry([ext('arch', { requires: { eventline: '^1.23' } })], { host: { ...host, version: '1.23.0' } })), ['arch']);
+  assert.deepEqual(names(createRegistry([ext('arch', { requires: { eventline: '^2.0' } })], { host })), ['arch']);
+  assert.deepEqual(load([ext('arch', { requires: { eventline: '^2.1' } })], { host }), ['Extension arch requires eventline ^2.1, and eventline 2.0.0 is loaded']);
+  assert.deepEqual(names(createRegistry([ext('arch', { requires: { eventline: '^2.1' } })], { host: { ...host, version: '2.1.0' } })), ['arch']);
 });
 
 test('a namespace defined twice, also against the host', () => {
@@ -53,9 +53,9 @@ test('profiles outside, on invariants, unknown includes and unknown rules', () =
   const p = (profile, requires = {}) => load([ext('front', { version: '1.0.0' }), ext('arch', { requires, profiles: { design: profile } })], { host });
   assert.deepEqual(p({ severity: { 'front.x': 'warn' } }), ['Profile arch:design sets front.x, and arch does not require front']);
   assert.deepEqual(p({ includes: ['front:y'] }), ['Profile arch:design includes front:y, and arch does not require front']);
-  assert.deepEqual(p({ severity: { 'eventline.unreadable': 'warn' } }, { eventline: '^1' }), ['Profile arch:design cannot change invariant eventline.unreadable']);
-  assert.deepEqual(p({ includes: ['eventline:nope'] }, { eventline: '^1' }), ['Profile arch:design includes eventline:nope, which is not loaded']);
-  assert.deepEqual(p({ severity: { 'eventline.nope': 'warn' } }, { eventline: '^1' }), ['Profile arch:design sets eventline.nope, which is not a rule']);
+  assert.deepEqual(p({ severity: { 'eventline.unreadable': 'warn' } }, { eventline: '^2' }), ['Profile arch:design cannot change invariant eventline.unreadable']);
+  assert.deepEqual(p({ includes: ['eventline:nope'] }, { eventline: '^2' }), ['Profile arch:design includes eventline:nope, which is not loaded']);
+  assert.deepEqual(p({ severity: { 'eventline.nope': 'warn' } }, { eventline: '^2' }), ['Profile arch:design sets eventline.nope, which is not a rule']);
 });
 
 test('every problem goes into one error as kernel invariants', () => {
@@ -74,8 +74,8 @@ test('every problem goes into one error as kernel invariants', () => {
 });
 
 test('rules and profiles list host first, then load order', () => {
-  const r = createRegistry([ext('arch', { requires: { eventline: '^1' }, rules: [rule('x')], profiles: { design: {} } })], { host });
+  const r = createRegistry([ext('arch', { requires: { eventline: '^2' }, rules: [rule('x')], profiles: { design: {} } })], { host });
   assert.deepEqual(r.rules().map((x) => `${x.namespace}.${x.id}`).slice(-2), ['eventline.unreadable', 'arch.x']);
   assert.ok(r.profiles().has('arch:design') && r.profiles().has('eventline:slicerm'));
-  assert.equal(r.get('eventline').version, '1.22.0');
+  assert.equal(r.get('eventline').version, '2.0.0');
 });

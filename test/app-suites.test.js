@@ -21,6 +21,7 @@ test('a change to one app runs only its suite', () => {
   assert.deepEqual(suites(`${APP}src/components/frontline/Board.tsx`), ['productline', 'frontline'], 'a part that Screens shows');
   assert.deepEqual(suites(`${APP}src/pages/Project.tsx`, `${APP}src/pages/Frontline.tsx`), ['productline', 'frontline']);
   assert.equal(jobsFor([`${APP}src/pages/Landing.tsx`]).length, 3, 'every shard of the suite');
+  assert.deepEqual(jobsFor([`${APP}src/lib/project.ts`]).map((job) => job.name), ['productline-1', 'productline-2', 'productline-3', 'productline-firefox-webkit']);
 });
 
 test('a change to docs only runs no suite', () => {
@@ -79,8 +80,11 @@ test('the matrix runs every e2e script of the app, and every shard', () => {
   const { scripts } = JSON.parse(fs.readFileSync(path.join(app, 'package.json'), 'utf8'));
   const run = new Set(JOBS.map((job) => job.run.split(' ')[2]));
   assert.deepEqual([...run].sort(), Object.keys(scripts).filter((s) => s.startsWith('e2e')).sort());
-  const shards = JOBS.map((job) => /--shard=(\d+)\/(\d+)/.exec(job.run)).filter(Boolean);
-  assert.deepEqual(shards.map((m) => `${m[1]}/${m[2]}`), shards.map((_, i) => `${i + 1}/${shards.length}`));
+  for (const script of ['e2e', 'e2e:productline']) {
+    const shards = JOBS.filter((job) => job.run.split(' ')[2] === script).map((job) => /--fully-parallel --shard=(\d+\/\d+)$/.exec(job.run)?.[1]);
+    assert.deepEqual(shards, ['1/3', '2/3', '3/3'], script);
+  }
+  assert.equal(new Set(JOBS.map((job) => job.name)).size, JOBS.length, 'each job has its own name, which its report is kept under');
 });
 
 test('the command prints the matrix for a file of changed paths, and all of it without one', () => {

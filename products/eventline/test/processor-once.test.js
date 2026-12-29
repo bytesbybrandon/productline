@@ -3,9 +3,13 @@
 /* A processor that sends its own command is drawn once, above that command (spec 098, part 12). */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { parse } = require('../lib');
 const { buildBoard } = require('../lib/diagram/board');
 const { linkMap } = require('../lib/diagram/links');
+const { render } = require('../lib');
+const entry = require('../lib/parse');
 
 const board = (text, opts) => buildBoard(parse(text), opts);
 const boxes = (b, label) => b.nodes.filter((n) => n.lane === 'actor' && n.label === label);
@@ -17,7 +21,7 @@ test('one box, with the read model\'s arrow up to it and one arrow down', () => 
   const b = board(`${LIST}\nfrom [ToShip] -> shipper -> ship\n\nshipper -> ship\n  --> [shipped]`);
   const [box, ...more] = boxes(b, 'shipper');
   assert.deepEqual(more, []);
-  assert.deepEqual([box.kind, box.sub, box.col, box.ranges], ['policy', 'automation', col(b, 'cmd:ship'), [[8, 8], [6, 6]]]);
+  assert.deepEqual([box.kind, box.sub, box.col, box.ranges], ['policy', 'automation', col(b, 'cmd:ship'), [[6, 6]]]);
   assert.ok(col(b, 'view:ToShip') < box.col);
   assert.deepEqual(arrows(b, box.id), ['view:ToShip > actor:ship reads', 'actor:ship > cmd:ship invokes']);
 });
@@ -57,4 +61,35 @@ test('the board of one context draws the processor beside the command of the oth
 test('the @link of the automation is on the one box', () => {
   const map = linkMap(parse(`${LIST}\nfrom [ToShip] @link(url="https://example.com/shipping") -> shipper -> ship\n\nshipper -> ship\n  --> [shipped]`));
   assert.deepEqual(map.eventmodel['actor:ship'].map((l) => l.url), ['https://example.com/shipping']);
+});
+
+/* The playground's own caret code, on the boxes of a drawing. */
+const PLAYGROUND = fs.readFileSync(path.join(__dirname, '..', 'site', 'playground.js'), 'utf8');
+function boxAtLine(text, line) {
+  const part = (name) => new RegExp(`^    function ${name}\\([\\s\\S]*?^    }`, 'm').exec(PLAYGROUND)[0];
+  const nodes = new Map([...render(parse(text), 'eventmodel').matchAll(/<g class="nd"[^>]*? data-id="([^"]*)" data-kind="([^"]*)" data-label="([^"]*)"(?: data-lines="([^"]*)")?/g)]
+    .map(([, id, kind, label, lines]) => [id, { dataset: { kind, label, lines } }]));
+  const selectionStart = text.split('\n').slice(0, line - 1).join('\n').length + 1;
+  const code = `${/^    const closer = .*$/m.exec(PLAYGROUND)[0]}\n${part('rangesOf')}\n${part('nodeAtCaret')}\nreturn nodeAtCaret();`;
+  return new Function('pgBoard', 'pgEl', code)({ tracer: { nodes } }, { text: { value: text, selectionStart } });
+}
+
+test('the caret on the command of a processor selects the command, and on its policy the processor', () => {
+  const text = `${LIST}\nfrom [ToShip] -> shipper -> ship\nfrom [ToShip] -> shipper -> print\n\nshipper -> ship\n  --> [shipped]\n\nshipper -> print\n  --> [label-printed]\n`;
+  assert.deepEqual([6, 7, 9, 12].map((n) => boxAtLine(text, n)), ['actor:ship', 'actor:print', 'cmd:ship', 'cmd:print']);
+  assert.equal(boxAtLine('// a person\nguest -> order\n  --> [ordered]\n', 2), 'cmd:order');
+});
+
+test('a processor that two policies start carries the lines of both, and none of its command', () => {
+  const b = board('ordered -> shipper -> ship\npaid -> shipper -> ship\n\nshipper -> ship\n  --> [shipped]');
+  assert.deepEqual(boxes(b, 'shipper').map((n) => n.ranges), [[[1, 1], [2, 2]]]);
+});
+
+test('the parser entry gives the box of a policy rule before the board is drawn', () => {
+  const text = `${LIST}\nfrom [ToShip] -> shipper -> ship\nordered -> mailer -> [mail-sent]\npolicy P = paid -> biller -> [billed]\nshipped\n  --[urgent]--> [filed]\n\nclerk -> ship\n  --> [shipped]\n\nshipper -> ship\n  --> [shipped]`;
+  const model = entry.parse(text);
+  const ids = model.policies.flatMap((p) => p.rules.map((_, i) => entry.ruleBoxId(model, p, i)));
+  assert.deepEqual(ids, ['actor:ship@shipper', 'pol:mailer', 'policy:P', 'auto:9:0']);
+  const drawn = new Set(board(text).nodes.map((n) => n.id));
+  assert.deepEqual(ids.filter((id) => !drawn.has(id)), []);
 });
