@@ -1484,25 +1484,6 @@
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
     "namespace": "eventline",
     "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "automation-reads-event",
-    "category": "slices",
-    "profile": "eventmodeling",
-    "message": "Automation on \"readmodel\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingLister(...) fed by readmodel, and start from it: \"from [PendingLister] -> ...\"",
-    "line": 55,
-    "endLine": 55,
-    "subject": {
-     "kind": "policy",
-     "name": "readmodel",
-     "line": 55,
-     "endLine": 55
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
-    "namespace": "eventline",
-    "tier": "core"
    }
   ],
   "eventmodeling": [
@@ -1861,25 +1842,6 @@
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
     "namespace": "eventline",
     "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "automation-reads-event",
-    "category": "slices",
-    "profile": "eventmodeling",
-    "message": "Automation on \"readmodel\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingLister(...) fed by readmodel, and start from it: \"from [PendingLister] -> ...\"",
-    "line": 55,
-    "endLine": 55,
-    "subject": {
-     "kind": "policy",
-     "name": "readmodel",
-     "line": 55,
-     "endLine": 55
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
-    "namespace": "eventline",
-    "tier": "core"
    }
   ],
   "slicerm": [
@@ -2233,25 +2195,6 @@
      "name": "policy Notify",
      "line": 48,
      "endLine": 49
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "warn",
-    "rule": "automation-reads-event",
-    "category": "slices",
-    "profile": "eventmodeling",
-    "message": "Automation on \"readmodel\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingLister(...) fed by readmodel, and start from it: \"from [PendingLister] -> ...\"",
-    "line": 55,
-    "endLine": 55,
-    "subject": {
-     "kind": "policy",
-     "name": "readmodel",
-     "line": 55,
-     "endLine": 55
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",

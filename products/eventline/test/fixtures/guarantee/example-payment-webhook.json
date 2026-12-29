@@ -738,10 +738,20 @@
      "owner": "cmd:ingestCharge"
     },
     {
+     "id": "evt:payment-refunded",
+     "lane": "event",
+     "label": "payment-refunded",
+     "col": 1,
+     "row": 0,
+     "kind": "event",
+     "assumed": true,
+     "sub": "assumed"
+    },
+    {
      "id": "view:PaymentStatusView",
      "lane": "command",
      "label": "PaymentStatusView(invoiceId)",
-     "col": 1,
+     "col": 2,
      "row": 0,
      "kind": "view",
      "sub": "state view",
@@ -754,9 +764,7 @@
       ]
      ],
      "fullNotes": [],
-     "notes": [
-      "from payment-refunded"
-     ]
+     "notes": []
     },
     {
      "id": "pol:fraud-worker",
@@ -818,6 +826,12 @@
      "label": ""
     },
     {
+     "from": "evt:payment-refunded",
+     "to": "view:PaymentStatusView",
+     "kind": "projects",
+     "label": ""
+    },
+    {
      "from": "evt:payment-captured",
      "to": "pol:fraud-worker",
      "kind": "triggers",
@@ -842,7 +856,8 @@
      "name": "PaymentStatusView",
      "nodes": [
       "view:PaymentStatusView",
-      "evt:payment-captured"
+      "evt:payment-captured",
+      "evt:payment-refunded"
      ]
     },
     {

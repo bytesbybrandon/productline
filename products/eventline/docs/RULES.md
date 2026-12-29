@@ -1774,6 +1774,7 @@ Origin: Event Modeling, [Automation Pattern](https://eventmodeling.org/posts/eve
 
 Event Modeling starts an automation from a to-do read model that lists the pending work, so the work is visible and the automation can resume it after a failure or a restart.
 Starting straight from the event is valid, because the command the automation calls checks consistency against events, but the pending work is then visible nowhere.
+An event that nothing in the model records comes from outside, and a translator may start straight from it.
 
 How to fix it: Write a to-do read model fed by the event and start from it, so pending work is visible and resumable: "x-happened from [PendingWorker] -> worker -> go(id)", or "from [PendingWorker] -> worker -> go(id)" to start from the read model alone.
 

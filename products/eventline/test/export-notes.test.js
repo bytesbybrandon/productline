@@ -28,7 +28,7 @@ readmodel Matches(swiperId) = [pair-matched*(swiperId), profile-hidden*(swiperId
   @awaits(swipeRight) @trigger(type=ui, name="MatchScreen")
 `;
 const CMD_LINES = ['translates from Carrier v2', 'checks user-authenticated (assumed) (not in append)', 'rejects TOO_MANY if count(pairSwipes) > 3', 'append #pair; retry 3', 'returns Match | swiped-right + position'];
-const VIEW_LINES = ['from profile-hidden', 'read in MatchScreen', 'awaits swipeRight'];
+const VIEW_LINES = ['read in MatchScreen', 'awaits swipeRight'];
 /* Every quoted label text, without the markup eventline writes. */
 const labels = (mm) => (mm.match(/"[^"]*"/g) || []).join('').replace(/<br\/>|<\/?i>/g, '');
 const node = (out, label) => out.split('\n').find((l) => l.includes(`"${label}`));

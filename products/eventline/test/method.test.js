@@ -4,6 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { parse, check } = require('../lib');
+const { buildBoard } = require('../lib/diagram/board');
 
 const rules = (text, profile = 'slicerm') => check(parse(text), { profile }).map((i) => i.rule);
 const has = (text, rule) => rules(text).includes(rule);
@@ -71,4 +72,41 @@ test('an event name is held to a convention only when the model sets one', () =>
   assert.ok(!has(text, 'event-naming'));
   assert.ok(!has(`system Hotel {}\n${text}`, 'event-naming'));
   assert.ok(has(`system Hotel { event-naming: kebab }\n${text}`, 'event-naming'));
+});
+
+/* Outside events: something that the system hears about and does not record itself. */
+const board = (text, profile = 'eventmodeling') => buildBoard(parse(text), { profile });
+const node = (b, id) => b.nodes.find((n) => n.id === id);
+const arrow = (b, from, to) => b.edges.find((e) => e.from === from && e.to === to);
+const colOf = (b, id) => node(b, id).col;
+
+test('an outside event starts a processor straight, and no rule asks for a read model between them', () => {
+  const outside = 'guest-seen -> translator -> locate()\ntranslator -> locate()\n  --[default]--> [guest-located]\n';
+  const b = board(outside);
+  assert.equal(node(b, 'implied:guest-seen'), undefined);
+  assert.equal(arrow(b, 'evt:guest-seen', 'pol:translator').kind, 'triggers');
+  assert.ok(!has(outside, 'automation-reads-event'));
+  const own = `guest -> check()${OUT}[guest-seen]\n${outside}`;
+  assert.ok(node(board(own), 'implied:guest-seen'), 'an event of ours still waits in a to-do read model');
+  assert.ok(has(own, 'automation-reads-event'));
+});
+
+test('a read model beside an outside event does not become its to-do list', () => {
+  const b = board(`guest -> open()${OUT}[opened]\nreadmodel Other() = [opened*] => {}\nseen from [Other] -> w -> go()\n`);
+  assert.equal(arrow(b, 'evt:seen', 'pol:w').kind, 'triggers');
+  assert.equal(arrow(b, 'view:Other', 'pol:w').kind, 'reads');
+  assert.equal(arrow(b, 'evt:seen', 'view:Other'), undefined);
+});
+
+test('an outside event that only a read model uses has a box just before it, and no note', () => {
+  const b = board(`guest -> open()${OUT}[opened]\nevent sensor-read\nreadmodel Rooms() = [opened*, sensor-read*, door-moved*] => {}\nguest -> look()\n  from [Rooms]${OUT}[looked]\n`, 'core');
+  assert.equal(node(b, 'evt:sensor-read').declared, true);
+  assert.equal(node(b, 'evt:door-moved').assumed, true);
+  for (const id of ['evt:opened', 'evt:sensor-read', 'evt:door-moved']) {
+    assert.equal(arrow(b, id, 'view:Rooms').kind, 'projects');
+    assert.ok(colOf(b, id) < colOf(b, 'view:Rooms'), id);
+  }
+  assert.equal(colOf(b, 'evt:door-moved'), colOf(b, 'evt:sensor-read'), 'in one column');
+  assert.ok(colOf(b, 'view:Rooms') < colOf(b, 'cmd:look'));
+  assert.deepEqual(node(b, 'view:Rooms').notes, []);
 });
