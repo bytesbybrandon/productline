@@ -71,7 +71,7 @@ test('contexts: members belong to the block, attributes are read, publishes is a
 test('contexts: nesting and a system block inside one are refused with a line number', () => {
   assert.throws(() => parse('context A {\n context B { }\n}\n'), (e) => e instanceof ParseError && e.line === 2 && /another context/.test(e.message));
   assert.throws(() => parse('context A {\n system S { }\n}\n'), (e) => e.line === 2 && /top level/.test(e.message));
-  assert.throws(() => parse('context A {\n user -> x()\n'), (e) => /needs at least one|Unclosed/.test(e.message));
+  assert.throws(() => parse('context A {\n user -> x()\n'), (e) => /needs at least one|never closed/.test(e.message));
 });
 
 test('contexts: reading another context\'s event it does not publish is flagged', () => {
@@ -234,7 +234,7 @@ test('scenarios: inside a context they stay with their own command, and cannot f
   const bad = (s, re) => assert.throws(() => parse(s), (e) => e instanceof ParseError && re.test(e.message));
   bad('scenario "x" {\n a\n}\n', /right after the command or read model/);
   bad('context A {\n  u -> a()\n    --[default]--> [a-b]\n}\nscenario "x" {\n a\n}\n', /right after the command or read model/);
-  bad('u -> a()\n  --[default]--> [a-b]\nscenario "x" {\n a\n', /Unclosed/);
+  bad('u -> a()\n  --[default]--> [a-b]\nscenario "x" {\n a\n', /never closed/);
   bad('u -> a()\n  --[default]--> [a-b]\nscenario "x" { a }\n', /scenario "name" \{/);
 });
 

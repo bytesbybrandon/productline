@@ -64,11 +64,10 @@ function TextSide({ p, v, files }: { p: ProjectTab; v: ModelView; files: Project
           </Button>
         </div>
       </header>
-      <AppToaster />
       <main>
         <div className="notices">
           <LinkNotice p={p} />
-          <ProjectNotices p={p} />
+          <ProjectNotices p={p} files={files} />
         </div>
         {v.side === "screens" ? <ScreensPage key={p.serial} {...side} takeTokens={files.takeTokens} full={full} onFull={setFull} /> : <ModelPage key={p.serial} {...side} />}
       </main>
@@ -99,9 +98,10 @@ const Project = () => {
   useEffect(() => {
     document.title = `${name} - productline`;
   }, [name]);
-  // Beside the sides, because opening files can change the side.
+  // Beside the sides, because opening files can change the side, and a message with an Undo outlives that.
   const page = (side: ReactNode) => (
     <>
+      <AppToaster />
       {side}
       <FileParts files={files} screens={v.side === "screens"} />
     </>

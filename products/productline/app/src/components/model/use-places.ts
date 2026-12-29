@@ -7,29 +7,16 @@ import type { Finding } from "@/lib/model/findings";
 import { boxesIn } from "@/lib/model/names";
 import { contextAt, contextsIn, drawnHere, EVERYTHING, keptBox, placeOf, shownIn, statementNames, type ContextRow, type Shown } from "@/lib/model/contexts-view";
 
-const LOOSE = "What is outside any context is drawn with everything, because eventline has no drawing of it alone.";
+export const LOOSE = "What is outside any context is drawn with everything, because eventline has no drawing of it alone.";
 const NO_ROWS: ContextRow[] = [];
 
-/**
- * Which part of the model is drawn, the boxes in it, and the ways to go elsewhere: to a context, a name or a link's
- * target (spec 078 FR-040 to FR-043), or what a finding is about (User Story 7).
- *
- * # Performance & Risk Budget
- * - Tier: P2 (app view)
- * - Complexity: O(M) per model read, where M = its size: the engine's contexts; O(B) per drawing where B = boxes
- * - Cyclomatic Complexity (CC): each function on its own: the hook 6, going to a name chosen elsewhere 11, point 10, find 6, go and arrive 5, the rest at most 4; measured with ESLint's complexity rule; target <= 15
- * - Branch Coverage: not measured by node --test, which does not run the app's hooks; e2e contexts.spec.ts, findings.spec.ts and links.spec.ts reach each branch; target >= 70%
- * - CRAP Score: at most 11.0 at full coverage; threshold <= 25
- * - Caching: the contexts, on the model
- */
-export function usePlaces(engine: DrawingEngine | null, model: Drawable | null, v: ModelView) {
+/** Which part of the model is drawn, for every side (spec 091 FR-028): the engine's contexts, and the reader's choice or what the model opens on. */
+export function useShown(engine: DrawingEngine | null, model: Drawable | null, v: ModelView) {
   const rows = useMemo(() => (engine && model ? engine.contexts(model) : NO_ROWS), [engine, model]);
   const names = useMemo(() => (model ? statementNames(model) : []), [model]);
   // A link that names a box or asks for links means the drawing, also where the model would open on its overview (spec 084 FR-005).
-  const linked = !v.context && (v.selected || v.links);
+  const linked = !v.context && !!(v.selected || v.links);
   const shown = linked ? EVERYTHING : shownIn(rows, names, v.context);
-  // One line about the last thing asked for, until the next.
-  const [told, setTold] = useState("");
   const among = contextsIn(rows).join("\n");
   const named = names.join("\n");
   const ready = !!engine && !!model;
@@ -38,6 +25,25 @@ export function usePlaces(engine: DrawingEngine | null, model: Drawable | null, 
     if (ready) v.change({ context: { shown, among: among.split("\n"), names } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, shown, among, named]);
+  return { rows, names, shown, linked, ready };
+}
+
+/**
+ * Which part of the model is drawn, the boxes in it, and the ways to go elsewhere: to a context, a name or a link's
+ * target (spec 078 FR-040 to FR-043), or what a finding is about (User Story 7).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (app view)
+ * - Complexity: O(M) per model read, where M = its size: the engine's contexts; O(B) per drawing where B = boxes
+ * - Cyclomatic Complexity (CC): each function on its own: going to a name chosen elsewhere 12, point 10, find 6, the rest at most 5; measured with ESLint's complexity rule; target <= 15
+ * - Branch Coverage: not measured by node --test, which does not run the app's hooks; e2e contexts.spec.ts, findings.spec.ts and links.spec.ts reach each branch; target >= 70%
+ * - CRAP Score: at most 12.0 at full coverage; threshold <= 25
+ * - Caching: the contexts, on the model
+ */
+export function usePlaces(engine: DrawingEngine | null, model: Drawable | null, v: ModelView) {
+  const { rows, names, shown, ready } = useShown(engine, model, v);
+  // One line about the last thing asked for, until the next.
+  const [told, setTold] = useState("");
 
   const [held, setHeld] = useState<{ boxes: Box[]; at: string }>({ boxes: [], at: "" });
   const at = `${v.diagram} ${shown}`;
@@ -72,7 +78,7 @@ export function usePlaces(engine: DrawingEngine | null, model: Drawable | null, 
   // A name chosen on another side is shown here, in its own context when another is drawn (spec 091 User Story 3).
   const brought = useRef(v.switched ? v.selected : null);
   useEffect(() => {
-    if (!ready || !brought.current) return;
+    if (!engine || !model || !brought.current) return;
     const box = boxesIn(model).find((b) => b.id === brought.current);
     brought.current = null;
     if (!box) return;

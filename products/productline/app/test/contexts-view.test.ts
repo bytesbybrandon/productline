@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import eventline from "eventline-axi";
 import type { Drawable } from "../src/lib/model/board-view.ts";
-import { contextAt, contextsIn, drawnHere, EVERYTHING, isLarge, keptBox, matches, namesOf, OVERVIEW, placeOf, shownIn, statementNames, titleOf, type ContextRow } from "../src/lib/model/contexts-view.ts";
+import { contextAt, contextsIn, drawnHere, EVERYTHING, isLarge, keptBox, lineOfContext, matches, namesOf, OVERVIEW, placeOf, shownIn, statementNames, titleOf, type ContextRow } from "../src/lib/model/contexts-view.ts";
 
 const ev = eventline as unknown as {
   parse: (t: string) => Drawable;
@@ -148,4 +148,13 @@ test("a selected box is followed to its new name only in the same place", () => 
   assert.equal(keptBox([box("a")], [box("b")], false, "a"), null);
   assert.equal(keptBox([box("a")], [box("a")], false, "a"), "a");
   assert.equal(keptBox([], [box("a")], true, null), null);
+});
+
+test("the line a context opens on is followed in a text that is ahead of the model", () => {
+  const model = ev.parse(text);
+  const at = text.split("\n").indexOf("context B {") + 1;
+  assert.equal(lineOfContext(model, "B", text, text), at);
+  assert.equal(lineOfContext(model, "B", `// more\n${text}`, text), at + 1);
+  for (const none of [OVERVIEW, EVERYTHING, undefined, "Gone"]) assert.equal(lineOfContext(model, none, text, text), undefined);
+  assert.equal(lineOfContext(null, "B", text, text), undefined);
 });

@@ -34,6 +34,8 @@ interface Props {
   error: boolean;
   errorLine?: number;
   onFind: (screen: string, state: string, at: { line: number }) => void;
+  /** The only part to list: the gaps of these screens, and what is about these lines; everything without it (spec 091 FR-031). */
+  only?: { name: string; screens: Set<string>; holds: (line: number) => boolean };
 }
 
 const at = (line: number | null) => (line === null ? "" : `Line ${line}`);
@@ -55,12 +57,12 @@ function Did({ fixes, undoRef, error, line }: { fixes: Fixes; undoRef: React.Ref
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(f) per render where f = findings
- * - Cyclomatic Complexity (CC): 9 measured by ESLint's complexity rule, its focus effect 10; target <= 15
+ * - Cyclomatic Complexity (CC): 13 measured by ESLint's complexity rule, its focus effect 10; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 10.0 at full coverage; threshold <= 25
+ * - CRAP Score: 13.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-export function Coverage({ shown, fixes, off, error, errorLine, onFind }: Props) {
+export function Coverage({ shown, fixes, off, error, errorLine, onFind, only }: Props) {
   const panel = useRef<HTMLElement>(null);
   const undo = useRef<HTMLButtonElement>(null);
   const about = useId();
@@ -77,17 +79,21 @@ export function Coverage({ shown, fixes, off, error, errorLine, onFind }: Props)
     at.focus({ preventScroll: true });
     at.scrollIntoView({ block: "nearest" });
   }, [shown, fixes.focusNext]);
-  const items = itemsOf(shown);
-  const gaps = shown.findings.filter((f) => f.kind === "gap");
-  const found = shown.findings.filter((f) => f.kind === "finding");
+  const holds = (x: { line: number | null }) => !only || (x.line !== null && only.holds(x.line));
+  const items = itemsOf(shown).filter((it) => !only || (it.screen ? only.screens.has(it.screen) : holds(it.gap)));
+  const gaps = shown.findings.filter((f) => f.kind === "gap" && holds(f));
+  const found = shown.findings.filter((f) => f.kind === "finding" && holds(f));
+  const without = shown.noScreen.filter(holds);
   const total = items.length + gaps.length;
   const c = shown.counts;
   return (
     <section ref={panel} className="cover" id="cover" aria-labelledby="cover-h">
-      <h2 id="cover-h" tabIndex={-1}>{total ? `${total} ${total === 1 ? "gap" : "gaps"}` : "Everything is covered"}</h2>
+      <h2 id="cover-h" tabIndex={-1}>{total ? `${total} ${total === 1 ? "gap" : "gaps"}${only ? ` in ${only.name}` : ""}` : `Everything ${only ? `in ${only.name} ` : ""}is covered`}</h2>
       <Did fixes={fixes} undoRef={undo} error={error} line={errorLine} />
-      {c.checks > 0 && <div className="cells" aria-hidden="true">{checksOf(shown).map((ok, i) => <i key={i} className={ok ? "" : "is-gap"} />)}</div>}
+      {/* Of the whole project, so they would stand before the list of one context. */}
+      {!only && c.checks > 0 && <div className="cells" aria-hidden="true">{checksOf(shown).map((ok, i) => <i key={i} className={ok ? "" : "is-gap"} />)}</div>}
       <p>
+        {only && "The whole project: "}
         {c.checks > 0 && <b className="score">{c.checks_passed} of {c.checks} checks pass{gaps.length > 0 && `, and ${gaps.length} other ${gaps.length === 1 ? "gap" : "gaps"}`}.</b>}{" "}
         {c.stated_screens} stated and {c.suggested_screens} suggested screens; {c.coverage} coverage findings and {c.gaps} other gaps;
         {" "}{c.errors} errors, {c.warnings} warnings and {c.infos} notes from eventline.
@@ -115,7 +121,7 @@ export function Coverage({ shown, fixes, off, error, errorLine, onFind }: Props)
       </ul>
       <h3>No screen</h3>
       <ul className="plain">
-        {shown.noScreen.length ? shown.noScreen.map((n) => <li key={n.name}><code>{n.name}</code> by {n.by} {at(n.line)}</li>) : <li>None.</li>}
+        {without.length ? without.map((n) => <li key={n.name}><code>{n.name}</code> by {n.by} {at(n.line)}</li>) : <li>None.</li>}
       </ul>
     </section>
   );
