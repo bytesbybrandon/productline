@@ -33,5 +33,8 @@ export function readLinkView(hash: string): { view: Partial<LinkView>; side: str
   };
 }
 
-/** The link with another side. */
-export const withSide = (hash: string, side: string) => headOf(hash) + writeLinkView(readLinkView(hash).view, side);
+/** The link with another side, and another set of checks where one is given. */
+export function withSide(hash: string, side: string | null, profile?: Profile): string {
+  const { view } = readLinkView(hash);
+  return headOf(hash) + writeLinkView({ ...view, profile: profile ?? view.profile }, side);
+}

@@ -157,6 +157,22 @@ test("a tokens text that is not applied is not lost without asking, whatever is 
   expect(await tokensOf(page)).toBe(accent("#123456"));
 });
 
+test("after a No to hiding a side, the text that is typed on keeps the focus", async ({ page }) => {
+  await open(page, accent("#123456"));
+  await menu(page, "Edit here");
+  await file(page).fill(WAITS);
+  expect(await asked(page, false, () => hideSide(page, "Screens"))).toBe(1);
+  await file(page).click();
+  await page.keyboard.press("Control+End");
+  // The text is right again before the last keys, so it is applied and the page is drawn anew under the typing.
+  const rest = '{ "accent": { "$type": "color", "$value": "#333333" } } }          ';
+  await page.keyboard.type(rest, { delay: 80 });
+  await expect(file(page)).toBeFocused();
+  await expect(file(page)).toHaveValue(WAITS + rest);
+  await expect.poll(() => tokensOf(page)).toBe(WAITS + rest);
+  await expect(file(page)).toBeFocused();
+});
+
 test("a text that is not applied: Back and a reload ask, and opening files with a Yes opens them", async ({ page }) => {
   await open(page, accent("#123456"));
   await menu(page, "Edit here");

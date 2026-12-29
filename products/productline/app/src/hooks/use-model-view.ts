@@ -3,7 +3,6 @@ import type { ProjectTab } from "@/hooks/use-project";
 import { renamed, type Box } from "@/lib/model/board-lines";
 import type { Diagram, Drawable } from "@/lib/model/board-view";
 import type { Zoom } from "@/lib/model/board-zoom";
-import type { Profile } from "@/lib/model/findings";
 import type { Choice } from "@/lib/model/contexts-view";
 import { boxesIn } from "@/lib/model/names";
 import { sideOf, type Side } from "@/lib/model/side";
@@ -22,8 +21,6 @@ export interface View {
   links: boolean;
   /** The panel under the drawing is open. */
   unfolded: boolean;
-  /** Which of eventline's checks run. */
-  profile: Profile;
   /** Architecture opens on its Arch tab, as `billing.arch` asks. */
   archText: boolean;
   /** A line of the `.arch` text to select there, once. */
@@ -33,7 +30,7 @@ export interface View {
 }
 /** What a drawing opens at, as in eventline's app (spec 078 FR-013). */
 export const OPENS_AT: Zoom = "height";
-const START: View = { selected: null, diagram: "eventmodel", zoom: OPENS_AT, links: false, unfolded: false, profile: "core", archText: false, archLine: null };
+const START: View = { selected: null, diagram: "eventmodel", zoom: OPENS_AT, links: false, unfolded: false, archText: false, archLine: null };
 
 export type ModelView = ReturnType<typeof useModelView>;
 
@@ -53,7 +50,7 @@ export function useModelView(p: ProjectTab) {
     change({ archText, archLine });
     p.showSide(to);
   };
-  return { ...view, change, sides, side, showSide, switched: p.switched };
+  return { ...view, profile: p.profile, setProfile: p.setProfile, change, sides, side, showSide, switched: p.switched };
 }
 
 /** Keeps a name chosen when it is retyped on a side without eventline's drawing, which does it on the Model side (spec 091 User Story 3.4). */

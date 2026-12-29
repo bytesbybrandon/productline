@@ -31,7 +31,7 @@ interface PartProps {
   count?: number;
   /** Not there in a project that cannot be changed. */
   onAdd?: () => void;
-  onHide?: () => void;
+  onHide?: () => boolean;
   children?: ReactNode;
 }
 
@@ -39,6 +39,7 @@ interface PartProps {
 function Part({ side, name, asks, on, open, count = 0, onAdd, onHide, children }: PartProps) {
   const head = useRef<HTMLElement>(null);
   // A control that went away with its press leaves the focus to the heading, also when that press changed the side.
+  // It is asked for only once the side is hidden: after a No, the next redraw would take the focus from a menu or a text.
   useEffect(() => {
     if (panelFocus.asked !== side) return;
     panelFocus.asked = null;
@@ -60,7 +61,7 @@ function Part({ side, name, asks, on, open, count = 0, onAdd, onHide, children }
       <div className="sp-body" hidden={!open}>
         {on ? children : <p>{asks}{adds && " This side is blank until you add it."}</p>}
         {on && onHide && (
-          <button type="button" className="sp-link" aria-label={`Hide from project: ${name}`} onClick={() => { panelFocus.asked = side; onHide(); }}>
+          <button type="button" className="sp-link" aria-label={`Hide from project: ${name}`} onClick={() => { if (onHide()) panelFocus.asked = side; }}>
             Hide from project
           </button>
         )}

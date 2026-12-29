@@ -1,6 +1,8 @@
 // Spec 078 FR-035: the project and its side in the address.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { PROFILES } from "../src/lib/model/findings.ts";
+import { readLinkView, writeLinkView } from "../src/lib/model/link-view.ts";
 import { placeIn, readAddress, sideOf, writeAddress } from "../src/lib/model/side.ts";
 
 test("an address holds the project and its side, and reads back", () => {
@@ -28,4 +30,14 @@ test("spec 086 FR-004: the place on Screens follows its side, in a project's add
   assert.equal(writeAddress("a", "model", place), "#project=a&side=model");
   for (const hash of [writeAddress("a", "screens", place), `#share=abc&d=flow&side=screens&${place}`]) assert.equal(placeIn(hash), place);
   assert.equal(placeIn("#project=a&side=screens"), "");
+});
+
+test("the chosen checks stand beside the side, and the start set is not written (spec 098)", () => {
+  for (const { id: p } of PROFILES) {
+    const hash = writeAddress("a", "screens", "screen=B", p);
+    const said = writeLinkView({ profile: p }, null);
+    assert.equal(hash, `#project=a${said}&side=screens&screen=B`);
+    assert.deepEqual(readAddress(hash), { id: "a", side: "screens" });
+    assert.equal(readLinkView(hash).view.profile, said ? p : undefined);
+  }
 });

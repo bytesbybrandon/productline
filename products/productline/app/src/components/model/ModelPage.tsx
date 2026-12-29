@@ -181,7 +181,7 @@ export function ModelPage({ p, v, textless }: { p: ProjectTab; v: ModelView; tex
           <TextFiles p={p} v={v} />
           <ModelPanel p={p} editor={editor} lit={lit} litName={box?.label.replace(/\(.*/, "")} onCaret={follow} drawn={!!engine} found={found}>
             {typeof drawing === "object" && (
-              <drawing.Findings engine={drawing.engine} findings={checked} waits={waits} profile={v.profile} onProfile={(profile) => v.change({ profile })} onPoint={point} />
+              <drawing.Findings engine={drawing.engine} findings={checked} waits={waits} profile={v.profile} onProfile={v.setProfile} onPoint={point} />
             )}
           </ModelPanel>
         </div>
