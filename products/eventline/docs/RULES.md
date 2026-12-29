@@ -1310,6 +1310,7 @@ Severity: warn.
 Category: fields.
 
 A shape in @returns is built from the recording of its event on the branch that returns it, so each field must be in that recording: one it lists, plain or computed, or, for a recording with no field list, one its event declaration lists.
+When the model states neither list, there is nothing to compare with.
 
 How to fix it: Record the field on every branch that returns the shape, or drop it from the shape.
 

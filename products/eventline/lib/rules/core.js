@@ -623,6 +623,7 @@ function unsourcedReturns(model, cmd) {
   const track = (r, who) => {
     if (!r || !r.alternative || !r.alternative.shape) return;
     const carried = carriedFields(model, r.emission);
+    if (!carried) return;
     for (const field of r.alternative.fields) {
       const key = `${r.alternative.shape}\u0000${field}`;
       if (!carried.has(field) && !missing.has(key)) missing.set(key, { shape: r.alternative.shape, event: r.alternative.event, field, who });
@@ -636,12 +637,12 @@ function unsourcedReturns(model, cmd) {
   return [...missing.values()].map((m) => finding('warn', 'unsourced-return-field', `Command "${cmd.name}" returns field "${m.field}" of shape "${m.shape}" from "${m.event}", and ${m.who} records "${m.event}" without it. Record the field, or drop it from the shape.`, cmd.line));
 }
 
-/* The fields a recording carries: its own plain and computed names, else, with no field list, its event declaration's fields. */
+/* The fields a recording carries: its own plain and computed names, else, with no field list, its event declaration's fields. Null when the model states neither: such an event may carry anything. */
 function carriedFields(model, emission) {
   if (emission.payload !== undefined) return new Set(emission.fields.map((f) => f.name));
   const ev = model.events.get(emission.event);
   const declared = ev && ev.declared && ev.declared.fields;
-  return new Set(declared || []);
+  return declared ? new Set(declared) : null;
 }
 
 /**

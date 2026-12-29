@@ -36,7 +36,7 @@ test('every catalogue entry is eventline core', () => {
 test('RULES equals 1.22 apart from namespace, tier, the set and level of the rules that spec 098 moved, and policy-guard, which it removed, plus exactly always-repeated (#185), flow-step and flow-gap (#34) and scenario-unknown-field (#394) and translation-many-systems (#479), with why and fix texts reworded (#185, #51, #198), key order included', () => {
   const main = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'rules-1.22.json'), 'utf8'));
   // #185: always-repeated is new, and these four keep everything but their why and fix text.
-  const reworded = new Set(['missing-default', 'no-events', 'unknown-return', 'unknown-await', 'boundary-arity', 'id-conflict', 'split-guard', 'unknown-actor', 'unpublished-event', 'event-naming', 'unsourced-event-field', 'unsourced-view-field', 'dependency-cycle', 'automation-reads-event', 'scenario-steps', 'scenario-unknown-event', 'scenario-then-mismatch']); // #51 rewords boundary-arity and id-conflict, #198 split-guard's fix, #479 the last ten
+  const reworded = new Set(['missing-default', 'no-events', 'unknown-return', 'unknown-await', 'boundary-arity', 'id-conflict', 'split-guard', 'unknown-actor', 'unpublished-event', 'event-naming', 'unsourced-event-field', 'unsourced-view-field', 'dependency-cycle', 'automation-reads-event', 'scenario-steps', 'scenario-unknown-event', 'scenario-then-mismatch', 'unsourced-return-field']); // #51 rewords boundary-arity and id-conflict, #198 split-guard's fix, #479 the last eleven
   // #479: the new set or level of each rule that changed one; undefined takes the key away. The list's order follows the sets, so ids are compared sorted.
   const opinion = { profile: 'opinionated' };
   const moved = {
