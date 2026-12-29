@@ -772,14 +772,18 @@ function parseCommand(sc, model, actor, line) {
   }
   parseOutcomes(sc, cmd);
   if (!cmd.branches.length && cmd.always) throw new ParseError(`Command "${name}" has only an always edge; always events accompany an outcome, so add at least one --[guard]--> branch`, line);
-  if (!cmd.branches.length) throw new ParseError(noOutcome(sc, name, bare), line);
+  if (!cmd.branches.length) throw new ParseError(noOutcome(sc, cmd, bare), line);
   cmd.endLine = sc.endLine();
   model.commands.push(cmd);
   sc.last = cmd;
 }
 
-/* The message for a command without a branch: a clause the parser could not read is the cause when one stands there. Written without parentheses, it may be a processor whose command is missing. */
-function noOutcome(sc, name, bare) {
+const SECOND_BOUNDARY = /^(?:,\s*(?:in\s+)?|in\s+)([A-Za-z_][\w-]*(?:\.[A-Za-z_][\w-]*)?\s*\((?:[^()\n]*\))?)/;
+
+/* The message for a command without a branch: a second boundary, or a clause the parser could not read, is the cause when one stands there. Written without parentheses, it may be a processor whose command is missing. */
+function noOutcome(sc, { name, boundary }, bare) {
+  const second = boundary && SECOND_BOUNDARY.exec(sc.s.slice(sc.i, sc.i + 120));
+  if (second) return `Command "${name}" can have one boundary, found ${second[1].endsWith(')') ? `a second: ${second[1]}` : sc.found()}. Keep one, and read the other id by a tag, as in on [item-bought*(#customer: customerId)]`;
   const clause = /^(?:on|from|in)(?![\w-])/.exec(sc.s.slice(sc.i, sc.i + 5));
   const advice = clause ? CLAUSE_FORMS[clause[0]] : `Write what happens on the next line, as in --> [item-bought], or a refusal, as in --[sold out]--> reject SOLD_OUT${bare ? `. If "${name}" is a processor, write its command after it, as in item-bought -> mailer -> sendMail` : ''}`;
   return `Command "${name}" needs at least one outcome, found ${sc.found()}. ${advice}`;

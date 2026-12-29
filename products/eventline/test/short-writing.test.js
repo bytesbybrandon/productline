@@ -80,14 +80,13 @@ test('an event that sends a command by a slip is named with what was probably me
   parse('room-added -> mailer -> [mail-sent]'); // what the message says to write
 });
 
-/* `when addRoom()` of a scenario has no short form. */
-const shorten = (text) => text.replace(/^(?!\s*when ).*$/gm, (line) => line.replace('()', '')).replaceAll(' => {}', '').replaceAll('--[default]-->', '-->');
+const shorten = (text) => text.replaceAll('()', '').replaceAll(' => {}', '').replaceAll('--[default]-->', '-->');
 for (const name of ['appointments', 'hotel', 'hotel-lanes', 'specifications']) {
   test(`the published model ${name} is the same in short and in long form`, () => {
     const long = readFileSync(join(__dirname, 'fixtures/method', `${name}.dsl`), 'utf8');
     const short = shorten(long);
     assert.notEqual(short, long);
-    same(short, long);
+    same(short, long.replace(/when (\w+)\(\)/g, 'when $1')); // a scenario keeps its text as written, so only that differs
     const found = (text) => check(parse(text)).map((f) => [f.rule, f.message, f.line]);
     assert.deepEqual(found(short), found(long));
   });
@@ -98,4 +97,11 @@ test('the formatter keeps the form that was written', () => {
   assert.deepEqual(format(short.replace('  -->', '-->')), { text: short, error: null });
   const long = 'readmodel Rooms() = [room-added*] => {}\n\nguest -> addRoom()\n  --[default]--> [room-added]\n';
   assert.deepEqual(format(long), { text: long, error: null });
+});
+
+test('a scenario written as steps takes the command without parentheses, and prose stays prose', () => {
+  const scenario = (lines) => parse(`guest -> bookRoom\n  --> [room-booked]\n  scenario "s" {\n${lines}\n  }`).commands[0].scenarios[0].steps;
+  const steps = (when) => scenario(`given []\n${when}\nthen [room-booked]`);
+  assert.deepEqual(steps('when bookRoom'), steps('when bookRoom()'));
+  assert.equal(scenario('a guest arrives\nwhen bookRoom\na room is booked'), null);
 });
