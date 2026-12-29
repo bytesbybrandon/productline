@@ -1,16 +1,23 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "88e00b17f72524d06ce28d4eed8f10c4107af8c46a4e96e61fa1905617730f4d",
-  "source_fingerprint": "04b7943621a6a24a46c5d565c00379b16aa49aa0881671ac0e46d98ee5686449",
-  "checkpoint_hash": "0bf1551881cbd77f797dc7b8434bcc9d5374e7923881cfbb042f611de140af96",
+  "plan_hash": "470910a56f22e7711646550d37c2fc4ca5acf5fb7cfd07f76999d1377e5640db",
+  "source_fingerprint": "3018d1a04a88eebda402844ca2d400f53e131824ea3ad34458af1633f7c8f8d4",
+  "checkpoint_hash": "9213121313b90dc2b22df3d9f5af2b62098fae91ccd9dce526e61b07c1186bd2",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
+      "path": "products/eventline/docs/ARCHITECTURE.md",
+      "status": "completed",
+      "output_hash": "07d7a1cd397171a653f46f1347f958016bbe9fe5fd89ca55f38cfefa6cf14521"
+    },
+    {
+      "id": "OP-002",
+      "type": "edit",
       "path": "products/eventline/docs/LANGUAGE.md",
       "status": "completed",
-      "output_hash": "7f423679c47864c6d6b30c07b8a742dabb3bab3b32b6c9c051b49ff0fa92305e"
+      "output_hash": "4c55a45f91822668f2e0bbb53cdf6c33b9c6a48ad0edb698367635ebccc4cecf"
     }
   ]
 }

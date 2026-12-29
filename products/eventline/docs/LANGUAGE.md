@@ -753,7 +753,8 @@ A repeated name in one scope is a parse error; two contexts may each name a poli
 
 The board draws a named policy as one processor, labelled with its name and listing its workers under it.
 Each rule's result hangs off that one box, labelled with the rule's own guard.
-An unnamed policy is drawn as before, with one processor per worker.
+The worker of an unnamed policy is drawn as a processor above the command that it sends, once for each command, as an actor is.
+When it records events itself, or sends a command that the model does not give to that worker, it has one box of its own for that.
 `eventline-axi policies` shows the name, and findings about the policy call it `policy NotifyLiker`.
 
 Only `policy` followed by a name and `=` is a named policy.
