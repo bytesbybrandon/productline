@@ -33,7 +33,7 @@ test('every catalogue entry is eventline core', () => {
   }
 });
 
-test('RULES equals 1.22 apart from namespace, tier, the set and level of the rules that spec 098 moved, and policy-guard, which it removed, plus exactly always-repeated (#185), flow-step and flow-gap (#34) and scenario-unknown-field (#394), with why and fix texts reworded (#185, #51, #198), key order included', () => {
+test('RULES equals 1.22 apart from namespace, tier, the set and level of the rules that spec 098 moved, and policy-guard, which it removed, plus exactly always-repeated (#185), flow-step and flow-gap (#34) and scenario-unknown-field (#394) and translation-many-systems (#479), with why and fix texts reworded (#185, #51, #198), key order included', () => {
   const main = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'rules-1.22.json'), 'utf8'));
   // #185: always-repeated is new, and these four keep everything but their why and fix text.
   const reworded = new Set(['missing-default', 'no-events', 'unknown-return', 'unknown-await', 'boundary-arity', 'id-conflict', 'split-guard', 'unknown-actor', 'unpublished-event', 'event-naming', 'unsourced-event-field', 'unsourced-view-field', 'dependency-cycle', 'automation-reads-event', 'scenario-steps', 'scenario-unknown-event', 'scenario-then-mismatch']); // #51 rewords boundary-arity and id-conflict, #198 split-guard's fix, #479 the last ten
@@ -41,7 +41,7 @@ test('RULES equals 1.22 apart from namespace, tier, the set and level of the rul
   const moved = new Set(['no-events', 'view-sources', 'assumed-events', 'command-inputs', 'command-boundary', 'boundaries', 'freshness', 'command-trigger', 'rejection-as-event', 'event-contract-mismatch', 'unsourced-event-field', 'unsourced-view-field', 'slice-multiple-commands', 'dependency-cycle', 'event-declared-unused', 'hotspot-open', 'translation-no-dedupe', 'many-events', 'view-many-sources', 'worker-undeclared', 'slice-no-scenario', 'id-coverage']);
   const keep = (r) => without(r, ...(reworded.has(r.id) ? ['why', 'fix'] : []), ...(moved.has(r.id) ? ['profile', 'severity', 'slicerm'] : []));
   const byId = (a, b) => (a.id < b.id ? -1 : 1);
-  assert.equal(JSON.stringify(RULES.filter((r) => !['always-repeated', 'flow-step', 'flow-gap', 'ambiguous-name', 'unknown-context', 'cross-context-read', 'scenario-unknown-field'].includes(r.id)).map((r) => keep(without(r, 'namespace', 'tier'))).sort(byId)), JSON.stringify(main.filter((r) => r.id !== 'policy-guard').map(keep).sort(byId)));
+  assert.equal(JSON.stringify(RULES.filter((r) => !['always-repeated', 'flow-step', 'flow-gap', 'ambiguous-name', 'unknown-context', 'cross-context-read', 'scenario-unknown-field', 'translation-many-systems'].includes(r.id)).map((r) => keep(without(r, 'namespace', 'tier'))).sort(byId)), JSON.stringify(main.filter((r) => r.id !== 'policy-guard').map(keep).sort(byId)));
   assert.deepEqual(without(RULES.find((r) => r.id === 'always-repeated'), 'why', 'fix', 'title'), { id: 'always-repeated', namespace: 'eventline', tier: 'core', profile: 'core', severity: 'warn', category: 'structure' });
   assert.deepEqual(without(RULES.find((r) => r.id === 'flow-step'), 'why', 'fix', 'title', 'example'), { id: 'flow-step', namespace: 'eventline', tier: 'core', profile: 'core', severity: 'error', category: 'references' });
   assert.deepEqual(without(RULES.find((r) => r.id === 'flow-gap'), 'why', 'fix', 'title', 'example'), { id: 'flow-gap', namespace: 'eventline', tier: 'core', profile: 'core', severity: 'warn', category: 'triggers' });

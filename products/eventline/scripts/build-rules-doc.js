@@ -24,6 +24,7 @@ const FROM_METHOD = {
   'slice-multiple-commands': ['Slicing', `${SHEET}#slicing`],
   'slice-multiple-views': ['Slicing', `${SHEET}#slicing`],
   'automation-reads-event': ['Automation Pattern', `${SHEET}#automation-pattern`],
+  'translation-many-systems': ['Translation Pattern', `${SHEET}#translation-pattern`],
 };
 const SECTIONS = [
   ['core', 'Core rules', 'These are always on.\nThey report a language that is wrong or inconsistent: a statement that cannot mean what it says.\nThey are about the notation, so they are eventline\'s own.'],

@@ -139,6 +139,7 @@ An `@accept` for a namespace that is not loaded is counted in `unchecked-namespa
 | [`slice-multiple-commands`](#slice-multiple-commands) | eventline | core | eventmodeling | info | slices |
 | [`slice-multiple-views`](#slice-multiple-views) | eventline | core | eventmodeling | info | slices |
 | [`automation-reads-event`](#automation-reads-event) | eventline | core | eventmodeling | info | slices |
+| [`translation-many-systems`](#translation-many-systems) | eventline | core | eventmodeling | info | slices |
 | [`command-inputs`](#command-inputs) | eventline | core | opinionated | info | structure |
 | [`command-boundary`](#command-boundary) | eventline | core | opinionated | info | boundary |
 | [`boundaries`](#boundaries) | eventline | core | opinionated | info | boundary |
@@ -1695,6 +1696,39 @@ user -> start(id)
   --[default]--> [x-happened { id }]
 readmodel Todo(id) = [x-happened*(id)] => { id }
 x-happened from [Todo] -> w -> go(id)
+```
+
+### translation-many-systems
+
+**A translation reads the events of several systems.**
+Severity: info.
+Category: slices.
+Origin: Event Modeling, [Translation Pattern](https://eventmodeling.org/posts/event-modeling-cheatsheet/#translation-pattern).
+
+A translation puts the events of one outside system into the words of this one.
+A read model or a processor that takes in two systems has to change whenever either of them does.
+Only events that nothing in the model records are checked, and only when their declaration names the system.
+
+How to fix it: Give each outside system its own read model and processor.
+
+Instead of:
+
+```text
+event gps-moved @source(system="GPS")
+event room-cleaned @source(system="Cleaning")
+readmodel Moves() = [gps-moved*, room-cleaned*] => {}
+from [Moves] -> translator -> updateRoom()
+```
+
+write:
+
+```text
+event gps-moved @source(system="GPS")
+event room-cleaned @source(system="Cleaning")
+readmodel Moves() = [gps-moved*] => {}
+readmodel Cleanings() = [room-cleaned*] => {}
+from [Moves] -> gps-translator -> moveGuest()
+from [Cleanings] -> cleaning-translator -> updateRoom()
 ```
 
 ## Opinionated rules

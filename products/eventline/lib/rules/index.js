@@ -143,14 +143,14 @@ function ruleFinding(f, list) {
 
 /* A finding on a statement that carries @accept for its rule stays in the list, marked with the reason. Severity does not change. */
 /**
- * Marks findings covered by @accept and reports unused accepts.
+ * Marks findings covered by @accept and reports unused accepts. takes(ref) says whether a reference names a rule that is on and can be accepted.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(S + f + u·S) where S = statements, f = findings, u = unused accepts (derived by reading the code)
- * - Cyclomatic Complexity (CC): 18 derived by reading the code (namespaced references, #160); target <= 8, over budget
- * - Branch Coverage: 80% measured on 1.22; target >= 90%, under target
- * - CRAP Score: at least 18.0 derived; threshold <= 10, over budget
+ * - Cyclomatic Complexity (CC): 24 measured; target <= 8, over budget
+ * - Branch Coverage: 86.2% measured; target >= 90%, under target
+ * - CRAP Score: 25.5 measured; threshold <= 10, over budget
  * - Caching: none
  */
 function accepted(model, issues, list, takes) {
@@ -193,9 +193,9 @@ const ONLY_EVENTLINE = new Set(['eventline']);
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(model size + f·S log S + L) where c = commands, v = read models, p = policies, e = distinct events, f = findings, S = statements, L = linkIssues cost (it builds only the diagrams an @link names, see lib/diagram/links.js); profiles resolve once per list (cached); budget O(model size) (derived by reading the code)
- * - Cyclomatic Complexity (CC): 9 derived by reading the code (the rule sets run through runSets or the kernel, #161); target <= 8, over budget
+ * - Cyclomatic Complexity (CC): 13 measured; target <= 8, over budget
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 9.0 derived; threshold <= 10
+ * - CRAP Score: 13.0 measured; threshold <= 10, over budget
  * - Caching: resolved profiles per list (lib/rules/profiles.js)
  */
 function check(model, opts = {}) {

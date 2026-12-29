@@ -672,9 +672,10 @@ function routeDuplicates(model) {
 
 /* Event Modeling starts an automation from a to-do read model, so pending work is visible and resumable. Same test the board uses to draw an implied one under those rule sets. */
 const pascal = (n) => String(n).split(/[^A-Za-z0-9]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join('');
+const policyWorker = (p) => (p.rules.find((r) => r.worker) || {}).worker;
 const automationReadsEvent = (model) => model.policies.filter((p) => Model.needsImpliedReadModel(model, p)).map((p) => {
   const ev = p.trigger.event;
-  const worker = (p.rules.find((r) => r.worker) || {}).worker;
+  const worker = policyWorker(p);
   const rm = `Pending${pascal(p.name || worker || ev)}`;
   const head = p.name ? `policy ${p.name} = ` : '';
   const who = p.name ? `Automation ${Model.policyName(p)} on "${ev}"` : `Automation on "${ev}"`;
@@ -682,6 +683,64 @@ const automationReadsEvent = (model) => model.policies.filter((p) => Model.needs
   const onEvent = ev === 'readmodel' || ev === 'view' ? '' : `"${head}${ev} from [${rm}] -> ..." or `;
   return issue('automation-reads-event', `${who} starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as ${rm}(...) fed by ${ev}, and start from it: ${onEvent}"${head}from [${rm}] -> ..."`, p.line);
 });
+
+/* The outside systems of each event that nothing in the model records and whose declaration names one with @source(system="..."). */
+function outsideSystems(model) {
+  const by = new Map();
+  for (const d of model.declarations) {
+    const named = [].concat((d.annotations && d.annotations.source) || []).map((s) => s.system).filter(Boolean);
+    if (named.length && !model.events.get(d.name).emittedBy.length) by.set(d.name, [...(by.get(d.name) || []), ...named]);
+  }
+  return by;
+}
+
+/* What starts a policy, its event and each read model in from [...], with the outside systems behind it. */
+function startsOf(p, systems) {
+  const of = (events) => [...new Set(events.flatMap((e) => systems.get(e) || []))];
+  const views = p.from.map((f) => f.target).filter(Boolean);
+  return [{ from: of([p.trigger.event]) }, ...views.map(({ name, els }) => ({ name, line: els[0].line, from: of(els.flatMap((v) => v.sources.map((s) => s.name))) }))];
+}
+
+/* The entry of the processor a policy runs, one per name and context; a policy without one stands for itself. */
+function processorOf(processors, p) {
+  const worker = policyWorker(p) || Model.policyLabel(p);
+  const key = `${p.context}\u0000${worker}`;
+  if (!processors.has(key)) processors.set(key, { worker, line: p.line, from: new Set() });
+  return processors.get(key);
+}
+
+/**
+ * translation-many-systems: a read model that starts a processor, or else a processor itself, reads outside events of several systems.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(d + p·f·s) where d = event declarations, p = policies, f = from reads, s = source events of a read model; O(d) when no event names a system (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 8 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 8.0 measured; threshold <= 10
+ * - Caching: none
+ */
+function translationSystems(model) {
+  const systems = outsideSystems(model);
+  if (!systems.size) return [];
+  const views = new Map();
+  const processors = new Map();
+  for (const p of model.policies) {
+    const processor = processorOf(processors, p);
+    for (const start of startsOf(p, systems)) {
+      if (start.name && start.from.length > 1) views.set(`${start.name}:${start.line}`, { ...start, worker: processor.worker });
+      else {
+        if (processor.from.size < 2) processor.line = p.line; // where the second system comes in
+        for (const s of start.from) processor.from.add(s);
+      }
+    }
+  }
+  const several = (n, from) => `${n} outside systems: ${quote([...from])}. A translation reads one system, so give each system its own`;
+  return [
+    ...[...views.values()].map((v) => issue('translation-many-systems', `Read model "${v.name}" starts processor "${v.worker}" and reads events of ${several(v.from.length, v.from)} read model and processor`, v.line)),
+    ...[...processors.values()].filter((x) => x.from.size > 1).map((x) => issue('translation-many-systems', `Processor "${x.worker}" starts from events of ${several(x.from.size, x.from)} processor`, x.line)),
+  ];
+}
 
 module.exports = {
   names,
@@ -698,7 +757,7 @@ module.exports = {
    * - CRAP Score: 1.0 measured; threshold <= 10
    * - Caching: none
    */
-  eventmodelingIssues: (model) => [...unsourcedEventFields(model), ...unsourcedViewFields(model), ...sliceShapes(model), ...automationReadsEvent(model)],
+  eventmodelingIssues: (model) => [...unsourcedEventFields(model), ...unsourcedViewFields(model), ...sliceShapes(model), ...automationReadsEvent(model), ...translationSystems(model)],
   /**
    * The opinionated rules that are not checked in core.js, where the six about what a command states are.
    *
