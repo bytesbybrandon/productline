@@ -28,7 +28,7 @@ export default {
       // Sizes of our own; everything else uses Tailwind's scale.
       fontSize: { "2xs": "0.6875rem" },
       spacing: { "4.5": "1.125rem" },
-      width: { drawer: "22.5rem", "drawer-overlay": "min(92vw, 23.75rem)" },
+      width: { drawer: "22.5rem", "drawer-overlay": "min(92vw, 23.75rem)", "tab-bar": "4.25rem" },
       minWidth: { table: "32.5rem", drawing: "51.25rem" },
       maxWidth: { illustration: "16.25rem", drawing: "77.5rem" },
       outlineWidth: { 3: "3px" },

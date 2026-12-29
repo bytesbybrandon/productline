@@ -95,7 +95,7 @@ export function ImportPanel({ text, problem, type, leave, current, onLoad }: Pro
       </p>
 
       <div className="flex flex-wrap items-end gap-2">
-        <div className="min-w-0 flex-1 space-y-1.5">
+        <div className="min-w-32 flex-1 space-y-1.5">
           <Label htmlFor={`${id}-example`}>Example</Label>
           <Select value={example} onValueChange={setExample}>
             <SelectTrigger id={`${id}-example`} className="h-10 rounded-xl bg-card font-mono text-sm" data-testid="example-select">
