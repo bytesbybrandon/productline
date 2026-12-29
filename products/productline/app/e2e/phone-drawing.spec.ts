@@ -78,7 +78,8 @@ test("a drawing with a moved box keeps its direction on a phone, and Auto-layout
   await touch("touchMove", 60);
   await touch("touchEnd", 0);
   await expect(box).not.toHaveClass(/is-dragging/);
-  expect((await boxes(page))[0].y).toBeGreaterThan(first.y + 30);
+  const [moved, next] = await boxes(page);
+  expect(moved.y - next.y).toBeGreaterThan(first.y - second.y + 40); // from the next box: the drawing centres itself again
   await page.getByRole("button", { name: "Auto-layout" }).click();
   await expect.poll(() => sideways(page)).toBeLessThanOrEqual(0);
   const turned = await boxes(page);

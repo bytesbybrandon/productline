@@ -23,7 +23,8 @@ productline's Architecture side uses the same drawing, so all of this is true th
   Selecting a box works as before, with a finger, a mouse, a pen and the keyboard.
 - **FR-006**: A drawing in which a box has been moved MUST keep the direction from left to right on a phone, with every control it has today.
   The places were chosen for that direction.
-  Auto-layout clears them, and then the drawing goes from the top down.
+  Its boxes can still be moved there.
+  Auto-layout clears the places, and then the drawing goes from the top down.
 
 ## frontline's page
 
@@ -64,6 +65,7 @@ In Chromium with a phone's settings, 844 pixels high, in archline's new design a
 - `products/productline/app/src/lib/layout.ts` and `components/archline/DiagramCanvas.tsx`: the direction, the lines and the legend.
 - `styles/frontline.css` and `styles/frontline-parts.css`: the header and the tabs.
 - `test/layout.test.ts`, `e2e/phone-drawing.spec.ts` and `e2e-frontline/phone.spec.ts`.
+- One item in archline's docs page "Reading the diagram", and that page's two stored pictures.
 - The stored pictures of ten workspace scenes on a phone.
   Five of them were compared with Dyad's on a phone too and no longer are, as [spec 010](../../products/archline/specs/010-archline-ui/spec.md) lists.
 
