@@ -75,8 +75,14 @@ export function useChosen(p: ProjectTab, v: ModelView) {
   };
 }
 
-/** Brings the chosen name's first line into view when the text appears and when the name is chosen elsewhere than in this text. */
-export function useShowsName({ id, lit }: Pick<Chosen, "id" | "lit">, editor: React.RefObject<EditorHandle | null>, textless = false) {
+/** Brings the chosen name's first line into view when the text appears and when the name is chosen elsewhere than in this text. With no name, a text that appears opens where the context `starts`. */
+export function useShowsName({ id, lit }: Pick<Chosen, "id" | "lit">, editor: React.RefObject<EditorHandle | null>, starts: () => number | undefined, textless = false) {
+  useEffect(() => {
+    const line = textless || id ? undefined : starts();
+    if (line && editor.current?.caret() === null) editor.current.reveal(line);
+    // Only for a text that appears: putting a name away must not move it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [textless]);
   useEffect(() => {
     if (!textless && lit[0] && editor.current?.caret() === null) editor.current.reveal(lit[0]);
     // Only for another name or a text that comes back: typing moves the lines too, and must not scroll the text.
