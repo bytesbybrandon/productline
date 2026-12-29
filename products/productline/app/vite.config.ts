@@ -286,6 +286,7 @@ export default defineConfig(({ mode }) => {
       alias: [
         // archline's workspace imports its own mark; productline's build draws productline's there.
         ...(build === "productline" ? [{ find: /^\.\/Logo$/, replacement: src("components/productline/Logo.tsx") }] : []),
+        ...(build === "productline" ? [{ find: /^\.\/export$/, replacement: src("lib/no-text-diagrams.ts") }] : []),
         { find: "@/route-table", replacement: src(`route-tables/${build}.tsx`) },
         { find: "@", replacement: path.resolve(import.meta.dirname, "./src") },
         // One file of each font: the tool library's, on frontline's landing page, is the one eventline's site serves (spec 076 FR-029).
