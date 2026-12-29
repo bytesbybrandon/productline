@@ -1,23 +1,30 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "bd29035eca9c26e856f934680cb7359a1ca48d97b4360ab9097b331b79987a6f",
-  "source_fingerprint": "6b3e019d22853bcfc3868d4fe778f910d8695fd75ec98167f90e296ed3db0b2c",
-  "checkpoint_hash": "568714a6f3a402e8b5c23c612f07dc3b25c6669fcbff8c21de1faa9f6693df58",
+  "plan_hash": "bf9b71073b73e643268cae361abb6bafbde996f5237672a67f114626718cd13d",
+  "source_fingerprint": "c845abaffbed30f49b6f668ddc5072ab0a421cd69e4feb20ab6d9db091f2c2cf",
+  "checkpoint_hash": "2e1b67c10b60a3f84f0437e60135719222a10a10a419000460d54dcbe32fb1d7",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "specs/094-productline-landing-and-docs/spec.md",
+      "path": "specs/075-frontline-web/spec.md",
       "status": "completed",
-      "output_hash": "e34a454644010b7d2d73420fa97cd8e4e4bb14c2a823689291e5fc421279ef35"
+      "output_hash": "cb30bda624d6473221d90a4ab59772c64fa560087fc9665fa48b1151d1288070"
     },
     {
       "id": "OP-002",
       "type": "edit",
-      "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
+      "path": "specs/075-frontline-web/plan.md",
       "status": "completed",
-      "output_hash": "1603fb4b22b2af30a72f7ab35eaafe41899db9daf81faa9aa7a029cbc3132589"
+      "output_hash": "a29cf3695a4afc67be1167c8070393a0269c46b0911e541636828a271db84538"
+    },
+    {
+      "id": "OP-003",
+      "type": "edit",
+      "path": "specs/075-frontline-web/data-model.md",
+      "status": "completed",
+      "output_hash": "c4ad53d820c65b5ba7e0f0c6cfb4a6de916a1e8347687335fd30acc462c7e4f5"
     }
   ]
 }
