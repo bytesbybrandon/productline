@@ -100,7 +100,7 @@ package-lock.json                        the app's new dependency only
 
 **Adapter (`src/lib/frontline.ts`)**.
 It imports `frontline`, `countsOf`, `screenRows` and `findingRows` from `frontline-axi` and `eventline-axi`'s default export for `parse` and `check`.
-`runFrontline(text)` returns `{ ok: true, counts, screens, copy, noScreen, findings, html }`, or `{ ok: false, message }` with `parse failed: model.dsl:<line>: <message>` when the error has a numeric `line`, and `frontline hit an unexpected error: <message>` otherwise.
+`runFrontline(text)` returns `{ ok: true, counts, screens, copy, noScreen, findings, html }`, or `{ ok: false, message }` with the parser's message when the error has a numeric `line`, and `frontline hit an unexpected error: <message>` otherwise.
 It uses only type-strippable TypeScript and no `@/` import, so `node --test` loads it directly.
 
 **Entry**.
