@@ -3,7 +3,7 @@
 > An architect edits and sees the architecture change in the same keystroke, at the model sizes people really write.
 
 archline runs in the browser on every edit and in the CLI, so the projection from facts to diagram is the hot path.
-Stack: plain ES modules on Node 22 or later and in the browser; no server, database or cache; storage is the browser's `localStorage`, files and share links.
+Stack: plain ES modules on Node 22.13 or later and in the browser; no server, database or cache; storage is the browser's `localStorage`, files and share links.
 Architecture: a decider over a document of facts, and `project(doc)` folds the baseline, the imported eventline draft and the `.arch` text's choices into the view on each change.
 Domain: a developer tool, so the internal-tools tiers apply, with a tighter P0 because the app re-projects on every edit (the same budget as eventline's edit loop).
 

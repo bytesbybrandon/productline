@@ -49,7 +49,7 @@ The language is described in [docs/design/archline-extension.md](docs/design/arc
 
 ## Manual install and configuration
 
-- Requires Node.js 22 or later (CI tests on Node 22.24.0).
+- Requires Node.js 22.13 or later (CI tests on Node 22.24.0).
 - `npx -y archline-axi` needs nothing installed; to work on archline, run `npm install` at the productline repository root.
 - archline depends on `eventline-axi` and `@productline/kernel`, pinned exactly to their registry releases.
 - No hosted storage, no auth, and no AI provider or key.

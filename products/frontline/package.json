@@ -1,6 +1,6 @@
 {
   "name": "frontline-axi",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "type": "module",
   "main": "src/index.js",
   "exports": {
@@ -35,6 +35,9 @@
   ],
   "bin": {
     "frontline-axi": "bin/frontline-axi.mjs"
+  },
+  "engines": {
+    "node": ">=22.13"
   },
   "scripts": {
     "test": "node --test",

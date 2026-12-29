@@ -3,7 +3,9 @@ import { test, expect } from "@playwright/test";
 
 // Spec 076 FR-024: link previews read the served HTML, which said "archline" until the app's code ran.
 test("the served page is titled productline before any script runs", async ({ request }) => {
-  expect(await (await request.get("./")).text()).toContain("<title>productline</title>");
+  const html = await (await request.get("./")).text();
+  expect(html).toContain("<title>productline</title>");
+  expect(html).toContain('<meta name="description" content="productline is one app for an event model, its architecture and its screens."');
 });
 
 // Each build shares index.html and public/ with archline, whose icon both of the others used to show (spec 076 FR-025).

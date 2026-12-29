@@ -122,7 +122,7 @@ const Landing = () => {
             <Link to="/docs" className="al-link text-lg">Read the docs</Link>
           </div>
           <p className="mt-10 max-w-md leading-relaxed text-muted-foreground">
-            Free, with no account. Already have a model? The MIT-licensed command line reads the same file, with Node 22 or later:
+            Free, with no account. Already have a model? The MIT-licensed command line reads the same file, with Node 22.13 or later:
           </p>
           <code className="mt-4 inline-block max-w-full break-words rounded-xl border border-foreground/40 px-4 py-3 font-mono text-sm">
             npx -y archline-axi shop.dsl

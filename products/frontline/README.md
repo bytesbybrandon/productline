@@ -6,7 +6,8 @@ It is for engineers who have an event model and no designer.
 It has a CLI, `frontline-axi`, that reads one `.dsl` file, lists its screens, reports its coverage findings, walks its flows, and writes a wireframe or a full design to click through, each as one self-contained HTML page.
 It also has an app at https://bytesbybrandon.github.io/productline/frontline/app/ that runs the same engine on a model as you type and can write the lines that close a gap into that text, and a landing page at https://bytesbybrandon.github.io/productline/frontline/ that shows what the engine finds in one example model.
 The docs, at https://bytesbybrandon.github.io/productline/frontline/docs/, take each finding from the report to the line that clears it.
-In the productline app, frontline becomes the Screens aspect; the clickable prototype comes in a later slice.
+[productline](https://bytesbybrandon.github.io/productline/) is one app for the model, its architecture and its screens.
+frontline draws its Screens side.
 
 ## Fastest way to use it
 
@@ -17,6 +18,8 @@ npx -y frontline-axi billing.dsl
 npx -y frontline-axi check billing.dsl
 npx -y frontline-axi draw billing.dsl -o billing.frontline.html
 ```
+
+Requires Node.js 22.13 or later.
 
 In a clone of the productline repository, run `npm install` at the repository root; `node products/frontline/bin/frontline-axi.mjs` is then the same CLI, and the tasks below run from `products/frontline/`.
 

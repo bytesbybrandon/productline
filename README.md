@@ -10,7 +10,7 @@ This repository holds eventline and the products built on it, as one npm workspa
 | [products/productline](./products/productline/) | productline is one app for an event model, its architecture and its screens. The project store here saves projects as eventline's model records; the app is at https://bytesbybrandon.github.io/productline/app/, and the npm package is not published yet. Start with its [README](./products/productline/README.md). |
 | [packages/kernel](./packages/kernel/) | `@productline/kernel`, code the products share. Published to npm from 0.1.0, and pure so it can run in the browser. |
 | [docs-site](./docs-site/) | The documentation site, built with Astro Starlight. It has its own lockfile and needs Node 22.23.4 or newer. |
-| [scripts](./scripts/) | Scripts for the whole repository: assembling the GitHub Pages tree (productline's landing page at `/productline/`, eventline under `/productline/eventline/`, archline under `/productline/archline/`, frontline under `/productline/frontline/`) and checking its accessibility. |
+| [scripts](./scripts/) | Scripts for the whole repository: assembling the GitHub Pages tree (productline's landing page at `/productline/`, eventline under `/productline/eventline/`, archline under `/productline/archline/`, frontline under `/productline/frontline/`, productline's app under `/productline/app/`) and checking its accessibility. |
 
 Run `npm ci` and `npm test` at the root to install and test every workspace.
 See [CONTRIBUTING.md](./CONTRIBUTING.md) to contribute.
@@ -21,6 +21,8 @@ MIT. See [LICENSE](./LICENSE).
 
 Exception: the modeling app served at `/productline/eventline/app/` ([`products/eventline/site/app/`](./products/eventline/site/app/)) is FSL-1.1-MIT. See [its LICENSE](./products/eventline/site/app/LICENSE).
 
-Exception: archline's app served at `/productline/archline/` and frontline's page served at `/productline/frontline/` ([`products/productline/app/`](./products/productline/app/)) is FSL-1.1-MIT. See [its LICENSE](./products/productline/app/LICENSE).
+Exception: productline's landing page served at `/productline/`, its docs served at `/productline/docs/`, its app served at `/productline/app/`, archline's app served at `/productline/archline/` and frontline's pages served at `/productline/frontline/` ([`products/productline/app/`](./products/productline/app/)) are FSL-1.1-MIT. See [their LICENSE](./products/productline/app/LICENSE).
+
+Exception: productline's project store ([`products/productline/`](./products/productline/)) is FSL-1.1-MIT. See [its LICENSE](./products/productline/LICENSE).
 
 FSL-1.1-MIT lets anyone read, use and change the code for any purpose except a competing commercial product or service, and each version also becomes MIT two years after it is made available.

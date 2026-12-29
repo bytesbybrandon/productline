@@ -3,7 +3,7 @@
 > A designer edits the model and sees the screens and the gaps change before they look up, at the model sizes people really write.
 
 frontline runs in the CLI and, through spec 075, in the browser app after each pause in typing, so one engine run is the hot path.
-Stack: plain ES modules on Node 22 or later and in the browser; no server, database or cache.
+Stack: plain ES modules on Node 22.13 or later and in the browser; no server, database or cache.
 Architecture: `frontline(text, { parse, check })` parses the text, runs eventline's `check` once with the front extension, and builds the screens, the coverage items, the report and the wireframe HTML from that one pass.
 Domain: a developer tool, so the internal-tools tiers apply, with archline's tighter P0 because the app reruns the engine on every pause in typing.
 

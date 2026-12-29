@@ -1,6 +1,6 @@
 {
   "name": "archline-axi",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "type": "module",
   "main": "src/index.js",
   "exports": {
@@ -34,6 +34,9 @@
   ],
   "bin": {
     "archline-axi": "bin/archline-axi.mjs"
+  },
+  "engines": {
+    "node": ">=22.13"
   },
   "scripts": {
     "test": "node --test",

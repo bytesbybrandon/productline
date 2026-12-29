@@ -24,7 +24,7 @@ const errors: string[] = [];
 test.beforeEach(({ page }) => { errors.length = 0; page.on("pageerror", (e) => errors.push(e.message)); });
 test.afterEach(() => expect(errors).toEqual([]));
 
-for (const at of ["", "docs/"]) for (const width of [320, 390, 430, 768, 1280, 1920]) {
+for (const at of ["", "docs/"]) for (const width of [320, 390, 412, 430, 768, 1280, 1920]) {
   test(`nothing moves on /${at} from the first frame at ${width} px, with the fonts and the Room late (FR-018)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.addInitScript(() => {
