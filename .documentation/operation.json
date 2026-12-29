@@ -1,23 +1,16 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "470910a56f22e7711646550d37c2fc4ca5acf5fb7cfd07f76999d1377e5640db",
-  "source_fingerprint": "3018d1a04a88eebda402844ca2d400f53e131824ea3ad34458af1633f7c8f8d4",
-  "checkpoint_hash": "9213121313b90dc2b22df3d9f5af2b62098fae91ccd9dce526e61b07c1186bd2",
+  "plan_hash": "a98960bb8144e0991f96483e65f16aadf9d74d0c7ad838abd799d3af2b447f53",
+  "source_fingerprint": "e6a8e1476f5215e0e05d152b362c033f31cd6fc6d4360527df8d43fb90b6d38d",
+  "checkpoint_hash": "4d1a5ab905d8dbbd817d64da0ec5cce8107286383adcc94196f164cd3baa7e39",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/eventline/docs/ARCHITECTURE.md",
+      "path": "packages/kernel/README.md",
       "status": "completed",
-      "output_hash": "07d7a1cd397171a653f46f1347f958016bbe9fe5fd89ca55f38cfefa6cf14521"
-    },
-    {
-      "id": "OP-002",
-      "type": "edit",
-      "path": "products/eventline/docs/LANGUAGE.md",
-      "status": "completed",
-      "output_hash": "4c55a45f91822668f2e0bbb53cdf6c33b9c6a48ad0edb698367635ebccc4cecf"
+      "output_hash": "56619ef7a1f357bcc1a3c89d41aba730fc368031d74a4fdc4664ae345bc7516a"
     }
   ]
 }

@@ -153,6 +153,8 @@ The try-out by two or three people who know the method is the owner's to arrange
 ## 8. The products take release A
 
 - The pins of productline's app and project store, frontline and archline, and the lockfile.
+  archline and frontline pin `@productline/kernel` 0.1.2 by its tarball, and move to 0.1.3 with `eventline-axi` 2.0.0.
+  The lockfile holds a copy of kernel 0.1.2 for productline's `eventline-axi` 1.33.0, which goes away with that pin.
 - productline's `findings.ts`: the four sets with their names and descriptions, without `workshop`.
 - frontline's goldens lose the findings that leave `core`.
 - Tests that name a set or a finding, and stored pictures where a board changed.
