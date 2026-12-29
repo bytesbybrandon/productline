@@ -15,14 +15,14 @@ async function hold(page: Page) {
   await page.route(CODE, async (r) => { await held; await r.continue(); });
   return arrive;
 }
-const places = async (page: Page) =>
+const places = async (page: Page, width: number) =>
   Object.fromEntries(
     await Promise.all(
       Object.entries({
         logo: page.getByRole("link", { name: "productline home" }),
         project: page.locator(".project-bar"),
         undo: undoButton(page),
-        text: modelText(page),
+        ...(width >= 1024 && { text: modelText(page) }), // below that it waits behind its button
         switch: page.getByTestId("side-switch").filter({ visible: true }).first(),
         drawing: page.locator("#diagram-region"),
       }).map(async ([name, at]) => {
@@ -45,12 +45,12 @@ for (const width of [1440, 1280, 1024, 800, 390]) {
     await expect(frame(page)).toBeVisible();
     await expect(page.getByText("Loading the architecture.").filter({ visible: true })).toHaveCount(1);
     await page.evaluate(() => document.fonts.ready);
-    const before = await places(page);
+    const before = await places(page, width);
     await page.evaluate(() => { (window as unknown as { shift: number }).shift = 0; });
     arrive();
     await expect(nodes(page).first()).toBeAttached();
     await expect(frame(page)).toHaveCount(0);
-    expect(await places(page)).toEqual(before);
+    expect(await places(page, width)).toEqual(before);
     await page.waitForTimeout(500); // a late shift counts too
     expect(await page.evaluate(() => (window as unknown as { shift: number }).shift)).toBeLessThan(0.01);
   });

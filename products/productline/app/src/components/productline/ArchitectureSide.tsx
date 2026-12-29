@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { Workspace, type DocumentController } from "@/components/archline/Workspace";
-import { ModelTab, TopRow, type ArchitectureProps, type Held } from "@/components/productline/ArchitecturePage";
+import { TopRow, type ArchitectureProps, type Held } from "@/components/productline/ArchitecturePage";
 import { ArchMarks } from "@/components/productline/ArchMarks";
 import { ModelPanel } from "@/components/productline/ModelPanel";
 import { ProjectBar } from "@/components/productline/ProjectBar";
@@ -8,6 +8,7 @@ import { CanvasNotices } from "@/components/productline/ProjectNotices";
 import { SidesPanel } from "@/components/productline/SidesPanel";
 import type { EditorHandle } from "@/components/model/ModelEditor";
 import { useChosen, useShowsName, type Chosen } from "@/hooks/use-chosen";
+import { panelOpens } from "@/hooks/use-model-view";
 import { useWhere } from "@/hooks/use-where";
 import type { Drawable } from "@/lib/model/board-view";
 import { homesOf, partOfView } from "@/lib/model/one-context";
@@ -65,6 +66,8 @@ export function ArchitectureSide({ p, v, files, held, framed }: ArchitectureProp
             {box}
           </ArchMarks>
         )}
+        leftOpens={panelOpens(v)}
+        onLeft={(textPanel) => v.change({ textPanel })}
         opensOn={v.archText ? "arch" : undefined}
         selectsLine={v.archLine}
         onSelected={() => v.change({ archLine: null })}
@@ -72,31 +75,25 @@ export function ArchitectureSide({ p, v, files, held, framed }: ArchitectureProp
         ownMessages={false}
         homeLabel={HOME}
         wordmark={WORDMARK}
-        underHeader={<TopRow p={p} v={v} row={row} />}
+        underHeader={<TopRow p={p} v={v} files={files} row={row} />}
         canvasNotice={<CanvasNotices p={p} />}
         part={part}
         overview={overview}
         underCanvas={<SidesPanel p={p} v={v} />}
         projectBar={<ProjectBar p={p} v={v} files={files} tight="sm" />}
         modelPanel={
-          <ModelTab
-            p={p}
-            files={files}
-            panel={
-              <>
-                <Shows chosen={chosen} editor={editor} starts={starts} />
-                <ModelPanel
-                  p={p}
-                  className="model-panel-fill"
-                  editor={editor}
-                  lit={chosen.lit}
-                  litName={chosen.label}
-                  soft={chosen.soft}
-                  onCaret={() => chosen.atCaret(editor.current?.caret() ?? null)}
-                />
-              </>
-            }
-          />
+          <>
+            <Shows chosen={chosen} editor={editor} starts={starts} />
+            <ModelPanel
+              p={p}
+              className="model-panel-fill"
+              editor={editor}
+              lit={chosen.lit}
+              litName={chosen.label}
+              soft={chosen.soft}
+              onCaret={() => chosen.atCaret(editor.current?.caret() ?? null)}
+            />
+          </>
         }
       />
     </div>

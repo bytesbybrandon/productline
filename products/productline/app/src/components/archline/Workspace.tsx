@@ -157,6 +157,9 @@ export interface WorkspaceProps {
   /** The chosen name of the page; without it the workspace keeps its own. */
   chosen?: ChosenName;
   archFrame?: ArchFrame;
+  /** Whether the left panel is open at first, else it is from 1024 px; and what the person made of it since. */
+  leftOpens?: boolean;
+  onLeft?: (open: boolean) => void;
   /** The left tab in front at first, with the focus. */
   opensOn?: "arch";
   /** A line of the `.arch` text to open the Arch tab at and select, and that it was. */
@@ -196,7 +199,7 @@ const Whole = ({ part }: Part) => part && <p className="mb-4 text-xs text-muted-
  * - CRAP Score: not measured; threshold <= 25
  * - Caching: none
  */
-const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wordmark, canvasNotice, underHeader, projectBar, chosen, archFrame, opensOn, selectsLine, onSelected, underCanvas, part, overview }: WorkspaceProps) => {
+const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wordmark, canvasNotice, underHeader, projectBar, chosen, archFrame, leftOpens, onLeft, opensOn, selectsLine, onSelected, underCanvas, part, overview }: WorkspaceProps) => {
   const engine = useEngine();
   const [announcement, setAnnouncement] = useState("");
   const announce = useCallback((message: string) => setAnnouncement(message), []);
@@ -213,8 +216,11 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [selectedEntry, setSelectedEntry] = useState<string | null>(null);
   const [selectedWorkflow, setSelectedWorkflow] = useState<string | null>(null);
-  // The Model tab holds the text box, so it is open at every width (spec 071 FR-022).
-  const [leftOpen, setLeftOpen] = useState(() => Boolean(modelPanel) || window.innerWidth >= 1024);
+  const [leftOpen, setLeftOpen] = useState(() => leftOpens ?? window.innerWidth >= 1024);
+  const turnLeft = (open: boolean) => {
+    setLeftOpen(open);
+    onLeft?.(open);
+  };
   const [rightOpen, setRightOpen] = useState(() => window.innerWidth >= 1280);
   const [leftTab, setLeftTab] = useState<string>(() => opensOn ?? "model");
   const tabsDirection = useTabsDirection();
@@ -552,7 +558,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
             onFocus={toggleFocus}
             leftOpen={leftOpen}
             rightOpen={rightOpen}
-            onToggleLeft={() => setLeftOpen((o) => !o)}
+            onToggleLeft={() => turnLeft(!leftOpen)}
             onToggleRight={() => setRightOpen((o) => !o)}
             storageOk={storageOk}
             projectBar={projectBar}
@@ -562,7 +568,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
       )}
 
       <main className="relative flex min-h-0 flex-1">
-        <SideDrawer side="left" label="Model and design" open={leftOpen && !focus} onClose={() => setLeftOpen(false)}>
+        <SideDrawer side="left" label="Model and design" open={leftOpen && !focus} onClose={() => turnLeft(false)}>
           <Tabs value={leftTab} onValueChange={setLeftTab} orientation={tabsDirection} className="flex min-h-0 flex-1 flex-col md:flex-row">
             <TabsList className="ml-4 mr-12 mt-3 flex h-auto shrink-0 justify-between rounded-none border-b bg-transparent p-0 md:m-0 md:w-tab-bar md:flex-col md:justify-start md:gap-2 md:overflow-y-auto md:[scrollbar-width:none] md:border-b-0 md:border-r md:px-1 md:py-3">
               {LEFT_TABS.map(({ value, label, icon: Icon }) => (

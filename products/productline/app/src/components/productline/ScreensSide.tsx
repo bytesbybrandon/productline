@@ -243,7 +243,7 @@ function useScreens(side: SideProps) {
   const typed = useRef(false);
   const editor = useRef<EditorHandle>(null);
   const size = useSize(ui.size);
-  const { shown, from, error, line, pending } = useRun(text, typed, { pause: REDRAW_MS, parse: p.parse });
+  const { shown, from, error, line, pending } = useRun(text, typed, { pause: REDRAW_MS, parse: p.parse, last: p.namesText });
   const leave = useRef(() => onFull(false)).current;
   useFull(full, leave);
   // Another side, by Back or by the switch, has the header back.

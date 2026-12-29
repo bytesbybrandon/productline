@@ -85,6 +85,7 @@ Everything in spec 085 (frontline's Play and checks bar, on its own branch until
 ### Edge Cases
 
 - **The text does not parse**: the last screens stay, faded, with the line and the reason, and the panel's controls and Play are off.
+  The same holds when the text stopped parsing on another side, before Screens was opened.
 - **A reload while it does not parse**: there are no last screens, so the side gives the reason and a button to the line. The text can be edited.
 - **An empty model, or one with nothing for people to see**: a sentence says what to write, with no empty tabs.
 - **"Hide from project" on Screens**: the tokens file is kept for the next "Add Screens" and is never shared while hidden, as for Architecture.
