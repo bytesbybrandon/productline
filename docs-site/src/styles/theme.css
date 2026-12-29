@@ -180,10 +180,9 @@ code, pre, kbd { font-variant-ligatures: none; } /* the font joins -> and --> in
 :root:not([data-theme="light"]) .sl-markdown-content img.only-dark { display: block; }
 
 /* --------------------------------------------------------------- home -- */
-/* the splash page: no empty title panel above the hub, and the hub's panel carries no padding or rule */
+/* the splash page: no empty title panel above the hub, and the hub's panel has no rule and pads only the footer, as the hub is as wide as the window */
 .content-panel:has(+ .content-panel .hub) { display: none; }
-.content-panel:has(.hub) { padding: 0; border: 0; }
-.content-panel:has(.hub) .family { padding-inline: 1.25rem; }
+.content-panel:has(.hub) { padding: 0 1.25rem; border: 0; }
 :root:not([data-has-sidebar]) .main-pane { width: 100%; }
 .hub {
   width: 100vw; margin-inline: calc(50% - 50vw); padding-inline: max(1.25rem, calc((100vw - 82rem) / 2));
