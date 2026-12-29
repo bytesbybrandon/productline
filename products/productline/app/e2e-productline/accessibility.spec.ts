@@ -290,5 +290,57 @@ for (const mode of ["dark", "light"]) {
       const [remove, cancel] = [await looks(dialog.getByRole("button", { name: "Delete" })), await looks(dialog.getByRole("button", { name: "Cancel" }))];
       expect(contrast(remove.fill, cancel.fill)).toBeGreaterThanOrEqual(3);
     });
+
+    // #440: the controls of Screens and Architecture and the Context row stayed white in dark, where only the main button is.
+    test("fields, second buttons and groups have the page's colour, and the chosen one of a group stands out", async ({ page }) => {
+      await seed(page, [record("a", billing, { project: { v: 1, architecture: { on: true, rev: 1, text: "" }, screens: { on: true } } })], "#project=a");
+      const MAIN: Color = mode === "dark" ? [255, 255, 255] : [21, 23, 28];
+      const clear = async (buttons: Locator) => {
+        await expect(buttons.filter({ visible: true }).first()).toBeVisible();
+        for (const button of await buttons.filter({ visible: true }).all()) {
+          const l = await look(button);
+          expect(l.words, `the words of ${await button.textContent()}`).toBeGreaterThanOrEqual(4.5);
+          expect(l.edge, `the edge of ${await button.textContent()}`).toBeGreaterThanOrEqual(3);
+          expect(contrast(l.fill, MAIN), `${await button.textContent()} is not filled as the main button`).toBeGreaterThanOrEqual(3);
+        }
+      };
+      /** The line of the chosen one is a shadow, so that nothing moves when it is chosen. */
+      const stands = async (group: Locator, chosen: Locator, other: Locator) => {
+        const [a, b, frame] = [await look(chosen), await look(other), await look(group)];
+        const line = a.shadow.match(/rgb\((\d+), (\d+), (\d+)\)/)?.slice(1).map(Number) ?? a.line;
+        expect(Math.max(contrast(a.fill, b.fill), contrast(line, frame.line))).toBeGreaterThanOrEqual(3);
+        for (const l of [a, b]) expect(l.words).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(b.fill, MAIN)).toBeGreaterThanOrEqual(3);
+        if (mode === "dark") expect(frame.edge).toBeGreaterThanOrEqual(3); // on paper the frame of Architecture's switches is fainter, and the ink of the chosen one shows the group
+      };
+      const side = (name: string) => page.getByTestId("side-switch").getByRole("button", { name, exact: true }).click();
+      await clear(page.locator(".mb-field"));
+      await side("Architecture");
+      for (const name of ["Communication", "Persistence", "Topology"]) {
+        const group = page.getByRole("group", { name, exact: true }).or(page.getByRole("radiogroup", { name, exact: true }));
+        await stands(group, group.getByRole("radio", { checked: true }), group.getByRole("radio", { checked: false }).first());
+      }
+      await clear(page.locator(".mb-field"));
+      for (const tab of ["Load", "Data"]) {
+        await page.getByRole("tab", { name: tab, exact: true }).click();
+        await clear(page.locator("[role=tabpanel] :is(input.border, button[role=combobox])"));
+      }
+      await side("Screens");
+      await page.locator(".tabs button").nth(1).click();
+      const pick = page.locator(".sizes .pick");
+      await stands(pick, pick.locator("label:has(:checked)"), pick.locator("label:not(:has(:checked))").first());
+      const state = page.locator(".bar .state");
+      await stands(state.nth(1), state.and(page.locator("[aria-pressed=true]")), state.and(page.locator("[aria-pressed=false]")).first());
+      await clear(page.locator(".mb-field, .cover :is(.btn, select):not([aria-disabled=true]), .sizes .btn"));
+      const second = await look(page.getByRole("button", { name: "Full screen" }));
+      const off = await look(page.locator("#play"));
+      expect(off.fill).not.toEqual(second.fill);
+      await page.getByText("Full design").click();
+      await page.getByRole("button", { name: "Tokens file" }).click();
+      const main = page.getByRole("button", { name: "Open a tokens file" });
+      expect((await look(main)).words).toBeGreaterThanOrEqual(4.5);
+      expect(contrast((await look(main)).fill, MAIN)).toBeLessThan(1.1);
+      expect(off.fill).not.toEqual((await look(main)).fill);
+    });
   });
 }
