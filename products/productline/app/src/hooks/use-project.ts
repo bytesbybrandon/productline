@@ -588,11 +588,12 @@ export function useProject() {
     waits.current?.drop();
     showSide("architecture");
   }, [change, showSide, sure]);
-  const hideArchitecture = useCallback(() => change((r) => hide(r), "The Architecture side was not hidden"), [change]);
+  // Hiding a side says whether it happened.
+  const hideArchitecture = useCallback(() => change((r) => hide(r), "The Architecture side was not hidden")?.ok === true, [change]);
   const addScreens = useCallback(() => {
     if (change(addScreensTo, "The Screens side was not added")?.ok) showSide("screens");
   }, [change, showSide]);
-  const hideScreens = useCallback(() => (sure() ? change(hideScreensOf, "The Screens side was not hidden") : undefined), [change, sure]);
+  const hideScreens = useCallback(() => sure() && change(hideScreensOf, "The Screens side was not hidden")?.ok === true, [change, sure]);
   /** The Screens side's tokens file, or null for none; false when it could not be saved, which a message says. */
   const setTokens = useCallback((tokens: string | null) => change((r) => setTokensOf(r, tokens), "The tokens file was not changed")?.ok === true, [change]);
   /** The same file while it is typed: a part of the run, as in the texts. */
