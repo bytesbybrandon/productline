@@ -30,16 +30,18 @@ export interface SideProps {
 export function ScreensHead({ v, textless, onHide, out = false, inert, row, children }: Pick<SideProps, "v" | "textless" | "onHide"> & { out?: boolean; inert?: boolean; row?: React.ReactNode; children?: React.ReactNode }) {
   return (
     <div className="mp-head sc-head" inert={inert}>
-      <h1 className="text-sm font-semibold">Screens</h1>
-      <p className="mp-asks text-xs text-muted-foreground">What do people see?</p>
-      {children}
+      <div className="sc-tools">
+        <h1 className="text-sm font-semibold">Screens</h1>
+        <p className="mp-asks text-xs text-muted-foreground">What do people see?</p>
+        {children}
+      </div>
       <div className="mp-does">
-        <SideSwitch v={v} />
         {!out && (
           <Button variant="outline" size="sm" className="h-8 rounded-xl text-xs" onClick={() => onHide(!textless)}>
             {textless ? "Show text" : "Hide text"}
           </Button>
         )}
+        <SideSwitch v={v} />
       </div>
       {!out && <div className="sc-where">{row}</div>}
     </div>

@@ -175,10 +175,10 @@ export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelV
           </h1>
           <p className="mp-asks text-xs text-muted-foreground">What does it do?</p>
           <div className="mp-does">
-            <SideSwitch v={v} />
             <Button variant="outline" size="sm" className="h-8 rounded-xl text-xs" onClick={() => onHide(!textless)}>
               {textless ? "Show text" : "Hide text"}
             </Button>
+            <SideSwitch v={v} />
           </div>
         </div>
         {drawing === "waiting" && (
