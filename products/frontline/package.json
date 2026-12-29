@@ -36,6 +36,9 @@
   "bin": {
     "frontline-axi": "bin/frontline-axi.mjs"
   },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "test": "node --test",
     "measure": "node ../../scripts/measure.js . --max-cc 12 --max-crap tier"

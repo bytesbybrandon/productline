@@ -35,6 +35,9 @@
   "bin": {
     "archline-axi": "bin/archline-axi.mjs"
   },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "test": "node --test",
     "measure": "node ../../scripts/measure.js . --max-crap 30"

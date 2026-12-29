@@ -42,6 +42,9 @@
   "bin": {
     "eventline-axi": "bin/eventline-axi"
   },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "test": "node --test \"test/**/*.test.js\"",
     "build": "node -e \"console.log('No build step required for this static documentation repo.');\"",
