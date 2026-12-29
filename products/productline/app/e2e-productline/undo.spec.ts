@@ -71,8 +71,8 @@ const steps = async (page: Page, texts: string[]) => {
 };
 
 for (const [from, to] of [["Architecture", "Model"], ["Model", "Architecture"]]) {
-  test(`a paste right after switching from ${from} to ${to} is undone alone, then the typing before it`, async ({ page, context }) => {
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  test(`a paste right after switching from ${from} to ${to} is undone alone, then the typing before it`, async ({ page, context, browserName }) => {
+    if (browserName === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     const id = await withArchitecture(page);
     if (from === "Model") await switchTo(page, "Model");
     await page.evaluate(() => navigator.clipboard.writeText("// pasted\n"));
