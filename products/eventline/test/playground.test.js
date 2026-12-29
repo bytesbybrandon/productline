@@ -100,6 +100,15 @@ test('the board marks a short -[default]-> line as the default branch', () => {
   assert.match(read('site/site.js'), /--\?\\\[default\\\]--\?>/);
 });
 
+test('the highlighter knows a command without parentheses from a worker', () => {
+  const TOKEN = new Function(`return ${read('site/playground.js').match(/const TOKEN = (\/.*\/g);/)[1]}`)();
+  const commands = (line) => [...line.matchAll(TOKEN)].map((m) => m[4]).filter(Boolean);
+  for (const [line, names] of [
+    ['guest -> addRoom', ['addRoom']], ['guest -> addRoom in Hotel(id)', ['addRoom']], ['guest -> addRoom @slice("S")', ['addRoom']], ['guest -> addRoom --> [room-added]', ['addRoom']],
+    ['guest -> addRoom()', ['addRoom']], ['from [Rooms] -> cleaner -> clean', ['clean']], ['room-added -> mailer -> [mail-sent]', []], ['  --> reject', []], ['  --[full]--> reject FULL', []],
+  ]) assert.deepEqual(commands(line), names, line);
+});
+
 test('the highlighter treats policy as a keyword only before a name and =', () => {
   const HEAD = new Function(`return ${read('site/playground.js').match(/const HEAD = (\/.*\/);/)[1]}`)();
   assert.equal(HEAD.exec('policy Fan = x-done { id }')[2], 'policy');
