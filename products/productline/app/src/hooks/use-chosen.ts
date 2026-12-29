@@ -16,9 +16,9 @@ export type Chosen = ReturnType<typeof useChosen>;
  * # Performance & Risk Budget
  * - Tier: P2 (app view hook)
  * - Complexity: O(S) per model read and O(T) per key, where S, T = statements and text length
- * - Cyclomatic Complexity (CC): at most 4 in each inner function, measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 5, and at most 5 in each inner function, measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's hooks; e2e one-name.spec.ts reaches each branch; target >= 70%
- * - CRAP Score: 4.0 at full coverage; threshold <= 25
+ * - CRAP Score: 5.0 at full coverage; threshold <= 25
  * - Caching: the boxes on the model, the lines on the text
  */
 export function useChosen(p: ProjectTab, v: ModelView) {
@@ -39,7 +39,9 @@ export function useChosen(p: ProjectTab, v: ModelView) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const soft = useMemo(() => (also ?? []).flatMap(linesOf).filter((n) => !lit.includes(n)), [also, lit]);
 
-  const idOf = (name: string) => (model ? idOfName(model, boxes, name) : null);
+  // Two contexts can have the name: the one that is shown comes first.
+  const here = v.context?.shown;
+  const idOf = (name: string) => (model ? ((here && idOfName(model, boxes, `${here}.${name}`)) || idOfName(model, boxes, name)) : null);
   return {
     id: selected,
     boxes,
@@ -73,8 +75,14 @@ export function useChosen(p: ProjectTab, v: ModelView) {
   };
 }
 
-/** Brings the chosen name's first line into view when the text appears and when the name is chosen elsewhere than in this text. */
-export function useShowsName({ id, lit }: Pick<Chosen, "id" | "lit">, editor: React.RefObject<EditorHandle | null>, textless = false) {
+/** Brings the chosen name's first line into view when the text appears and when the name is chosen elsewhere than in this text. With no name, a text that appears opens where the context `starts`. */
+export function useShowsName({ id, lit }: Pick<Chosen, "id" | "lit">, editor: React.RefObject<EditorHandle | null>, starts: () => number | undefined, textless = false) {
+  useEffect(() => {
+    const line = textless || id ? undefined : starts();
+    if (line && editor.current?.caret() === null) editor.current.reveal(line);
+    // Only for a text that appears: putting a name away must not move it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [textless]);
   useEffect(() => {
     if (!textless && lit[0] && editor.current?.caret() === null) editor.current.reveal(lit[0]);
     // Only for another name or a text that comes back: typing moves the lines too, and must not scroll the text.

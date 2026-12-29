@@ -110,6 +110,7 @@ It has not changed since `243b26f`, the version [spec 078's parity list](../078-
 - **An event**: "It is on no screen, and it needs none."
 - **The model does not parse**: each side keeps its last drawing, and a name can still be chosen in it.
 - **frontline's or eventline's code does not load**: the panel's part says so and offers "Try again"; the texts and the other parts work.
+- **A message, such as "Project deleted" with its Undo**: it stands in the middle of the drawing, 8 px above the panel or Architecture's zoom bar, and covers no button of either.
 - **A read-only project**: names, contexts and the panel work; corrections, "Add" and "Hide" are not there.
 - **Another tab changes the `.arch` text while this one types in it**: the run ends first, and the notice for two versions covers it as it covers the model.
 - **Practice attempts and drafts from a link**: as the Model side treats them today.
@@ -165,15 +166,22 @@ It has not changed since `243b26f`, the version [spec 078's parity list](../078-
 ### One context
 
 - **FR-028**: The chosen context MUST be one for the project on every side, with the Context list, its neighbours, "Find a name" and the overview's cards from the Model side.
-- **FR-029**: Architecture in one context MUST draw the parts that stand for a name of it, and the parts without names that are joined to those. A shared part shows only that context's names.
+- **FR-029**: Architecture in one context MUST draw the parts that stand for a name of it, and the parts without names that are joined to those. A shared part and the words on a line show only that context's names.
+  A worker of another context that uses an event of this one stands for that event, so it is drawn too.
 - **FR-030**: A context's parts MUST be placed by the automatic layout and cannot be moved there, so that a drag in a small drawing never disturbs the large one. A line says to choose "Everything" to move them.
 - **FR-031**: Screens in one context MUST show its screens, in the tabs, on the board and in the coverage panel.
+  The panel's heading counts and its list holds the gaps of that context. The bar of cells is about the whole project (FR-032), so it is left out there, and the line under it starts with "The whole project:".
+  A link to a screen opens it in its context, and another context puts away an open screen that is not in it.
+  While a flow is played, the screens of every context take part.
 - **FR-032**: The texts, the tabs, the metrics and the counts MUST stay about the whole project.
+  Choosing a context also brings its first line into view in the model's text, as on the Model side.
+  Opening another side while a context and no name is chosen opens the text at that line too; a chosen name wins.
+  The choice lasts as long as the project is open: a reload shows again what the model opens on.
 
 ### Limits
 
-- **FR-033**: `/` MUST stay under 285 kB. Archline's workspace loads after the page, behind a frame that shows at once and does not move (PR 432), which took `/` from 282.18 kB to 226.67 kB. Pull request 3 adds 2.0 kB instead of the 1 kB planned, because the chosen name and the two texts as buttons are on every side. That gives 228.68 kB, to which 4 and 5 together MUST add at most 1.5 kB.
-- **FR-034**: The panel's texts and corrections, the Context row and the overview MUST load after the page, inside the 80 kB for the drawing, which the panel takes from 73.34 kB to 75.5 kB. Architecture asks for them after its own drawing.
+- **FR-033**: `/` MUST stay under 285 kB. Archline's workspace loads after the page, behind a frame that shows at once and does not move (PR 432), which took `/` from 282.18 kB to 226.67 kB. Pull request 3 adds 2.0 kB instead of the 1 kB planned, because the chosen name and the two texts as buttons are on every side. That gives 228.68 kB, to which 4 and 5 together MUST add at most 1.5 kB; they add 0.45 kB and 0.10 kB.
+- **FR-034**: The panel's texts and corrections, the Context row and the overview MUST load after the page, inside the 80 kB for the drawing, which the panel takes from 73.34 kB to 75.5 kB and the row for the other two sides to 76.35 kB. Architecture asks for them after its own drawing.
 - **FR-035**: The panel needs frontline's engine to know which screen has a name. It MUST load only while Screens is on, after the page, as a chunk of its own with a line in the weight check: 20.6 kB, of at most 25 kB.
   It is asked for at the first chosen name that can be on a screen. The check that keeps it out of what `/` loads first stays.
 - **FR-036**: archline's `/app` MUST stay under its 285 kB, and the build check of spec 071 FR-004 MUST stay as it is.
@@ -232,7 +240,7 @@ Each leaves `main` whole, and each is useful if the next never comes.
 | 2 | archline's model text follows: FR-006 to FR-009, and FR-010 for it | 1, for the runs | 0 |
 | 3 | One name on every side, and `billing.dsl` beside `billing.arch`: FR-012 to FR-019, FR-025 | 397 for its Screens part | 2 kB, measured |
 | 4 | The panel, its corrections and counts: FR-020 to FR-024, FR-026, FR-027, FR-035 | 3, and 397 for its Screens part | 0.5 kB, measured |
-| 5 | One context and "Find a name" on every side: FR-028 to FR-032 | 3, and 397 for its Screens part | 0.5 kB |
+| 5 | One context and "Find a name" on every side: FR-028 to FR-032 | 3, and 397 for its Screens part | 0.1 kB, measured |
 
 If 397 is late, 3 to 5 merge with Model and Architecture, and one small pull request brings Screens.
 The kilobytes are limits I set, not measurements; each pull request reports its own.

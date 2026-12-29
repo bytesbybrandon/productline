@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { Workspace, type DocumentController } from "@/components/archline/Workspace";
 import { CanvasTop, ModelTab, type ArchitectureProps, type Held } from "@/components/productline/ArchitecturePage";
 import { ArchMarks } from "@/components/productline/ArchMarks";
@@ -7,6 +7,9 @@ import { ProjectBar } from "@/components/productline/ProjectBar";
 import { SidesPanel } from "@/components/productline/SidesPanel";
 import type { EditorHandle } from "@/components/model/ModelEditor";
 import { useChosen, useShowsName, type Chosen } from "@/hooks/use-chosen";
+import { useWhere } from "@/hooks/use-where";
+import type { Drawable } from "@/lib/model/board-view";
+import { homesOf, partOfView } from "@/lib/model/one-context";
 import { HOME, WORDMARK } from "@/lib/wordmark";
 
 /**
@@ -24,6 +27,9 @@ import { HOME, WORDMARK } from "@/lib/wordmark";
 export function ArchitectureSide({ p, v, files, held, framed }: ArchitectureProps & { held: Held; framed: boolean }) {
   const chosen = useChosen(p, v);
   const editor = useRef<EditorHandle>(null);
+  const { shown, row, overview, starts } = useWhere(p, v, editor);
+  const homes = useMemo(() => (p.names ? homesOf(p.names as Drawable) : null), [p.names]);
+  const part = useMemo(() => (shown && homes ? { name: shown, view: partOfView(p.view, homes, shown) } : undefined), [shown, homes, p.view]);
   // Who typed while this code was on its way types on.
   useLayoutEffect(() => {
     const box = held.current && document.querySelector<HTMLTextAreaElement>('[data-testid="model-text"]');
@@ -65,16 +71,19 @@ export function ArchitectureSide({ p, v, files, held, framed }: ArchitectureProp
         ownMessages={false}
         homeLabel={HOME}
         wordmark={WORDMARK}
-        canvasNotice={<CanvasTop p={p} v={v} />}
+        canvasNotice={<CanvasTop p={p} v={v} row={row} />}
+        part={part}
+        overview={overview}
         underCanvas={<SidesPanel p={p} v={v} />}
         projectBar={<ProjectBar p={p} v={v} files={files} tight="sm" />}
         modelPanel={
           <ModelTab
             p={p}
             v={v}
+            files={files}
             panel={
               <>
-                <Shows chosen={chosen} editor={editor} />
+                <Shows chosen={chosen} editor={editor} starts={starts} />
                 <ModelPanel
                   p={p}
                   className="model-panel-fill"
@@ -94,7 +103,7 @@ export function ArchitectureSide({ p, v, files, held, framed }: ArchitectureProp
 }
 
 /** The Model tab is not always open, so this comes and goes with its text. */
-function Shows(props: { chosen: Chosen; editor: React.RefObject<EditorHandle | null> }) {
-  useShowsName(props.chosen, props.editor);
+function Shows(props: { chosen: Chosen; editor: React.RefObject<EditorHandle | null>; starts: () => number | undefined }) {
+  useShowsName(props.chosen, props.editor, props.starts);
   return null;
 }

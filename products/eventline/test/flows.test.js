@@ -41,7 +41,7 @@ test('flow parse errors: no steps, a repeated name, inside a context, flow from 
   assert.deepEqual(err('flow X { , }'), ['flow X names no steps; write flow X { first, second }', 1]);
   assert.deepEqual(err('flow X { a }\nflow X { b }'), ['flow X is declared twice (first on line 1); a flow name is unique across the model', 2]);
   assert.deepEqual(err('context C {\n  flow X { a }\n}'), ['A flow goes at the top level, outside any context', 2]);
-  assert.match(err('flow from { a }')[0], /^Unexpected "flow"\. A statement starts with .* or "flow Name \{ step, step \}"$/);
+  assert.match(err('flow from { a }')[0], /^"flow" needs something else after it\. Write it as in flow Checkout \{ pay, ship \}$/);
   assert.match(err('flow X { a b }')[0], /^Expected "," or "\}" after a flow step/);
 });
 
