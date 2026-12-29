@@ -214,20 +214,27 @@ function arityIssue(cmd, id, keys) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(a) per command where a = length of the binding's argument text, split once; the boundary comes resolved from lib/scopes.js (derived by reading the code)
- * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 9 measured; target <= 8, over budget
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 6.0 measured; threshold <= 10
+ * - CRAP Score: 9.0 measured; threshold <= 10
  * - Caching: the resolved boundary, set once per parse by Model.finalize
  */
 function placementIssues(model, cmd, id, f) {
   const out = [];
-  if (model.actorKind(cmd.actor) === 'unknown' && !f.workers.has(cmd.actor)) out.push(finding('info', 'unknown-actor', `"${cmd.actor}" in "${cmd.name}" is neither a declared actor nor a system external`, cmd.line));
+  if (model.actorKind(cmd.actor) === 'unknown' && !f.workers.has(cmd.actor)) out.push(finding('info', 'unknown-actor', unknownActor(model, cmd), cmd.line));
   if (cmd.boundary) {
     const b = cmd.boundary.target;
     if (b) out.push(...arityIssue(cmd, id, b.els[0].params.length));
     else if (!cmd.boundary.matches.length && !cmd.boundary.lost) out.push(finding('error', 'unknown-boundary', `Command "${id}" is in boundary "${cmd.boundary.name}", which is not declared`, cmd.line));
   } else if (model.boundaries.length && !statesScope(cmd)) out.push(finding('info', 'command-boundary', `Command "${id}" does not state a boundary, a tag query or an append condition (add: in BoundaryName(key), a #tag: value query in on [...], or @append(...))`, cmd.line));
   return out;
+}
+
+/* An event before the arrow was probably meant to start a processor: `room-added -> mailer`, then the event it records. */
+function unknownActor(model, cmd) {
+  const emits = (cmd.branches.find((b) => b.emits.length) || { emits: [] }).emits.map((e) => e.event);
+  if (!emits.length || !model.events.has(cmd.actor)) return `"${cmd.actor}" in "${cmd.name}" is neither a declared actor nor a system external`;
+  return `"${cmd.actor}" is an event. To let it start the processor "${cmd.name}", write ${cmd.actor} -> ${cmd.name} -> [${emits.join(', ')}]. As written, "${cmd.name}" is a command that an actor called "${cmd.actor}" sends`;
 }
 
 /* An @optional on fact: a plain fact must have happened, so point to its * form; a * fact can already be empty. */

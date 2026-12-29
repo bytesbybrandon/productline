@@ -113,7 +113,7 @@ test('an outside event starts a processor straight, and no rule asks for a read 
   const outside = 'guest-seen -> translator -> locate()\ntranslator -> locate()\n  --[default]--> [guest-located]\n';
   const b = board(outside);
   assert.equal(node(b, 'implied:guest-seen'), undefined);
-  assert.equal(arrow(b, 'evt:guest-seen', 'pol:translator').kind, 'triggers');
+  assert.equal(arrow(b, 'evt:guest-seen', 'actor:locate').kind, 'triggers');
   assert.ok(!has(outside, 'automation-reads-event'));
   const own = `guest -> check()${OUT}[guest-seen]\n${outside}`;
   assert.ok(node(board(own), 'implied:guest-seen'), 'an event of ours still waits in a to-do read model');

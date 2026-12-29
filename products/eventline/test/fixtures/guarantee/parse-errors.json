@@ -201,12 +201,17 @@
  },
  {
   "text": "U -> buy",
-  "error": "Expected \"->\" after \"buy\", found end of input. A command needs parentheses, as in buy(itemId); a worker needs \"->\" and its command, as in mailer -> sendMail(itemId) (line 1)",
+  "error": "Command \"buy\" needs at least one outcome, found end of input. Write what happens on the next line, as in --> [item-bought], or a refusal, as in --[sold out]--> reject SOLD_OUT. If \"buy\" is a processor, write its command after it, as in item-bought -> mailer -> sendMail (line 1)",
   "line": 1
  },
  {
-  "text": "a-b -> w -> go",
-  "error": "Expected \"(\" after the command name, found end of input. Write the arguments in parentheses, as in sendMail(itemId), or sendMail() when there are none (line 1)",
+  "text": "a-b -> w ->",
+  "error": "Expected a command name, found end of input. A name starts with a letter or _, then has letters, digits, _ or - (line 1)",
+  "line": 1
+ },
+ {
+  "text": "a-b --[x]--> w",
+  "error": "Expected \"->\" after \"w\", found end of input. A worker needs \"->\" and its command, as in mailer -> sendMail(itemId) (line 1)",
   "line": 1
  },
  {
@@ -231,7 +236,7 @@
  },
  {
   "text": "view V",
-  "error": "Expected \"(\" after the read model name, found end of input. Write a read model as view Cart(cartId) = [item-added] => { items } (line 1)",
+  "error": "Expected \"=\" after the read model name, found end of input. Write a read model as view Cart(cartId) = [item-added] => { items } (line 1)",
   "line": 1
  },
  {
@@ -245,8 +250,8 @@
   "line": 1
  },
  {
-  "text": "view V(id) = [a]",
-  "error": "Expected \"=>\" before the read model shape, found end of input. Write a read model as view Cart(cartId) = [item-added] => { items } (line 1)",
+  "text": "view V(id) = [a] { x }",
+  "error": "Expected \"=>\" before the read model shape, found \"{ x }\". Write a read model as view Cart(cartId) = [item-added] => { items } (line 1)",
   "line": 1
  },
  {
@@ -291,7 +296,7 @@
  },
  {
   "text": "U -> go()",
-  "error": "Command \"go\" needs at least one outcome, found end of input. Write what happens on the next line, as in --[default]--> [item-bought { itemId }], or a refusal, as in --[sold out]--> reject SOLD_OUT (line 1)",
+  "error": "Command \"go\" needs at least one outcome, found end of input. Write what happens on the next line, as in --> [item-bought], or a refusal, as in --[sold out]--> reject SOLD_OUT (line 1)",
   "line": 1
  },
  {

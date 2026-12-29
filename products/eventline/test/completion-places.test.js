@@ -11,9 +11,12 @@ const { parse, check, KEYWORDS } = require('../lib');
 const filled = require('./fixtures/annotation-forms.js');
 const { statementAt, placeAt, suggest, namesFrom, namesAt, SNIPPETS } = require('../site/app/complete.js');
 
+/* The short forms (spec 098), where a command's own default records events. */
+const shorten = (text) => text.replace(/^(?!\s*(?:when|boundary) ).*$/gm, (line) => line.replace(/(?<=-> [\w-]+|^\s*(?:view|readmodel) \w+)\(\)/, '').replace(/ => \{\s*\}/, '').replace(/--\[default\]-->(?= \[)/, '-->'));
 const examples = path.join(__dirname, '..', 'examples');
 const EVERY = fs.readFileSync(path.join(__dirname, 'fixtures', 'every-place.dsl'), 'utf8');
-const MODELS = [...fs.readdirSync(examples).filter((f) => f.endsWith('.dsl')).map((f) => [f, fs.readFileSync(path.join(examples, f), 'utf8')]), ['every-place.dsl', EVERY]];
+const MODELS = [...fs.readdirSync(examples).filter((f) => f.endsWith('.dsl')).map((f) => [f, fs.readFileSync(path.join(examples, f), 'utf8')]), ['every-place.dsl', EVERY],
+  ...[['every-place.dsl', EVERY], ['hotel.dsl', fs.readFileSync(path.join(__dirname, 'fixtures/method/hotel.dsl'), 'utf8')]].map(([f, text]) => [`${f} in short form`, shorten(text)])];
 
 // The kinds data-model.md lists for each place, as each option says its own.
 const NAME = (...kinds) => new RegExp(`^(?:${kinds.join('|')})(?:, line \\d+)?$`);
@@ -291,4 +294,24 @@ test('the list says where the word may be a new name', () => {
   const fresh = (tail) => { const text = `${EVERY}\n${tail}`; return suggest({ text, caret: text.length, names: namesFrom(parse(EVERY)) }).fresh; };
   for (const tail of ['tool', 'Member -> swap(a)\n  --[default]--> [tool', 'Member -> swap(a)\n  --[x]--> reject T', 'Member -> swap(a: da']) assert.equal(fresh(tail), true, tail);
   for (const tail of ['Member -> swap(a) in L', 'service S { kind: w']) assert.equal(fresh(tail), false, tail);
+});
+
+test('the short forms have the places of the long ones (spec 098)', () => {
+  const at = (text) => { const caret = text.indexOf('|'); return placeAt(text.replace('|', ''), caret).place; };
+  const noted = (text) => { const caret = text.indexOf('|'); return placeAt(text.replace('|', ''), caret).on; };
+  for (const [text, place] of [
+    ['guest -> pay in |', 'boundary'], ['guest -> pay in Room(|', 'parameter'], ['guest -> pay\n  --> [|', 'event'], ['guest -> pay\n  --> |', null],
+    ['guest -> pay\n  --> reject |', 'refusal'], ['guest -> pay\n  on [|', 'event'], ['guest -> pay\n  from [|', 'read model'], ['readmodel Rooms = [|', 'event'],
+    ['from [Rooms] -> cleaner -> |', 'command'], ['guest -> |', 'arrow'],
+  ]) assert.equal(at(text), place, text);
+  assert.equal(noted('guest -> pay @|'), 'command');
+  assert.equal(noted('guest -> pay @|\n  --> [paid]'), 'command');
+  assert.equal(noted('paid -> mailer @| -> send'), null);
+  assert.equal(noted('readmodel Rooms = [added*] @|'), 'view');
+  assert.equal(noted('readmodel Rooms = [added*] @| => {}'), null);
+  const offered = (text) => { const caret = text.indexOf('|'); return ((suggest({ text: text.replace('|', ''), caret, names: [], forced: true }) || { items: [] }).items).map((i) => i.label); };
+  assert.deepEqual(offered('guest -> pay\n  --> [paid]\n  --[|'), ['always']);
+  assert.ok(offered('guest -> pay\n  --> [paid]\nsc|').includes('scenario'));
+  assert.ok(!offered('paid -> mailer -> send\nsc|').includes('scenario'));
+  assert.deepEqual(offered('guest -> pay @returns(|)\n  --> [paid]'), ['paid']);
 });

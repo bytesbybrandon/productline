@@ -316,7 +316,7 @@ test('isUsed: recorded, checked with on, folded, or starting an automation; not 
 });
 
 test('error messages show both outcomes of a command, and name policy and event among the first words', () => {
-  assert.throws(() => parse('user -> go() on [a-b]\n'), (e) => e.message.includes('--[default]--> [item-bought { itemId }]') && e.message.includes('reject SOLD_OUT'));
+  assert.throws(() => parse('user -> go() on [a-b]\n'), (e) => e.message.includes('--> [item-bought]') && e.message.includes('reject SOLD_OUT'));
   assert.throws(() => parse('banana split\n'), /start with one of .*\bevent, policy\b/);
 });
 

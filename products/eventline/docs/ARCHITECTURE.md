@@ -65,7 +65,11 @@ The event model board has three rows: `ACTOR` (actors, timers and processors; a 
 Columns come from causality, as in [EVENTLINE-AXI.md](../EVENTLINE-AXI.md#derived-diagrams).
 The board graph is internal and is not public API; the library API and the output keys keep the word `views`.
 
-- A policy's worker is a processor in the actor row, with the id `pol:<worker>`, so links to the other diagrams keep working.
+- A policy's worker is a processor in the actor row.
+  When it sends a command that the model gives to that worker, as in `shipper -> ship`, the processor is the box above that command, with the actor's id `actor:<command>`.
+  When several actors send the command, only the first has that id, and each other one has `actor:<command>@<name>`.
+  A processor that sends several such commands is drawn once for each, as an actor is.
+  Otherwise the worker has one box of its own, with the id `pol:<worker>`.
 - A named policy (`policy NotifyLiker = ...`) is one processor with the id `policy:<Name>`, labelled with its name and listing its workers.
   Every rule hangs off that box, and each result edge carries its rule's guard.
 - A policy rule with no worker gets an unnamed processor labelled `automation`, with the id `auto:<policy line>:<rule index>`: one per rule, with the policy's source lines and no links.

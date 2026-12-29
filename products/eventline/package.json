@@ -139,10 +139,6 @@
         "crap": 15,
         "why": "specs/067 batch B4 (lib/parser.js)"
       },
-      "lib/parser.js parseCommand": {
-        "crap": 13,
-        "why": "specs/067 batch B4 (lib/parser.js)"
-      },
       "lib/parser.js parsePolicy": {
         "crap": 22,
         "why": "specs/067 batch B4 (lib/parser.js)"
