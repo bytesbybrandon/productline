@@ -26,7 +26,7 @@ The compressed JavaScript each route loads, counted by `scripts/check-route-weig
 | frontline | `/` | public page | 200 kB | 181.00 kB |
 | frontline | `/docs` | public page | 200 kB | 184.37 kB |
 | frontline | `/app` | tool page | 285 kB | 227.12 kB |
-| the landing page | `/` | public page without an engine | 10 kB | 3.74 kB |
+| the landing page | `/` | public page without an engine | 10 kB | 3.73 kB |
 | the landing page | the Room, loaded when its place is about to be seen | chunk | 15 kB | 4.68 kB |
 | productline's docs | `/docs/` | public page without an engine | 10 kB | 2.26 kB |
 | productline's docs | the Room, the same chunk as on the landing page | chunk | 15 kB | 4.68 kB |
