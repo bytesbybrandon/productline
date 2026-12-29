@@ -220,9 +220,10 @@ event item-saved { id }`);
   assert.deepEqual(list.find((e) => e.kind === 'actor').namespaced.map((a) => `${a.namespace}.${a.name}`), ['my-tool.flag']);
 });
 
-test('extension and kernel errors keep their severity under opinionated and are not covered by @accept', () => {
+test('extension and kernel errors keep their severity under a profile that demotes and are not covered by @accept', () => {
   const src = 'user -> go() @example.ownr(team-a) @accept(rule=annotation-unknown, reason="x")\n  --[default]--> [x-done { id }]';
-  const [f] = extFindings(src, [example], 'opinionated');
+  const hints = defineExtension({ namespace: 'hints', version: '1.0.0', requires: { eventline: require('../package.json').version }, profiles: { quiet: { includes: ['eventline:opinionated'], demote: 'info' } } });
+  const [f] = extFindings(src, [example, hints], 'hints:quiet');
   assert.equal(f.severity, 'error');
   assert.ok(!('accepted' in f));
   for (const k of ['category', 'profile', 'slice', 'docs', 'source']) assert.ok(!(k in f), k);

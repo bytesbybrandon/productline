@@ -103,13 +103,18 @@ test('check gives the same eventline findings with and without an extension, for
 
 test('a set check that throws is the same rule-failed on both paths, after every eventline finding', () => {
   const model = parse(EXAMPLES[0][1]);
+  const healthy = check(model, { profile: 'opinionated' });
   withFailingCheck(() => {
     const own = check(model, { profile: 'opinionated' });
     const kernel = eventlineOnly(check(model, { profile: 'opinionated', extensions: [example] }));
     assert.deepEqual(plain(kernel), plain(own));
     assert.deepEqual(own[own.length - 1], { severity: 'error', rule: 'rule-failed', namespace: 'kernel', tier: 'invariant', message: 'Rule eventline.hotspot-open failed: boom', line: null, endLine: null, subject: null, category: null, cause: 'thrown' });
     assert.ok(!own.some((f) => f.rule === 'slice-no-scenario'), 'the failed check reports nothing else');
-    assert.deepEqual(own.slice(0, -1).filter((f) => f.profile !== 'opinionated').map((f) => f.rule), check(model, { profile: 'eventmodeling' }).map((f) => f.rule), 'the other sets still report');
+    // Some opinionated rules are found by the core pass, so they still report; everything else is whole and unchanged.
+    const reported = new Set(own.map((f) => f.rule));
+    const lost = healthy.filter((f) => !reported.has(f.rule));
+    assert.ok(lost.length > 0 && lost.every((f) => PROFILE_OF.get(f.rule) === 'opinionated'), 'only rules of the failed set are missing');
+    assert.deepEqual(plain(own.slice(0, -1)), plain(healthy.filter((f) => reported.has(f.rule))), 'all other findings unchanged');
   });
   assert.ok(!check(model, { profile: 'opinionated' }).some((f) => f.rule === 'rule-failed'), 'restored');
 });

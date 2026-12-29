@@ -225,8 +225,9 @@ test('a block parser that throws is one parse error at the block\'s line, and wh
   assert.deepEqual(run(parse(`${MODEL}extension quiet { a }\nextension example { note still read }`), [boom, example]).overlays.example.statements.map((s) => s.text), ['still read']);
 });
 
-test('a block error stays an error under opinionated', () => {
-  assert.deepEqual(extFindings(`${MODEL}extension example { own x }`, [example], 'opinionated').map((f) => f.severity), ['error']);
+test('a block error stays an error under a profile that demotes', () => {
+  const hints = defineExtension({ namespace: 'hints', version: '1.0.0', requires: { eventline: require('../package.json').version }, profiles: { quiet: { includes: ['eventline:opinionated'], demote: 'info' } } });
+  assert.deepEqual(extFindings(`${MODEL}extension example { own x }`, [example, hints], 'hints:quiet').map((f) => f.severity), ['error']);
 });
 
 test('without blocks run returns empty overlays for each loaded namespace', () => {
