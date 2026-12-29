@@ -1,36 +1,44 @@
 // Editing a tokens file's text in the app. Pure and type-strippable, so test/frontline-tokens.test.js runs it in node.
 
-type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
-type Group = { [key: string]: Json };
-const isGroup = (v: Json | undefined): v is Group => typeof v === "object" && v !== null && !Array.isArray(v);
+/** Where a member of an object is in the text: the space before its name, and its value. */
+interface Member { gap: string; from: number; to: number }
 
-/** A value on one line. */
-function line(v: Json): string {
-  if (!isGroup(v)) return JSON.stringify(v); // a list too, as writeTokens writes one
-  const entries = Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${line(x)}`);
-  return entries.length ? `{ ${entries.join(", ")} }` : "{}";
+/** The member `key` of the object that opens at `open`, and its last member. As in JSON.parse, the last of two with one name counts. */
+function members(text: string, open: number, key: string): { found?: Member; last?: Member } {
+  // A name with its colon, a string, a mark, or a number or word.
+  const part = /("[^"\\]*(?:\\.[^"\\]*)*")(\s*:\s*)?|[{}[\],]|[^\s{}[\],"]+/g;
+  part.lastIndex = open + 1;
+  let [depth, end, found, last]: [number, number, Member | undefined, Member | undefined] = [1, open + 1, undefined, undefined];
+  for (let m = part.exec(text); m && depth > 0; m = part.exec(text)) {
+    if (depth === 1 && m[2]) {
+      last = { gap: text.slice(end, m.index), from: part.lastIndex, to: part.lastIndex };
+      if (JSON.parse(m[1]) === key) found = last;
+    }
+    if ("{[".includes(m[0])) depth++;
+    if ("}]".includes(m[0])) depth--;
+    end = part.lastIndex;
+    if (last && depth > 0 && !(depth === 1 && m[0] === ",")) last.to = end;
+  }
+  return { found, last };
 }
-
-/** One token a line, as frontline's starter file is written. */
-function lay(v: Json, pad = ""): string {
-  if (!isGroup(v) || "$value" in v || !Object.keys(v).length) return line(v);
-  const inner = `${pad}  `;
-  return `{\n${Object.entries(v).map(([k, x]) => `${inner}${JSON.stringify(k)}: ${lay(x, inner)}`).join(",\n")}\n${pad}}`;
-}
-
-const child = (at: Group, key: string): Group => {
-  if (!Object.keys(at).includes(key) || !isGroup(at[key])) at[key] = {};
-  return at[key] as Group;
-};
 
 /**
- * The file's text with one color set. `name` is one of frontline's, such as "color.accent", and `set` the group that holds its names, if any.
- * The text must be a file that readTokens accepts.
+ * The file's text with one color set, and every other character as it was. `name` is one of frontline's, such as "color.accent", and `set`
+ * the group that holds its names, if any. The text must be a file that readTokens accepts.
  */
 export function withColor(text: string, set: string | null, name: string, hex: string): string {
-  const file = JSON.parse(text.replace(/^\uFEFF/, "")) as Group;
-  const [group, key] = name.split(".");
-  const token = child(child(set === null ? file : child(file, set), group), key);
-  token.$value = hex;
-  return `${lay(file)}\n`;
+  const path = [...(set === null ? [] : [set]), ...name.split("."), "$value"];
+  let open = text.indexOf("{");
+  for (const [i, key] of path.entries()) {
+    const { found, last } = members(text, open, key);
+    if (found && i < path.length - 1 && text[found.from] === "{") {
+      open = found.from;
+      continue;
+    }
+    const value = path.slice(i + 1).reduceRight((v, k) => `{ ${JSON.stringify(k)}: ${v} }`, JSON.stringify(hex));
+    if (found) return text.slice(0, found.from) + value + text.slice(found.to);
+    const member = `${JSON.stringify(key)}: ${value}`;
+    return last ? `${text.slice(0, last.to)},${last.gap}${member}${text.slice(last.to)}` : `${text.slice(0, open + 1)} ${member} ${text.slice(open + 1).trimStart()}`;
+  }
+  return text;
 }
