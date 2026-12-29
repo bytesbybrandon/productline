@@ -34,7 +34,7 @@ test("spec 086 FR-004: the place on Screens follows its side, in a project's add
 
 test("the chosen checks stand beside the side, and the start set is not written (spec 098)", () => {
   for (const { id: p } of PROFILES) {
-    const hash = writeAddress("a", "screens", "screen=B", p);
+    const hash = writeAddress("a", "screens", "screen=B", { profile: p });
     const said = writeLinkView({ profile: p }, null);
     assert.equal(hash, `#project=a${said}&side=screens&screen=B`);
     assert.deepEqual(readAddress(hash), { id: "a", side: "screens" });

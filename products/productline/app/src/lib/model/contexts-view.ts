@@ -63,6 +63,14 @@ export function shownIn(rows: ContextRow[], names: string[], choice?: Choice): S
   return choice.among.length === now.length ? now[choice.among.indexOf(choice.shown)] : opens;
 }
 
+/** The part an address or a link asks for, as a choice; undefined when the model does not have it. */
+export const askedIn = (contexts: string[], names: string[], part?: Shown): Choice | undefined =>
+  part !== undefined && contexts.length > 1 && (!part || contexts.includes(part)) ? { shown: part, among: contexts, names } : undefined;
+
+/** What an address says about the part that is shown: nothing for what the model opens on. A chosen name or links open everything, so there the overview is said. */
+export const saidOf = (rows: ContextRow[], shown: Shown, named: boolean): Shown | undefined =>
+  shown === shownIn(rows, []) && !(named && shown === OVERVIEW) ? undefined : shown;
+
 /** The line that opens a context, in the text as it is now; undefined for the overview and for everything. */
 export function lineOfContext(model: Drawable | null, context: Shown | undefined, now: string, was: string): number | undefined {
   const line = model?.contexts.find((c) => c.name === context)?.line;
