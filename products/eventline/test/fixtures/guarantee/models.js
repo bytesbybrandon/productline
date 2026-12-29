@@ -51,7 +51,8 @@ const BROKEN = [
   // arrows and names
   'U ->',
   'U -> buy',
-  'a-b -> w -> go',
+  'a-b -> w ->',
+  'a-b --[x]--> w',
   'U -> go()\n  --[a]--> [2]',
   'U -> go() @',
   'U -> go() @x.',
@@ -60,7 +61,7 @@ const BROKEN = [
   'view V',
   'view V(id)',
   'view V(id) = a',
-  'view V(id) = [a]',
+  'view V(id) = [a] { x }',
   'view V(id) = [a] => b',
   'system S',
   'view V(id) = [a b] => { c }',

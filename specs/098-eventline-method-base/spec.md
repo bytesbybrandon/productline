@@ -292,13 +292,14 @@ The owner said yes to it, see [question 4](#6-questions-for-the-owner).
 | `readmodel Calendar() = [appointment-added*] => {}` | `readmodel Calendar = [appointment-added*]` |
 | `guest -> addRoom()` | `guest -> addRoom` |
 | `--[default]--> [room-added]` | `--> [room-added]` |
+| `when addRoom()` in a scenario written as steps | `when addRoom`, which is already read so today |
 
 The short and the long form mean the same.
 A command still needs an outcome, because the command pattern ends in an event.
 A command that a processor sends can lose its `()` too: `from [GuestRoster] -> checkoutProcessor -> checkOut`.
 
 **Can a short form be read as something else?**
-Every short form is a parse error today, so no model that works changes its meaning.
+Every other short form is a parse error today, so no model that works changes its meaning.
 I tried it in a throwaway copy of the parser: the 59 models of the repository parse to the same result, and both published models give the same result in short and in long form.
 
 After `a -> b`, the next sign decides:
@@ -533,6 +534,8 @@ Answered on 2026-12-29:
   Without it a names-only model needs `()` and `=> {}` everywhere, and that is detail the owner did not want to require.
   It reaches the parser, completion and the language docs.
 - **5. Is a processor drawn once?** Yes, right above its command, with the read model's arrow up to it and one arrow down.
+  A processor that sends several commands is drawn once for each, above that command, as the board draws people.
+  That keeps the lines short, and it is our own choice.
   It is the most visible difference from the method's pictures.
   The hotel's board gets narrower, from 4,123 to 3,477 units, but every board with such an automation changes.
 - **6. Do we check that all information has a destination?** No, and the docs name it as a check we do not make.

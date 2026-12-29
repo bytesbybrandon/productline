@@ -156,6 +156,11 @@ The try-out by two or three people who know the method is the owner's to arrange
 - productline's `findings.ts`: the four sets with their names and descriptions, without `workshop`.
 - frontline's goldens lose the findings that leave `core`.
 - Tests that name a set or a finding, and stored pictures where a board changed.
+- The box of a processor above its own command has the id `actor:<command>` since 12, where it was `pol:<worker>`.
+  productline builds `pol:` ids itself in `putPolicies` and `boxesIn` of `names.ts` and in `placeOf` of `contexts-view.ts`, and these follow.
+- A saved link with `&n=pol:<worker>` must still find the processor's box, or open the model without an error.
+- archline's boards of `contexts.dsl` and `same-names.dsl` are drawn differently.
+  Which recordings and browser tests they reach is looked up before anything is written again.
 
 **Suites**: all of productline, frontline and archline.
 

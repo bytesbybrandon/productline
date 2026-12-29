@@ -81,18 +81,13 @@ const HOTEL = {
 
 /* The arrows of our board in the words of the lists above. A command reads through the screen it is given from. */
 function arrows(text, profile) {
-  const m = parse(text);
-  const b = buildBoard(m, { profile });
+  const b = buildBoard(parse(text), { profile });
   const byId = new Map(b.nodes.map((n) => [n.id, n]));
-  const processors = new Set(m.policies.flatMap((p) => p.rules.map((r) => r.worker)));
-  const bare = (id) => (byId.get(id).repeatOf || id).replace(/^[a-z]+:/, '');
+  const bare = (id) => (byId.get(id).kind === 'policy' ? byId.get(id).label : (byId.get(id).repeatOf || id).replace(/^[a-z]+:/, ''));
   const screen = (command) => { const e = b.edges.find((x) => x.kind === 'triggers' && x.to === command); return `${byId.get(e.from).label}: ${bare(command)}`; };
-  return b.edges.flatMap((e) => {
-    if (e.from.startsWith('actor:')) {
-      const actor = byId.get(e.from).label;
-      return processors.has(actor) ? [] : [`${actor}: ${bare(e.to)} > ${bare(e.to)}`]; // our board draws a processor a second time, above its command (part 12 of the plan)
-    }
-    return [`${bare(e.from)} > ${e.kind === 'reads' && e.to.startsWith('cmd:') ? screen(e.to) : bare(e.to)}`];
+  return b.edges.map((e) => {
+    if (byId.get(e.from).kind === 'actor') return `${byId.get(e.from).label}: ${bare(e.to)} > ${bare(e.to)}`;
+    return `${bare(e.from)} > ${e.kind === 'reads' && e.to.startsWith('cmd:') ? screen(e.to) : bare(e.to)}`;
   }).sort();
 }
 
@@ -102,6 +97,20 @@ test('the board draws the arrows, and so the boxes, of the published pictures', 
     for (const a of pictureOnly) assert.ok(drawn.includes(a), a);
     const expected = [...drawn.filter((a) => !pictureOnly.includes(a)), ...boardOnly].sort();
     for (const profile of ['core', 'eventmodeling']) assert.deepEqual(arrows(model(name), profile), expected, `${name} ${profile}`);
+  }
+});
+
+test('each processor of the published pictures has one box, above its command', () => {
+  for (const [name, count] of [['appointments', 2], ['hotel', 3], ['hotel-lanes', 3]]) {
+    const m = parse(model(name));
+    const workers = m.policies.flatMap((p) => p.rules.map((r) => r.worker));
+    assert.equal(workers.length, count, name);
+    const b = buildBoard(m, { profile: 'eventmodeling' });
+    for (const w of workers) {
+      const [box, ...more] = b.nodes.filter((n) => n.lane === 'actor' && n.label === w);
+      assert.deepEqual(more, [], w);
+      assert.equal(b.nodes.find((n) => n.id === b.edges.find((e) => e.from === box.id).to).col, box.col, w);
+    }
   }
 });
 
