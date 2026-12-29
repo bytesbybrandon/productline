@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import fs from "node:fs";
-import { billing, modelText, openProjects, projectId, record, savedState, seed, stored, withArchitecture, MODEL_KEY } from "./helpers";
+import { billing, modelText, openProjects, projectId, record, savedState, seed, stored, undoButton, withArchitecture, MODEL_KEY } from "./helpers";
 
 // Spec 071 FR-044 and data-model.md Notices: an outcome for every store result.
 test("a create refused by full storage keeps the text in memory, says Not saved, and the next key saves it", async ({ page }) => {
@@ -156,10 +156,67 @@ test("a saved project whose last text could not be saved is not left for another
   await expect(page.getByTestId("link-refused")).toContainText("what is on screen is not saved");
   await expect(page).toHaveURL(/#project=a/);
 
+  // Each way to have it in a file is about the text as it was then.
+  let now = typed;
+  for (const press of [
+    () => page.getByTestId("notice-storage").getByRole("button", { name: "Download project file" }).click(),
+    async () => (await openProjects(page)).getByRole("menuitem", { name: /^Export all/ }).click(),
+  ]) {
+    const file = page.waitForEvent("download");
+    await press();
+    await file;
+    now += "// more\n";
+    await modelText(page).fill(now);
+    await other();
+    await expect(said(page, `The project was not opened: ${LOST}`).first()).toBeVisible();
+    await expect(modelText(page)).toHaveValue(now);
+  }
+  // Unchanged since the export, it may go.
   const file = page.waitForEvent("download");
-  await page.getByTestId("notice-storage").getByRole("button", { name: "Download project file" }).click();
-  expect(JSON.parse(fs.readFileSync(await (await file).path(), "utf8")).text).toBe(typed);
-  await modelText(page).fill(`${typed}// two\n`);
+  await (await openProjects(page)).getByRole("menuitem", { name: /^Export all/ }).click();
+  await file;
   await other();
-  await expect(modelText(page)).toHaveValue(`${typed}// two\n`);
+  await expect(modelText(page)).toHaveValue("system Two {}\n");
+});
+
+test("Undo and Redo with full storage say so and lose no step, and work again once there is room", async ({ page }) => {
+  await page.addInitScript(() => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k: string, v: string) {
+      if ((window as unknown as { full?: boolean }).full) throw new DOMException("full", "QuotaExceededError");
+      return set.call(this, k, v);
+    };
+  });
+  const full = (is: boolean) => page.evaluate((to) => { (window as unknown as { full: boolean }).full = to; }, is);
+  const [undo, redo] = [undoButton(page), page.getByRole("button", { name: "Redo (Ctrl+Shift+Z)" })];
+  await seed(page, [record("a", billing)], "#project=a");
+  const [one, two] = [`${billing}// one\n`, `${billing}// one\n// two\n`];
+  await modelText(page).fill(one);
+  await undo.click();
+  await expect(modelText(page)).toHaveValue(billing);
+  await full(true);
+  await redo.click();
+  await expect(said(page, `Nothing was redone: ${FULL}`)).toBeVisible();
+  await expect(modelText(page)).toHaveValue(billing);
+  await full(false);
+  await redo.click();
+  await expect(modelText(page)).toHaveValue(one);
+  await expect(redo).toBeDisabled();
+
+  // A saved step, then a text that could not be saved: neither is lost.
+  await full(true);
+  await undo.click();
+  await expect(said(page, `Nothing was undone: ${FULL}`)).toHaveCount(1);
+  await expect(modelText(page)).toHaveValue(one);
+  await modelText(page).fill(two);
+  await undo.click();
+  await undo.click();
+  await expect(said(page, `Nothing was undone: ${FULL}`)).toHaveCount(3);
+  await expect(modelText(page)).toHaveValue(two);
+  await full(false);
+  await undo.click();
+  await expect(modelText(page)).toHaveValue(one);
+  await undo.click();
+  await expect(modelText(page)).toHaveValue(billing);
+  await expect(undo).toBeDisabled();
 });

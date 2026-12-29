@@ -477,18 +477,20 @@ export function useProject() {
     sync();
   }, [flushFirst, redraw, sync]);
 
+  /** Says what did not happen when storage takes nothing; the other reasons have a notice that asks for a choice. */
+  const stop = useCallback((what?: string) => {
+    if (what && tab.current!.notice?.kind === "storage") setStopped({ what, why: REASONS.storage });
+    sync();
+  }, [sync]);
+
   // A step of its own: flush, write from the base, record the step only when the write worked.
-  // `what` says what did not happen when storage takes nothing; the other reasons have a notice that asks for a choice.
+  // `what` is the message's when storage takes nothing.
   const change = useCallback(
     (make: (current: ProjectRecord) => ProjectRecord, what?: string) => {
       const t = tab.current!;
-      const stop = () => {
-        if (what && t.notice?.kind === "storage") setStopped({ what, why: REASONS.storage });
-        sync();
-      };
       if (t.readOnly) return void sync();
       const current = flushFirst() ? ensureSaved() : null;
-      if (!current) return void stop();
+      if (!current) return void stop(what);
       const after = make(tab.current!.record as ProjectRecord);
       const r = store.write(t.base ?? current, after);
       if (r.ok) {
@@ -496,11 +498,14 @@ export function useProject() {
         t.redoable = 0;
         t.fixed = [];
         adopt(r.record);
-      } else fail(r, after);
-      stop();
+        stop();
+      } else {
+        fail(r, after);
+        stop(what);
+      }
       return r;
     },
-    [flushFirst, ensureSaved, adopt, fail, sync],
+    [flushFirst, ensureSaved, adopt, fail, stop, sync],
   );
 
   // A correction from the Screens side: a step of its own, whatever was typed just before it (spec 086 FR-013).
@@ -572,18 +577,28 @@ export function useProject() {
   const step = useCallback(
     (which: "undo" | "redo") => {
       const t = tab.current!;
-      if (t.readOnly || !flushFirst()) return sync();
+      if (t.readOnly) return sync();
+      const what = which === "undo" ? "Nothing was undone" : "Nothing was redone";
+      // A text that could not be saved is the last step, so it is tried again before an older one is taken back.
+      if (t.notice?.kind === "storage" && saved(t.record) && t.base && typing(t)) t.history.edit(t.base, t.record);
+      if (!flushFirst()) return stop(what);
       const pair = which === "undo" ? t.history.undo() : t.history.redo();
       if (!pair) return sync();
+      const r = store.apply(pair[0], pair[1]);
+      if (!r.ok) {
+        // The step goes back in the list, for when there is room again.
+        if (which === "undo") t.history.redo();
+        else t.history.undo();
+        fail(r, pair[1]);
+        return stop(what);
+      }
       t.redoable += which === "undo" ? 1 : -1;
       t.fixed = which === "undo" ? t.fixed.slice(0, -1) : [];
-      const r = store.apply(pair[0], pair[1]);
       t.goodArch = null;
-      if (r.ok) adopt(r.record);
-      else fail(r, pair[1]);
+      adopt(r.record);
       sync();
     },
-    [flushFirst, adopt, fail, sync],
+    [flushFirst, adopt, fail, stop, sync],
   );
   const undo = useCallback(() => step("undo"), [step]);
   const redo = useCallback(() => step("redo"), [step]);
