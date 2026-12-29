@@ -152,11 +152,11 @@ productline's constant is in the shared code, so the new app has it without a ch
 | # | Pull request | Needs | What people see |
 |---|---|---|---|
 | 1 | This spec and plan | | Nothing |
-| 2 | The pictures, the owner's choices in the spec, and spec 096 rewritten for eventline's app if practice goes there | Answers 1 and 2 | Nothing |
+| 2 | The pictures, the owner's choices in the spec, and spec 096 rewritten for eventline's app if practice goes there | Answers 1 and 5 | Nothing |
 | 3 | The shared code is given its sides, its menu's items and its words | 2 | Nothing: productline's suite passes unchanged |
 | 4 | The eventline build with its look, its links, the last model, its suite and its ceilings | 3 | Nothing on the public site; `npm run dev` shows it |
 | 5 | Practice in the shared code, shown in eventline's build | 4, and spec 096's first three questions | The same |
-| 6 | **The switch**: the published copy, and the words that name the app | 5, the walk of FR-014, spec 098's part 8, and the owner's look at the running build | The new app |
+| 6 | **The switch**: the published copy, and the words that name the app | 5, the walk of FR-014, the measurement on a phone profile, spec 098's part 8, and the owner's look at the running build | The new app |
 | 7 | The deletion | 6, some days on the public site without a report of a lost model | Nothing |
 
 6 changes few files and is taken back by reverting one pull request.
@@ -178,6 +178,6 @@ Issue 372 is closed by 6.
 - **Shared code that slowly fills with questions about which app it is in.**
   Differences go into the page, the props and the file of words; a review looks for the build's name anywhere else.
 - **A slower first load on a phone.**
-  It is measured on the build of pull request 4, with today's app beside it, and shown to the owner before the switch.
+  It is measured on a phone profile with the build of pull request 4 and today's app beside it, and shown to the owner before the switch.
 - **Two tabs, one with today's app and one with the new one, on the day of the switch.**
   Both check the record's revision before they save, as today's app and productline do now.

@@ -1,6 +1,6 @@
 # Feature Specification: eventline's own app, built from productline's code
 
-**Branch**: `docs/eventline-own-app` | **Created**: 2026-12-29 | **Status**: Draft; the owner answers the [questions](#questions) and sees the [pictures](#pictures-first) before anything is built
+**Branch**: `docs/eventline-own-app` | **Created**: 2026-12-29 | **Status**: Draft; [questions](#questions) 1 and 5 are with the owner, 3 is chosen from the [pictures](#pictures-first), and nothing is built before that
 
 **Input**: [Issue 413](https://github.com/bytesbybrandon/productline/issues/413), with the owner's decision of 2026-12-29: eventline keeps an app of its own, rebuilt from productline's code, with the model side only.
 This takes the place of [spec 095](https://github.com/bytesbybrandon/productline/pull/423), which planned to retire the app.
@@ -171,7 +171,7 @@ Before anything is built, the owner sees these, at 1280 and at 390 pixels:
 
 1. The page with a model, in light and in dark, **beside productline's** in the same mode.
 2. The header alone, with two or three ways to use the yellow: the icon only, the icon and the chosen controls, or a thin line under the header.
-3. The open menu, with the word "Models" and with the word "Projects" ([question 2](#questions)).
+3. The open menu, with the word "Models".
 4. The overview of a large model, and one context of it.
 5. Practice: the list of prompts, an attempt with its bar, and the review.
    Spec 096 describes the last two for productline; here they have eventline's look.
@@ -188,23 +188,24 @@ They are mocks, or shots of a build that is thrown away, and the choice is writt
 ## Questions
 
 Each has a recommendation, which the text above follows.
+Questions 2, 4, 6 and 7 were decided on 2026-12-29 as recommended.
 
-1. **Where does practice go?** Recommended: A, in eventline's new app and before the switch.
-2. **"Models" or "Projects"?** Recommended: "Models", as today's app says, because a model is all that people have here.
+1. **Where does practice go?** Open, with the owner. Recommended: A, in eventline's new app and before the switch.
+2. **"Models" or "Projects"?** Decided: "Models", as today's app says, because a model is all that people have here.
    productline keeps "Projects".
    The cost is one list of words for each app.
-3. **How does the app look, and how much yellow?** To choose from the pictures.
-4. **Light or dark at the first visit?** Recommended: dark.
+3. **How does the app look, and how much yellow?** Open: chosen from the pictures.
+4. **Light or dark at the first visit?** Decided: dark.
    Today's app and eventline's landing page are dark, and it tells the app from productline, which opens light.
    The mode that a person chooses is kept.
 
-5. **Are the smaller losses all right?** Recommended: yes.
+5. **Are the smaller losses all right?** Open, with the owner. Recommended: yes.
    No layout with the text alone, no Alt+1 to Alt+3, no light board inside a dark app, the drawing above the text on a phone, and the last model at the start instead of an empty one.
    productline made the same choices.
-6. **Is a heavier first load all right?** Recommended: yes, and look at it again on a phone before the switch.
+6. **Is a heavier first load all right?** Decided: yes, with a measurement on a phone profile before the switch.
    The app loads about 224 kB of compressed script before the first drawing, and today's about 124 kB for everything.
    The [plan](plan.md#weight) has what would make it 45 kB less.
-7. **May new checks and drawings reach the app only with a release of eventline?** Recommended: yes, as in productline.
+7. **May new checks and drawings reach the app only with a release of eventline?** Decided: yes, as in productline.
    Today's app has them as soon as they are merged.
 
 If the answer to the first question is A, the draft of spec 096 is rewritten for eventline's app in the same pull request as the pictures.
