@@ -98,7 +98,7 @@ readmodel UserTierCache(userId) = [
 
 An Event Modeling convention: an automation starts from a read model that lists the work still pending, so the work is visible and the automation can resume it after a failure or a restart.
 It is not needed for consistency, because the command the automation calls checks against events.
-The `eventmodeling` and `slicerm` rule sets suggest one (rule `automation-reads-event`), and the board draws an implied one under those rule sets and `workshop`.
+The `eventmodeling`, `opinionated` and `slicerm` rule sets suggest one (rule `automation-reads-event`), and the board draws an implied one under those rule sets.
 An event from outside needs none: a translator may start straight from it.
 
 ---
@@ -329,7 +329,7 @@ It is prose, or `given`, `when` and `then` steps that `validate` checks against 
 See [Scenarios](./LANGUAGE.md#scenarios).
 ### Profile
 
-A named set of validation rules: `core` (always on), `workshop` (the guidelines, all as hints), `eventmodeling` (eventline's guidelines, some drawn from Event Modeling) and `slicerm` (stricter, for tools where a slice is one unit of delivery).
+A named set of validation rules: `core` (always on), `eventmodeling` (drawn from Event Modeling, all as hints), `opinionated` (eventline's own opinions on top) and `slicerm` (stricter, for tools where a slice is one unit of delivery).
 Each includes the one before it.
 See [the rules reference](./RULES.md).
 

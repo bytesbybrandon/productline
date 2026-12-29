@@ -295,8 +295,8 @@ The failure and tenancy rules are listed with their statements above.
 
 | Profile | Includes | Use |
 |---|---|---|
-| `arch:sketch` | `eventline:workshop` | Interviews and whiteboarding. Everything except invariants is info |
-| `arch:design` | `eventline:eventmodeling` | The default |
+| `arch:sketch` | `eventline:opinionated`, with `demote: 'info'` | Interviews and whiteboarding. Everything except invariants is info |
+| `arch:design` | `eventline:opinionated` | The default |
 | `arch:production` | `eventline:slicerm` | `arch.idempotency-missing` and `arch.unprofiled` raised to warn |
 
 The profiles need eventline's host definition, which it doesn't export.
