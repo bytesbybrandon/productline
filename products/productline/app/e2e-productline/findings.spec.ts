@@ -23,7 +23,8 @@ const pages = JSON.parse(fs.readFileSync(new URL("../../../../pages.json", impor
 // The command line of the engine that the page is built with, which can be older than the one in this repository.
 const cli = createRequire(import.meta.url).resolve("eventline-axi/package.json").replace(/package\.json$/, "bin/eventline-axi");
 
-const open = (page: Page, text: string) => seed(page, [record("a", text)], "#project=a");
+// With the set that has rules of every severity.
+const open = (page: Page, text: string) => seed(page, [record("a", text)], "#project=a&p=opinionated");
 const findings = (page: Page) => page.getByTestId("findings");
 const summary = (page: Page) => findings(page).locator("summary");
 const rows = (page: Page) => page.getByRole("list", { name: "Checks on this model" }).getByRole("listitem");
@@ -65,8 +66,8 @@ test("scenario 1: eight at a time, and then all", async ({ page }) => {
   await open(page, large);
   await summary(page).click();
   await expect(rows(page)).toHaveCount(8);
-  await page.getByRole("button", { name: "Show all 266" }).click();
-  await expect(rows(page)).toHaveCount(266);
+  await page.getByRole("button", { name: "Show all 327" }).click();
+  await expect(rows(page)).toHaveCount(327);
   await page.getByRole("button", { name: "Show fewer" }).click();
   await expect(rows(page)).toHaveCount(8);
 });
@@ -74,7 +75,7 @@ test("scenario 1: eight at a time, and then all", async ({ page }) => {
 test("scenario 2: each profile lists what the command-line tool does", async ({ page }, info) => {
   await open(page, faulty);
   await summary(page).click();
-  for (const [name, id] of [["Workshop", "workshop"], ["Guidelines", "eventmodeling"], ["Stricter", "slicerm"], ["Language", "core"]]) {
+  for (const [name, id] of [["Event Modeling", "eventmodeling"], ["Opinionated", "opinionated"], ["Stricter", "slicerm"], ["Language", "core"]]) {
     await profile(page, name).click();
     await expect(profile(page, name)).toHaveAttribute("aria-pressed", "true");
     const want = validated(faulty, id, info.outputPath("cli"));
@@ -90,11 +91,11 @@ test("scenario 2: each profile lists what the command-line tool does", async ({ 
 });
 
 test("scenario 2: the drawing follows the profile", async ({ page }) => {
-  await open(page, billing);
+  await seed(page, [record("a", billing)], "#project=a");
   await expect(box(page, "cmd:openInvoice")).toBeVisible();
   await expect(box(page, "implied:invoice-opened")).toHaveCount(0);
   await summary(page).click();
-  await profile(page, "Guidelines").click();
+  await profile(page, "Event Modeling").click();
   await expect(box(page, "implied:invoice-opened")).toBeAttached();
   await profile(page, "Language").click();
   await expect(box(page, "implied:invoice-opened")).toHaveCount(0);

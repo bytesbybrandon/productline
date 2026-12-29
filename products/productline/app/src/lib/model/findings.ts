@@ -17,11 +17,11 @@ export interface Finding {
 }
 
 /** The engine's profiles, with eventline's names and words for them. */
-export type Profile = "core" | "workshop" | "eventmodeling" | "slicerm";
+export type Profile = "core" | "eventmodeling" | "opinionated" | "slicerm";
 export const PROFILES: { id: Profile; name: string; about: string }[] = [
   { id: "core", name: "Language", about: "The language itself: what cannot mean what it says" },
-  { id: "workshop", name: "Workshop", about: "The guidelines, every one as a hint: for exploring" },
-  { id: "eventmodeling", name: "Guidelines", about: "eventline's guidelines, some drawn from Event Modeling: information completeness, loops, slices" },
+  { id: "eventmodeling", name: "Event Modeling", about: "Drawn from Event Modeling, every one a hint: where information comes from, to-do lists, slices" },
+  { id: "opinionated", name: "Opinionated", about: "eventline's own opinions on top: consistency, freshness, loops, scenarios" },
   { id: "slicerm", name: "Stricter", about: "Stricter: a slice is one unit of delivery" },
 ];
 
