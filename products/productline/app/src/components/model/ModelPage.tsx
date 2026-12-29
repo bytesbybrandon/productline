@@ -81,9 +81,9 @@ const stopped = ({ line, message }: Status, textless: boolean) => (textless || !
  * # Performance & Risk Budget
  * - Tier: P2 (app view)
  * - Complexity: O(T) per key while a box is selected, where T = text length: its lines are followed to where they are now
- * - Cyclomatic Complexity (CC): 14 measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 13 measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e contexts.spec.ts, drawing.spec.ts, drawing-lines.spec.ts, findings.spec.ts and layout.spec.ts reach each branch; target >= 70%
- * - CRAP Score: 14.0 at full coverage; threshold <= 25
+ * - CRAP Score: 13.0 at full coverage; threshold <= 25
  * - Caching: the selected box's lines, on the drawing and the text
  */
 export function ModelPage({ p, v, textless }: { p: ProjectTab; v: ModelView; textless: boolean }) {
