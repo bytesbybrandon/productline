@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { parse, check } = require('../lib');
 
-const PROFILES = ['core', 'workshop', 'eventmodeling', 'slicerm'];
+const PROFILES = ['core', 'eventmodeling', 'opinionated', 'slicerm'];
 const section = () => {
   const doc = fs.readFileSync(path.join(__dirname, '..', 'docs', 'LANGUAGE.md'), 'utf8');
   const start = doc.indexOf('#### Absence checks');

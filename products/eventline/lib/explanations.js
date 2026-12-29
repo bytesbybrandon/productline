@@ -44,7 +44,7 @@ const EXPLANATIONS = Object.freeze({
     query: 'How the read model is read, and whether it gives one row, a list or a page.',
     returns: 'What the caller receives from the write.',
     slice: 'The unit of delivery this belongs to.',
-    source: 'The outside system this command translates from.',
+    source: 'The outside system a command translates from, or an event comes from.',
     split: 'What writes do while regions cannot reach each other.',
     state: 'Work backed by stored state.',
     story: 'The story this belongs to, for tools that track slices.',

@@ -3,7 +3,10 @@
 /* What Event Modeling asks for is never called wrong (spec 098). */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parse, check } = require('../lib');
+const fs = require('node:fs');
+const path = require('node:path');
+const { parse, check, RULES } = require('../lib');
+const { resolve } = require('../lib/rules/profiles');
 const { buildBoard } = require('../lib/diagram/board');
 
 const rules = (text, profile = 'slicerm') => check(parse(text), { profile }).map((i) => i.rule);
@@ -141,4 +144,80 @@ test('a given step of a command may name the read model that the command reads',
   assert.deepEqual(scenario(book('Rooms { roomId: 1, free: true }')), []);
   assert.deepEqual(scenario(book('Rooms { roomId: 1, fre: true }')), [['scenario-unknown-field', 12]]);
   assert.deepEqual(scenario(book('Romos { roomId: 1 }')), [['scenario-unknown-event', 12]]);
+});
+
+/* The sets (spec 098): the method as hints, eventline's opinions on top, and the stricter set for tools. */
+const SETS = {
+  eventmodeling: ['no-events', 'view-sources', 'assumed-events', 'unsourced-event-field', 'unsourced-view-field', 'automation-reads-event', 'slice-multiple-commands', 'slice-multiple-views', 'translation-many-systems'],
+  opinionated: ['command-inputs', 'command-boundary', 'boundaries', 'freshness', 'command-trigger', 'rejection-as-event', 'dependency-cycle', 'event-declared-unused', 'hotspot-open', 'translation-no-dedupe', 'many-events', 'view-many-sources', 'cross-context-read', 'worker-undeclared', 'slice-no-scenario', 'id-coverage'],
+  slicerm: ['rejection-uncovered', 'route-duplicate'],
+};
+const EXAMPLES = Object.fromEntries(fs.readdirSync(path.join(__dirname, '..', 'examples')).filter((f) => f.endsWith('.dsl')).map((f) => [f.slice(0, -4), fs.readFileSync(path.join(__dirname, '..', 'examples', f), 'utf8')]));
+
+test('every rule is in exactly one set, and core holds none of the method and none of the opinions', () => {
+  assert.equal(new Set(RULES.map((r) => r.id)).size, RULES.length);
+  for (const [set, ids] of Object.entries(SETS)) assert.deepEqual(RULES.filter((r) => r.profile === set).map((r) => r.id).sort(), [...ids].sort(), set);
+  assert.deepEqual([...new Set(RULES.map((r) => r.profile))], ['core', ...Object.keys(SETS)]);
+});
+
+test('the method is hints; the opinions and the stricter set raise some of them, and lower nothing', () => {
+  const RANK = ['info', 'warn', 'error'];
+  const [method, opinionated, slicerm] = Object.keys(SETS).map((p) => resolve([p]));
+  for (const id of SETS.eventmodeling) assert.equal(method.severity('eventline', id), 'info', id);
+  const raised = (over, under) => RULES.map((r) => r.id).filter((id) => over.severity('eventline', id) !== under.severity('eventline', id)).sort();
+  assert.deepEqual(raised(opinionated, method), ['no-events', 'slice-multiple-commands', 'unsourced-event-field', 'unsourced-view-field', 'view-sources']);
+  assert.deepEqual(raised(slicerm, opinionated), ['automation-reads-event', 'slice-multiple-views']);
+  for (const r of RULES) assert.ok(RANK.indexOf(slicerm.severity('eventline', r.id)) >= RANK.indexOf(opinionated.severity('eventline', r.id)), r.id);
+});
+
+test('each set reports what the one before it reports, and more', () => {
+  for (const [name, text] of Object.entries(EXAMPLES)) {
+    const keys = ['core', ...Object.keys(SETS)].map((profile) => check(parse(text), { profile }).map((f) => `${f.rule}:${f.line}:${f.message}`));
+    for (let i = 1; i < keys.length; i++) assert.deepEqual(keys[i - 1].filter((k) => !keys[i].includes(k)), [], `${name}, set ${i}`);
+  }
+});
+
+test('what the seven examples get under each set (the tables of the spec)', () => {
+  const count = (text) => ['core', 'eventmodeling', 'opinionated'].map((profile) => check(parse(text), { profile }).length);
+  assert.deepEqual(Object.fromEntries(Object.entries(EXAMPLES).map(([n, t]) => [n, count(t)])), {
+    billing: [0, 3, 6],
+    'payment-webhook': [0, 2, 4],
+    'rate-limiter': [0, 3, 5],
+    'swipe-right': [1, 1, 2],
+    'swipe-right-pair-stream': [0, 0, 1],
+    'twitter-pure': [0, 4, 10],
+    username: [0, 0, 1],
+  });
+});
+
+test('an @accept for a rule of a set that is off is not called unused', () => {
+  const text = `guest -> book(id) @accept(rule="many-events", reason="one fact in two parts")${OUT}[room-booked { id }, room-held { id }]\n`;
+  for (const p of ['core', 'eventmodeling']) assert.ok(!rules(text, p).includes('accept-unused'), p);
+  assert.ok(check(parse(text), { profile: 'opinionated' }).some((f) => f.rule === 'many-events' && f.accepted));
+  assert.ok(rules(text.replace(', room-held { id }', ''), 'opinionated').includes('accept-unused'), 'its set is on and it reports nothing');
+});
+
+test('a translation reads the events of one system', () => {
+  const at = (text, profile = 'eventmodeling') => check(parse(text), { profile }).filter((f) => f.rule === 'translation-many-systems').map((f) => [f.severity, f.line, f.message]);
+  const events = (a, b) => `event gps-moved${a}\nevent room-cleaned${b}\n`;
+  const GPS = ' @source(system="GPS")';
+  const list = (from = 'gps-moved*, room-cleaned*') => `readmodel Moves() = [${from}] => {}\nfrom [Moves] -> translator -> note()\n`;
+  const straight = 'gps-moved -> translator -> note()\nroom-cleaned -> translator -> clean()\n';
+  const two = events(GPS, ' @source(system="Cleaning Co")');
+  assert.deepEqual(at(two + list()), [['info', 3, 'Read model "Moves" starts processor "translator" and reads events of 2 outside systems: "GPS", "Cleaning Co". A translation reads one system, so give each system its own read model and processor']]);
+  assert.deepEqual(at(two + straight), [['info', 4, 'Processor "translator" starts from events of 2 outside systems: "GPS", "Cleaning Co". A translation reads one system, so give each system its own processor']]);
+  const apart = 'readmodel A() = [gps-moved*] => {}\nreadmodel B() = [room-cleaned*] => {}\nfrom [A] -> translator -> note()\nfrom [B] -> translator -> clean()\n';
+  assert.deepEqual(at(two + apart).map((f) => f[1]), [6], 'a read model for each system, and one processor for both');
+  const unnamed = 'readmodel A() = [gps-moved*] => {}\nreadmodel B() = [room-cleaned*] => {}\nfrom [A, B] -> [guest-moved]\n';
+  assert.match(at(two + unnamed)[0][2], /^Processor "from \[A, B\]" starts from events of 2 outside systems/, 'a policy that names no processor');
+  const quiet = {
+    'one system': events(GPS, GPS) + list() + straight,
+    'events without a system': events('', '') + list() + straight,
+    'one event with a system and one without': events(GPS, '') + list() + straight,
+    'a processor for each system': `${two}gps-moved -> tracker -> note()\nroom-cleaned -> cleaner -> clean()\n`,
+    'a read model that starts no processor': `${two}readmodel Moves() = [gps-moved*, room-cleaned*] => {}\n`,
+    'an event that the model records is not from outside': `${two}${list()}guest -> clean()${OUT}[room-cleaned]\n`,
+  };
+  for (const [name, text] of Object.entries(quiet)) assert.deepEqual(at(text), [], name);
+  assert.deepEqual(at(two + list(), 'core'), []);
 });

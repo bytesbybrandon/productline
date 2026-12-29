@@ -39,7 +39,7 @@ function resolve(names, registry) {
   return CACHE.get(key);
 }
 
-/* Whether a resolved list includes eventline:eventmodeling, directly or through includes: the guidelines and the board's to-do read model. */
+/* Whether a resolved list includes eventline:eventmodeling, directly or through includes: then the board draws the to-do read model. */
 const todo = (resolved) => resolved.names.includes('eventline:eventmodeling');
 
 module.exports = { listOf, resolve, todo };

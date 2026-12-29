@@ -49,7 +49,7 @@ The [eventline language](./LANGUAGE.md) draws on Event Modeling, and [some thing
 | `EVENT` | Events |
 
 - Event Modeling starts an automation from a to-do read model, so pending work is visible and resumable.
-  Drawn with `--profile eventmodeling`, `slicerm` or `workshop`, the board puts one between the event and the processor when the model does not name one.
+  Drawn with `--profile eventmodeling`, `opinionated` or `slicerm`, the board puts one between the event and the processor when the model does not name one.
   That read model is dashed and labelled `implied read model`.
   An event from outside, which nothing in the model records, goes straight into the processor under every rule set, as in a translation.
   Under the default `core` rule set the event's arrow runs straight into the processor, because the model states no read model.
@@ -84,7 +84,7 @@ What it says about Event Modeling comes from two pages on eventmodeling.org: [Wh
 - A system is described as commands, events and read models, on a timeline read from left to right.
 - The four patterns of Event Modeling can each be written; [the language reference](./LANGUAGE.md#2-event-modeling-patterns-in-eventline) shows how.
 - Information needs an origin.
-  Where a model writes fields, `validate --profile eventmodeling` warns about a field of an event or a read model that nothing supplies.
+  Where a model writes fields, `validate --profile eventmodeling` hints at a field of an event or a read model that nothing supplies.
 - Behaviour is specified with examples in the form given, when, then.
 
 ### What is different
@@ -101,6 +101,35 @@ What it says about Event Modeling comes from two pages on eventmodeling.org: [Wh
 | Translations | The same chain as an automation: events of one other system, a view, a processor, a command | A call from an outside system can go straight to a command; a processor that starts from an outside event, with or without a read model between them, can be written too, and the board labels it an automation |
 | Consistency | The two pages do not describe Dynamic Consistency Boundaries | A command can state its boundary, and the board draws a bracket around it |
 
+### What `--profile eventmodeling` checks
+
+This rule set holds what the two pages ask for and a program can see.
+Every finding is a hint, because a model may still be on its way, and a model with names only can pass without one.
+
+| What Event Modeling says | Source | Rule |
+| :--- | :--- | :--- |
+| A command records one or more events | [Command Pattern](https://eventmodeling.org/posts/event-modeling-cheatsheet/#command-pattern) | [`no-events`](./RULES.md#no-events) |
+| A view is fed by events | [View Pattern](https://eventmodeling.org/posts/event-modeling-cheatsheet/#view-pattern) | [`view-sources`](./RULES.md#view-sources) |
+| All information has an origin | [Completeness Check](https://eventmodeling.org/posts/what-is-event-modeling/#completeness-check) | [`unsourced-event-field`](./RULES.md#unsourced-event-field), [`unsourced-view-field`](./RULES.md#unsourced-view-field), [`assumed-events`](./RULES.md#assumed-events) |
+| An automation works through a to-do view | [Automation Pattern](https://eventmodeling.org/posts/event-modeling-cheatsheet/#automation-pattern) | [`automation-reads-event`](./RULES.md#automation-reads-event) |
+| A translation reads the events of one system | [Translation Pattern](https://eventmodeling.org/posts/event-modeling-cheatsheet/#translation-pattern) | [`translation-many-systems`](./RULES.md#translation-many-systems) |
+| A slice is one pattern, so it holds at most one command and one view | [Slicing](https://eventmodeling.org/posts/event-modeling-cheatsheet/#slicing) | [`slice-multiple-commands`](./RULES.md#slice-multiple-commands), [`slice-multiple-views`](./RULES.md#slice-multiple-views) |
+
+### What eventline adds as its own opinion
+
+`--profile opinionated` includes the rules above, raises five of them to a warning, and adds eventline's own view of a good model.
+Event Modeling asks for none of what it adds, such as:
+
+- **Consistency**: each command says what its decision depends on, and each read of a read model says how current it must be.
+- **Loops**: steps that wait on each other, so that none can start.
+- **Outside facts**: the field that tells a repeated delivery from a new one.
+- **Contexts**: a context reads published events, and not another context's read model.
+- **Scenarios**: every command and read model has one.
+- **Loose ends**: open hotspots, unused events, undeclared processors and missing ids.
+
+`--profile slicerm` goes further, for tools in which a slice is one unit of delivery.
+The [rules reference](./RULES.md) lists every rule with its set.
+
 ### What eventline leaves out on purpose
 
 An eventline model is light by choice.
@@ -114,11 +143,11 @@ So where Event Modeling asks for wireframes, and for the origin and destination 
   Fields can be written where they matter, as in `[order-placed { orderId, item }]`, and the check for an origin looks only at fields that are written.
 - **Table schemas** are not part of the language.
   How events and read models are stored is settled elsewhere.
+- **The destination of information** is not checked: no rule reports a written field that nothing reads.
 
 ### What eventline does not cover today
 
 - The workshop: Event Modeling has seven steps, from brainstorming to scenarios, and eventline does not say how a group should work.
-- The destination of information: no rule reports a written field that nothing reads.
 
 ## DCB: how big a decision is
 

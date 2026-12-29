@@ -452,206 +452,72 @@
   "declarations": []
  },
  "check": {
-  "core": [
-   {
-    "severity": "info",
-    "rule": "command-inputs",
-    "category": "structure",
-    "profile": "core",
-    "message": "Command \"Customer -> openInvoice\" lists no facts it needs (fine for a command that creates something)",
-    "line": 19,
-    "endLine": 22,
-    "subject": {
-     "kind": "command",
-     "name": "openInvoice",
-     "line": 19,
-     "endLine": 22
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#command-inputs",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "command-trigger",
-    "category": "triggers",
-    "profile": "core",
-    "message": "Command \"Admin -> refundInvoice\" does not say what is used to reach it (add: @trigger(type=ui, name=\"...\"))",
-    "line": 24,
-    "endLine": 27,
-    "subject": {
-     "kind": "command",
-     "name": "refundInvoice",
-     "line": 24,
-     "endLine": 27
-    },
-    "slice": "Refund an invoice",
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#command-trigger",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
-    "message": "Policy on \"invoice-opened\" has an unguarded rule",
-    "line": 44,
-    "endLine": 44,
-    "subject": {
-     "kind": "policy",
-     "name": "invoice-opened",
-     "line": 43,
-     "endLine": 44
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#policy-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   }
-  ],
-  "workshop": [
-   {
-    "severity": "info",
-    "rule": "command-inputs",
-    "category": "structure",
-    "profile": "core",
-    "message": "Command \"Customer -> openInvoice\" lists no facts it needs (fine for a command that creates something)",
-    "line": 19,
-    "endLine": 22,
-    "subject": {
-     "kind": "command",
-     "name": "openInvoice",
-     "line": 19,
-     "endLine": 22
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#command-inputs",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "command-trigger",
-    "category": "triggers",
-    "profile": "core",
-    "message": "Command \"Admin -> refundInvoice\" does not say what is used to reach it (add: @trigger(type=ui, name=\"...\"))",
-    "line": 24,
-    "endLine": 27,
-    "subject": {
-     "kind": "command",
-     "name": "refundInvoice",
-     "line": 24,
-     "endLine": 27
-    },
-    "slice": "Refund an invoice",
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#command-trigger",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
-    "message": "Policy on \"invoice-opened\" has an unguarded rule",
-    "line": 44,
-    "endLine": 44,
-    "subject": {
-     "kind": "policy",
-     "name": "invoice-opened",
-     "line": 43,
-     "endLine": 44
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#policy-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "unsourced-view-field",
-    "category": "fields",
-    "profile": "eventmodeling",
-    "message": "Read model \"InvoiceStatus\" shows \"state\", which no event it projects from carries. Add it to an event, or compute it (name: expression)",
-    "line": 29,
-    "endLine": 29,
-    "subject": {
-     "kind": "view",
-     "name": "InvoiceStatus",
-     "line": 29,
-     "endLine": 29
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unsourced-view-field",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "unsourced-view-field",
-    "category": "fields",
-    "profile": "eventmodeling",
-    "message": "Read model \"OverdueInvoices\" shows \"daysLate\", which no event it projects from carries. Add it to an event, or compute it (name: expression)",
-    "line": 31,
-    "endLine": 31,
-    "subject": {
-     "kind": "view",
-     "name": "OverdueInvoices",
-     "line": 31,
-     "endLine": 31
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unsourced-view-field",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "slice-no-scenario",
-    "category": "scenarios",
-    "profile": "eventmodeling",
-    "message": "4 of 4 commands and read models have no scenario, starting with \"openInvoice\"",
-    "line": 19,
-    "endLine": 22,
-    "subject": {
-     "kind": "command",
-     "name": "openInvoice",
-     "line": 19,
-     "endLine": 22
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "automation-reads-event",
-    "category": "slices",
-    "profile": "eventmodeling",
-    "message": "Automation on \"invoice-opened\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingMailer(...) fed by invoice-opened, and start from it: \"invoice-opened from [PendingMailer] -> ...\" or \"from [PendingMailer] -> ...\"",
-    "line": 43,
-    "endLine": 44,
-    "subject": {
-     "kind": "policy",
-     "name": "invoice-opened",
-     "line": 43,
-     "endLine": 44
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
-    "namespace": "eventline",
-    "tier": "core"
-   }
-  ],
+  "core": [],
   "eventmodeling": [
    {
     "severity": "info",
+    "rule": "unsourced-view-field",
+    "category": "fields",
+    "profile": "eventmodeling",
+    "message": "Read model \"InvoiceStatus\" shows \"state\", which no event it projects from carries. Add it to an event, or compute it (name: expression)",
+    "line": 29,
+    "endLine": 29,
+    "subject": {
+     "kind": "view",
+     "name": "InvoiceStatus",
+     "line": 29,
+     "endLine": 29
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unsourced-view-field",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "unsourced-view-field",
+    "category": "fields",
+    "profile": "eventmodeling",
+    "message": "Read model \"OverdueInvoices\" shows \"daysLate\", which no event it projects from carries. Add it to an event, or compute it (name: expression)",
+    "line": 31,
+    "endLine": 31,
+    "subject": {
+     "kind": "view",
+     "name": "OverdueInvoices",
+     "line": 31,
+     "endLine": 31
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unsourced-view-field",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "automation-reads-event",
+    "category": "slices",
+    "profile": "eventmodeling",
+    "message": "Automation on \"invoice-opened\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingMailer(...) fed by invoice-opened, and start from it: \"invoice-opened from [PendingMailer] -> ...\" or \"from [PendingMailer] -> ...\"",
+    "line": 43,
+    "endLine": 44,
+    "subject": {
+     "kind": "policy",
+     "name": "invoice-opened",
+     "line": 43,
+     "endLine": 44
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
+    "namespace": "eventline",
+    "tier": "core"
+   }
+  ],
+  "opinionated": [
+   {
+    "severity": "info",
     "rule": "command-inputs",
     "category": "structure",
-    "profile": "core",
+    "profile": "opinionated",
     "message": "Command \"Customer -> openInvoice\" lists no facts it needs (fine for a command that creates something)",
     "line": 19,
     "endLine": 22,
@@ -670,7 +536,7 @@
     "severity": "info",
     "rule": "command-trigger",
     "category": "triggers",
-    "profile": "core",
+    "profile": "opinionated",
     "message": "Command \"Admin -> refundInvoice\" does not say what is used to reach it (add: @trigger(type=ui, name=\"...\"))",
     "line": 24,
     "endLine": 27,
@@ -682,25 +548,6 @@
     },
     "slice": "Refund an invoice",
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#command-trigger",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
-    "message": "Policy on \"invoice-opened\" has an unguarded rule",
-    "line": 44,
-    "endLine": 44,
-    "subject": {
-     "kind": "policy",
-     "name": "invoice-opened",
-     "line": 43,
-     "endLine": 44
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#policy-guard",
     "namespace": "eventline",
     "tier": "core"
    },
@@ -744,25 +591,6 @@
    },
    {
     "severity": "info",
-    "rule": "slice-no-scenario",
-    "category": "scenarios",
-    "profile": "eventmodeling",
-    "message": "4 of 4 commands and read models have no scenario, starting with \"openInvoice\"",
-    "line": 19,
-    "endLine": 22,
-    "subject": {
-     "kind": "command",
-     "name": "openInvoice",
-     "line": 19,
-     "endLine": 22
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
@@ -777,6 +605,25 @@
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "slice-no-scenario",
+    "category": "scenarios",
+    "profile": "opinionated",
+    "message": "4 of 4 commands and read models have no scenario, starting with \"openInvoice\"",
+    "line": 19,
+    "endLine": 22,
+    "subject": {
+     "kind": "command",
+     "name": "openInvoice",
+     "line": 19,
+     "endLine": 22
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
     "namespace": "eventline",
     "tier": "core"
    }
@@ -786,7 +633,7 @@
     "severity": "info",
     "rule": "command-inputs",
     "category": "structure",
-    "profile": "core",
+    "profile": "opinionated",
     "message": "Command \"Customer -> openInvoice\" lists no facts it needs (fine for a command that creates something)",
     "line": 19,
     "endLine": 22,
@@ -805,7 +652,7 @@
     "severity": "info",
     "rule": "command-trigger",
     "category": "triggers",
-    "profile": "core",
+    "profile": "opinionated",
     "message": "Command \"Admin -> refundInvoice\" does not say what is used to reach it (add: @trigger(type=ui, name=\"...\"))",
     "line": 24,
     "endLine": 27,
@@ -817,25 +664,6 @@
     },
     "slice": "Refund an invoice",
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#command-trigger",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
-    "message": "Policy on \"invoice-opened\" has an unguarded rule",
-    "line": 44,
-    "endLine": 44,
-    "subject": {
-     "kind": "policy",
-     "name": "invoice-opened",
-     "line": 43,
-     "endLine": 44
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#policy-guard",
     "namespace": "eventline",
     "tier": "core"
    },
@@ -878,25 +706,6 @@
     "tier": "core"
    },
    {
-    "severity": "info",
-    "rule": "slice-no-scenario",
-    "category": "scenarios",
-    "profile": "eventmodeling",
-    "message": "4 of 4 commands and read models have no scenario, starting with \"openInvoice\"",
-    "line": 19,
-    "endLine": 22,
-    "subject": {
-     "kind": "command",
-     "name": "openInvoice",
-     "line": 19,
-     "endLine": 22
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
     "severity": "warn",
     "rule": "automation-reads-event",
     "category": "slices",
@@ -912,6 +721,25 @@
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "slice-no-scenario",
+    "category": "scenarios",
+    "profile": "opinionated",
+    "message": "4 of 4 commands and read models have no scenario, starting with \"openInvoice\"",
+    "line": 19,
+    "endLine": 22,
+    "subject": {
+     "kind": "command",
+     "name": "openInvoice",
+     "line": 19,
+     "endLine": 22
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
     "namespace": "eventline",
     "tier": "core"
    }

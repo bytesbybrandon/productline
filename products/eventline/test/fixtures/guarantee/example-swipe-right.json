@@ -372,49 +372,6 @@
     }
    }
   ],
-  "workshop": [
-   {
-    "severity": "warn",
-    "rule": "guard-outside-append",
-    "category": "boundary",
-    "profile": "core",
-    "message": "Command \"swipeRight\" decides \"count(today) >= 100\" from \"today\", which its @append(#pair) leaves out, so two concurrent requests can both pass. Add it to @append, or accept the finding with a reason.",
-    "line": 5,
-    "endLine": 11,
-    "subject": {
-     "kind": "command",
-     "name": "swipeRight",
-     "line": 5,
-     "endLine": 11
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#guard-outside-append",
-    "namespace": "eventline",
-    "tier": "core",
-    "accepted": {
-     "reason": "The daily limit may overshoot by a few swipes"
-    }
-   },
-   {
-    "severity": "info",
-    "rule": "slice-no-scenario",
-    "category": "scenarios",
-    "profile": "eventmodeling",
-    "message": "2 of 2 commands and read models have no scenario, starting with \"swipeRight\"",
-    "line": 5,
-    "endLine": 11,
-    "subject": {
-     "kind": "command",
-     "name": "swipeRight",
-     "line": 5,
-     "endLine": 11
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
-    "namespace": "eventline",
-    "tier": "core"
-   }
-  ],
   "eventmodeling": [
    {
     "severity": "warn",
@@ -437,12 +394,36 @@
     "accepted": {
      "reason": "The daily limit may overshoot by a few swipes"
     }
+   }
+  ],
+  "opinionated": [
+   {
+    "severity": "warn",
+    "rule": "guard-outside-append",
+    "category": "boundary",
+    "profile": "core",
+    "message": "Command \"swipeRight\" decides \"count(today) >= 100\" from \"today\", which its @append(#pair) leaves out, so two concurrent requests can both pass. Add it to @append, or accept the finding with a reason.",
+    "line": 5,
+    "endLine": 11,
+    "subject": {
+     "kind": "command",
+     "name": "swipeRight",
+     "line": 5,
+     "endLine": 11
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#guard-outside-append",
+    "namespace": "eventline",
+    "tier": "core",
+    "accepted": {
+     "reason": "The daily limit may overshoot by a few swipes"
+    }
    },
    {
     "severity": "info",
     "rule": "slice-no-scenario",
     "category": "scenarios",
-    "profile": "eventmodeling",
+    "profile": "opinionated",
     "message": "2 of 2 commands and read models have no scenario, starting with \"swipeRight\"",
     "line": 5,
     "endLine": 11,
@@ -485,7 +466,7 @@
     "severity": "info",
     "rule": "slice-no-scenario",
     "category": "scenarios",
-    "profile": "eventmodeling",
+    "profile": "opinionated",
     "message": "2 of 2 commands and read models have no scenario, starting with \"swipeRight\"",
     "line": 5,
     "endLine": 11,

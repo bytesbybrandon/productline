@@ -9,7 +9,7 @@
   const SITE = typeof document !== 'undefined' && document.currentScript ? new URL('.', document.currentScript.src).href : '';
 
   const REQUIRED_IDS = ['pg', 'pg-text', 'pg-mirror', 'pg-board', 'pg-status', 'pg-trace', 'pg-issues', 'pg-hl', 'pg-marks', 'pg-links', 'pg-show-unused', 'pg-svg', 'pg-summary', 'pg-more', 'pg-fit-width', 'pg-fit-height', 'pg-zv', 'pg-zin', 'pg-zout', 'pg-share', 'pg-dsl'];
-  const PROFILES = ['core', 'workshop', 'eventmodeling', 'slicerm'];
+  const PROFILES = ['core', 'eventmodeling', 'opinionated', 'slicerm'];
 
   /**
    * Copies text to the clipboard, selecting the field on failure.
@@ -398,7 +398,7 @@
     let lastModel = null;       // the model on the board; null when the text does not parse
     let pgKind = 'eventmodel';  // which diagram of the model is on the board
     let pgLinks = false;        // whether boxes link to the same thing in another diagram
-    let pgProfile = 'core';     // which checks run: core, eventmodeling or slicerm
+    let pgProfile = 'core';     // which checks run, one of PROFILES
     let pgDirty = false;        // the text was edited or came from a link, so the address must carry it
     const SHOW_UNUSED_KEY = 'eventline.showUnused';
     const readShowUnused = () => { try { return localStorage.getItem(SHOW_UNUSED_KEY) === '1'; } catch { return false; } };
@@ -983,7 +983,7 @@
       const m = HASH.exec(location.hash);
       if (!m) return null;
       const p = new URLSearchParams((m[2] || '').replace(/^&/, ''));
-      return { text: m[1] || null, kind: p.get('d'), node: p.get('n'), links: p.get('links') === '1', profile: ['workshop', 'eventmodeling', 'slicerm'].includes(p.get('p')) ? p.get('p') : 'core' };
+      return { text: m[1] || null, kind: p.get('d'), node: p.get('n'), links: p.get('links') === '1', profile: ['eventmodeling', 'opinionated', 'slicerm'].includes(p.get('p')) ? p.get('p') : 'core' };
     }
     function applyHash() {
       const h = parseHash();

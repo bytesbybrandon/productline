@@ -68,7 +68,7 @@ const ANNOTATION_TABLE = Object.freeze({
   query: entry('view', '(returns=|)', { returns: ['one', 'list', 'page'] }),
   returns: entry('command', '(|)'),
   slice: entry(SLICED, '("|")'),
-  source: entry('command', '(system="|")'),
+  source: entry('command event', '(system="|")'),
   split: entry('boundary command', '(|)', { _: ['refuse', 'accept'] }),
   state: entry(SLICED, '("|")'),
   story: entry(SLICED, '("|")'),

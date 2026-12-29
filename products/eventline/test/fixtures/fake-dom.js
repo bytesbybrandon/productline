@@ -68,7 +68,7 @@ function playground({ withDiagrams = false } = {}) {
   const parts = new Map();
   const part = (sel) => parts.get(sel) || parts.set(sel, el('div', { id: sel })).get(sel);
   const tabs = KINDS.map((kind) => el('button', { dataset: { kind } }));
-  const profiles = ['core', 'eventmodeling', 'slicerm'].map((profile) => el('button', { dataset: { profile } }));
+  const profiles = ['core', 'eventmodeling', 'opinionated', 'slicerm'].map((profile) => el('button', { dataset: { profile } }));
   const root = el('section', {
     querySelector: (sel) => part(sel),
     querySelectorAll: (sel) => (sel === '.pg__kind' ? tabs : sel === '.pg__check' ? profiles : []),

@@ -265,7 +265,7 @@
   /* Async: a model with an @link to another diagram needs site/diagrams.js before it can be checked (#196). */
   async function findings(text) {
     const lib = window.eventline;
-    const run = () => [...lib.check(lib.parse(text), { profile: 'eventmodeling' })];
+    const run = () => [...lib.check(lib.parse(text), { profile: 'opinionated' })];
     let issues;
     try { issues = run(); } catch (err) {
       if (!err || err.code !== 'NOT_LOADED') return ['The model does not parse: ' + err.message];

@@ -370,7 +370,7 @@ from [OrdersToShip] -> fulfilment-worker -> shipOrder(cartId)
   The automation reacts to the event, and the command it calls checks consistency against events.
   The board draws an arrow from the event straight into the processor.
 - Event Modeling starts an automation from a to-do read model, so pending work is visible and resumable.
-  `eventmodeling` reports the shorthand at info and `slicerm` at warn (rule `automation-reads-event`), and under those rule sets and `workshop` the board draws the implied to-do read model.
+  `eventmodeling` and `opinionated` report the shorthand at info and `slicerm` at warn (rule `automation-reads-event`), and under those rule sets the board draws the implied to-do read model.
   The second form satisfies it, and so does the first when the read model it reads is fed by the trigger event.
   Neither applies to an event from outside, one that nothing in the model records: a translator may start straight from it.
 - `readmodel from [...]` and `view from [...]` are parse errors, because `readmodel` and `view` declare read models.
@@ -650,7 +650,7 @@ context Navigation {
 ```
 
 `validate` reports a bare name that two other contexts define and the reference's own scope does not (`ambiguous-name`), and a `Context.Name` whose context the model lacks (`unknown-context`).
-In the `eventmodeling` profile it notes a command or policy that reads another context's read model (`cross-context-read`), because contexts usually share published events rather than read models.
+In the `opinionated` profile it notes a command or policy that reads another context's read model (`cross-context-read`), because contexts usually share published events rather than read models.
 
 Diagrams name an element by its name when only one scope defines it, and as `Context.Name` otherwise, in box ids and labels, such as `view:Navigation.ShortUrls`.
 An element at the top level keeps its bare name.
@@ -805,7 +805,7 @@ A declaration changes four things:
 - `eventline-axi actors` prints a `workers` table after the actors.
 - The event model board draws it even when no policy runs it: as a processor box labelled `worker`, after the last column, with its notes as a tooltip, hidden with the other [loose ends](./ARCHITECTURE.md#the-board) when those are hidden.
   A worker that a policy runs keeps the box it has without a declaration.
-- Three checks read it: `worker-kind-conflict` when the name is also an actor or service, `worker-unused` when no policy runs it, and, with `--profile eventmodeling`, `worker-undeclared` for a policy that runs a worker the model does not declare, when it declares at least one; see the [rules reference](./RULES.md).
+- Three checks read it: `worker-kind-conflict` when the name is also an actor or service, `worker-unused` when no policy runs it, and, with `--profile opinionated`, `worker-undeclared` for a policy that runs a worker the model does not declare, when it declares at least one; see the [rules reference](./RULES.md).
 
 Worker names in policies match a declaration exactly; only `worker-kind-conflict` compares names without regard to case.
 A policy that runs a declared service, such as `mailer` under `service Mailer`, counts as running a declared worker.
@@ -832,7 +832,7 @@ Inside a `context` the event belongs to that context while nothing records it.
 A declared event stays off the board until something uses it.
 Used means something records it, checks it with `on [...]`, folds it in a read model, or starts an automation from it.
 Scenario steps and annotations do not count.
-In the model above, `cart-abandoned` is not drawn, and `validate --profile workshop` or `eventmodeling` notes it as `event-declared-unused`.
+In the model above, `cart-abandoned` is not drawn, and `validate --profile opinionated` notes it as `event-declared-unused`.
 
 A used event that nothing records is either declared or assumed.
 A command that checks a declared one says `checks cart-abandoned (declared)` instead of `(assumed)`.
@@ -841,7 +841,7 @@ The board draws such an event when it starts a policy or feeds a read model: a d
 
 A field list is the event's contract.
 It is the event's known payload, together with any field a recording computes: `unsourced-view-field` checks the read models that fold the event against it, and `unsourced-event-field` takes it as what an `on [...]` fact carries.
-With `--profile eventmodeling` or `slicerm`, and as info with `workshop`, `event-contract-mismatch` checks each command branch and policy rule that records the event, at its own line.
+`event-contract-mismatch` checks each command branch and policy rule that records the event, at its own line.
 It warns about a plain field the declaration lacks and a declared field the recording does not carry.
 
 A computed field, such as `addedAt: clock.wall()` above, supplies the declared field of the same name.
@@ -922,7 +922,7 @@ Use it for what the notation does not model, such as which screen or endpoint st
 Notes can repeat, and diagrams show them as tooltips.
 A slice has one command, which can record several events, and one read model it defines.
 A slice may read any number of read models that other slices define.
-`validate --profile eventmodeling` hints when one `@slice` name holds several read models, and warns when it holds several commands; the [rules reference](./RULES.md) explains each.
+`validate --profile eventmodeling` hints when one `@slice` name holds several commands or several read models; the [rules reference](./RULES.md) explains each.
 
 eventline knows these annotations, and the library exports their names as `ANNOTATIONS`:
 
@@ -950,7 +950,7 @@ eventline knows these annotations, and the library exports their names as `ANNOT
 | [`@query`](#reading-a-read-model) | read model | How the read model is read, and whether it gives one row, a list or a page. |
 | [`@returns`](#responses) | command | What the caller receives from the write. |
 | `@slice` | command, read model, policy | The unit of delivery this belongs to. |
-| [`@source`](#translation-source) | command | The outside system this command translates from. |
+| [`@source`](#translation-source) | command, event declaration | The outside system a command translates from, or an event comes from. |
 | [`@split`](#split-choice) | boundary, command | What writes do while regions cannot reach each other. |
 | `@state` | command, read model, policy | Work backed by stored state. |
 | `@story` | command, read model, policy | The story this belongs to, for tools that track slices. |
@@ -1094,7 +1094,7 @@ Some elements are written in several places, and the id belongs to the element, 
 - An event is identified by its declaration.
 
 Blocks of one element may each write the same `@id`, or only one of them may; `validate` reports two different ids on one element (`id-conflict`) and one id on two elements (`duplicate-id`).
-With `--profile eventmodeling`, `id-coverage` counts the elements of a kind without an id once some element of that kind has one.
+With `--profile opinionated`, `id-coverage` counts the elements of a kind without an id once some element of that kind has one.
 
 An `id:` attribute on an actor or service, or an `id:` line in a context, is an ordinary attribute, not an id.
 `@id` on an emission, on a fact in `on [...]` or `from [...]`, on a name in a read model's source list or on an event in a scenario step is a parse error, because an element's id goes where the element is declared.
@@ -1124,6 +1124,18 @@ carrier -> acceptShipment(shipmentId: id) @source(system="Carrier", version="v2"
 `@source(system, version)` on a command says which outside system, and which version of its contract, the command translates from.
 The actor is the translator, declared in `system { external: carrier (translator) }`.
 `validate` warns when `system` is missing.
+
+On an event declaration it says which system an event from outside comes from:
+
+```text
+event gps-updated @source(system="GPS")
+
+gps-updated -> hotel-translator -> translateToLocation()
+```
+
+A translation reads the events of one system.
+`validate --profile eventmodeling` hints at a processor, or a read model that starts one, whose outside events name several systems (`translation-many-systems`).
+An event whose declaration names no system is not checked.
 
 ### Reading a read model
 
@@ -1230,7 +1242,7 @@ A command an outside system issues is a fact someone else recorded, and it can a
 `@dedupe(scanId)` on the command, read model or policy that consumes it names the field that tells a repeat from a new one.
 `@correlate(parcelRef)` names the field that ties the fact to something in your system.
 Both can list several names, and both count as supplying those fields to the events and read models that carry them.
-`validate --profile eventmodeling` hints at an outside command that has neither.
+`validate --profile opinionated` hints at an outside command that has neither.
 
 ### Accepting a finding, and open questions
 
@@ -1244,7 +1256,7 @@ Nothing accepts an invariant, such as a parse error or a `kernel` finding, so an
 `@hotspot("Does the guest lose the deposit?", kind=assumption, category=rule)` records something the model does not answer yet.
 `kind` is `question` (the default), `assumption` or `request`; a request says what must change with `concerns="scenario"`.
 `category` is `action`, `data`, `next`, `rule`, `example`, `view`, `who` or `time`, and `status` is `open` (the default) or `resolved`.
-With `--profile eventmodeling` or `workshop`, an open hotspot is reported as a hint.
+With `--profile opinionated`, an open hotspot is reported as a hint.
 
 ### Strings, comments and repeated blocks
 

@@ -1,6 +1,6 @@
 'use strict';
 
-// eventline's eventmodeling and slicerm rule sets as extensions (#161, specs/050-rulesets-as-extensions).
+// eventline's rule sets over core as extensions (#161, specs/050-rulesets-as-extensions).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -18,11 +18,11 @@ const root = path.join(__dirname, '..');
 const bin = path.join(root, 'bin', 'eventline-axi');
 const cli = (args) => spawnSync(process.execPath, [bin, ...args], { encoding: 'utf8', cwd: root });
 const EXAMPLES = fs.readdirSync(path.join(root, 'examples')).filter((f) => f.endsWith('.dsl')).map((f) => [f, fs.readFileSync(path.join(root, 'examples', f), 'utf8')]);
-const PROFILES = ['core', 'workshop', 'eventmodeling', 'slicerm'];
+const PROFILES = ['core', 'eventmodeling', 'opinionated', 'slicerm'];
 const plain = (x) => JSON.parse(JSON.stringify(x));
 const PROFILE_OF = new Map(RULES.map((r) => [r.id, r.profile]));
 
-/* Runs f with the eventmodeling set's check throwing, restoring it after. */
+/* Runs f with the opinionated set's check throwing, restoring it after. */
 function withFailingCheck(f) {
   const rule = HOST.rules.find((r) => r.id === 'hotspot-open');
   const saved = rule.check;
@@ -46,8 +46,8 @@ test('eventline\'s host definition passes the conformance suite on every example
   }
 });
 
-test('the two rule sets are checks on their first rules, and core rules have none', () => {
-  assert.deepEqual(HOST.rules.filter((r) => r.check).map((r) => r.id), ['hotspot-open', 'rejection-uncovered']);
+test('the three rule sets are checks on one rule each, and core rules have none', () => {
+  assert.deepEqual(HOST.rules.filter((r) => r.check).map((r) => r.id), ['unsourced-event-field', 'hotspot-open', 'rejection-uncovered']);
   assert.equal(HOST.namespace, 'eventline');
   assert.deepEqual(HOST.rules.map((r) => r.id), RULES.map((r) => r.id));
   assert.ok(HOST.rules.every((r) => r.tier === 'core'));
@@ -103,30 +103,36 @@ test('check gives the same eventline findings with and without an extension, for
 
 test('a set check that throws is the same rule-failed on both paths, after every eventline finding', () => {
   const model = parse(EXAMPLES[0][1]);
+  const healthy = check(model, { profile: 'opinionated' });
   withFailingCheck(() => {
-    const own = check(model, { profile: 'eventmodeling' });
-    const kernel = eventlineOnly(check(model, { profile: 'eventmodeling', extensions: [example] }));
+    const own = check(model, { profile: 'opinionated' });
+    const kernel = eventlineOnly(check(model, { profile: 'opinionated', extensions: [example] }));
     assert.deepEqual(plain(kernel), plain(own));
     assert.deepEqual(own[own.length - 1], { severity: 'error', rule: 'rule-failed', namespace: 'kernel', tier: 'invariant', message: 'Rule eventline.hotspot-open failed: boom', line: null, endLine: null, subject: null, category: null, cause: 'thrown' });
-    assert.ok(!own.some((f) => PROFILE_OF.get(f.rule) === 'eventmodeling'), 'the failed set reports nothing else');
-    assert.deepEqual(plain(own.slice(0, -1)), plain(check(model, { profile: 'core' })), 'core findings unchanged');
+    assert.ok(!own.some((f) => f.rule === 'slice-no-scenario'), 'the failed check reports nothing else');
+    // Some opinionated rules are found by the core pass, so they still report; everything else is whole and unchanged.
+    const reported = new Set(own.map((f) => f.rule));
+    const lost = healthy.filter((f) => !reported.has(f.rule));
+    assert.ok(lost.length > 0 && lost.every((f) => PROFILE_OF.get(f.rule) === 'opinionated'), 'only rules of the failed set are missing');
+    assert.deepEqual(plain(own.slice(0, -1)), plain(healthy.filter((f) => reported.has(f.rule))), 'all other findings unchanged');
   });
-  assert.ok(!check(model, { profile: 'eventmodeling' }).some((f) => f.rule === 'rule-failed'), 'restored');
+  assert.ok(!check(model, { profile: 'opinionated' }).some((f) => f.rule === 'rule-failed'), 'restored');
 });
 
 test('each set check runs at most once, and only when a rule of its set is on', () => {
   const model = parse(EXAMPLES[0][1]);
   for (const extensions of [undefined, [example]]) {
-    assert.deepEqual(counting(() => check(model, { profile: 'core', extensions })), { 'hotspot-open': 0, 'rejection-uncovered': 0 });
-    assert.deepEqual(counting(() => check(model, { profile: 'eventmodeling', extensions })), { 'hotspot-open': 1, 'rejection-uncovered': 0 });
-    assert.deepEqual(counting(() => check(model, { profile: 'workshop', extensions })), { 'hotspot-open': 1, 'rejection-uncovered': 0 });
-    assert.deepEqual(counting(() => check(model, { profile: 'slicerm', extensions })), { 'hotspot-open': 1, 'rejection-uncovered': 1 });
+    const runs = (profile) => counting(() => check(model, { profile, extensions }));
+    assert.deepEqual(runs('core'), { 'unsourced-event-field': 0, 'hotspot-open': 0, 'rejection-uncovered': 0 });
+    assert.deepEqual(runs('eventmodeling'), { 'unsourced-event-field': 1, 'hotspot-open': 0, 'rejection-uncovered': 0 });
+    assert.deepEqual(runs('opinionated'), { 'unsourced-event-field': 1, 'hotspot-open': 1, 'rejection-uncovered': 0 });
+    assert.deepEqual(runs('slicerm'), { 'unsourced-event-field': 1, 'hotspot-open': 1, 'rejection-uncovered': 1 });
   }
 });
 
 test('open hotspots are reported after the core findings (Q3)', () => {
   const model = parse('user -> go(id) @hotspot("Open one?") @hotspot("") @accept(rule="nope", reason="x")\n  --[default]--> [x-done { id }]\nuser -> other(id) @hotspot("Q2")\n  --[default]--> [y-done { id }]\n');
-  const rules = check(model, { profile: 'eventmodeling' }).map((f) => f.rule).filter((r) => r.startsWith('hotspot') || r === 'accept-invalid');
+  const rules = check(model, { profile: 'opinionated' }).map((f) => f.rule).filter((r) => r.startsWith('hotspot') || r === 'accept-invalid');
   assert.deepEqual(rules, ['hotspot-invalid', 'accept-invalid', 'hotspot-open', 'hotspot-open']);
 });
 

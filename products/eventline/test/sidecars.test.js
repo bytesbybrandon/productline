@@ -209,7 +209,7 @@ test('every model command takes --extension and prints as without it', () => {
 /* ------------------------------------------------------------------ User Story 4: source -- */
 
 test('every validate finding has source in its file; line, endLine, subject and file keep today\'s values', () => {
-  const r = cli(['validate', repro(), '-p', 'eventmodeling', '-f', 'json']);
+  const r = cli(['validate', repro(), '-p', 'opinionated', '-f', 'json']);
   const all = JSON.parse(r.stdout);
   assert.ok(all.every((f) => 'source' in f));
   const f = all.find((i) => i.rule === 'unsourced-view-field');
@@ -219,7 +219,7 @@ test('every validate finding has source in its file; line, endLine, subject and 
 
 test('a single file gets source naming it; a finding inside a block names the .dsl file', () => {
   const dir = tmp({ 'shop.dsl': SAVE + 'extension example {\n  own save\n}\n' });
-  const all = JSON.parse(cli(['validate', path.join(dir, 'shop.dsl'), '-f', 'json', '--extension', '@productline/kernel/example']).stdout);
+  const all = JSON.parse(cli(['validate', path.join(dir, 'shop.dsl'), '-p', 'opinionated', '-f', 'json', '--extension', '@productline/kernel/example']).stdout);
   const cmd = all.find((i) => i.rule === 'command-inputs');
   assert.deepEqual([cmd.line, cmd.source], [1, { file: 'shop.dsl', line: 1, endLine: 2 }]);
   assert.equal(cmd.file, undefined, 'no file field on a single file, as today');
@@ -228,9 +228,9 @@ test('a single file gets source naming it; a finding inside a block names the .d
 
 test('text output prints file:line when more than one file was read, and plain lines otherwise', () => {
   const dir = tmp({ 'shop.dsl': SAVE, [EXT]: 'own save\n' });
-  const plain = cli(['validate', path.join(dir, 'shop.dsl')]).stdout;
+  const plain = cli(['validate', path.join(dir, 'shop.dsl'), '-p', 'opinionated']).stdout;
   assert.match(plain, /command-inputs,.*,1\n/);
-  const both = cli(['validate', path.join(dir, 'shop.dsl'), '--extension', '@productline/kernel/example']).stdout;
+  const both = cli(['validate', path.join(dir, 'shop.dsl'), '-p', 'opinionated', '--extension', '@productline/kernel/example']).stdout;
   assert.match(both, /command-inputs,.*,"shop\.dsl:1"\n/);
   assert.match(both, /error,example\.parse,.*,"shop\.example:1"\n/);
 });

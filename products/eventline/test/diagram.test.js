@@ -697,11 +697,11 @@ test('a fed read model, a timer and a from-only policy draw the same under every
     'every 5 minutes -> sweeper -> sweep()',
   ];
   const shape = (b) => JSON.stringify([b.nodes.map((n) => [n.id, n.col]), b.edges.map((e) => [e.from, e.to, e.kind, e.label])]);
-  for (const t of texts) for (const profile of ['eventmodeling', 'slicerm', 'workshop']) assert.equal(shape(buildBoard(parse(t), { profile })), shape(buildBoard(parse(t))), `${profile}: ${t}`);
+  for (const t of texts) for (const profile of ['eventmodeling', 'opinionated', 'slicerm']) assert.equal(shape(buildBoard(parse(t), { profile })), shape(buildBoard(parse(t))), `${profile}: ${t}`);
 });
 
-test('eventmodeling, slicerm and workshop draw the implied read model between the event and the processor', () => {
-  for (const profile of ['eventmodeling', 'slicerm', 'workshop']) {
+test('eventmodeling, opinionated and slicerm draw the implied read model between the event and the processor', () => {
+  for (const profile of ['eventmodeling', 'opinionated', 'slicerm']) {
     const b = buildBoard(load('twitter-pure.dsl'), { profile });
     const imp = byId(b, 'implied:tweet-liked');
     assert.ok(imp && imp.implied && imp.sub === 'implied read model', profile);
@@ -754,7 +754,7 @@ const PROBES = {
   readBeforeWritten: READ_BEFORE_WRITTEN,
   sharedWorker: 'user -> a(x)\n  --[default]--> [ e1 { x } ]\ne1 { x }\n--[go]--> w -> b(x)\nuser -> b(x)\n  --[default]--> [ e2 { x } ]\ne2 { x }\n--[go]--> w -> c(x)',
 };
-const RULE_SETS = ['core', 'workshop', 'eventmodeling', 'slicerm'];
+const RULE_SETS = ['core', 'eventmodeling', 'opinionated', 'slicerm'];
 const backward = (b) => { const col = new Map(b.nodes.map((n) => [n.id, n.col])); return b.edges.filter((e) => col.get(e.from) > col.get(e.to)); };
 const repeatOf = (b, id) => b.nodes.filter((n) => n.repeatOf === id);
 const PAYROLL = fs.readFileSync(path.join(__dirname, 'fixtures', 'payroll.dsl'), 'utf8'); // the model of #369
@@ -830,7 +830,7 @@ test('order (#369): no loop and one recorder per event means no repeat; a second
 });
 
 test('repeats: rate-limiter draws TierLimit once left of makeRequest, repeats request-logged right of the automation, and keeps the return arrow', () => {
-  for (const profile of ['core', 'workshop']) {
+  for (const profile of ['core', 'eventmodeling']) {
     const b = buildBoard(load('rate-limiter.dsl'), { profile });
     const col = (id) => byId(b, id).col;
     assert.deepEqual(repeatOf(b, 'view:TierLimit'), [], 'nothing records its events, so it sits before its reader (#205)');
@@ -850,7 +850,7 @@ test('repeats: rate-limiter draws TierLimit once left of makeRequest, repeats re
 
 test('repeats: each probe repeats its shared end, one for one', () => {
   const edges = (src, profile) => buildBoard(parse(src), { profile }).edges.length;
-  for (const profile of ['core', 'workshop']) {
+  for (const profile of ['core', 'eventmodeling']) {
     const inv = buildBoard(parse(PROBES.invokesEarlier), { profile });
     assert.equal(inv.nodes.some((n) => n.repeatOf), false, 'charge waits for the processor that runs it (#369)');
     assert.ok(inv.edges.some((e) => e.from === 'pol:billing' && e.to === 'cmd:charge' && e.kind === 'invokes' && e.label === 'x'));
@@ -975,7 +975,7 @@ test('read models (#205): unfed read models with the same first reader stack in 
 });
 
 test('repeats: counts, Mermaid and DOT see one element each', () => {
-  for (const model of guaranteeModels()) for (const profile of ['core', 'workshop']) {
+  for (const model of guaranteeModels()) for (const profile of ['core', 'eventmodeling']) {
     const b = buildBoard(model, { profile });
     const svg = render(model, 'eventmodel', 'svg', 'dark', { profile });
     const n = (k) => b.nodes.filter((x) => x.kind === k && !x.repeatOf).length;

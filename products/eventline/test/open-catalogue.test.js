@@ -33,17 +33,27 @@ test('every catalogue entry is eventline core', () => {
   }
 });
 
-test('RULES equals 1.22 apart from namespace and tier, plus exactly always-repeated (#185), flow-step and flow-gap (#34) and scenario-unknown-field (#394), with why and fix texts reworded (#185, #51, #198), slicerm and key order included', () => {
+test('RULES equals 1.22 apart from namespace, tier, the set and level of the rules that spec 098 moved, and policy-guard, which it removed, plus exactly always-repeated (#185), flow-step and flow-gap (#34) and scenario-unknown-field (#394) and translation-many-systems (#479), with why and fix texts reworded (#185, #51, #198), key order included', () => {
   const main = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'rules-1.22.json'), 'utf8'));
   // #185: always-repeated is new, and these four keep everything but their why and fix text.
   const reworded = new Set(['missing-default', 'no-events', 'unknown-return', 'unknown-await', 'boundary-arity', 'id-conflict', 'split-guard', 'unknown-actor', 'unpublished-event', 'event-naming', 'unsourced-event-field', 'unsourced-view-field', 'dependency-cycle', 'automation-reads-event', 'scenario-steps', 'scenario-unknown-event', 'scenario-then-mismatch']); // #51 rewords boundary-arity and id-conflict, #198 split-guard's fix, #479 the last ten
-  const keep = (r) => (reworded.has(r.id) ? without(r, 'why', 'fix') : r);
-  assert.equal(JSON.stringify(RULES.filter((r) => !['always-repeated', 'flow-step', 'flow-gap', 'ambiguous-name', 'unknown-context', 'cross-context-read', 'scenario-unknown-field'].includes(r.id)).map((r) => keep(without(r, 'namespace', 'tier')))), JSON.stringify(main.map(keep)));
+  // #479: the new set or level of each rule that changed one; undefined takes the key away. The list's order follows the sets, so ids are compared sorted.
+  const opinion = { profile: 'opinionated' };
+  const moved = {
+    'no-events': { profile: 'eventmodeling', severity: 'info' }, 'view-sources': { profile: 'eventmodeling', severity: 'info' }, 'assumed-events': { profile: 'eventmodeling' },
+    'unsourced-event-field': { severity: 'info' }, 'unsourced-view-field': { severity: 'info' }, 'slice-multiple-commands': { severity: 'info' },
+    'event-contract-mismatch': { profile: 'core', slicerm: undefined },
+    'rejection-as-event': opinion, 'command-inputs': opinion, 'command-boundary': opinion, boundaries: opinion, freshness: opinion, 'command-trigger': opinion, 'hotspot-open': opinion, 'dependency-cycle': opinion, 'slice-no-scenario': opinion,
+    'id-coverage': opinion, 'translation-no-dedupe': opinion, 'many-events': opinion, 'event-declared-unused': opinion, 'worker-undeclared': opinion, 'view-many-sources': opinion,
+  };
+  const keep = (r) => without(r, ...(reworded.has(r.id) ? ['why', 'fix'] : []));
+  const byId = (a, b) => (a.id < b.id ? -1 : 1);
+  assert.equal(JSON.stringify(RULES.filter((r) => !['always-repeated', 'flow-step', 'flow-gap', 'ambiguous-name', 'unknown-context', 'cross-context-read', 'scenario-unknown-field', 'translation-many-systems'].includes(r.id)).map((r) => keep(without(r, 'namespace', 'tier'))).sort(byId)), JSON.stringify(main.filter((r) => r.id !== 'policy-guard').map((r) => keep({ ...r, ...moved[r.id] })).sort(byId)));
   assert.deepEqual(without(RULES.find((r) => r.id === 'always-repeated'), 'why', 'fix', 'title'), { id: 'always-repeated', namespace: 'eventline', tier: 'core', profile: 'core', severity: 'warn', category: 'structure' });
   assert.deepEqual(without(RULES.find((r) => r.id === 'flow-step'), 'why', 'fix', 'title', 'example'), { id: 'flow-step', namespace: 'eventline', tier: 'core', profile: 'core', severity: 'error', category: 'references' });
   assert.deepEqual(without(RULES.find((r) => r.id === 'flow-gap'), 'why', 'fix', 'title', 'example'), { id: 'flow-gap', namespace: 'eventline', tier: 'core', profile: 'core', severity: 'warn', category: 'triggers' });
   assert.deepEqual(without(RULES.find((r) => r.id === 'scenario-unknown-field'), 'why', 'fix', 'title', 'example'), { id: 'scenario-unknown-field', namespace: 'eventline', tier: 'core', profile: 'core', severity: 'warn', category: 'scenarios' });
-  assert.deepEqual(RULES.filter((r) => r.slicerm).map((r) => [r.id, r.slicerm]), [['event-contract-mismatch', 'warn'], ['slice-multiple-views', 'warn'], ['automation-reads-event', 'warn']]);
+  assert.deepEqual(RULES.filter((r) => r.slicerm).map((r) => [r.id, r.slicerm]), [['slice-multiple-views', 'warn'], ['automation-reads-event', 'warn']]);
 });
 
 // ---- resolving ----
@@ -59,12 +69,11 @@ test('profile and profiles become one list', () => {
 
 test('eventline profiles resolve without a registry, bare names meaning eventline, and the result is cached', () => {
   const r = resolve(['slicerm']);
-  assert.deepEqual(r.names, ['eventline:eventmodeling', 'eventline:slicerm']);
+  assert.deepEqual(r.names, ['eventline:eventmodeling', 'eventline:opinionated', 'eventline:slicerm']);
   assert.equal(r, resolve(['slicerm']), 'one result per list');
   assert.equal(r.severity('eventline', 'slice-multiple-views'), 'warn');
-  assert.equal(resolve(['workshop']).severity('eventline', 'many-events'), 'info');
-  assert.ok(todo(resolve(['workshop'])) && todo(resolve(['eventline:slicerm'])) && !todo(resolve(['core'])));
-  assert.throws(() => resolve(['nope']), { message: 'Unknown profile "nope". Loaded profiles: eventline:core, eventline:workshop, eventline:eventmodeling, eventline:slicerm' });
+  assert.ok(todo(resolve(['eventmodeling'])) && todo(resolve(['opinionated'])) && todo(resolve(['eventline:slicerm'])) && !todo(resolve(['core'])));
+  assert.throws(() => resolve(['nope']), { message: 'Unknown profile "nope". Loaded profiles: eventline:core, eventline:eventmodeling, eventline:opinionated, eventline:slicerm' });
 });
 
 // ---- User Story 2: as on 1.22 ----
@@ -82,12 +91,13 @@ test('for every example, profile and the one-element profiles list give identica
 
 // ---- User Story 1: mixing with an extension ----
 
-test('a later profile wins: example:strict raises many-events after eventmodeling, workshop lowers it again', () => {
+test('a later profile wins: example:strict raises many-events after opinionated, and a profile with demote lowers it again', () => {
   const model = parse(SHOP);
-  const mixed = check(model, { profiles: ['eventline:eventmodeling', 'example:strict'], extensions: [example] });
+  const quiet = defineExtension({ namespace: 'quiet', version: '1.0.0', requires: { eventline: require('../package.json').version }, profiles: { hints: { includes: ['eventline:opinionated'], demote: 'info' } } });
+  const mixed = check(model, { profiles: ['eventline:opinionated', 'example:strict'], extensions: [example] });
   assert.deepEqual(at(mixed, 'many-events'), ['warn']);
   assert.deepEqual(at(mixed, 'unowned-command'), ['warn']);
-  const demoted = check(model, { profiles: ['example:strict', 'eventline:workshop'], extensions: [example] });
+  const demoted = check(model, { profiles: ['example:strict', 'quiet:hints'], extensions: [example, quiet] });
   assert.deepEqual(at(demoted, 'many-events'), ['info']);
   assert.deepEqual(at(check(model, { profile: 'eventmodeling', extensions: [example] }), 'unowned-command'), ['info'], 'a rule with no profile always runs');
 });
@@ -116,7 +126,7 @@ test('a failing extension rule is one rule-failed finding and the others still r
 });
 
 test('an unknown profile names every loaded profile', () => {
-  assert.throws(() => check(parse(SHOP), { profiles: ['arch:desgin'], extensions: [example] }), { message: 'Unknown profile "arch:desgin". Loaded profiles: eventline:core, eventline:workshop, eventline:eventmodeling, eventline:slicerm, example:strict' });
+  assert.throws(() => check(parse(SHOP), { profiles: ['arch:desgin'], extensions: [example] }), { message: 'Unknown profile "arch:desgin". Loaded profiles: eventline:core, eventline:eventmodeling, eventline:opinionated, eventline:slicerm, example:strict' });
 });
 
 // ---- User Story 3: @accept by namespace ----
@@ -129,7 +139,7 @@ const messages = (out, rule) => out.filter((f) => f.rule === rule).map((f) => f.
 
 test('@accept takes many-events and eventline.many-events alike', () => {
   for (const r of ['many-events', 'eventline.many-events']) {
-    const out = check(parse(ACCEPT(r)), { profile: 'eventmodeling' });
+    const out = check(parse(ACCEPT(r)), { profile: 'opinionated' });
     assert.deepEqual(out.filter((f) => f.rule === 'many-events').map((f) => f.accepted), [{ reason: 'decided' }], r);
     assert.deepEqual(messages(out, 'accept-invalid'), [], r);
   }
@@ -181,7 +191,7 @@ const implied = (opts) => buildBoard(parse(AUTOMATION), opts).nodes.some((n) => 
 test('the board draws the implied read model exactly when the resolved list includes eventline:eventmodeling', () => {
   assert.equal(implied({}), false);
   assert.equal(implied({ profiles: ['eventline:core'] }), false);
-  for (const p of ['workshop', 'eventmodeling', 'slicerm']) {
+  for (const p of ['eventmodeling', 'opinionated', 'slicerm']) {
     assert.equal(implied({ profile: p }), true, p);
     assert.equal(implied({ profiles: [`eventline:${p}`] }), true, p);
   }
@@ -192,5 +202,5 @@ test('profile and the one-element list share one board, and render takes profile
   const model = parse(AUTOMATION);
   assert.equal(buildBoard(model, { profile: 'slicerm' }), buildBoard(model, { profiles: ['eventline:slicerm'] }));
   assert.equal(render(model, 'eventmodel', 'mermaid', 'light', { profiles: ['example:strict'], extensions: [example] }), render(model, 'eventmodel', 'mermaid', 'light', { profile: 'eventmodeling' }));
-  assert.throws(() => render(model, 'eventmodel', 'svg', 'light', { profile: 'nope' }), { message: 'Unknown profile "nope". Loaded profiles: eventline:core, eventline:workshop, eventline:eventmodeling, eventline:slicerm' });
+  assert.throws(() => render(model, 'eventmodel', 'svg', 'light', { profile: 'nope' }), { message: 'Unknown profile "nope". Loaded profiles: eventline:core, eventline:eventmodeling, eventline:opinionated, eventline:slicerm' });
 });

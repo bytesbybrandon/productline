@@ -15,8 +15,8 @@
  *   - the events it emits hang beneath it as a small tree
  *   - a read model sits right of the latest event that feeds it, or just before its first reader when no event box feeds it
  *   - an event wakes a processor through a read model the policy reads with from [...]
- *     when one is fed by it; otherwise, under core, straight, and under workshop,
- *     eventmodeling and slicerm through an implied to-do read model
+ *     when one is fed by it; otherwise, under core, straight, and under
+ *     eventmodeling, opinionated and slicerm through an implied to-do read model
  *   - a processor sits right of what it reads, and the command or events it
  *     produces sit right of the processor
  *   - a command decides from the events in its on [...] with dotted arrows; facts with no box are a note

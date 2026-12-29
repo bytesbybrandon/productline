@@ -295,6 +295,7 @@ test('a failed load shows the error in place of the diagram; an edit does not re
   const h = fakePage();
   const pg = h.api.mount(h.root, {});
   await settle();
+  pg.setView({ profile: 'opinionated' });
   h.tab('context').click();
   h.fail();
   await settle();
@@ -385,7 +386,7 @@ test('the practice review checks a model after the diagram file loads, and says 
     assert.equal(h.scripts.length, 1);
     if (arrives) h.load(); else h.fail();
     const got = await list;
-    if (arrives) assert.equal(got.length, lib.check(lib.parse(LINKED), { profile: 'eventmodeling' }).length);
+    if (arrives) assert.equal(got.length, lib.check(lib.parse(LINKED), { profile: 'opinionated' }).length);
     else assert.match(got[0], /^Couldn't load the diagram file/);
   }
 });

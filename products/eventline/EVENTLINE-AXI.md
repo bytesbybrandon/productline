@@ -35,9 +35,10 @@ npx eventline-axi contexts <file>    # one row per context: name,role,descriptio
 # Its context follows its kind: where it is defined, or for an event where it is first recorded; blank with no contexts
 npx eventline-axi deps <file> <entity>
 
-# Validate against checklist (core), or eventline's guidelines, or the stricter set
+# Validate the language (core), what Event Modeling asks for as hints, eventline's own opinions too, or the stricter set
 npx eventline-axi validate <file>
 npx eventline-axi validate <file> --profile eventmodeling
+npx eventline-axi validate <file> --profile opinionated
 npx eventline-axi validate <file> --profile slicerm
 
 # validate exits 1 when a finding is an unaccepted error and 0 otherwise, the same in every format (toon, text and json)
@@ -130,17 +131,18 @@ Only `validate` reports what an extension finds; the other commands load the ext
 
 A profile belongs to a namespace and is written `namespace:name`, such as `eventline:slicerm` or `arch:design`; a bare name means `eventline`.
 `--profile` can be given more than once on `validate`, `diagram` and `diagrams`, and the profiles apply in order, later ones winning.
-An unknown profile stops the command with `error: Unknown profile "arch:desgin". Loaded profiles: eventline:core, eventline:workshop, eventline:eventmodeling, eventline:slicerm, ...`, listing every loaded profile.
+An unknown profile stops the command with `error: Unknown profile "arch:desgin". Loaded profiles: eventline:core, eventline:eventmodeling, eventline:opinionated, eventline:slicerm, ...`, listing every loaded profile.
 
 Every rule has a namespace, `eventline` for eventline's own, and a tier: `core` for eventline's rules, `extension` for an extension's, and `invariant` for errors that mean the model cannot be read.
 A loaded extension's rules run with `validate`, and its findings print as `namespace.rule`, such as `arch.unit-mixed-profile`; eventline's print as before.
 An extension rule that fails is one `error` finding, `kernel.rule-failed`, naming the rule and why, and every other rule still runs.
 
 `@accept(rule="many-events", reason="...")` and `@accept(rule="eventline.many-events", reason="...")` are the same, and `@accept(rule="arch.x", reason="...")` names an extension's rule.
+An `@accept` for a rule that the profiles leave off is not reported as unused.
 An `@accept` for a namespace that is not loaded is not invalid: `unchecked-namespace` counts it, as in `not checked: arch (1 accept)`.
 Nothing accepts an invariant or a `kernel` rule.
 
-The `slicerm` field that `rules --format json` gives three rules repeats the `eventline:slicerm` profile's severity map, and is deprecated in favour of the profile.
+The `slicerm` field that `rules --format json` gives two rules repeats the `eventline:slicerm` profile's severity map, and is deprecated in favour of the profile.
 
 A sidecar holds one namespace's text for a model, in a file named after the namespace, so another team edits its own file instead of the model's:
 
@@ -201,7 +203,7 @@ What a box uses is drawn before it.
 The commands of one boundary stay together when nothing between them comes from the earlier ones.
 Where something else stands between them, the boundary is drawn in parts, each with its name and number, such as `Order(id) · 1 of 2`.
 In a loop, the box an arrow comes back to is drawn again right of the arrow's source as a repeat marked `↻`, so no arrow runs back in time.
-A profile list that includes `eventline:eventmodeling`, directly or through another profile, such as `--profile eventmodeling`, `slicerm` or `workshop`, draws an implied to-do read model between them instead, as Event Modeling does.
+A profile list that includes `eventline:eventmodeling`, directly or through another profile, such as `--profile eventmodeling`, `opinionated` or `slicerm`, draws an implied to-do read model between them instead, as Event Modeling does.
 
 The diagrams only draw what the model says.
 Facts nobody emits show as a note under the command.
@@ -244,7 +246,7 @@ Its home view lists the contexts after the counts, with a hint to draw one, and 
 import { parse, check, render, linkMap, flowPaths, contexts, ParseError, KINDS } from 'eventline-axi';
 
 const model = parse(text);              // throws ParseError with .line on bad input
-const issues = check(model);            // same rules as `validate`; check(model, { profile: 'eventmodeling' }) adds the guidelines
+const issues = check(model);            // same rules as `validate`; check(model, { profile: 'eventmodeling' }) adds what Event Modeling asks for
 check(model, { profiles: ['eventmodeling', 'arch:design'], extensions: [arch] }); // later profiles win; profile and profiles together throw
 const svg = render(model, 'contextmap'); // kinds: KINDS; formats: svg (default), mermaid, dot
 const linked = render(model, 'context', 'svg', 'dark', { links: true }); // linkBase, href(target) tune the addresses

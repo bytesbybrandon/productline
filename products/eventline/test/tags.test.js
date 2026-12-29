@@ -73,7 +73,7 @@ test('US2: unsourced-tag-value, once per tag and missing name, in every profile'
     ['warn', 1, 'Tag "other" on event "swiped-right" reads "x", which the event\'s field list does not have. Add it to the fields or change the tag.'],
   ]);
   assert.equal(found(`event e-happened { a } @tags(k: sorted(m, n))\n`, 'unsourced-tag-value').length, 2);
-  for (const profile of ['core', 'workshop', 'eventmodeling', 'slicerm']) assert.equal(found(text, 'unsourced-tag-value', profile).length, 2, profile);
+  for (const profile of ['core', 'eventmodeling', 'opinionated', 'slicerm']) assert.equal(found(text, 'unsourced-tag-value', profile).length, 2, profile);
   assert.deepEqual(found(DATING, 'unsourced-tag-value'), []);
   // a field only a recording computes does not count
   const computed = 'event swiped-right { swiperId } @tags(day: swipedAt)\nuser -> swipe(swiperId)\n  --[default]--> [swiped-right { swiperId, swipedAt: clock.wall() }]\n';

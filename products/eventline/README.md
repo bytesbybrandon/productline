@@ -54,7 +54,8 @@ npx -y eventline-axi twitter-pure.dsl
 | :--- | :--- |
 | See what is in it | `eventline-axi commands|events|readmodels|policies <file>` |
 | Find mistakes | `eventline-axi validate <file>` |
-| Check it against eventline's guidelines, some drawn from Event Modeling | `eventline-axi validate <file> --profile eventmodeling` |
+| Get hints drawn from Event Modeling | `eventline-axi validate <file> --profile eventmodeling` |
+| Get eventline's own opinions too | `eventline-axi validate <file> --profile opinionated` |
 | See what depends on what | `eventline-axi deps <file> <name>` |
 | Draw it | `eventline-axi diagram eventmodel <file> -o board.svg` |
 | Draw everything | `eventline-axi diagrams <file> -o diagrams` |

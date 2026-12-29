@@ -26,7 +26,7 @@ A short map of the code, for people changing it.
 | Flows | `lib/flows.js` | What each step of a `flow` names, model-wide, and what connects one step to the next; the model, the check, the flow diagram, its links and the playground highlight all read it. |
 | Flow checks | `lib/rules/flows.js` | `flow-step` and `flow-gap`. |
 | Flow diagram | `lib/diagram/flow.js` | Draws each flow as a row of its steps, with an arrow only where two steps connect. |
-| Rules | `lib/rules/` | The validation rules. `core.js` is the language, `profile.js` the Event Modeling and stricter rules, `catalogue.js` says what each rule means. |
+| Rules | `lib/rules/` | The validation rules. `core.js` is the language, `profile.js` the rule sets on top of it, `catalogue.js` says what each rule means. |
 | Comments | `lib/comments.js` | Finds the block comments of a model text. The parser reads through them, and the playground and the app editor paint and skip the same ones. |
 | Library entry | `lib/index.js`, `lib/diagram/index.js` | The public API: `parse`, `check`, `render`. Nothing in this path touches the file system. |
 
@@ -36,7 +36,7 @@ A diagram draws only what the model states.
 
 - A command's `on [...]` fact that nobody emits shows as `(assumed)`, or `(declared)` when the model declares it, in the command's `checks` note, not as a node, unless a policy starts on that event or a read model is fed by it, which gives it a box.
 - The board draws an unnamed `automation` processor for a rule with no worker, which the model does not write.
-- Under the `workshop`, `eventmodeling` and `slicerm` rule sets the board also draws an implied read model, drawn dashed, because those rule sets teach the to-do read model.
+- Under the `eventmodeling`, `opinionated` and `slicerm` rule sets the board also draws an implied read model, drawn dashed, because those rule sets teach the to-do read model.
   An event that nothing in the model records comes from outside and gets none.
   Under `core` it does not, because the model states no read model, and the event's arrow runs straight into the processor.
 - A command that a policy calls but nobody declared is drawn dashed and marked "not modeled".
@@ -49,7 +49,7 @@ That is how `in Boundary(key)` came to exist.
 ## Rules
 
 Every rule is listed once in `lib/rules/catalogue.js`, with its namespace (`eventline`), tier (`core`), profile, severity, category, why and how to fix it.
-eventline's four profiles are written there too, as kernel profile definitions (`PROFILE_DEFS`): `includes`, a `severity` map and `demote`.
+eventline's four profiles are written there too, as kernel profile definitions (`PROFILE_DEFS`): `includes` and a `severity` map.
 `lib/rules/profiles.js` turns `profile` or `profiles` into the kernel's resolved profiles with `resolveProfiles`: against the catalogue as a fixed host, cached per list, or against the registry when extensions are loaded.
 `check(model, { profile })` or `check(model, { profiles })` runs the core rules, then the rule sets the resolved list turns on, takes each finding's severity from it, and gives each finding its category, namespace, tier, the statement it is about and where that statement ends.
 `@accept` rule text is read with the kernel's `acceptRule`, so `rule`, `eventline.rule` and `ns.rule` all work.
@@ -78,7 +78,7 @@ The board graph is internal and is not public API; the library API and the outpu
   By default, and in every CLI output, the board draws every element.
 - When an event starts a policy and no `from [...]` read model it reads is fed by that event, the board under `core` draws a solid `triggers` arrow from the event to the processor, which sits in the column after the event.
   The arrow carries the rule's guard for an unnamed policy and no label for a named one.
-- Under `workshop`, `eventmodeling` and `slicerm` the board instead draws an implied read model with the id `implied:<event>` between the event and the processor, unless nothing in the model records the event.
+- Under `eventmodeling`, `opinionated` and `slicerm` the board instead draws an implied read model with the id `implied:<event>` between the event and the processor, unless nothing in the model records the event.
   There is one per triggering event, shared by every policy that event triggers.
   It takes the source lines of those policies and has no links.
 - A policy that starts on `from [...]` has no event and no implied read model.
@@ -213,7 +213,8 @@ Known limit: a single-file model is read as written, and `parse()` turns a lone 
 `check()` requires it only when extensions are given, and `scripts/build-site.js` bundles a stub in its place that throws, so the browser runs no extension and the kernel's registry stays out of the bundle.
 It then resolves the profile list against the registry and runs the loaded extensions' rules with the kernel's `runRules`, which turns a rule that throws or reports outside its namespace into one `rule-failed` finding with a `cause`.
 eventline's host definition, in `lib/rules/host.js`, holds every catalogue rule, each `core`, and the four profiles (#161).
-The eventmodeling and slicerm rule sets are checks in an extension's shape: each is one `check(view)` on its set's first rule (`hotspot-open`, `rejection-uncovered`), reads only `view.model`, and reports only rules of its own profile; the core rules have no check and run built in.
+The eventmodeling, opinionated and slicerm rule sets are checks in an extension's shape: each is one `check(view)` on one rule of its set (`unsourced-event-field`, `hotspot-open`, `rejection-uncovered`), reads only `view.model`, and reports only rules of its own profile; the core rules have no check and run built in.
+Nine rules of the sets, such as `no-events` and `freshness`, are found by `core.js` on its way through the model, and `check` drops what the resolved profiles leave off.
 With extensions, `runRules` runs the sets beside the extensions' rules, skipping a rule the profiles leave off.
 Without them, `runSets` in the same module runs the active checks on the plain model, so the browser loads neither the registry nor the read-only view; `test/rulesets.test.js` pins the two paths to the same findings.
 The kernel's conformance suite runs on the host definition for every example.
