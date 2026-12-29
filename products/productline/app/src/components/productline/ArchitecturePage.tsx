@@ -99,15 +99,16 @@ function Waiting({ p, v, files, held, failed, onRetry }: ArchitectureProps & { h
         <aside
           aria-label="Model and design"
           style={{ "--drawer-width": `${left}rem` } as CSSProperties}
-          className="absolute inset-y-0 left-0 z-20 flex w-drawer-overlay flex-col border-r bg-background lg:relative lg:z-auto lg:w-[min(var(--drawer-width),50vw)] lg:shrink-0"
+          className="absolute inset-y-0 left-0 z-20 flex w-drawer-overlay flex-col border-r bg-background md:flex-row lg:relative lg:z-auto lg:w-[min(var(--drawer-width),50vw)] lg:shrink-0"
         >
-          {/* Where the workspace has its tabs. */}
-          <div className="mt-3 min-h-[6.75rem] shrink-0 px-4">
-            <div className="lg:hidden">{says}</div>
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            <div className="flex min-h-full flex-col p-4">
-              <ModelTab p={p} files={files} panel={<ModelPanel p={p} className="model-panel-fill" />} />
+          {/* Where the workspace has its tabs: a bar, or on a phone a row. */}
+          <div className="hidden w-tab-bar shrink-0 border-r md:block" />
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <div className="mt-3 min-h-[2.3125rem] shrink-0 px-4 md:mt-0 md:min-h-10 md:pt-3 lg:hidden">{says}</div>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <div className="flex min-h-full flex-col p-4">
+                <ModelTab p={p} files={files} panel={<ModelPanel p={p} className="model-panel-fill" />} />
+              </div>
             </div>
           </div>
         </aside>
