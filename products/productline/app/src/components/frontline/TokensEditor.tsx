@@ -114,7 +114,10 @@ export function TokensEditor({ tokens, home = "model", off, unapplied, onChange,
       </div>
       <p className="note" id="tokens-note">The screens follow as you type. Changes are kept in this browser with the {home}.</p>
       {read && <Colors rows={colors} onPicked={picked} onPick={(name, hex) => { const to = withColor(picking ?? text, read.set, name, hex); setPicking(to); apply(to); }} />}
-      <label htmlFor="tokens-text">The whole file</label>
+      <div className="tokens-pane__file">
+        <label htmlFor="tokens-text">The whole file</label>
+        <a href={`${__FRONTLINE_BASE__}docs/#tokens-file`} target="_blank" rel="noopener" aria-label="What it can set, in a new tab">What it can set</a>
+      </div>
       <textarea
         ref={box}
         id="tokens-text"

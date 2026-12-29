@@ -43,6 +43,7 @@ test("the tokens file is written here: the screens follow, a mistake waits, and 
   await expect(modelText(page)).toBeHidden();
   await expect(page.locator("#tokens-note")).toContainText("Changes are kept in this browser with the project.");
   await expect(undoButton(page)).toBeDisabled(); // looking changes nothing
+  await expect(page.getByRole("link", { name: "What it can set, in a new tab" })).toHaveAttribute("href", /\/frontline\/docs\/#tokens-file$/);
   await file(page).fill(accent("#123456"));
   await expect.poll(() => look(page)).toBe("#123456");
   await page.getByLabel("accent", { exact: true }).fill("#654321");
