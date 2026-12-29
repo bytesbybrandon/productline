@@ -22,7 +22,7 @@ const [SUGGESTED] = base.copy.filter((c) => c.trigger.includes(CHECKS[0].name));
 /** The sections that need the full design's code. They are the last ones, so nothing moves when they arrive. */
 const Late = lazy(() => import("@/components/frontline/docs/Late").catch((error) => {
   reportError(error, "the end of the docs page did not load");
-  return { default: () => <p role="alert">The rest of this page did not load. Reload the page to try again.</p> };
+  return { default: () => <p role="alert">Playing a flow and The tokens file did not load. Reload the page, or read about them in <a href={`${README}#your-own-look`}>the README</a>.</p> };
 }));
 
 const Contents = () => (

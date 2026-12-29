@@ -45,7 +45,9 @@ test("the tokens file's section shows what the smallest file changes, and has a 
 test("when the last two sections can't load, the page keeps the rest and says so", async ({ page }) => {
   await page.route(/\/assets\/Late-/, (route) => route.abort());
   await page.goto("./docs/");
-  await expect(page.getByRole("alert")).toHaveText("The rest of this page did not load. Reload the page to try again.");
+  const says = page.getByRole("alert");
+  await expect(says).toHaveText("Playing a flow and The tokens file did not load. Reload the page, or read about them in the README.");
+  await expect(says.getByRole("link", { name: "the README" })).toHaveAttribute("href", /frontline\/README\.md#your-own-look$/);
   await expect(page.locator("#cli")).toBeAttached();
 });
 

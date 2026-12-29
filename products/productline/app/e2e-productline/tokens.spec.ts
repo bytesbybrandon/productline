@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
 import fs from "node:fs";
 import { DEFAULT_ARCH, DOC_VERSION } from "archline-axi";
-import { board, hideSide, modelText, openProjects, record, savedState, seed, stored, undoButton } from "./helpers";
+import { board, hideSide, modelText, openProjects, record, savedState, seed, projectId, stored, undoButton } from "./helpers";
 
 // The tokens file written and edited on the Screens side (spec 086, issue 472): one undo list, and no text that waits is lost without asking.
 const library = fs.readFileSync(new URL("../src/examples/frontline/tool-library.dsl", import.meta.url), "utf8");
@@ -207,6 +207,30 @@ test("a correction's Undo in the panel asks too, and shows the text it changed",
   await expect(gap).toHaveCount(1);
   await expect(modelText(page)).toBeVisible();
   await expect(modelText(page)).toHaveValue(library);
+});
+
+test("Save as a new project asks before a text that is not applied is lost, and No keeps it", async ({ page, context }) => {
+  await open(page, accent("#123456"));
+  await menu(page, "Edit here");
+  await file(page).fill(accent("#222222"));
+  await file(page).fill(WAITS);
+  await expect.poll(() => tokensOf(page)).toBe(accent("#222222"));
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await (await openProjects(other)).getByRole("menuitem", { name: "Delete a", exact: true }).click();
+  await other.getByRole("button", { name: "Delete", exact: true }).click();
+  const save = button(page, "Save as a new project");
+  await expect(save).toBeVisible();
+  await expect(file(page)).toHaveValue(WAITS);
+  expect(await asked(page, false, () => save.click())).toBe(1);
+  await expect(file(page)).toHaveValue(WAITS);
+  await expect(save).toBeVisible();
+  expect(await asked(page, true, () => save.click())).toBe(1);
+  await expect(save).toHaveCount(0);
+  await expect(file(page)).toHaveCount(0);
+  const fresh = await projectId(page);
+  expect(fresh).not.toBe("a");
+  expect((await stored(page, fresh)).project.screens.tokens).toBe(accent("#222222"));
 });
 
 test("another tab's file shows in the open editor, and a text that waits here stays", async ({ page, context }) => {
