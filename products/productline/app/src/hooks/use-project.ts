@@ -34,6 +34,7 @@ import { createParseCache } from "@/lib/model/parse-cache";
 import { statusOf, type Status } from "@/lib/model/status";
 import { placeAfter, placeIn, readAddress, writeAddress, type Side } from "@/lib/model/side";
 import type { Profile } from "@/lib/model/findings";
+import type { Shown } from "@/lib/model/contexts-view";
 import { headOf, readLinkView, withSide, writeLinkView, type LinkView } from "@/lib/model/link-view";
 import { STARTER } from "@/lib/model/starter";
 
@@ -94,6 +95,8 @@ interface Tab {
   place: string;
   /** Which of eventline's checks run: read when the project opens, then the person's choice, which Back does not undo (spec 098). */
   profile: Profile;
+  /** The part of the model that is shown, where it is not what the model opens on: from the address, then kept in it. */
+  part?: Shown;
   /** The switch opened the side, so it goes to the chosen name; an address opens its own place (spec 091 FR-016). */
   switched: boolean;
   /** The text before each correction made since anything else changed the project (spec 086 FR-014). */
@@ -185,24 +188,27 @@ function takenFrom(mine: ProjectRecord): ProjectNotice {
   const parts = store.lost(mine);
   return parts.length ? { kind: "conflict", parts, mine } : null;
 }
-/** What the link, or else the address, says about how to look at this project; without a set of checks, the start one runs. */
-function askedFor(record: ProjectRecord | Draft, { link, profile = "core" }: { link?: string; profile?: Profile }): ReturnType<typeof readLinkView> & { place: string; profile: Profile } {
+const DRAFT = "#draft";
+/** What the link, or else the address, says about how to look at this project; without either, the given look. */
+function askedFor(record: ProjectRecord | Draft, { link, look = {} }: { link?: string; look?: Partial<LinkView> }): ReturnType<typeof readLinkView> & { place: string; look: Pick<Tab, "profile" | "part"> } {
   const { view, side } = readLinkView(link ?? window.location.hash);
-  if (link) return { view, side, place: placeIn(link), profile: view.profile ?? profile };
-  if (address().id !== record.id) return { view: {}, side: null, place: "", profile };
-  return { view: {}, side, place: placeIn(window.location.hash), profile: view.profile ?? profile };
+  const start = { profile: "core" as Profile };
+  if (link) return { view, side, place: placeIn(link), look: { ...start, ...view } };
+  if (address().id !== record.id) return { view: {}, side: null, place: "", look: { ...start, ...look } };
+  return { view: {}, side, place: placeIn(window.location.hash), look: { ...start, ...view } };
 }
 // What is on screen is not in storage, and only the person can settle it.
 const unsaved = (t: Tab | null) => ["conflict", "deleted", "storage"].includes(t?.notice?.kind ?? "");
 // Nor has the person a file of it, so leaving it would lose it.
 const unkept = (t: Tab | null) => unsaved(t) && t!.downloaded !== t!.record;
+const lookOf = ({ profile, part }: Tab) => ({ profile, part });
 /** The address of what is on screen. */
 function addressOf(t: Tab): string {
-  if (saved(t.record)) return writeAddress(t.record.id, t.side, t.place, t.profile);
+  if (saved(t.record)) return writeAddress(t.record.id, t.side, t.place, lookOf(t));
   if (t.link) return t.link;
-  // A draft of this page's own has no address but its checks, which only the first draft reads again.
-  const checks = writeLinkView({ profile: t.profile }, null);
-  return window.location.pathname + window.location.search + (checks && `#draft${checks}`);
+  // A draft of this page's own has no address but its look, which only the first draft reads again.
+  const look = writeLinkView(lookOf(t), null);
+  return window.location.pathname + window.location.search + (look && `${DRAFT}${look}`);
 }
 const showAddress = (t: Tab) => window.history.replaceState(null, "", addressOf(t));
 /** The part another tab changed; a text or a tokens file clears the undo list here, and moved boxes do not. */
@@ -331,7 +337,7 @@ export function useProject() {
   }, [adopt, fail, redraw, sync]);
 
   const show = useCallback(
-    (record: ProjectRecord | Draft, opts: { readOnly?: boolean; unreadable?: "newer" | "damaged" | null; link?: string; profile?: Profile } = {}) => {
+    (record: ProjectRecord | Draft, opts: { readOnly?: boolean; unreadable?: "newer" | "damaged" | null; link?: string; look?: Partial<LinkView> } = {}) => {
       const t = tab.current;
       if (t?.history) t.history.flush();
       const asked = askedFor(record, opts);
@@ -356,7 +362,8 @@ export function useProject() {
         namesText: "",
         side: asked.side,
         place: asked.place,
-        profile: asked.profile,
+        profile: asked.look.profile,
+        part: asked.look.part,
         switched: false,
         fixed: [],
         stepped: null,
@@ -409,7 +416,7 @@ export function useProject() {
     const last = store.meta().last;
     const opened = open(hashId(), true) || openLink(window.location.hash);
     if (opened !== true) {
-      if (!open(typeof last === "string" ? last : null, false)) show(firstDraft(), { profile: readLinkView(window.location.hash).view.profile });
+      if (!open(typeof last === "string" ? last : null, false)) show(firstDraft(), { look: headOf(window.location.hash) === DRAFT ? readLinkView(window.location.hash).view : {} });
       tab.current!.refused = opened || null;
     }
   }
@@ -571,12 +578,11 @@ export function useProject() {
     [sync],
   );
 
-  // Chooses which checks run: no new stop for Back.
-  const setProfile = useCallback(
-    (profile: Profile) => {
-      const t = tab.current!;
-      t.profile = profile;
-      t.link &&= withSide(t.link, t.side, profile) + placeAfter(t.side, t.place);
+  // Chooses which checks run, or says which part of the model is shown: no new stop for Back.
+  const setLook = useCallback(
+    (look: Partial<Pick<Tab, "profile" | "part">>) => {
+      const t = Object.assign(tab.current!, look);
+      t.link &&= withSide(t.link, t.side, lookOf(t)) + placeAfter(t.side, t.place);
       showAddress(t);
       sync();
     },
@@ -920,7 +926,7 @@ export function useProject() {
         t.switched = false;
         t.side = readLinkView(hash).side;
         t.place = placeIn(hash);
-        t.link = withSide(hash, t.side, t.profile) + placeAfter(t.side, t.place);
+        t.link = withSide(hash, t.side, lookOf(t)) + placeAfter(t.side, t.place);
         return showAddress(t);
       }
       const isLink = readLink(hash, { parse: cachedParse }).kind !== "none";
@@ -942,7 +948,7 @@ export function useProject() {
         t.side = side;
         t.switched = false;
         t.place = placeIn(window.location.hash);
-        // The stop was written before the last choice of checks.
+        // The stop was written before the last choice of checks or context.
         showAddress(t);
         flushFirst();
       } else if (!flushFirst() || unkept(t)) {
@@ -1005,7 +1011,8 @@ export function useProject() {
     place: t.place,
     setPlace,
     profile: t.profile,
-    setProfile,
+    part: t.part,
+    setLook,
     /** The page's one parse per text (spec 086 FR-015). */
     parse: cachedParse,
     fixed: t.fixed,

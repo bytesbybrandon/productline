@@ -6,7 +6,7 @@ import { OPENS_AT, type ModelView } from "@/hooks/use-model-view";
 import type { ProjectTab } from "@/hooks/use-project";
 import { loadEngine } from "@/lib/eventline-app";
 import type { Drawable } from "@/lib/model/board-view";
-import { contextsIn, EVERYTHING, lineOfContext, OVERVIEW, placeOf, type ContextRow, type Shown } from "@/lib/model/contexts-view";
+import { askedIn, contextsIn, EVERYTHING, lineOfContext, OVERVIEW, placeOf, type ContextRow, type Shown } from "@/lib/model/contexts-view";
 import { boxesIn } from "@/lib/model/names";
 import { contextsOfBox, opensOn } from "@/lib/model/one-context";
 
@@ -46,7 +46,8 @@ export function useWhere(p: ProjectTab, v: ModelView, editor: React.RefObject<Ed
   const { rows, names, shown: said, linked, ready } = useShown(engine, model, v);
   const [told, setTold] = useState("");
   const boxes = useMemo(() => (model ? boxesIn(model) : []), [model]);
-  const before = () => (v.context ? v.context.shown : model && !linked ? opensOn(model) : EVERYTHING);
+  const choice = v.context ?? askedIn([...new Set(model?.contexts.map((c) => c.name))], names, v.part);
+  const before = () => (choice ? choice.shown : model && !linked ? opensOn(model) : EVERYTHING);
   // Without the row there would be no way out of a context, so everything is shown.
   const shown = ready ? said : kit === "failed" ? EVERYTHING : before();
   const homes = (id: string | null) => {
