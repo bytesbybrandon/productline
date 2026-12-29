@@ -8,7 +8,7 @@ const { acceptRule, canAccept } = require('@productline/kernel/diagnostics');
 const { coreIssues } = require('./core');
 const { flowIssues } = require('./flows');
 const { annotationIssues } = require('./annotations');
-const { scheduleIssues, scenarioStepIssues, scenarioFieldIssues, hotspotIssues, acceptIssues, eventContract, sliceOf } = require('./profile');
+const { scheduleIssues, scenarioStepIssues, scenarioFieldIssues, hotspotIssues, acceptIssues, eventContract, dependencyCycles, sliceOf } = require('./profile');
 
 const DOCS = 'https://bytesbybrandon.github.io/productline/eventline/docs/rules/#';
 
@@ -207,7 +207,7 @@ function check(model, opts = {}) {
   const loaded = ext ? new Set(['eventline', ...ext.loaded]) : ONLY_EVENTLINE;
   // eventline's rule sets (#161): the kernel ran them with the extensions' rules, or runSets runs them here without the registry
   const sets = ext ? ext.sets : runSets(model, profiles);
-  const found = [...coreIssues(model), ...flowIssues(model), ...scheduleIssues(model), ...scenarioStepIssues(model), ...scenarioFieldIssues(model), ...hotspotIssues(model), ...eventContract(model), ...acceptIssues(model, rule, loaded), ...annotationIssues(model, ext && ext.loaded)]
+  const found = [...coreIssues(model), ...flowIssues(model), ...scheduleIssues(model), ...scenarioStepIssues(model), ...scenarioFieldIssues(model), ...hotspotIssues(model), ...eventContract(model), ...dependencyCycles(model), ...acceptIssues(model, rule, loaded), ...annotationIssues(model, ext && ext.loaded)]
     .filter((f) => !BY_ID.has(f.rule) || profiles.active('eventline', f.rule)); // core.js also finds nine rules of the sets; enrich refuses an unknown one
   found.push(...sets.found);
   const list = statements(model);

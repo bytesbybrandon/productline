@@ -27,15 +27,15 @@ test('the default profile is core, and each profile includes the one before it',
   assert.throws(() => check(parse(SHOP), { profile: 'nope' }), /Unknown profile "nope"/);
 });
 
-test('every rule that can report is in the catalogue, with its own text, and reports a severity a profile gives it', () => {
+test('every rule that can report is in the catalogue, with its own text, and reports the severity its profile gives it', () => {
   const seen = new Set();
   const texts = [...['twitter-pure', 'billing', 'rate-limiter', 'payment-webhook'].map(example), SHOP.replace('sku }', 'sku, x }')];
-  for (const text of texts) for (const profile of PROFILES) for (const i of found(text, profile)) seen.add(`${i.rule}:${i.severity}`);
+  for (const text of texts) for (const profile of PROFILES) for (const i of found(text, profile)) seen.add(`${profile}:${i.rule}:${i.severity}`);
   const byId = new Map(RULES.map((r) => [r.id, r]));
   for (const key of seen) {
-    const [id, severity] = key.split(':');
+    const [profile, id, severity] = key.split(':');
     assert.ok(byId.has(id), `${id} reports but is not in lib/rules/catalogue.js`);
-    assert.ok(PROFILES.some((p) => resolve([p]).severity('eventline', id) === severity), `${id} reports ${severity}, the catalogue says ${byId.get(id).severity}`);
+    assert.equal(severity, resolve([profile]).severity('eventline', id), `${id} under ${profile}`);
   }
   assert.equal(new Set(RULES.map((r) => r.id)).size, RULES.length, 'rule ids are unique');
   for (const r of RULES) {

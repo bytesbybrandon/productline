@@ -368,7 +368,7 @@ function loops(edges) {
 
 /**
  * The commands and policies that can start, as the nodes of dependencyCycles. A plain on [...] fact must have happened and a * fact may
- * read none; a policy waits for its event or for any event of its read models; an event that nothing records can always happen.
+ * read none; a policy waits for its event or for any event of its read models; an event that nothing records, or whose declaration names an outside system, can always happen.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
@@ -380,7 +380,7 @@ function loops(edges) {
  */
 function startable(model) {
   const started = new Set();
-  const happened = new Set();
+  const happened = new Set(model.declarations.filter((d) => systemsOf(d).length).map((d) => d.name));
   const can = (event) => happened.has(event) || !(model.events.get(event) || { emittedBy: [] }).emittedBy.length;
   const fills = (f) => !f.target || f.target.els.some((v) => !v.sources.length || v.sources.some((s) => can(s.name)));
   const wakes = (p) => (p.trigger.event ? can(p.trigger.event) : !p.trigger.readModels || p.from.some(fills));
@@ -400,7 +400,7 @@ function startable(model) {
   return started;
 }
 
-/* Loops of commands and policies in which nothing can ever start. A to-do read model that an automation's own outcome ticks off is no such loop. */
+/* Loops of commands and policies that nothing in the model starts. A to-do read model that an automation's own outcome ticks off is no such loop. */
 function dependencyCycles(model) {
   const out = [];
   const nodes = new Map();
@@ -424,7 +424,7 @@ function dependencyCycles(model) {
   const started = found.length ? startable(model) : null;
   for (const group of found.filter((g) => !g.some((k) => started.has(k)))) {
     const ordered = group.sort((a, b) => nodes.get(a).line - nodes.get(b).line);
-    out.push(issue('dependency-cycle', `${ordered.map((k) => nodes.get(k).label).join(', ')} wait on each other in a loop, so none of them can ever start. Break it with an event that does not depend on the others`, nodes.get(ordered[0]).line));
+    out.push(issue('dependency-cycle', `${ordered.map((k) => nodes.get(k).label).join(', ')} wait on each other, and nothing in the model starts them. Add a first step, or @source(system="...") on an event that comes from outside`, nodes.get(ordered[0]).line));
   }
   return out;
 }
@@ -684,11 +684,14 @@ const automationReadsEvent = (model) => model.policies.filter((p) => Model.needs
   return issue('automation-reads-event', `${who} starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as ${rm}(...) fed by ${ev}, and start from it: ${onEvent}"${head}from [${rm}] -> ..."`, p.line);
 });
 
+/* The outside systems that an event declaration names with @source(system="..."). */
+const systemsOf = (d) => [].concat((d.annotations && d.annotations.source) || []).map((s) => s.system).filter(Boolean);
+
 /* The outside systems of each event that nothing in the model records and whose declaration names one with @source(system="..."). */
 function outsideSystems(model) {
   const by = new Map();
   for (const d of model.declarations) {
-    const named = [].concat((d.annotations && d.annotations.source) || []).map((s) => s.system).filter(Boolean);
+    const named = systemsOf(d);
     if (named.length && !model.events.get(d.name).emittedBy.length) by.set(d.name, [...(by.get(d.name) || []), ...named]);
   }
   return by;
@@ -745,7 +748,7 @@ function translationSystems(model) {
 module.exports = {
   names,
   keys,
-  scheduleIssues, scenarioStepIssues, scenarioFieldIssues, hotspotIssues, acceptIssues, eventContract,
+  scheduleIssues, scenarioStepIssues, scenarioFieldIssues, hotspotIssues, acceptIssues, eventContract, dependencyCycles,
   /**
    * The eventmodeling rules that are not checked in core.js, where no-events, view-sources and assumed-events are.
    *
@@ -763,13 +766,13 @@ module.exports = {
    *
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
-   * - Complexity: O((c + v)² + c·o·w·p) where c = commands, v = read models, p = policies, o = on facts, w = emitters per event (scenarioCoverage and dependencyCycles rescan lists per item); budget O(model size) (derived by reading the code)
+   * - Complexity: O((c + v)² + c·o·w·p) where c = commands, v = read models, p = policies, o = on facts, w = emitters per event (scenarioCoverage rescans lists per item); budget O(model size) (derived by reading the code)
    * - Cyclomatic Complexity (CC): 1 measured; target <= 8
    * - Branch Coverage: 100% measured; target >= 90%
    * - CRAP Score: 1.0 measured; threshold <= 10
    * - Caching: none
    */
-  opinionatedIssues: (model) => [...hotspotOpen(model), ...dependencyCycles(model), ...scenarioCoverage(model), ...dedupeCoverage(model), ...workerUndeclared(model), ...crossContextReads(model), ...hints(model), ...idCoverage(model)],
+  opinionatedIssues: (model) => [...hotspotOpen(model), ...scenarioCoverage(model), ...dedupeCoverage(model), ...workerUndeclared(model), ...crossContextReads(model), ...hints(model), ...idCoverage(model)],
   /**
    * All slicerm-profile rules.
    *
