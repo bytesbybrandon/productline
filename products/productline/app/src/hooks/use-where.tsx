@@ -5,9 +5,8 @@ import { later } from "@/hooks/use-later";
 import { OPENS_AT, type ModelView } from "@/hooks/use-model-view";
 import type { ProjectTab } from "@/hooks/use-project";
 import { loadEngine } from "@/lib/eventline-app";
-import { litLines } from "@/lib/model/board-lines";
 import type { Drawable } from "@/lib/model/board-view";
-import { contextsIn, EVERYTHING, OVERVIEW, placeOf, type ContextRow, type Shown } from "@/lib/model/contexts-view";
+import { contextsIn, EVERYTHING, lineOfContext, OVERVIEW, placeOf, type ContextRow, type Shown } from "@/lib/model/contexts-view";
 import { boxesIn } from "@/lib/model/names";
 import { contextsOfBox, opensOn } from "@/lib/model/one-context";
 
@@ -84,13 +83,13 @@ export function useWhere(p: ProjectTab, v: ModelView, editor: React.RefObject<Ed
       go(shown === EVERYTHING || (shown && homes(place.id).includes(shown)) ? shown : place.context, place.id);
     },
   };
+  const lineOf = (context: Shown) => lineOfContext(model, context, p.record.text, p.namesText);
   // A context chosen in the row or by its card also brings its first line into view, as on the Model side.
   const chosen: Where = {
     ...where,
     open: (context) => {
       where.open(context);
-      const line = model?.contexts.find((c) => c.name === context)?.line;
-      const now = line && litLines([[line, line]], p.record.text, p.namesText)[0];
+      const now = lineOf(context);
       if (now) editor.current?.reveal(now);
     },
   };
@@ -108,5 +107,5 @@ export function useWhere(p: ProjectTab, v: ModelView, editor: React.RefObject<Ed
       )
     );
   const overview = shown !== OVERVIEW ? null : typeof kit === "object" ? <kit.Cards where={chosen} /> : <p role="status" className="mp-note text-sm text-muted-foreground">Loading the contexts.</p>;
-  return { ...where, row, overview };
+  return { ...where, row, overview, starts: () => lineOf(shown) };
 }

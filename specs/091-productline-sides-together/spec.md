@@ -175,6 +175,7 @@ It has not changed since `243b26f`, the version [spec 078's parity list](../078-
   While a flow is played, the screens of every context take part.
 - **FR-032**: The texts, the tabs, the metrics and the counts MUST stay about the whole project.
   Choosing a context also brings its first line into view in the model's text, as on the Model side.
+  Opening another side while a context and no name is chosen opens the text at that line too; a chosen name wins.
   The choice lasts as long as the project is open: a reload shows again what the model opens on.
 
 ### Limits
