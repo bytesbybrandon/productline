@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { saveFile } from "@/lib/save-file";
-import { ChevronDown, Minus, Plus } from "lucide-react";
+import { ChevronDown, Minus, MoreHorizontal, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BoardCanvas } from "@/components/model/BoardCanvas";
 import { ContextBar } from "@/components/model/ContextBar";
@@ -40,9 +40,9 @@ function ZoomBar({ v, scale }: { v: ModelView; scale: number }) {
           {Math.round(scale * 100)}%
         </span>
         {by("Zoom in", STEP, <Plus className="h-4 w-4" />)}
-        <div className="mx-1 h-6 w-px bg-border" aria-hidden="true" />
+        <div className="mx-1 h-6 w-px bg-border max-sm:hidden" aria-hidden="true" />
         {FITS.map(([mode, name]) => (
-          <Button key={mode} variant={v.zoom === mode ? "default" : "ghost"} size="sm" className="h-8 rounded-xl px-2 text-xs [@media(pointer:coarse)]:h-11" aria-pressed={v.zoom === mode} onClick={() => zoom(v.zoom === mode ? 1 : mode)}>
+          <Button key={mode} variant={v.zoom === mode ? "default" : "ghost"} size="sm" className="h-8 rounded-xl px-2 text-xs max-sm:hidden [@media(pointer:coarse)]:h-11" aria-pressed={v.zoom === mode} onClick={() => zoom(v.zoom === mode ? 1 : mode)}>
             {name}
           </Button>
         ))}
@@ -69,12 +69,22 @@ function Options({ v, kind, narrowed, svg, loose, onLoose, light, onLight }: Opt
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" className="ml-auto h-8 shrink-0 rounded-xl px-2 text-xs">
-          Options
-          <ChevronDown className="ml-1 h-3.5 w-3.5" />
+        <Button variant="ghost" size="sm" className="ml-auto h-8 shrink-0 rounded-xl px-2 text-xs" aria-label="Options of the drawing">
+          <span className="max-sm:hidden">Options</span>
+          <ChevronDown className="h-3.5 w-3.5 max-sm:hidden" />
+          <MoreHorizontal className="h-4 w-4 sm:hidden" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60 rounded-xl">
+        {/* Where the zoom bar has no room for them. */}
+        <DropdownMenuRadioGroup className="sm:hidden" value={String(v.zoom)} onValueChange={(mode) => v.change({ zoom: mode as Zoom })}>
+          {FITS.map(([mode, name]) => (
+            <DropdownMenuRadioItem key={mode} value={mode} className={item}>
+              {name}
+            </DropdownMenuRadioItem>
+          ))}
+          <DropdownMenuSeparator />
+        </DropdownMenuRadioGroup>
         <DropdownMenuCheckboxItem className={item} checked={loose} onCheckedChange={onLoose}>
           Show loose ends
         </DropdownMenuCheckboxItem>
