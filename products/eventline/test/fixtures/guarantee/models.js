@@ -73,7 +73,7 @@ const BROKEN = [
   'U -> go()',
   'U -> go() on a',
   'U -> go() from V',
-  'U -> go() in B', 'U -> go() in A(x), B(y)', 'U -> go() in A(x) in B(y)', 'U -> go() in A(x),\n  in C.B(y)\n  --[default]--> [e]',
+  'U -> go() in B', 'U -> go() in A(x), B(y)', 'U -> go() in A(x) in B(y)', 'U -> go() in A(x),\n  in C.B(y)\n  --[default]--> [e]', 'U -> go() in A(x), B(y',
   'U -> go()\n  --[a]--> b',
   'U -> go()\n  --[always]--> b',
   'U -> go()\n  --[a]--> [b c]',

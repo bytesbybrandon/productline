@@ -48,7 +48,6 @@ const EXAMPLES = new Map([
   ['view Cart(cartId) = [item-added] => { items }', whole],
   ['readmodel Cart(cartId) = [item-added] => { items }', whole],
   ['event item-added { itemId }', whole],
-  ['event item-bought { itemId, customerId } @tags(customer: customerId)', whole],
   ['flow Checkout { pay, ship }', whole],
   ['flow Checkout "from cart to payment" { pay, ship }', whole],
   ['scenario "sold out" {', (e) => `Customer -> buy()${OUTCOME}\n${e}\n  a customer buys the last item\n}`],
@@ -72,17 +71,20 @@ test('every example in a message is one of these, and every one of these is in a
   assert.deepEqual(longest.filter((e) => !seen.has(e)), []);
 });
 
-test('what a second boundary is told to write works as a whole', () => {
-  const issues = check(parse(`system Shop {}
+test('what a second boundary is told to write is led on by the findings, until the model has none', () => {
+  const model = (event) => check(parse(`system Shop {}
 actor Customer { auth: session }
 boundary Order(itemId)
-event item-bought { itemId, customerId } @tags(customer: customerId, item: itemId)
+${event}
 Customer -> buy(itemId, customerId) in Order(itemId)
   on [item-bought*(#customer: customerId) as bought]
   --[count(bought) > 2]--> reject LIMIT_REACHED
   --[default]--> [item-bought { itemId, customerId }]
-`));
-  assert.deepEqual(issues, []);
+`)).map((i) => `${i.rule}: ${i.message}`);
+  const event = 'event item-bought { itemId, customerId }';
+  assert.deepEqual(model(''), ['unknown-tag-query: Command "buy" queries tags of event "item-bought", which is not declared. Declare it with its tags: event item-bought { ... } @tags(...).']);
+  assert.deepEqual(model(event), ['unknown-tag-query: Command "buy" queries tag "customer" of event "item-bought", which declares no tags. Add it to the declaration\'s @tags or query a declared tag.']);
+  assert.deepEqual(model(`${event} @tags(customer: customerId)`), []);
 });
 
 test('only another boundary after a boundary gets that message', () => {
