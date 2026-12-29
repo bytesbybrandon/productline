@@ -28,9 +28,9 @@ What they need from elsewhere is: productline's mark, the light and dark switch 
 |---|---|---|
 | Mark, "Docs", "eventline", "archline", "Open the app" | To build | The same, with frontline and a light and dark switch. On a phone the three tools are only at the end of the page |
 | "Describe your system once." and the button "Write your first sentence" | To build | The same |
-| The room, turned by scrolling through six stops | The room to build, as the second pull request; the walk by scrolling left out (owner, 2026-12-28) | It takes the place of the three drawings once it has loaded; see [With and without the Room](#with-and-without-the-room) |
+| The room, turned by scrolling through six stops | The room to build, as the second pull request; the walk by scrolling left out (owner, 2026-12-28) | The Room is the first view, and keeps turning by itself; see [With and without the Room](#with-and-without-the-room) |
 | The stops "event model", "architecture" and "screens", each with its text | To build | Three sections, one for each side, with that side's whole drawing |
-| "Rename it once." with a field | To build | The same field, directly over the three drawings, on the first screen |
+| "Rename it once." with a field | To build | The same field, in the first view with the Room |
 | "Leave a wall blank." with two switches | To build as text; switches left out | The page also has to say it where the Room does not load. The files section says that Architecture is added later and that hiding it loses nothing |
 | Buttons Corner, Model, Architecture, Screens, and dragging | To build with the Room | The buttons, and the arrow keys. Dragging is left out: the buttons do all it did, and on a phone it would fight with scrolling |
 | "You leave with plain text." with three files | To build | The same, with `billing.tokens.json` in place of `billing.front`, which does not exist: Screens keeps no text of its own (spec 086) |
@@ -43,14 +43,14 @@ What they need from elsewhere is: productline's mark, the light and dark switch 
 
 | In the mock | State | In the proposal |
 |---|---|---|
-| "How the parts fit", with the three parts as buttons that turn the room | To build | The same text beside the three drawings, and the Room with its buttons in their place once it has loaded |
-| "Add or hide a part", with two switches | To build as text; switches left out | They only blanked the room |
+| "How the parts fit", with the three parts as buttons that turn the room | To build | The same text, with the Room and its buttons beside it. The three drawings stand in the text where the Room does not load |
+| "Add or hide a part", with two switches | To build as text; switches left out | They only blanked the room; Architecture's wall is blank while this section is read |
 | "When the model changes", with "As written", "Half typed" and "Renamed" | To build | The same, with all three results written into the page by the engines |
 | "Rename without losing a choice" | To build | The same; tried with `archline-axi check`: the id keeps the cache, and a retyped name gives the warning |
 | "Architecture and Screens are siblings" | To build | Three lines under the drawings |
 | "Checks that need both" | Later | productline has no such check yet. The first, M44, waits for a fact that a screen can state about old data; its section comes with it ([issue 415](https://github.com/bytesbybrandon/productline/issues/415)) |
 | "Your files" | To build | The same, with the project file and links, which came with spec 084 |
-| The room beside the text on every section | To build in one section | It stands in "Three sides, one model", the section that it explains |
+| The room beside the text on every section | To build | The same: it turns to the side that the section in view is about (owner, 2026-12-28) |
 | "Your first project", "Bring in saved work", "Share a project", "Project files" (named, not drawn) | To build | Sections of the one page |
 | "Write the model", "Choose an architecture", "Check your screens", "Command line" (named, not drawn) | Left out | eventline's, archline's and frontline's docs already say this. A second copy would grow apart from the first |
 | "eventline", "archline" and "frontline" under Languages | To build | Links to their docs |
@@ -61,16 +61,18 @@ What they need from elsewhere is: productline's mark, the light and dark switch 
 
 ## With and without the Room
 
-The page has one place for the picture, under the rename field.
+The first view keeps a place for the Room beside the headline from the first frame.
 
-- **Without the Room**, the three drawings stand there with the line through them. Everybody sees them first, and they stay where the Room cannot load.
-- **With the Room**, the room of the billing example takes that place when its code has loaded, and turns by its own buttons. The three sections below it already show each side whole, so nothing else on the page changes.
+- **With the Room**, the room of the billing example appears in that place when its code has loaded. It keeps turning by itself, side by side and back to the corner, and it turns by its own buttons. The three sections below it show each side whole.
+- **Without the Room**, the first view is only as high as its words, and the three drawings stand under it with the line through them.
 
 The rename field works with either.
 The mock's walk by scrolling, 6.8 screens long, is dropped (owner, 2026-12-28): the page would be unusable without the room, and long to get through with it.
 The owner decided on 2026-12-28 that the Room is on both pages before the first release, as an introduction with the billing example ([spec 093](../093-productline-room/spec.md)).
 In the app it stays out ([issue 411](https://github.com/bytesbybrandon/productline/issues/411)).
-In the docs it stands in "Three sides, one model" in the same way.
+In the docs it stands beside the text all the way down, and turns to the side that the section in view is about.
+On a phone it is a strip over the text, without buttons.
+Where it cannot load, the three drawings stand in "Three sides, one model".
 
 ## How it is made
 
@@ -100,7 +102,7 @@ What the build has to change:
 
 ### User Story 1 - Understand it in one look (Priority: P1)
 
-**Independent Test**: open `/productline/` at 1280 x 800 and, without scrolling, see the headline and one name marked on three sides; type `sendBill`, and see it on each.
+**Independent Test**: open `/productline/` at 1280 x 800 and, without scrolling, see the headline and the Room with one name marked on three sides; type `sendBill`, and see it on each.
 
 1. **Given** the page, **When** they type a name, **Then** the model, the architecture and the screen show it, and the screen's title and button say "Send bill".
 2. **Given** an empty field, **Then** the drawings keep the last name.
@@ -139,7 +141,11 @@ What the build has to change:
 - **FR-005**: They MUST open light, and share the app's switch and its saved choice.
 - **FR-006**: They MUST work at 1280 and 390 px. Only a drawing or a line of code scrolls sideways, inside its own frame, which the keyboard can reach.
   In the three sections a drawing keeps its full size, so its names are as large as in the tools.
-- **FR-007**: Nothing on them MUST move by itself, and the Room turns only when asked. The line has no animation, so reduced motion needs no second version.
+- **FR-007**: On the landing page the Room MUST keep turning by itself, to Model, Architecture and Screens, back to the corner and round again (owner, 2026-12-28, in place of one round).
+  It stands for 2 seconds before the first turn and for 4 at each side and at the corner between two rounds, and a turn takes 1.
+  A press, a key, the focus or typing in the Room or its name field MUST stop it, and after that only its button starts it again, with Model. The button MUST pause it too.
+  It MUST wait while it is out of view or the tab is hidden, and it MUST NOT start by itself with reduced motion.
+  In the docs the Room turns only when somebody reads on or presses a button. Nothing else on either page may move by itself.
 - **FR-008**: On a phone the drawings MUST stand under each other without the line, because it would cross their text.
 - **FR-009**: The line MUST cross no label and no other element's box, at any width that shows it. It may cross a drawing's own arrows and the frame of the command's boundary. It MUST be hidden from screen readers, and each drawing MUST have a name that says what it shows.
   A part inside a drawing MUST NOT have a label of its own, because it is no button here as it is in the app.
@@ -151,10 +157,10 @@ What the build has to change:
 - **FR-015**: The Room's code MUST load by itself, after the page and only when its place is about to be seen, in a chunk of at most 15 kB compressed, and the three drawings MUST stay for everybody whose browser does not load it.
 - **FR-016**: The Room MUST be a 2D canvas that turns by buttons and by keyboard, and changes at once with reduced motion.
 - **FR-017**: In the Room, the names of the billing example MUST be readable at 1280 px, a rename MUST show there too, and in dark mode the wall of Architecture MUST have the app's navy.
-  On a phone the Room MUST open close to the renamed command, because the names of the whole room are too small there (owner, 2026-12-28).
-- **FR-018**: Nothing on the page may move while it loads: not when its fonts arrive, and not when the Room takes the place of the drawings.
+  On a phone the landing page MUST open with the whole Room, though its names are small there (owner, 2026-12-28, in place of a view close to the renamed command). A turn to a side makes them larger, and the name field under it says the name.
+- **FR-018**: Nothing on the page may move while it loads or while the Room turns: not when its fonts arrive, and not when the Room appears.
   The layout shift of the whole load MUST stay under 0.02 at 390, 768, 1280 and 1920 px.
-  On a phone only the first drawing shows until then, in the Room's height, because three would be more than twice as high; where the Room cannot load, all three show.
+  The drawings show only where the Room cannot load, so there the page changes once.
 - **FR-019**: The canvas MUST have a name for screen readers that says what it shows, with the name typed last, and the pressed button MUST say which view is on.
   Dragging, and pressing a block, do nothing (owner, 2026-12-28).
 - **FR-020**: The landing page, the docs page and the app MUST have a canonical address, and a title, description and picture for a shared link, and `/productline/sitemap.xml` MUST list them.
@@ -171,13 +177,13 @@ What the build has to change:
 
 1. The landing page with the three drawings and the script that writes them.
 2. The Room on the landing page. The owner approved the prototype on 2026-12-28.
-3. The docs page, with the Room in "Three sides, one model", and the link to it from the app.
+3. The docs page, with the Room, and the link to it from the app.
    What it says about "Hide from project" and the architecture's text is written after spec 091's work is in `main`, as it then works, and the page is published only after that.
 
 ## Decided
 
 1. **The Room comes to both pages before the first release** (owner, 2026-12-28), so nothing has to decide whether the landing page may go first.
-2. **The mock's walk by scrolling is dropped** (owner, 2026-12-28). The Room turns with its own buttons and the keyboard.
+2. **The mock's walk by scrolling is dropped** (owner, 2026-12-28). The Room turns with its own buttons and the keyboard, and on the landing page by itself, round after round (FR-007).
 3. **The docs are one page**, not the nine the mock names (owner, 2026-12-28). Five of them belong to productline and are short; the other four are in the tools' own docs.
 4. **The example is billing.** It fits on three small drawings, it is the mock's example, and it has a real gap to show in red. frontline's page already has the tool library.
 5. **The pages open light for everybody**, as the app does, and not by the computer's own setting.

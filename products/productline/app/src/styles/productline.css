@@ -150,6 +150,12 @@ html button[aria-pressed="true"] [class*="al-kind-"] { color: inherit; } /* the 
 html :is(button, input, textarea, select, [role="group"], [role="radiogroup"], .rounded-xl, .rounded-2xl, .mb-names, .mb-names li, .mb-card, .mb-behind, .board, .model-editor, .me-list, .me-list li):not([role="switch"], [role="radio"].rounded-full, .gen *) { border-radius: 0; }
 html .al-node-box { rx: 4px; }
 
+/* A message is a sheet, and its buttons are productline's: the main one, and a second one to close it. Three classes, because sonner's own rules have as many. */
+html [data-sonner-toast] { --ring: 218 78% 37%; border-radius: 0; } /* the ring of the light mode, because a message is white in both */
+html .toaster [data-sonner-toast] [data-button] { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-weight: 500; }
+html .toaster [data-sonner-toast] [data-close-button] { background: hsl(var(--background)); border-color: hsl(var(--input)); color: hsl(var(--foreground)); }
+html .toaster [data-sonner-toast] [data-close-button]:hover { background: hsl(var(--muted)); }
+
 /* Each side nods to the product it comes from: eventline's events, archline's blueprint, frontline's guides. The name beside it says the same. */
 html [data-side="model"] { --side: #ffd400; }
 html [data-side="architecture"] { --side: #1746a8; }

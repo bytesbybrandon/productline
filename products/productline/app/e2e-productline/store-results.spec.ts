@@ -112,6 +112,7 @@ for (const why of ["full", "blocked"] as const) {
 
     await page.getByRole("button", { name: "Add Architecture" }).click();
     await expect(said(page, `The Architecture side was not added: ${FULL}`)).toBeVisible();
+    await expect(said(page, `The Architecture side was not added: ${FULL}`)).toHaveCSS("font-family", await page.locator("body").evaluate((el) => getComputedStyle(el).fontFamily));
     // A second press is answered too.
     await page.getByRole("button", { name: "Add Architecture" }).click();
     await expect(said(page, `The Architecture side was not added: ${FULL}`)).toHaveCount(2);

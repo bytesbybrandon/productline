@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { Look } from "@/hooks/use-look";
 import type { Play } from "@/hooks/use-play";
 import type { Part, Screen, Shown as Result } from "@/lib/frontline";
@@ -38,9 +38,15 @@ const screensIn = (shown: Result | null, only?: Set<string>) => (shown?.drawn ??
  */
 export function StageTop({ shown, only, open, page, ui, size, full, playing, onShow, onPage, onSize, onFull }: Bar & { open: Screen | null; page: boolean; playing: boolean; onPage: () => void; onSize: (s: Size) => void; onFull: () => void }) {
   const counts = shown ? gapsByScreen(shown) : new Map<string, number>();
+  // On a phone the tabs are one row that scrolls sideways; the chosen one is always in it.
+  const tabs = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = tabs.current, tab = row?.querySelector<HTMLElement>("[aria-pressed=true]");
+    if (row && tab) row.scrollLeft = tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
+  }, [open, page, playing]);
   return (
           <div className="stage__top" inert={full}>
-            {!playing && <div className="tabs">
+            {!playing && <div className="tabs" ref={tabs} onFocus={(e) => { if (e.target.matches(":focus-visible")) e.target.scrollIntoView({ block: "nearest", inline: "center" }); }}>
               <button type="button" aria-pressed={!page && !open} onClick={() => onShow(null)}>All screens</button>
               {shown && screensIn(shown, only).map((s) => {
                 const n = counts.get(idOf(shown.drawn, s)) ?? 0;

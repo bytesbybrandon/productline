@@ -6,6 +6,9 @@ export const GRID = 20;
 const COL_GAP = 120;
 const ROW_GAP = 48;
 const PAD = 60;
+const DOWN_GAP = { x: 16, y: 72 };
+/** The room beside a drawing from the top down, for the lines that go around. */
+export const DOWN_PAD = 40;
 
 // Left-to-right reading order of a request: who calls, who routes, who serves, who stores, who reacts.
 const COLUMN: Record<NodeKind, number> = {
@@ -50,8 +53,18 @@ export interface Rect {
 const snapTo = (v: number) => Math.round(v / GRID) * GRID;
 export const snapPoint = (p: Point): Point => ({ x: snapTo(p.x), y: snapTo(p.y) });
 
-/** Automatic positions (top-left corners) for every node, overridden by manual positions. */
-export function layoutNodes(nodes: ArchNode[], manual: Record<string, Point>): Map<string, Point> {
+/** A phone's order: the same steps from the top down, at most `across` nodes beside each other, so the drawing fits its width. */
+function layoutDown(steps: ArchNode[][], across: number): Map<string, Point> {
+  const pos = new Map<string, Point>();
+  const rows = steps.flatMap((list) => Array.from({ length: Math.ceil(list.length / across) }, (_, i) => list.slice(i * across, (i + 1) * across)));
+  const wide = Math.max(...rows.map((r) => r.length));
+  const width = (n: number) => n * NODE_W + (n - 1) * DOWN_GAP.x;
+  rows.forEach((row, y) => row.forEach((n, x) => pos.set(n.id, { x: PAD + (width(wide) - width(row.length)) / 2 + x * (NODE_W + DOWN_GAP.x), y: PAD + y * (NODE_H + DOWN_GAP.y) })));
+  return pos;
+}
+
+/** Automatic positions (top-left corners) for every node, overridden by manual positions. `across` lays them out from the top down. */
+export function layoutNodes(nodes: ArchNode[], manual: Record<string, Point>, across = 0): Map<string, Point> {
   const columns = new Map<number, ArchNode[]>();
   const columnOf = (n: ArchNode) => ROLE_COLUMN[n.role ?? ""] ?? COLUMN[n.kind] ?? 2;
   const entry = nodes.find((n) => n.role === "api");
@@ -61,6 +74,7 @@ export function layoutNodes(nodes: ArchNode[], manual: Record<string, Point>): M
     columns.set(c, [...(columns.get(c) ?? []), n]);
   }
   const used = [...columns.keys()].sort((a, b) => a - b);
+  if (across && nodes.length) return layoutDown(used.map((c) => columns.get(c)!), across);
   const tallest = Math.max(1, ...[...columns.values()].map((c) => c.length));
   const fullHeight = tallest * NODE_H + (tallest - 1) * ROW_GAP;
 
@@ -77,7 +91,7 @@ export function layoutNodes(nodes: ArchNode[], manual: Record<string, Point>): M
   return pos;
 }
 
-export function bounds(pos: Map<string, Point>): Rect {
+export function bounds(pos: Map<string, Point>, side = PAD): Rect {
   if (!pos.size) return { x: 0, y: 0, w: 800, h: 400 };
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const p of pos.values()) {
@@ -86,8 +100,8 @@ export function bounds(pos: Map<string, Point>): Rect {
     maxX = Math.max(maxX, p.x + NODE_W);
     maxY = Math.max(maxY, p.y + NODE_H);
   }
-  const x = snapTo(minX - PAD) - GRID, y = snapTo(minY - PAD) - GRID;
-  return { x, y, w: snapTo(maxX + PAD) + GRID - x, h: snapTo(maxY + PAD) + GRID - y };
+  const x = snapTo(minX - side) - GRID, y = snapTo(minY - PAD) - GRID;
+  return { x, y, w: snapTo(maxX + side) + GRID - x, h: snapTo(maxY + PAD) + GRID - y };
 }
 
 type XY = [number, number];
@@ -111,12 +125,52 @@ function cubic(p0: XY, p1: XY, p2: XY, p3: XY, t: number): XY {
 const overlaps = (a: Rect, b: Rect, gap: number) =>
   a.x < b.x + b.w + gap && a.x + a.w + gap > b.x && a.y < b.y + b.h + gap && a.y + a.h + gap > b.y;
 
+/** A curve between the facing sides of two boxes. */
+function facing(a: Point, b: Point, spread: number, down: boolean): [XY, XY, XY, XY] {
+  const acx = a.x + NODE_W / 2, acy = a.y + NODE_H / 2, bcx = b.x + NODE_W / 2, bcy = b.y + NODE_H / 2;
+  const dx = bcx - acx, dy = bcy - acy;
+  if (Math.abs(dx) >= NODE_W * 0.75 && !(down && Math.abs(dy) >= NODE_H)) {
+    const s = Math.sign(dx);
+    const p0: XY = [s > 0 ? a.x + NODE_W : a.x, acy + spread], p3: XY = [s > 0 ? b.x : b.x + NODE_W, bcy + spread];
+    const k = Math.max(50, Math.abs(p3[0] - p0[0]) / 2);
+    return [p0, [p0[0] + s * k, p0[1]], [p3[0] - s * k, p3[1]], p3];
+  }
+  const s = Math.sign(dy) || 1;
+  const p0: XY = [acx + spread, s > 0 ? a.y + NODE_H : a.y], p3: XY = [bcx + spread, s > 0 ? b.y : b.y + NODE_H];
+  const k = Math.max(30, Math.abs(p3[1] - p0[1]) / 2);
+  return [p0, [p0[0], p0[1] + s * k], [p3[0], p3[1] - s * k], p3];
+}
+
+/**
+ * From the top down, a line past other rows goes around them and ends at the side its box is on: behind a neighbor it would look like the
+ * neighbor's. Between the two sides it leaves downwards or upwards. Null when no row is between.
+ */
+function around(a: Point, b: Point, boxes: Rect[], spread: number): [XY, XY, XY, XY] | null {
+  const between = boxes.filter((r) => r.y > Math.min(a.y, b.y) + NODE_H && r.y + r.h < Math.max(a.y, b.y));
+  if (!between.length) return null;
+  const middle = (Math.min(...boxes.map((r) => r.x)) + Math.max(...boxes.map((r) => r.x + r.w))) / 2;
+  const offset = (p: Point) => Math.sign(Math.round(p.x + NODE_W / 2 - middle));
+  const s = offset(b) || offset(a) || 1;
+  const outer = Math.max(...between.map((r) => Math.max(s * r.x, s * (r.x + r.w)))) * s;
+  const far = outer + s * (24 + 8 * (between.length % 4));
+  const sideOf = (p: Point): XY => [s > 0 ? p.x + NODE_W : p.x, p.y + NODE_H / 2 + spread];
+  const bend = ([x, y]: XY): XY => [far + (s * Math.abs(far - x)) / 3, y];
+  const p3 = sideOf(b);
+  if (offset(a) * s < 0) {
+    const v = Math.sign(b.y - a.y);
+    const p0: XY = [a.x + NODE_W / 2 + spread, v > 0 ? a.y + NODE_H : a.y];
+    return [p0, [p0[0], p0[1] + v * NODE_H], bend(p3), p3];
+  }
+  const p0 = sideOf(a);
+  return [p0, bend(p0), bend(p3), p3];
+}
+
 /**
  * Routes each edge as a curve between facing sides of its boxes, then places its label at the first
  * point along the curve where it touches neither a box nor another label. A label with no free spot
  * is left off the canvas (it stays readable in the node details).
  */
-export function routeEdges(edges: ArchEdge[], pos: Map<string, Point>): RoutedEdge[] {
+export function routeEdges(edges: ArchEdge[], pos: Map<string, Point>, down = false): RoutedEdge[] {
   const boxes: Rect[] = [...pos.values()].map((p) => ({ x: p.x, y: p.y, w: NODE_W, h: NODE_H }));
   const placed: Rect[] = [];
 
@@ -135,24 +189,7 @@ export function routeEdges(edges: ArchEdge[], pos: Map<string, Point>): RoutedEd
     pairSeen.set(key, idx + 1);
     const spread = (idx - ((pairCount.get(key) ?? 1) - 1) / 2) * 14;
 
-    const acx = a.x + NODE_W / 2, acy = a.y + NODE_H / 2, bcx = b.x + NODE_W / 2, bcy = b.y + NODE_H / 2;
-    const dx = bcx - acx, dy = bcy - acy;
-    let p0: XY, p3: XY, p1: XY, p2: XY;
-    if (Math.abs(dx) >= NODE_W * 0.75) {
-      const s = Math.sign(dx);
-      p0 = [s > 0 ? a.x + NODE_W : a.x, acy + spread];
-      p3 = [s > 0 ? b.x : b.x + NODE_W, bcy + spread];
-      const k = Math.max(50, Math.abs(p3[0] - p0[0]) / 2);
-      p1 = [p0[0] + s * k, p0[1]];
-      p2 = [p3[0] - s * k, p3[1]];
-    } else {
-      const s = Math.sign(dy) || 1;
-      p0 = [acx + spread, s > 0 ? a.y + NODE_H : a.y];
-      p3 = [bcx + spread, s > 0 ? b.y : b.y + NODE_H];
-      const k = Math.max(30, Math.abs(p3[1] - p0[1]) / 2);
-      p1 = [p0[0], p0[1] + s * k];
-      p2 = [p3[0], p3[1] - s * k];
-    }
+    const [p0, p1, p2, p3] = (down && around(a, b, boxes, spread)) || facing(a, b, spread, down);
     const d = `M${p0[0]},${p0[1]} C${p1[0]},${p1[1]} ${p2[0]},${p2[1]} ${p3[0]},${p3[1]}`;
 
     let label: RoutedEdge["label"] = null;

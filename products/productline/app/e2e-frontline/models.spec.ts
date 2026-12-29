@@ -356,9 +356,9 @@ test("a kept text goes Back without a question", async ({ page }) => {
   await expect(model(page)).toHaveValue("system Kept { }");
 });
 
-test("a paste over 400 kB is kept and not drawn", async ({ page, context }) => {
+test("a paste over 400 kB is kept and not drawn", async ({ page, context, browserName }) => {
   test.slow();
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  if (browserName === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("./app/?model=billing");
   await expect(thumbs(page)).toHaveCount(3);
   const big = `${LIBRARY}\n`.repeat(Math.ceil(988_000 / LIBRARY.length));
@@ -382,8 +382,8 @@ test("a paste over 400 kB is kept and not drawn", async ({ page, context }) => {
   await expect(page.locator(".say")).toBeEmpty();
 });
 
-test("undoing a paste over 400 kB draws the model again", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+test("undoing a paste over 400 kB draws the model again", async ({ page, context, browserName }) => {
+  if (browserName === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("./app/?model=billing");
   await expect(thumbs(page)).toHaveCount(3);
   const ships = await model(page).inputValue();

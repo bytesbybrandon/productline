@@ -173,8 +173,8 @@ test("FR-008: an example is loaded at once without a model; with one, archline a
 test("over the drawing the model's error is only what is wrong and its line", async ({ page }) => {
   const text = await open(page);
   await text.fill(`${SHOP}\nactor`);
-  await expect(page.getByTestId("import-error")).toContainText("A statement starts with");
-  await expect(page.getByTestId("model-refused")).toContainText(/Unexpected "actor" \(line \d+\)$/);
+  await expect(page.getByTestId("import-error")).toContainText("Write it as in actor Customer");
+  await expect(page.getByTestId("model-refused")).toContainText(/"actor" needs more after it \(line \d+\)$/);
 });
 
 test("a press on the error's line selects it in the text and brings it into view, in both tabs", async ({ page }) => {

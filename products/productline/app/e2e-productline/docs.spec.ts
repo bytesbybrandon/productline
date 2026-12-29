@@ -8,8 +8,7 @@ const pages = JSON.parse(fs.readFileSync(new URL("../../../../pages.json", impor
 const docs = `${pages.site}docs/`;
 const withRoom = async (page: Page) => {
   await page.goto(docs);
-  await page.locator(".picture").scrollIntoViewIfNeeded();
-  await expect(page.locator(".room canvas")).toBeVisible();
+  await expect(page.locator(".room canvas[role=img]")).toBeVisible();
 };
 
 // Nothing on the page may fail unseen.
@@ -114,6 +113,52 @@ test("Docs in the projects menu leads here, and what was typed just before is sa
   await expect(page).toHaveURL(new RegExp(`${docs}$`));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("How the sides fit");
   expect((await stored(page, id)).text).toContain("// typed last");
+});
+
+for (const [width, height] of [[1280, 800], [1024, 768], [390, 844]]) {
+  test(`each link of the list opens its section with the Room turned to that side at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await withRoom(page);
+    const on = page.locator(".turn [aria-pressed=true]"); // on a phone the buttons are hidden, and still say it
+    await expect(on).toHaveText("Corner");
+    const links = page.getByRole("navigation", { name: "On this page" }).getByRole("link");
+    expect(await links.count()).toBeGreaterThan(5);
+    for (const link of await links.all()) {
+      const part = page.locator((await link.getAttribute("href"))!);
+      await link.click();
+      await expect(on, (await link.textContent())!).toHaveText((await part.getAttribute("data-view"))!);
+      await expect(part.getByRole("heading").first()).toBeInViewport({ ratio: 1 });
+      await expect(page.locator(".room canvas[role=img]")).toBeInViewport({ ratio: 0.7 }); // at the end it stops above the foot
+    }
+    await page.evaluate(() => scrollTo(0, 0));
+    await expect(on).toHaveText("Corner");
+  });
+}
+
+test("a side that somebody chose stays until they read on, and the Room says what a section is about", async ({ page }) => {
+  await withRoom(page);
+  const button = (name: string) => page.getByRole("group", { name: "Turn the room" }).getByRole("button", { name, exact: true });
+  await button("Screens").click();
+  await page.mouse.move(600, 400);
+  await page.mouse.wheel(0, 20);
+  await page.waitForTimeout(300);
+  await expect(button("Screens")).toHaveAttribute("aria-pressed", "true");
+  const list = page.getByRole("navigation", { name: "On this page" });
+  await list.getByRole("link", { name: "Add or hide a side" }).click();
+  await expect(page.getByRole("img", { name: /The Architecture wall is blank/ })).toBeVisible();
+  await list.getByRole("link", { name: "When the model changes" }).click();
+  await expect(page.getByRole("img", { name: /OverdueInvoices is a table with a cache/ })).toBeVisible();
+  await page.getByRole("radio", { name: "Renamed" }).check();
+  await expect(page.getByRole("img", { name: /LateInvoices is a table without a cache/ })).toBeVisible();
+});
+
+test("where the Room cannot load, the three drawings stand in the text, and the text has its place", async ({ page }) => {
+  await page.route(/\/room-[^/]*\.js$/, (route) => route.abort());
+  await page.goto(docs);
+  await expect(page.locator("html")).toHaveClass(/no-room/);
+  await expect(page.locator(".three [role=img]:visible")).toHaveCount(3);
+  await expect(page.locator(".picture")).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
 
 test("the three states show one at a time, by keyboard too", async ({ page }) => {

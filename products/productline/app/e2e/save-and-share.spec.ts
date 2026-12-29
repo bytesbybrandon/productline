@@ -50,3 +50,22 @@ for (const doc of [
     await expect(page.getByTestId("node-list").getByRole("button")).toHaveCount(3);
   });
 }
+
+for (const width of [1280, 390]) test(`a message stands above the zoom bar at ${width} px, and shows the focus of the keyboard`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 844 });
+  await page.addInitScript(() => { Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => {} } }); });
+  await page.goto("./app");
+  if (width < 768) {
+    await page.locator("header button[aria-haspopup=menu]").last().click();
+    await page.getByRole("menuitem", { name: "Copy share link" }).click();
+  } else await page.getByRole("button", { name: "Share link" }).click();
+  const message = page.locator("[data-sonner-toast]").filter({ hasText: "Share link copied" });
+  await expect(message).toBeInViewport({ ratio: 1 });
+  const bottom = async () => { const box = (await message.boundingBox())!; return box.y + box.height; };
+  await expect.poll(async () => (await page.locator(".canvas-tools").boundingBox())!.y - (await bottom())).toBeGreaterThan(0);
+  await page.getByRole("button", { name: "Zoom in" }).click(); // fails when something lies over it
+  await page.keyboard.press("Shift"); // from here on the focus is a keyboard's
+  const close = message.getByRole("button", { name: "Close toast" });
+  await close.focus();
+  await expect(close).toHaveCSS("box-shadow", /rgb\(255, 255, 255\) 0px 0px 0px 2px, rgb\(30, 90, 169\) 0px 0px 0px 4px/);
+});
