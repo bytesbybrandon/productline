@@ -185,7 +185,7 @@ Spec review, 2026-12-25 (team lead):
   A new project is in memory only until its first key or other change, which runs the store's `create` at once, before the burst starts, so every burst write has a saved record to write to.
   Once a project is saved, the address MUST show its `#project=<id>`.
 - **FR-021**: With Architecture off, the app MUST show the project list (FR-024), the project's name, the text box and "Add Architecture" in the panel under the drawing, and nothing else of Architecture (spec 069 FR-011).
-- **FR-022**: "Add Architecture" MUST turn Architecture on in one click and show archline's workspace, with the text box in the left panel's first tab, "Model", open by default at every width: beside the canvas from 1024 px, as archline's left panel is, and over the canvas below that, where closing it shows the diagram and the header's panel button opens it again.
+- **FR-022**: "Add Architecture" MUST turn Architecture on in one click and show archline's workspace, with the text box in the left panel's first tab, "Model", open by default beside the canvas from 1024 px, as archline's left panel is. Below that it lies over the canvas, so it stays closed until the header's panel button, or a press that asks for its text, opens it. While the project is open it comes back as the person left it. (Changed after the last look before the first release: it covered the whole diagram.)
 - **FR-023**: "Hide from project" in Architecture's part of the panel MUST change only `architecture.on` (spec 069 FR-010).
 - **FR-024**: The Model panel MUST list the projects saved in this browser by name, most recently changed first, with no practice attempt, and offer "New project"; picking one ends the burst and opens it.
 

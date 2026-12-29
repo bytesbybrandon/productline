@@ -11,7 +11,7 @@ import { SideSwitch } from "@/components/productline/SideSwitch";
 import { Button } from "@/components/ui/button";
 import { useArchitecture } from "@/hooks/use-architecture";
 import { useDrawerWidth } from "@/hooks/use-drawer-width";
-import { switchFocus, type ModelView } from "@/hooks/use-model-view";
+import { panelOpens, switchFocus, type ModelView } from "@/hooks/use-model-view";
 import type { ProjectFiles } from "@/hooks/use-project-files";
 import type { ProjectTab } from "@/hooks/use-project";
 import { useUndoKeys } from "@/hooks/use-undo-keys";
@@ -22,10 +22,11 @@ import { HOME, WORDMARK } from "@/lib/wordmark";
 export interface ArchitectureProps { p: ProjectTab; v: ModelView; files: ProjectFiles }
 export type Held = React.RefObject<[number, number] | null>;
 
-/** Under the header, over the full width: what a link brought, the Context row, and the switch where the other sides have it. No panel lies over it. */
-export const TopRow = ({ p, v, row }: Omit<ArchitectureProps, "files"> & { row?: ReactNode }) => (
-  <div className="shrink-0 space-y-2 border-b px-4 pb-2 pt-2 lg:pt-4">
+/** Under the header, over the full width: what a link brought, what became of the last save, the Context row, and the switch where the other sides have it. No panel lies over it. */
+export const TopRow = ({ p, v, files, row }: ArchitectureProps & { row?: ReactNode }) => (
+  <div className="flex shrink-0 flex-col gap-2 border-b px-4 pb-2 pt-2 lg:pt-4">
     <LinkNotice p={p} />
+    <ProjectNotices p={p} files={files} />
     <div className="flex flex-col-reverse gap-2 md:flex-row md:gap-4">
       {/* The row's height from the start, so nothing moves when it comes. */}
       <div className="min-h-8 min-w-0 flex-1">{row}</div>
@@ -33,14 +34,6 @@ export const TopRow = ({ p, v, row }: Omit<ArchitectureProps, "files"> & { row?:
         <SideSwitch v={v} />
       </div>
     </div>
-  </div>
-);
-
-/** The Model tab. */
-export const ModelTab = ({ p, files, panel }: Omit<ArchitectureProps, "v"> & { panel: ReactNode }) => (
-  <div className="flex grow flex-col space-y-4">
-    <ProjectNotices p={p} files={files} />
-    {panel}
   </div>
 );
 
@@ -52,6 +45,8 @@ function Waiting({ p, v, files, held, failed, onRetry }: ArchitectureProps & { h
   useUndoKeys(p);
   const left = useDrawerWidth("left").width;
   const right = useDrawerWidth("right").width;
+  // Without the workspace there is no button that opens it, and the text works on.
+  const open = failed || panelOpens(v);
   useLayoutEffect(
     () => () => {
       const at = document.activeElement;
@@ -94,9 +89,9 @@ function Waiting({ p, v, files, held, failed, onRetry }: ArchitectureProps & { h
           <span className={ICON} />
         </div>
       </header>
-      <TopRow p={p} v={v} />
+      <TopRow p={p} v={v} files={files} />
       <main className="relative flex min-h-0 flex-1">
-        <aside
+        {open && <aside
           aria-label="Model and design"
           style={{ "--drawer-width": `${left}rem` } as CSSProperties}
           className="absolute inset-y-0 left-0 z-20 flex w-drawer-overlay flex-col border-r bg-background lg:relative lg:z-auto lg:w-[min(var(--drawer-width),50vw)] lg:shrink-0"
@@ -107,13 +102,13 @@ function Waiting({ p, v, files, held, failed, onRetry }: ArchitectureProps & { h
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
             <div className="flex min-h-full flex-col p-4">
-              <ModelTab p={p} files={files} panel={<ModelPanel p={p} className="model-panel-fill" />} />
+              <ModelPanel p={p} className="model-panel-fill" />
             </div>
           </div>
-        </aside>
+        </aside>}
         <section id="diagram-region" aria-label="Architecture" className="flex min-w-0 flex-1 flex-col outline-none" tabIndex={-1}>
           <CanvasNotices p={p} />
-          <div className="hidden p-4 lg:block">{says}</div>
+          <div className={open ? "hidden p-4 lg:block" : "p-4"}>{says}</div>
           <Under p={p} v={v} />
         </section>
         <div style={{ "--drawer-width": `${right}rem` } as CSSProperties} className={`${PANEL} border-l xl:flex`} />

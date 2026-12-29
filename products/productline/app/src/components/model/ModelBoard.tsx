@@ -133,9 +133,11 @@ function Options({ v, scale, kind, narrowed, svg, loose, onLoose, light, onLight
 function Start({ onStart }: { onStart: (text: string) => void }) {
   return (
     <div className="mb-start text-sm">
-      <p className="text-base font-semibold">Start with one thing a person can do.</p>
-      <p className="text-muted-foreground">Write who does it, what they do, and what the record says afterwards:</p>
-      <pre className="font-mono text-xs" tabIndex={0} role="group" aria-label="A first model">{start.trimEnd()}</pre>
+      <div className="mb-start-lines">
+        <p className="text-base font-semibold">Start with one thing a person can do.</p>
+        <p className="text-muted-foreground">Write who does it, what they do, and what the record says afterwards:</p>
+        <pre className="font-mono text-xs" tabIndex={0} role="group" aria-label="A first model">{start.trimEnd()}</pre>
+      </div>
       <div className="mb-start-go flex flex-wrap gap-2">
         <Button size="sm" className="h-8 rounded-xl text-xs" onClick={() => onStart(start)}>
           Use these lines

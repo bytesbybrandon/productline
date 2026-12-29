@@ -104,7 +104,7 @@ export function ProjectNotices({ p, files }: { p: ProjectTab; files: ProjectFile
   const [discarding, setDiscarding] = useState(false);
   const keep = useRef<HTMLButtonElement>(null);
   return (
-    <div className="space-y-2" data-testid="project-notices">
+    <div className="space-y-2 empty:hidden" data-testid="project-notices">
       {n?.kind === "storage" && (
         <div role="alert" className={errorBox} data-testid="notice-storage">
           <p>Browser storage is full or blocked, so nothing can be saved. Your text is only in this tab. Download the project file to keep it.</p>
