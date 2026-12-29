@@ -104,7 +104,7 @@ const Frontline = () => {
   const editor = useRef<EditorHandle>(null);
   const pane = useModelPane();
   const size = useSize(ui.size);
-  const { shown, from, error, line, pending } = useRun(text, typed);
+  const { shown, from, error, line, pending, take } = useRun(text, typed);
   const leave = useRef(() => setFull(false)).current;
   useFull(full, leave);
   useEffect(() => history.replaceState(history.state, "", writeAddress({ ...ui, model: at })), [ui, at]);
@@ -124,6 +124,7 @@ const Frontline = () => {
     editor,
     setText: (next, byHand) => { typed.current = byHand; mine.current = next; setSaid(""); models.type(next); },
     onShow: show,
+    take,
   });
   // Another model, or another tab's text for this one: the actions' Undo would write an older text over it.
   const mine = useRef(text);
