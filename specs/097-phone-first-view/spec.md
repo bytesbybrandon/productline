@@ -16,7 +16,8 @@ productline's Architecture side uses the same drawing, so all of this is true th
 - **FR-002**: Such a drawing MUST fit the width at 390 and at 320 pixels, so that it scrolls in one direction only.
 - **FR-003**: A line between two boxes with others between them MUST go around those on one side.
   Straight on, it would run behind them and look like a line of theirs.
-- **FR-004**: The legend MUST be one row above the drawing, and at the start neither the legend nor the controls lie over a box.
+- **FR-004**: The legend MUST be one row above the drawing, and in a drawing that fits the screen neither the legend nor the controls lie over a box.
+  A taller one scrolls under the controls, with room below its last box.
 - **FR-005**: In such a drawing no box can be moved.
   Snap and Auto-layout, which are for moved boxes, are not shown, and the drawing's name for screen readers does not offer to move one.
   Selecting a box works as before, with a finger, a mouse, a pen and the keyboard.
