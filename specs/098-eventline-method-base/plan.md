@@ -2,8 +2,8 @@
 
 **Spec**: [spec.md](./spec.md) | **Date**: 2026-12-29 | **Status**: Approved on 2026-12-29
 
-Thirteen parts and one or two releases of `eventline-axi`.
-10, 11 and 12 wait for the owner's answers to questions 3, 4 and 5, and do not depend on each other.
+Twelve parts and one release of `eventline-axi`.
+The owner said yes to questions 3, 4 and 5, so 10, 11 and 12 are built.
 
 Parts that touch the same docs share a pull request, one commit for each part:
 
@@ -13,8 +13,8 @@ Parts that touch the same docs share a pull request, one commit for each part:
 - every other part has its own.
 
 9 is built by the lane that works on the app's address.
-When the owner says yes to 11 or 12 before release A, they are built before it, and one release and one new pin are enough: release B and 13 fall away.
-The rules do not wait for that answer.
+11 and 12 are built before release A, so one release and one new pin are enough.
+A second release, and a part 13 that took it over, fell away.
 
 ## Why there are releases in it
 
@@ -44,14 +44,12 @@ In between, productline still offers the four old sets with the old engine, whic
 | 5 | Specifications for views and automations | 1 |
 | 6 | A translation reads one system | 4 |
 | 7 | The proof | 2 to 6 |
-| | **Release A, by the lead**: 2.0.0, because a set and a rule go away | 7 |
+| 11 | Shorter writing | 7 |
+| 12 | A processor drawn once | 7 |
+| | **Release A, by the lead**: 2.0.0, because a set and a rule go away | 11, 12 |
 | 8 | The products take release A | A |
 | 9 | A chosen set survives a reload | |
-| 10 | The start set (question 3) | 8, 9 |
-| 11 | Shorter writing (question 4) | 7 |
-| 12 | A processor drawn once (question 5) | 7 |
-| | **Release B, by the lead**, when 11 or 12 is built | 11, 12 |
-| 13 | The products take release B | B |
+| 10 | The start set | 8, 9 |
 
 After each of them `main` is consistent: 2, 3 and 5 correct rules inside today's sets, 4 changes all names inside eventline in one step, and 8 does the same for the products.
 
@@ -135,7 +133,7 @@ It reports a read model that a processor starts from, or a processor itself, whe
 
 ## 7. The proof
 
-- The appointments, the hotel with its lanes as contexts, and the four example specifications become test models.
+- The appointments, the hotel with and without its lanes as contexts, and the four example specifications become test models.
 - Each has no finding under `core` and `eventmodeling`.
 - The names and arrows of the first two boards are compared with a list written down from the published pictures.
 - For each method rule, one model that follows it and one that breaks it.
@@ -143,6 +141,11 @@ It reports a read model that a processor starts from, or a processor itself, whe
 
 This one changes no behaviour.
 If it finds a gap, the gap gets its own fix first.
+It found two:
+
+- `unsourced-return-field` asked for fields of an event whose fields the model does not state.
+- A model or context without a box, such as a list of events alone, gave an error instead of an empty board.
+
 The try-out by two or three people who know the method is the owner's to arrange, and the texts that say "draws on" wait for it.
 
 ## 8. The products take release A
@@ -171,7 +174,7 @@ If the owner decides that first, its part here falls away.
 
 ## 10. The start set (question 3)
 
-If the answer is `eventmodeling` in the apps:
+The apps start with `eventmodeling`, and Opinionated is one switch away:
 
 - One constant in each of the playground, eventline's app and productline.
   This needs no release.
@@ -179,7 +182,6 @@ If the answer is `eventmodeling` in the apps:
 - The command line keeps `core`.
 
 **Look**: pictures of the first screen of each app, because the board then draws implied read models.
-If the answer is `core`, this pull request does not exist.
 
 ## 11. Shorter writing (question 4)
 
@@ -187,8 +189,8 @@ If the answer is `core`, this pull request does not exist.
   The next sign after `a -> b` decides, as in the spec's table.
 - **The formatter keeps the form that was written.**
 - **Completion and the coloured text** know the short forms.
-  productline takes completion from the repository, so a suggestion that release A cannot read must not reach it before 13.
-  If completion cannot tell the two apart, its part moves to 13.
+  productline takes completion from the repository, so a suggestion that its engine cannot read must not reach it before 8.
+  If completion cannot tell the two apart, its part moves to 8.
 - **Messages**: a command without an outcome gets the text of the spec.
 - **The slip** `room-added -> mailer`, then `--> [mail-sent]`.
   When the name before the first arrow is an event of the model and no declared actor, `unknown-actor` says first what was probably meant:
@@ -209,16 +211,10 @@ The parse time at 30 kB is measured before and after.
 
 **Look**: pictures of every example with an automation, before and after, sent to the lead before the tests are written again.
 **Tests**: the board's goldens and order tests, the links from box to line, and the drawing time at 30 kB.
-productline's stored pictures follow in 13.
-
-## 13. The products take release B
-
-The pins again, completion for the short forms, and the stored pictures of the boards.
-If only one of 11 and 12 is built, this one is smaller.
-If neither is, it does not exist, and release B neither.
+productline's stored pictures follow in 8.
 
 ## Risks
 
-- **Pictures change** in 8, 10 and 13, and I look at each before it is stored again.
+- **Pictures change** in 8, 10 and 12, and I look at each before it is stored again.
 - **4 is the largest.** Its size is in names, goldens and docs, and the rules themselves change in 2.
 - **Other lanes** may work in `findings.ts`, `use-project.ts` and the playground when 4, 8 and 9 are built. I check open branches before each and tell the lead.
