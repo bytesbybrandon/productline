@@ -10,8 +10,7 @@ const NAMES: Record<Side, string> = { model: "Model", architecture: "Architectur
 export function SideSwitch({ v }: { v: ModelView }) {
   const shown = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    // The workspace has two, one of them hidden.
-    if (!switchFocus.asked || !shown.current?.offsetParent) return;
+    if (!switchFocus.asked || !shown.current) return;
     shown.current.focus();
     switchFocus.asked = false;
   }, []);

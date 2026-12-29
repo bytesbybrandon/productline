@@ -63,6 +63,8 @@ code, pre { font-family: var(--mono); font-size: 0.9em; }
 
 .top { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.75rem; padding: 0.55rem 1.1rem; background: var(--sheet); border-bottom: 1px solid var(--ink); }
 .top .mark { margin-right: 0.5rem; }
+.pane-toggle { width: 2.75rem; padding: 0; border-color: transparent; }
+.pane-toggle.is-on:not(:hover) { background: var(--hover); }
 .top__docs { display: inline-flex; align-items: center; min-height: 2.75rem; margin-right: 0.5rem; }
 /* The models menu (spec 082). */
 /* Narrower in a narrower window, so that the full design's controls stay on one row and the screens in their place. */
