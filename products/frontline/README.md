@@ -19,6 +19,8 @@ npx -y frontline-axi check billing.dsl
 npx -y frontline-axi draw billing.dsl -o billing.frontline.html
 ```
 
+Requires Node.js 22.13 or later.
+
 In a clone of the productline repository, run `npm install` at the repository root; `node products/frontline/bin/frontline-axi.mjs` is then the same CLI, and the tasks below run from `products/frontline/`.
 
 ## The landing page, the app and the docs

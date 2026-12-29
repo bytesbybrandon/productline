@@ -7,7 +7,7 @@ This repository is an npm workspace monorepo, not a single React app.
 
 - **Monorepo**: npm workspaces covering `products/*`, `products/productline/app` and `packages/*`.
 - **eventline** (`products/eventline`): a plain JavaScript (CommonJS) parser, diagram renderer and `eventline-axi` CLI, plus a static site in `site/`.
-- **archline engine** (`products/archline`): plain JavaScript ES modules on Node 22 or later, with a pure domain core.
+- **archline engine** (`products/archline`): plain JavaScript ES modules on Node 22.13 or later, with a pure domain core.
 - **archline app** (`products/productline/app`): React 19 and TypeScript, built with Vite.
 - **App UI**: Tailwind CSS 3, shadcn/ui on Radix UI primitives, and lucide-react icons.
 - **App routing**: React Router 6, served below a base path on GitHub Pages.

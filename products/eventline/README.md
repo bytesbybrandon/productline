@@ -30,6 +30,8 @@ Events are what happened, and they are all that is stored.
 npx -y eventline-axi --help
 ```
 
+Requires Node.js 22.13 or later.
+
 The CLI reads a `.dsl` file, so start with one of the examples.
 From a clone of this repo:
 

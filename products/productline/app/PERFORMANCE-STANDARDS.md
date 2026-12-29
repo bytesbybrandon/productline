@@ -23,7 +23,7 @@ The compressed JavaScript each route loads, counted by `scripts/check-route-weig
 | productline | Architecture, loaded after `/` | chunk | 65 kB | 61.49 kB |
 | productline | frontline's engine for a name's screen, loaded at the first chosen name that can be on one, while Screens is on | chunk | 25 kB | 20.55 kB |
 | productline | the code for files, loaded when one is opened, dropped or downloaded | chunk | 5 kB | 4.01 kB |
-| frontline | `/` | public page | 200 kB | 181.04 kB |
+| frontline | `/` | public page | 200 kB | 181.05 kB |
 | frontline | `/docs` | public page | 200 kB | 185.12 kB |
 | frontline | `/app` | tool page | 285 kB | 227.78 kB |
 | the landing page | `/` | public page without an engine | 10 kB | 3.73 kB |
