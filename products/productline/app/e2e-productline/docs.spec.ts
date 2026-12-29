@@ -115,7 +115,7 @@ test("Docs in the projects menu leads here, and what was typed just before is sa
   expect((await stored(page, id)).text).toContain("// typed last");
 });
 
-for (const [width, height] of [[1280, 800], [1024, 768], [390, 844]]) {
+for (const [width, height] of [[1280, 800], [1024, 768], [390, 844], [820, 1180], [1920, 1080], [2560, 1440]]) {
   test(`each link of the list opens its section with the Room turned to that side at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await withRoom(page);
@@ -132,6 +132,29 @@ for (const [width, height] of [[1280, 800], [1024, 768], [390, 844]]) {
     }
     await page.evaluate(() => scrollTo(0, 0));
     await expect(on).toHaveText("Corner");
+  });
+}
+
+for (const [width, height] of [[390, 844], [820, 1180], [1280, 800], [1920, 1080]]) {
+  test(`on the way down each view of the Room lasts at least 250 px of scrolling at ${width} px`, async ({ page }) => {
+    test.slow(); // about a thousand steps, a frame each
+    await page.setViewportSize({ width, height });
+    await withRoom(page);
+    await page.evaluate(() => document.fonts.ready);
+    const views = await page.evaluate(async () => {
+      const end = document.documentElement.scrollHeight - innerHeight;
+      const seen: { view: string; from: number; lasts: number }[] = [];
+      for (let y = 0; y <= end; y += 5) {
+        scrollTo({ top: y, behavior: "instant" });
+        await new Promise(requestAnimationFrame); // the scroll event comes before it
+        const view = document.querySelector(".turn [aria-pressed=true]")!.textContent!;
+        if (seen.at(-1)?.view !== view) seen.push({ view, from: y, lasts: 0 });
+        seen.at(-1)!.lasts = y - seen.at(-1)!.from;
+      }
+      return seen;
+    });
+    expect(views.map((v) => v.view)).toEqual(["Corner", "Model", "Corner", "Architecture", "Model", "Corner", "Screens"]);
+    for (const { view, from, lasts } of views) expect(lasts, `${view} from ${from}`).toBeGreaterThanOrEqual(250);
   });
 }
 
