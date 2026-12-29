@@ -88,6 +88,7 @@ test("undo keys do nothing in full screen, and undo still works after it", async
   await page.keyboard.press("Control+z");
   await page.keyboard.press("Escape");
   await expect(model(page)).toHaveValue(after);
+  await expect(page.locator("#model-pane")).not.toHaveAttribute("inert"); // full screen ends a moment after the key
   await model(page).focus();
   await page.keyboard.press("Control+z");
   await expect(model(page)).toHaveValue(text);
