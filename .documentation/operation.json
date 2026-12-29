@@ -1,16 +1,30 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "10fdd23c1167aaa1eee31d3fd2e8b4ac656e7e03cb36cd173b7fa0ba365335e2",
-  "source_fingerprint": "67cba1885b9d5de186fef937af49b640f4d853003e29544f793a170f95ca774e",
-  "checkpoint_hash": "2e1b67c10b60a3f84f0437e60135719222a10a10a419000460d54dcbe32fb1d7",
+  "plan_hash": "62f5669925b46a61f3cbb6df1c606dcf4f6d3982b0a1402eca354a0c237bf011",
+  "source_fingerprint": "abfe82cb3de4096a775ef053a2b7db66cd1239afd8674b7b5768dd04cf6fdf6a",
+  "checkpoint_hash": "baa615c163eccefc1485ad253fb6e2b0989fc3924137d35044ae3b5b6a678910",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
+      "path": "specs/071-productline-app-shell/spec.md",
       "status": "completed",
-      "output_hash": "793f75df9af2dc31cb174de63195451ad48f0ae9b9d0510c71530478a51fd6d1"
+      "output_hash": "a9d858b7b017bf98a4475811ff61fd7368ba154a38f12228ea625d8988cf9022"
+    },
+    {
+      "id": "OP-002",
+      "type": "edit",
+      "path": "specs/086-productline-screens/spec.md",
+      "status": "completed",
+      "output_hash": "e4c42ac9dcf0d563dddae466ae93e06d8d66b7d98bc838585f7ae6dcaa071423"
+    },
+    {
+      "id": "OP-003",
+      "type": "edit",
+      "path": "specs/091-productline-sides-together/spec.md",
+      "status": "completed",
+      "output_hash": "c6655ca2acd8f3339e37e4f2b1df16d97c6bb891630b38280b46006e876a3492"
     }
   ]
 }
