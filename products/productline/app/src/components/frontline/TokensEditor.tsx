@@ -14,6 +14,8 @@ const check = (text: string) => {
 
 interface Props {
   tokens: string | null;
+  /** What the file is kept with. */
+  home?: "model" | "project";
   off: boolean;
   /** Set while the text has a problem and so is not applied. */
   unapplied: React.RefObject<boolean>;
@@ -44,7 +46,7 @@ function Colors({ rows, onPick, onPicked }: { rows: { name: string; value: strin
 }
 
 /** The editor: a change that frontline can read is applied and kept at once, and any other waits here with its problems. */
-export function TokensEditor({ tokens, off, unapplied, onChange, onClose }: Props) {
+export function TokensEditor({ tokens, home = "model", off, unapplied, onChange, onClose }: Props) {
   const [text, setText] = useState(tokens ?? STARTER);
   /** The file with a color that is still being picked; it goes into the text once chosen, because the edit takes the focus. */
   const [picking, setPicking] = useState<string | null>(null);
@@ -110,7 +112,7 @@ export function TokensEditor({ tokens, off, unapplied, onChange, onClose }: Prop
         <button type="button" className="btn" disabled={text === (first ?? STARTER)} onClick={() => put(first ?? STARTER)}>Undo changes</button>
         <button type="button" className="btn btn--ink" onClick={onClose}>{read ? "Done" : "Close without applying"}</button>
       </div>
-      <p className="note" id="tokens-note">The screens follow as you type. Changes are kept in this browser with the model.</p>
+      <p className="note" id="tokens-note">The screens follow as you type. Changes are kept in this browser with the {home}.</p>
       {read && <Colors rows={colors} onPicked={picked} onPick={(name, hex) => { const to = withColor(picking ?? text, read.set, name, hex); setPicking(to); apply(to); }} />}
       <label htmlFor="tokens-text">The whole file</label>
       <textarea

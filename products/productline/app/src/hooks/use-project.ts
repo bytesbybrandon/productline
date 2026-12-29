@@ -561,8 +561,10 @@ export function useProject() {
   );
 
   const addArchitecture = useCallback(() => {
-    if (change((r) => turnOn(r), "The Architecture side was not added")?.ok) showSide("architecture");
-  }, [change, showSide]);
+    if (!sure() || !change((r) => turnOn(r), "The Architecture side was not added")?.ok) return;
+    waits.current?.drop();
+    showSide("architecture");
+  }, [change, showSide, sure]);
   const hideArchitecture = useCallback(() => change((r) => hide(r), "The Architecture side was not hidden"), [change]);
   const addScreens = useCallback(() => {
     if (change(addScreensTo, "The Screens side was not added")?.ok) showSide("screens");
@@ -758,13 +760,14 @@ export function useProject() {
     sync();
   }, [adopt, fail, sync]);
   const saveAsNew = useCallback(() => {
+    if (!sure()) return;
     const t = tab.current!;
     const held = t.notice?.kind === "deleted" ? t.notice.held : t.record;
     const r = store.create({ name: held.name, text: held.text, project: held.project });
     if (r.ok) show(r.record);
     else fail(r, held);
     sync();
-  }, [show, fail, sync]);
+  }, [show, fail, sure, sync]);
   const discardUnreadable = useCallback(() => {
     const t = tab.current!;
     if (!saved(t.record)) return;
@@ -817,6 +820,7 @@ export function useProject() {
     (bring: (from: ProjectStore) => BroughtIn) => {
       const r = flushFirst() && !unkept(tab.current) ? bring(store) : null;
       if (r?.ok) {
+        waits.current?.drop();
         const t = tab.current!;
         if (t.record.id === r.record.id) {
           // Added to the project on screen: one more step of its undo list.

@@ -22,12 +22,13 @@ export const { zip } = zipper;
  * # Performance & Risk Budget
  * - Tier: P2 (one press)
  * - Complexity: O(T) where T = the characters of the design and of the saved projects
- * - Cyclomatic Complexity (CC): 9 measured with ESLint's complexity rule; target <= 12
+ * - Cyclomatic Complexity (CC): 10 measured with ESLint's complexity rule; target <= 12
  * - Branch Coverage: not measured by node --test; e2e bring-in.spec.ts reaches each branch; target >= 70%
- * - CRAP Score: 9.0 at full coverage; threshold <= 15
+ * - CRAP Score: 10.0 at full coverage; threshold <= 15
  * - Caching: none
  */
 export function bringDesignIn(p: ProjectTab, why: Record<string, string>, setReport: (report: FileReport) => void, projectFile: () => void) {
+  if (!p.sure()) return;
   const shown = p.side === "architecture" && p.on;
   // The Architecture side has its own messages: it is there before the message is, and its switch takes the focus.
   const r = flushSync(() => {

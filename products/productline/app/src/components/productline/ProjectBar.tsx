@@ -55,6 +55,7 @@ export function ProjectBar({ p, v, files, tight }: { p: ProjectTab; v: ModelView
     setRenaming(null);
   };
   const remove = (row: ProjectRow) => {
+    if (row.open && !p.sure()) return;
     // Deleting the open project can change the side, and each side has its own messages: the new one is there before the message is.
     const r = flushSync(() => p.remove(row.id));
     if ("error" in r) return failed(`${row.name} was not deleted`, r.error);

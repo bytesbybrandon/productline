@@ -275,7 +275,7 @@ function useScreens(side: SideProps) {
       else p.correct(next);
     },
     onShow: show,
-    steps: { before: p.fixed, undo: () => { mine.current = p.fixed.at(-1)!; p.undo(); } },
+    steps: { before: p.fixed, undo: () => { if (!edit.sure()) return false; edit.unapplied.current = false; mine.current = p.fixed.at(-1)!; p.undo(); return true; } },
   });
   // A text that came from elsewhere, such as the header's Undo: what the panel said of the last correction is over.
   const { clear } = fixes;
@@ -334,9 +334,9 @@ function Stage({ s, full, onFull }: { s: Screens; full: boolean; onFull: SidePro
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(1) per render apart from its parts
- * - Cyclomatic Complexity (CC): 8 measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 11 measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e screens.spec.ts reaches each branch; target >= 70%
- * - CRAP Score: 8.0 at full coverage; threshold <= 25
+ * - CRAP Score: 11.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 export function ScreensSide({ held, ...props }: SideProps & { held: React.RefObject<[number, number] | null> }) {
@@ -364,7 +364,7 @@ export function ScreensSide({ held, ...props }: SideProps & { held: React.RefObj
       inert={full}
       className={`${full ? " is-full" : ""}${playing ? " is-playing" : ""}`}
       text={<><TextFiles p={p} v={v} /><ModelPanel p={p} editor={s.editor} lit={light.lit} soft={s.name.lit.filter((n) => !light.lit.includes(n))} onType={fixes.type} drawn frame={frame} /></>}
-      instead={s.edit.open && !p.readOnly && <TokensEditor tokens={s.tokens} off={full} unapplied={s.edit.unapplied} onChange={s.file.type} onClose={() => { p.flush(); s.edit.close(); }} />}
+      instead={s.edit.open && !p.readOnly && <TokensEditor home="project" tokens={s.tokens} off={full} unapplied={s.edit.unapplied} onChange={s.file.type} onClose={() => { p.flush(); s.edit.close(); }} />}
     >
       <ScreensHead v={v} out={playing} inert={full} row={s.where.row}>
         <LevelPick level={s.ui.level} onLevel={(level) => s.go({ level })} off={p.readOnly} saveAs={`${fileBase(p.record.name)}.tokens.json`} {...s.file.menu} />

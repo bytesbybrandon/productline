@@ -6,7 +6,7 @@ const pages = JSON.parse(fs.readFileSync(new URL("../../../pages.json", import.m
 const PORT = 4236;
 const origin = `http://localhost:${PORT}`;
 const SPECS = {
-  productline: /\/(undo|store-results|layout)\.spec\.ts$/,
+  productline: /\/(undo|store-results|layout|tokens)\.spec\.ts$/,
   frontline: /\/(fixes|play|models)\.spec\.ts$/,
 };
 
