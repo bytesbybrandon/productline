@@ -115,7 +115,7 @@ export const DESCRIPTIONS = {
   'system-context': 'Describe a system\u2019s context in eventline: its external dependencies, data classification and constraints, and how diagrams show them.',
   'twitter-translation': 'Design Twitter with an event model: how an eventline description of tweets, likes and timelines translates into an architecture.',
   consistency: 'How an eventline decision stays consistent: what it reads, how tags and append conditions guard the write, and what the caller sees.',
-  rules: 'Every eventline validation rule: what it checks, why it matters and how to fix it, in the core, Event Modeling and stricter profiles.',
+  rules: 'Every eventline validation rule: what it checks, why it matters and how to fix it, in the core, guideline and stricter profiles.',
   'eventline-axi': 'The eventline-axi command line tool: parse, validate and trace a model, and draw event model boards and system diagrams.',
   'interview-simulation': 'A system design interview walkthrough for a rate limiter, using an event model with Dynamic Consistency Boundaries.',
   architecture: 'How eventline is built: the parser, the model, the diagram builders and the public library API for parsing, checking and drawing.',

@@ -6,7 +6,7 @@
  *
  *   profile   core: the language is wrong or inconsistent. Always on.
  *             workshop: the eventmodeling rules, every one reported as info. For exploring a model before it is meant to be right.
- *             eventmodeling: Event Modeling guidelines. Opt in with --profile eventmodeling.
+ *             eventmodeling: eventline's guidelines, some drawn from Event Modeling. Opt in with --profile eventmodeling.
  *             slicerm: stricter, for tools that treat a slice as one unit of delivery. Includes eventmodeling.
  *   severity  error: the model cannot mean what it says. warn: a gap that is almost always a mistake.
  *             info: worth a second look. The slicerm profile raises a few rules' severity (PROFILE_DEFS); a rule's
