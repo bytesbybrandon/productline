@@ -42,6 +42,13 @@ test("the tokens file's section shows what the smallest file changes, and has a 
   await expect(page.locator(".sum--names tbody tr")).toHaveCount(29);
 });
 
+test("when the last two sections can't load, the page keeps the rest and says so", async ({ page }) => {
+  await page.route(/\/assets\/Late-/, (route) => route.abort());
+  await page.goto("./docs/");
+  await expect(page.getByRole("alert")).toHaveText("The rest of this page did not load. Reload the page to try again.");
+  await expect(page.locator("#cli")).toBeAttached();
+});
+
 test("Docs on the landing page and in the app opens it, and its header leads back", async ({ page }) => {
   for (const [from, place] of [["./", ".head"], ["./", ".foot"], ["./app/", ".top"]]) {
     await page.goto(from);
