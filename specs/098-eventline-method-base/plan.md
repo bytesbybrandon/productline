@@ -2,37 +2,57 @@
 
 **Spec**: [spec.md](./spec.md) | **Date**: 2026-12-29 | **Status**: Draft, for the lead's review
 
-Ten pull requests, each branched from `main` after the one before it is merged.
-1 to 7 can start now.
-8, 9 and 10 wait for the owner's answers to questions 3, 4 and 5, and do not depend on each other.
+Thirteen small pull requests and two releases of `eventline-axi`, each branched from `main` after what it needs is merged.
+1 to 9 can start now.
+10, 11 and 12 wait for the owner's answers to questions 3, 4 and 5, and do not depend on each other.
+
+## Why there are releases in it
+
+productline, frontline and archline do not use the eventline of this repository.
+They pin the published `eventline-axi` 1.33.0, and see a changed rule only after a release and a new pin.
+productline also takes completion and a few other files of eventline's app straight from the repository.
+So eventline changes first, the lead releases it, and one pull request moves the pins together with everything that names the sets.
+In between, productline still offers the four old sets with the old engine, which fits together.
 
 ## What holds for every pull request
 
 - **Tests first.** A failing test for each changed rule, then the change.
-- **Pinned results change only on purpose.** `guarantee`, `diagram-goldens`, `rules-1.22.json` and frontline's goldens are written again only where the spec says so, and the pull request lists what differs.
+- **Stored results change only on purpose.** `guarantee`, `diagram-goldens`, `rules-1.22.json` and frontline's goldens are written again only where the spec says so, and the pull request lists what differs.
 - **Built files move along.** `docs/RULES.md` comes from the catalogue, and `site/eventline.js` from `scripts/build-site.js`.
 - **Docs move in the same pull request**, each with a docs-steward plan that the lead approves.
-- **Suites.** eventline's `npm test` and `npm run measure`, and those of frontline, productline and the kernel when the change reaches them. Budgets for bundles stay as they are.
+- **Suites.** eventline's `npm test` and `npm run measure`, and those of the products and the kernel when the change reaches them. Budgets for bundles stay as they are.
 - **No version change.** A release is the lead's step.
 
 ## Order
 
 | # | Pull request | Needs |
 |---|---|---|
-| 1 | Rules stop calling a right model wrong | |
-| 2 | An outside event goes straight to its processor | |
-| 3 | The sets: method, opinion, and no workshop | 1 |
-| 4 | Specifications for views and automations | |
-| 5 | A translation reads one system | 3 |
-| 6 | The proof | 1 to 5 |
-| 7 | A chosen set survives a reload | 3 |
-| 8 | The start set (question 3) | 3, 7 |
-| 9 | Shorter writing (question 4) | 6 |
-| 10 | A processor drawn once (question 5) | 6 |
+| 1 | productline's tests compare with the engine that it uses | |
+| 2 | Rules stop calling a right model wrong | 1 |
+| 3 | An outside event goes straight to its processor | 1 |
+| 4 | The sets: method, opinion, and no workshop | 2 |
+| 5 | Specifications for views and automations | 1 |
+| 6 | A translation reads one system | 4 |
+| 7 | The proof | 2 to 6 |
+| | **Release A, by the lead** | 7 |
+| 8 | The products take release A | A |
+| 9 | A chosen set survives a reload | |
+| 10 | The start set (question 3) | 8, 9 |
+| 11 | Shorter writing (question 4) | 7 |
+| 12 | A processor drawn once (question 5) | 7 |
+| | **Release B, by the lead**, when 11 or 12 is built | 11, 12 |
+| 13 | The products take release B | B |
 
-After each of them `main` is consistent: 1, 2 and 4 correct rules inside today's sets, and 3 changes all names in one step.
+After each of them `main` is consistent: 2, 3 and 5 correct rules inside today's sets, 4 changes all names inside eventline in one step, and 8 does the same for the products.
 
-## 1. Rules stop calling a right model wrong
+## 1. productline's tests compare with the engine that it uses
+
+`e2e-productline/findings.spec.ts` checks the page, which has the published engine, against the command line of this repository.
+The first changed rule would make it fail although nothing is wrong.
+It takes the command line of the `eventline-axi` that the app is built with.
+Other tests that mix the two in the same way get the same fix, and no test gets weaker.
+
+## 2. Rules stop calling a right model wrong
 
 In `lib/rules/profile.js`:
 
@@ -50,7 +70,7 @@ In `lib/rules/core.js`:
 **Tests**: the six loops of the spec, one test on each side of every other change, and the two published models without their `dependency-cycle` warning.
 **Speed**: the check stays inside the edit budget of 50 ms at 30 kB, measured with `npm run measure` and the 30 kB model.
 
-## 2. An outside event goes straight to its processor
+## 3. An outside event goes straight to its processor
 
 - `Model.needsImpliedReadModel` answers no for an event that nothing in the model records.
   The rule `automation-reads-event` and the board both ask it, so they change together.
@@ -59,9 +79,9 @@ In `lib/rules/core.js`:
 **Look**: pictures of the hotel, the appointments, `payment-webhook` and `rate-limiter`, before and after, sent to the lead before the review.
 **Tests**: the board's goldens, and one test for each point.
 
-## 3. The sets: method, opinion, and no workshop
+## 4. The sets: method, opinion, and no workshop
 
-One pull request, because the names are read in five places and must agree.
+One pull request, because the command line, the playground and eventline's app must agree on the names.
 
 - `lib/rules/catalogue.js`: 20 rules move, `policy-guard` goes, and the sets are
 
@@ -71,10 +91,10 @@ One pull request, because the names are read in five places and must agree.
   | `opinionated` | `eventmodeling` | `no-events`, `view-sources`, `unsourced-event-field`, `unsourced-view-field`, `slice-multiple-commands` |
   | `slicerm` | `opinionated` | `slice-multiple-views`, `automation-reads-event` |
 
-- `workshop` leaves the command line, the playground, eventline's app, productline's `findings.ts`, the board's comments, the tests and the docs.
+- `workshop` leaves the command line, the playground, eventline's app, the board's comments, the tests and the docs.
+  productline follows in 8.
   The kernel keeps `demote` and its own test profile of that name.
 - Names in the apps: Language, Event Modeling, Opinionated, Stricter.
-- frontline's goldens lose the findings that leave `core`.
 - `EVENT-MODELING.md` gets the method's rules with their sources, our opinions as a layer, and what we leave out, the check for a destination included.
   It keeps saying that eventline draws on Event Modeling.
 - archline's design document names `eventline:opinionated`.
@@ -85,7 +105,7 @@ A link with `p=workshop` opens with the start set, as any unknown name does.
 The finding counts of the seven examples become the table in the spec, now from a real run.
 If a number differs from the table, I report it and correct the spec.
 
-## 4. Specifications for views and automations
+## 5. Specifications for views and automations
 
 - `scenario-steps`: a scenario under a read model needs `given` and `then`, and no `when`.
 - `then [...]` under a read model names that read model, and nothing else.
@@ -96,14 +116,14 @@ The parser does not change.
 **Tests**: the two examples of the spec, and one broken example for each point.
 **Docs**: "Scenarios as steps" in `LANGUAGE.md`.
 
-## 5. A translation reads one system
+## 6. A translation reads one system
 
 `translation-many-systems` in `eventmodeling`, a hint.
 It reports a read model that a processor starts from, or a processor itself, when its outside events name two systems with `@source(system="...")`.
 
 **Tests**: one system, two systems, and events without `@source`, which stay silent.
 
-## 6. The proof
+## 7. The proof
 
 - The appointments, the hotel with its lanes as contexts, and the four example specifications become test models.
 - Each has no finding under `core` and `eventmodeling`.
@@ -115,7 +135,16 @@ This one changes no behaviour.
 If it finds a gap, the gap gets its own fix first.
 The try-out by two or three people who know the method is the owner's to arrange, and the texts that say "draws on" wait for it.
 
-## 7. A chosen set survives a reload
+## 8. The products take release A
+
+- The pins of productline's app and project store, frontline and archline, and the lockfile.
+- productline's `findings.ts`: the four sets with their names and descriptions, without `workshop`.
+- frontline's goldens lose the findings that leave `core`.
+- Tests that name a set or a finding, and stored pictures where a board changed.
+
+**Suites**: all of productline, frontline and archline.
+
+## 9. A chosen set survives a reload
 
 The choice belongs to the project or model and stands in its address, as in a link.
 
@@ -130,23 +159,26 @@ Then open a second project, and see that it does not take the choice over.
 [Spec 095](https://github.com/bytesbybrandon/productline/pull/423) proposes to retire eventline's app.
 If the owner decides that first, its part here falls away.
 
-## 8. The start set (question 3)
+## 10. The start set (question 3)
 
 If the answer is `eventmodeling` in the apps:
 
 - One constant in each of the playground, eventline's app and productline.
+  This needs no release.
 - A link and an address name the set whenever it is not that start, so `core` is then written and a link without a set means `eventmodeling`.
 - The command line keeps `core`.
 
 **Look**: pictures of the first screen of each app, because the board then draws implied read models.
 If the answer is `core`, this pull request does not exist.
 
-## 9. Shorter writing (question 4)
+## 11. Shorter writing (question 4)
 
 - **Parser**: the three short forms of the spec, and `()` optional after the command that a processor sends.
   The next sign after `a -> b` decides, as in the spec's table.
 - **The formatter keeps the form that was written.**
-- **Completion and the coloured text** know the short forms, in eventline's app and in productline.
+- **Completion and the coloured text** know the short forms.
+  productline takes completion from the repository, so a suggestion that release A cannot read must not reach it before 13.
+  If completion cannot tell the two apart, its part moves to 13.
 - **Messages**: a command without an outcome gets the text of the spec.
 - **The slip** `room-added -> mailer`, then `--> [mail-sent]`.
   When the name before the first arrow is an event of the model and no declared actor, `unknown-actor` says first what was probably meant:
@@ -157,7 +189,7 @@ If the answer is `core`, this pull request does not exist.
 **Tests**: every row of the spec's table, the 59 models of the repository parsing to the same result, both published models equal in short and long form, and the slip with and without the event known.
 The parse time at 30 kB is measured before and after.
 
-## 10. A processor drawn once (question 5)
+## 12. A processor drawn once (question 5)
 
 - `lib/diagram/board.js`: when a policy sends a command whose actor is its own processor, the actor's box above the command is the processor, and the policy gets no box of its own.
 - A command that somebody else sends too keeps that actor's box beside it.
@@ -166,10 +198,17 @@ The parse time at 30 kB is measured before and after.
   They keep today's drawing unless the pictures show a clear form for them.
 
 **Look**: pictures of every example with an automation, before and after, sent to the lead before the tests are written again.
-**Tests**: the board's goldens and order tests, the links from box to line, productline's stored pictures, and the drawing time at 30 kB.
+**Tests**: the board's goldens and order tests, the links from box to line, and the drawing time at 30 kB.
+productline's stored pictures follow in 13.
+
+## 13. The products take release B
+
+The pins again, completion for the short forms, and the stored pictures of the boards.
+If only one of 11 and 12 is built, this one is smaller.
+If neither is, it does not exist, and release B neither.
 
 ## Risks
 
-- **2, 8 and 10 change pictures** in productline's and frontline's suites, and each renews its stored pictures from CI after I have looked at them.
-- **3 is the largest.** Its size is in names, goldens and docs, and the rules themselves change in 1.
-- **Other lanes** may work in `findings.ts`, `use-project.ts` and the playground when 3 and 7 are built. I check open branches before each and tell the lead.
+- **Pictures change** in 8, 10 and 13, and I look at each before it is stored again.
+- **4 is the largest.** Its size is in names, goldens and docs, and the rules themselves change in 2.
+- **Other lanes** may work in `findings.ts`, `use-project.ts` and the playground when 4, 8 and 9 are built. I check open branches before each and tell the lead.
