@@ -21,7 +21,7 @@ A short map of the code, for people changing it.
 | Renderers | `lib/diagram/svg.js`, `export.js` | SVG with no dependencies. Mermaid and DOT from the same graph. |
 | Folder models | `lib/folder.js` | Reads a file or a folder of `.dsl` files as one model, with the sidecars of loaded extensions and a source map back to each file. Node only. |
 | Node entry | `lib/node.js` | `eventline-axi/node`: exports `load`, so file reading stays out of the pure entry. |
-| Parser entry | `lib/parse.js` | `eventline-axi/parser`: exports `parse` only, so a parse-only bundle leaves out the rules and the diagram (#282). |
+| Parser entry | `lib/parse.js` | `eventline-axi/parser`: exports `parse` and `ruleBoxId`, so a parse-only bundle leaves out the rules and the diagram (#282). |
 | Check entry | `lib/check.js` | `eventline-axi/check`: exports `parse` and `check` without the SVG drawing and the Mermaid and DOT exports, so a bundle that shows no diagram stays smaller (#420). |
 | Flows | `lib/flows.js` | What each step of a `flow` names, model-wide, and what connects one step to the next; the model, the check, the flow diagram, its links and the playground highlight all read it. |
 | Flow checks | `lib/rules/flows.js` | `flow-step` and `flow-gap`. |
@@ -135,6 +135,7 @@ In `site/eventline.js`, `lib/diagram/system.js`, `lib/diagram/graph.js` and `lib
 `site/diagrams.js` takes the modules it shares with the board from `window.eventline.modules`, so nothing is bundled twice; `test/site.test.js` fails when it is over its gzip limit in `bundle-limits.json` or draws anything differently from `lib/`.
 The board SVG tags every node and edge with `data-id`, `data-from` and `data-to`, which the page uses to light a box's lineage.
 Command, read model and policy nodes also carry `data-lines`, the source lines the parser recorded (`line` to `endLine`), so a click on a box finds its text in the editor and the caret finds its box.
+A processor's box carries the lines of its policies and not those of the command below it, so the caret on `shipper -> ship` finds the command.
 `test/site.test.js` fails when the page's counts, DSL listing, board, bundle or example copies drift from `examples/`.
 A model can be shared as `/productline/eventline/#play=<base64url of the text>`; the docs link to the app with the same hash, `/productline/eventline/app/#play=...`.
 The link can also name a diagram and a box, `&d=context&n=actor%3Auser`, and turn on links between diagrams, `&links=1`.

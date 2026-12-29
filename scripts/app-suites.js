@@ -8,11 +8,12 @@
 const fs = require('fs');
 
 const APP = 'products/productline/app/';
-// archline's suite takes over 7 minutes, so it is split. --fully-parallel splits it by test, not by file, because the pixel checks
-// are over half of it in one file; the config still runs one worker.
+// archline's suite takes over 7 minutes and productline's 15 to 18, so each is split in three. --fully-parallel splits them by test,
+// not by file, because a few files hold much of the time; the configs still run one worker, and no test may need another to run first.
+const split = (suite, script) => [1, 2, 3].map((n) => ({ suite, name: `${suite}-${n}`, run: `npm run ${script} -- --fully-parallel --shard=${n}/3` }));
 const JOBS = [
-  ...[1, 2, 3].map((n) => ({ suite: 'archline', name: `archline-${n}`, run: `npm run e2e -- --fully-parallel --shard=${n}/3` })),
-  { suite: 'productline', name: 'productline', run: 'npm run e2e:productline' },
+  ...split('archline', 'e2e'),
+  ...split('productline', 'e2e:productline'),
   { suite: 'frontline', name: 'frontline', run: 'npm run e2e:frontline' },
   // Undo, focus and saving, where the browsers differ.
   ...['productline', 'frontline'].map((suite) => ({ suite, name: `${suite}-firefox-webkit`, run: `npm run e2e:firefox-webkit -- --project='${suite}-*'` })),

@@ -1,16 +1,30 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "a98960bb8144e0991f96483e65f16aadf9d74d0c7ad838abd799d3af2b447f53",
-  "source_fingerprint": "e6a8e1476f5215e0e05d152b362c033f31cd6fc6d4360527df8d43fb90b6d38d",
-  "checkpoint_hash": "4d1a5ab905d8dbbd817d64da0ec5cce8107286383adcc94196f164cd3baa7e39",
+  "plan_hash": "278a97b7fbb2d7c8ac7034b7c1eeded4d8e0af3fff8b25c695ef56cc22ad94e9",
+  "source_fingerprint": "a3d8e9308ed5dc5fe4e6ccdfc5a468f7614af26bc564e0f06e270c1a486930d9",
+  "checkpoint_hash": "b0d38da03f27a8854e7e2f11b720e3625bc0aeb11c26912b07b25e9d3fe425bd",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "packages/kernel/README.md",
+      "path": "products/eventline/EVENTLINE-AXI.md",
       "status": "completed",
-      "output_hash": "56619ef7a1f357bcc1a3c89d41aba730fc368031d74a4fdc4664ae345bc7516a"
+      "output_hash": "aa5cbdaef20982185c3e3c23053e7c964cfde33f8cc841ea0b36f72bfa320e45"
+    },
+    {
+      "id": "OP-002",
+      "type": "edit",
+      "path": "products/eventline/README.md",
+      "status": "completed",
+      "output_hash": "993ba5f99e2d532cc0374031d93e379b64ce88c74a640f58851561fef9d62a2c"
+    },
+    {
+      "id": "OP-003",
+      "type": "edit",
+      "path": "products/eventline/docs/ARCHITECTURE.md",
+      "status": "completed",
+      "output_hash": "759cbbc2da0b29c830ed4676411988102188136aebab3d74706caeac54e59383"
     }
   ]
 }
