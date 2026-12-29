@@ -293,6 +293,7 @@ Category: structure.
 
 A command written by several actors, or written twice, is one command, so it takes one parameter list.
 A different list usually means two commands that need two names.
+Declarations are compared within one context, or outside any context.
 
 How to fix it: Give every declaration the same parameters, or rename one command.
 
@@ -461,6 +462,7 @@ Category: references.
 
 A guard that decides from a read model value alone, read without @strong, can let two requests both pass, because the read model may not have caught up with the events.
 A guard that also counts events the command reads in on [...] is reference data and stays quiet.
+A read model is known only by its alias or name, so a bare word in a guard, such as shortUrlExists, is not caught.
 
 How to fix it: Read the events with a * fact in on [...] and branch on count(...), as in Absence checks.
 Or, if the read model is updated in the same write, declare it @update(inline), or mark the read @strong.
@@ -813,6 +815,7 @@ Category: triggers.
 
 Each step of a flow leads to the next through an event or a policy: an event the step records that the next step reads, folds or starts on, a policy that reacts to it and runs the next command, or a read model the next step reads.
 Without that, the flow as written cannot happen; when nothing in the model leads to the next step at all, the finding says nothing triggers it.
+A connection counts whether or not a context publishes the event.
 
 How to fix it: Add the policy or read model that connects them, or fix the order of the steps.
 
@@ -847,6 +850,7 @@ Category: hints.
 
 worker Name declares a processor, and no policy rule names it as its worker, so it does nothing in the model.
 It is often a typo in the worker name of a policy.
+A worker name in a policy matches a declaration exactly.
 
 How to fix it: Run it from a policy, fix the name in the policy, or remove the declaration.
 
@@ -1036,6 +1040,7 @@ Category: schedule.
 
 An interval needs a whole number above zero.
 A cron expression has five fields, each in range.
+A range runs from low to high, so 20-10 is reported, because there is no wraparound.
 
 How to fix it: Write every 5 minutes, or cron "0 9 * * 1" (minute hour day-of-month month day-of-week).
 
@@ -1210,6 +1215,7 @@ An append condition can only check what the decision read: its tag queries, the 
 A name that selects nothing, an alias several facts share, an @append or @conflict on a command that reads nothing, and an @conflict with no append condition protect nothing.
 
 How to fix it: Name a #tag, an alias, an event or the boundary the command reads, give each fact its own alias, or read the events the decision relies on.
+To widen the condition, read the extra item in on [...].
 
 Instead of:
 
@@ -1285,6 +1291,7 @@ Category: references.
 A command returns what its write recorded, so its caller learns the result without waiting for a read model.
 An alternative in @returns whose event no branch of the command records can never be returned.
 Its always events count beside a branch that does not refuse and when no guarded branch matches; a refusing branch records nothing.
+Which events it can record is read from the branches, never from the guards.
 
 How to fix it: Return an event a branch of the command records, or record the event on the branch that should return it.
 
@@ -1311,6 +1318,7 @@ Category: fields.
 
 A shape in @returns is built from the recording of its event on the branch that returns it, so each field must be in that recording: one it lists, plain or computed, or, for a recording with no field list, one its event declaration lists.
 When the model states neither list, there is nothing to compare with.
+When no guarded branch matches, the recording is the one on the always edge.
 
 How to fix it: Record the field on every branch that returns the shape, or drop it from the shape.
 
@@ -1516,6 +1524,7 @@ Category: fields.
 An event declared with a field list has one payload.
 Each place that records it must carry every declared field and no plain field the declaration lacks.
 A computed field (name: expression) counts as carrying the declared field of that name, and computed fields the declaration lacks are allowed.
+A declaration with no field list is no contract, and a recording written with no payload is not checked.
 
 How to fix it: Change the recording to carry the declared fields, or change the declaration.
 
@@ -1552,6 +1561,7 @@ Severity: info.
 Category: references.
 
 eventline keeps @ns.name annotations and extension ns { ... } blocks for the extension that owns ns; without that extension loaded, nothing checks them.
+One note for each namespace counts its annotations, blocks and @accepts.
 
 How to fix it: Load the extension to check them, or leave them for the tool that reads them.
 
@@ -1638,6 +1648,7 @@ Origin: Event Modeling, [Completeness Check](https://eventmodeling.org/posts/wha
 A read model is a fold over events, so every plain field must be in the payload of an event it projects from.
 Computed fields are exempt.
 A read model of an event whose fields the model does not state is not checked.
+For a declared event the payload is its field list and any field a recording computes.
 
 How to fix it: Add the field to an event it reads, or compute it, as in total: count(order-placed*(id)).
 
