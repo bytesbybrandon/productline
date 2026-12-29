@@ -511,7 +511,7 @@ How to fix it: Add boundary Name(key) and put commands in it, query the events a
 Severity: info.
 Category: references.
 
-The actor is neither a declared actor nor a system external.
+The actor is neither a declared actor nor a system external, and no policy runs a processor of that name.
 
 How to fix it: Declare it with actor Name { ... } or list it under external in the system block.
 
@@ -586,7 +586,8 @@ How to fix it: Add --[condition]--> or leave it if that is intended.
 Severity: warn.
 Category: boundary.
 
-A context reads an event another context records but does not list in publishes.
+A context reads an event that another context records and leaves out of its publishes list.
+A context without that list is not checked.
 
 How to fix it: Add the event to publishes of the context that records it, or stop reading it.
 
@@ -608,8 +609,9 @@ Severity: warn.
 Category: naming.
 
 The system block sets event-naming (kebab or pascal) and this event does not follow it.
+Without that setting names are free.
 
-How to fix it: Rename the event, or set event-naming: none.
+How to fix it: Rename the event, or remove event-naming.
 
 ### query-returns
 
@@ -1044,10 +1046,10 @@ How to fix it: Write https://... or a path.
 Severity: warn.
 Category: scenarios.
 
-A scenario written as steps has any number of given steps, exactly one when naming the command it sits under, and one then.
-Read models and policies take prose scenarios for now.
+Under a command, a scenario written as steps has any number of given steps, exactly one when naming that command, and one then.
+Under a read model it has given and then, and no when, because nothing is asked of the system: the events are given and the read model shows the result.
 
-How to fix it: Add the missing step, or point when at the command above.
+How to fix it: Add the missing step, point when at the command above, or remove when under a read model.
 
 ### scenario-unknown-event
 
@@ -1056,6 +1058,7 @@ Severity: warn.
 Category: scenarios.
 
 A given or then step lists an event that no command or policy records or reads.
+A given step may also name a read model.
 
 How to fix it: Fix the name, or add the command that records the event.
 
@@ -1066,6 +1069,7 @@ Severity: warn.
 Category: scenarios.
 
 then lists an event the command never records, or rejects with a code the command does not have.
+Under a read model, then names something other than that read model.
 
 How to fix it: Fix the then step, or add the branch to the command.
 
@@ -1101,8 +1105,8 @@ user -> go(id)
 Severity: warn.
 Category: scenarios.
 
-A step gives a value to a field the model never states for that event, or to an argument the command does not have, so the example says nothing about the real one.
-An event whose fields the model does not fully state is not checked.
+A step gives a value to a field the model never states for that event or read model, or to an argument the command does not have, so the example says nothing about the real one.
+An event or read model whose fields the model does not fully state is not checked.
 
 How to fix it: Fix the name, or add the field to the event or the parameter to the command.
 
@@ -1643,6 +1647,7 @@ Origin: Event Modeling, [Completeness Check](https://eventmodeling.org/posts/wha
 
 Information flows one way.
 An event can only hold what its command was given: its parameters, the boundary key, the facts it needs, or a value it computes.
+A command that states no parameters, or that needs a fact whose fields the model does not state, is not checked.
 
 How to fix it: Add the field to the command, to a fact it needs, or compute it with name: expression.
 
@@ -1673,6 +1678,7 @@ Origin: Event Modeling, [Completeness Check](https://eventmodeling.org/posts/wha
 
 A read model is a fold over events, so every plain field must be in the payload of an event it projects from.
 Computed fields are exempt.
+A read model of an event whose fields the model does not state is not checked.
 
 How to fix it: Add the field to an event it reads, or compute it, as in total: count(order-placed*(id)).
 
@@ -1728,11 +1734,12 @@ Severity: warn.
 Category: order.
 Origin: eventline.
 
-Commands wait for events that others record.
-If they wait on each other in a loop, no order of work can start.
-A command that reads events it records itself is fine: that is how a decision checks what already happened.
+Commands and policies wait for events that others record.
+When all of a loop wait on each other and nothing outside it starts one of them, none can ever run.
+A to-do read model that the outcome of its automation ticks off is fine, and so is a * fact, which may read none.
+A command that reads events it records itself is fine too: that is how a decision checks what already happened.
 
-How to fix it: Break the loop with an event that does not depend on the others, or mark one fact as coming from outside.
+How to fix it: Break the loop with an event that does not depend on the others, or read with * what may not have happened yet.
 
 ### slice-multiple-commands
 
@@ -1769,6 +1776,7 @@ Origin: Event Modeling, [Automation Pattern](https://eventmodeling.org/posts/eve
 
 Event Modeling starts an automation from a to-do read model that lists the pending work, so the work is visible and the automation can resume it after a failure or a restart.
 Starting straight from the event is valid, because the command the automation calls checks consistency against events, but the pending work is then visible nowhere.
+An event that nothing in the model records comes from outside, and a translator may start straight from it.
 
 How to fix it: Write a to-do read model fed by the event and start from it, so pending work is visible and resumable: "x-happened from [PendingWorker] -> worker -> go(id)", or "from [PendingWorker] -> worker -> go(id)" to start from the read model alone.
 

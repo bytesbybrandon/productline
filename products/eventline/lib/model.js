@@ -311,8 +311,12 @@ Model.isUsed = (model, name) => {
  */
 Model.paramKey = (cmd) => cmd.paramDefs.map((p) => `${p.name}${p.optional ? '?' : ''}:${p.type || ''}`).join(',');
 
+/* Whether a from [...] fact reads a read model that this event feeds. */
+Model.readsEvent = (f, event) => !!f.target && f.target.els.some((v) => v.sources.some((s) => s.name === event));
+
 /* An event-triggered policy needs an implied read model unless it already reads, with
-   from [...], a read model fed by its trigger event. The automation-reads-event rule and
+   from [...], a read model fed by its trigger event. An event that nothing in the model records comes from
+   outside, and Event Modeling lets a translator start straight from it (#479). The automation-reads-event rule and
    the board share it (#161); the board draws one only under the rule sets that teach the to-do read model. */
 /**
  * Whether a policy needs an implied read model.
@@ -320,11 +324,11 @@ Model.paramKey = (cmd) => cmd.paramDefs.map((p) => `${p.name}${p.optional ? '?' 
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(f·(v + s)) where f = from reads, v = read models, s = sources per read model (derived by reading the code)
- * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 3 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 2.0 measured; threshold <= 10
+ * - CRAP Score: 3.0 measured; threshold <= 10
  * - Caching: none
  */
-Model.needsImpliedReadModel = (model, pol) => !!pol.trigger.event && !pol.from.some((f) => !!f.target && f.target.els.some((v) => v.sources.some((s) => s.name === pol.trigger.event)));
+Model.needsImpliedReadModel = (model, pol) => !!pol.trigger.event && model.events.get(pol.trigger.event).emittedBy.length > 0 && !pol.from.some((f) => Model.readsEvent(f, pol.trigger.event));
 
 module.exports = Model;

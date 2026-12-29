@@ -104,31 +104,45 @@ function scheduleIssues(model) {
   return out;
 }
 
-/* Scenarios written as steps are checked against the command they sit under. */
+/* A scenario under a read model: the events that are given, and what the read model then shows. */
+function viewScenario(view, sc, out) {
+  const { when, then } = sc.steps;
+  const steps = (message, line = sc.line) => out.push(issue('scenario-steps', `Scenario "${sc.name}" ${message}`, line));
+  const wrong = (what) => out.push(issue('scenario-then-mismatch', `Scenario "${sc.name}" expects ${what}, but it sits under read model "${view.name}"`, then.line));
+  if (!/^\s*given\b/m.test(sc.text)) steps('has no given step');
+  if (when) steps('has a when step, which a scenario under a read model does not take', when.line);
+  if (!then) steps('has no then step');
+  else if (then.reject) wrong(`rejection ${then.reject}`);
+  else for (const e of then.events) if (e.event !== view.name) wrong(`"${e.event}"`);
+}
+
 /**
- * Checks scenarios written as steps against the command they sit under.
+ * Checks scenarios written as steps against the command or read model they sit under.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(q·c + g) where q = step scenarios, c = commands (each scenario filters all commands), g = given and then steps; budget O(q + c + g) (derived by reading the code)
- * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+ * - Complexity: O(v + q·c + g) where v = read models, q = step scenarios, c = commands (each scenario of a command filters all commands), g = given and then steps; budget O(q + c + g) (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 4 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 3.0 measured; threshold <= 10
- * - Largest nested function: CC 17 measured (branch cov 96%, CRAP 17.0), `const check = (owner, kind) =>`
+ * - CRAP Score: 4.0 measured; threshold <= 10
+ * - Largest nested function: CC 13 measured (branch cov 100%, CRAP 13.0), `const check = (owner) =>`
  * - Caching: none
  */
 function scenarioStepIssues(model) {
   const out = [];
-  const check = (owner, kind) => {
-    for (const sc of owner.scenarios) {
+  const known = (e) => model.events.has(e);
+  const views = new Set(model.views.map((v) => v.name)); // a given step may name a read model; an event of that name comes first
+  const stepped = (owner) => owner.scenarios.filter((sc) => sc.steps);
+  const given = (sc) => {
+    for (const g of sc.steps.given) if (!known(g.event) && !views.has(g.event)) out.push(issue('scenario-unknown-event', `Scenario "${sc.name}" gives "${g.event}", which no command or policy records or reads`, g.line));
+  };
+  const check = (owner) => {
+    for (const sc of stepped(owner)) {
       const st = sc.steps;
-      if (!st) continue;
-      if (kind === 'view') { out.push(issue('scenario-steps', `Scenario "${sc.name}" on read model "${owner.name}" is written as steps, which a read model does not take yet. Write it as prose`, sc.line)); continue; }
+      given(sc);
       if (!st.when) out.push(issue('scenario-steps', `Scenario "${sc.name}" has no when step`, sc.line));
       else if (st.when.name !== owner.name) out.push(issue('scenario-steps', `Scenario "${sc.name}" sits under "${owner.name}" but its when step runs "${st.when.name}"`, st.when.line));
       if (!st.then) out.push(issue('scenario-steps', `Scenario "${sc.name}" has no then step`, sc.line));
-      const known = (e) => model.events.has(e);
-      for (const g of st.given) if (!known(g.event)) out.push(issue('scenario-unknown-event', `Scenario "${sc.name}" gives "${g.event}", which no command or policy records or reads`, g.line));
       if (st.then && st.when && st.when.name === owner.name) {
         const same = model.commands.filter((c) => c.name === owner.name && c.actor === owner.actor);
         const emits = new Set(same.flatMap((c) => Model.recordings(c).flatMap((b) => b.emits.map((e) => e.event))));
@@ -141,8 +155,8 @@ function scenarioStepIssues(model) {
       }
     }
   };
-  for (const c of model.commands) check(c, 'command');
-  for (const v of model.views) check(v, 'view');
+  for (const c of model.commands) check(c);
+  for (const v of model.views) for (const sc of stepped(v)) { given(sc); viewScenario(v, sc, out); }
   return out;
 }
 
@@ -160,6 +174,9 @@ function statedFields(model) {
   for (const e of recorded) if (e.payload === undefined) listed.delete(e.event);
   return new Map([...fields].filter(([event]) => declared.has(event) || listed.has(event)));
 }
+
+/* The names a read model shows: its keys and its shape. One without a shape is absent, because it does not state them. */
+const viewFields = (model) => new Map(model.views.filter((v) => v.shape.length).map((v) => [v.name, new Set([...v.params.map(bare), ...v.shape.map((f) => f.name)])]));
 
 /* Three dots in a list say "and more", so its names are not all stated. */
 const MORE = /\.{3}|…/;
@@ -187,7 +204,7 @@ function insteadOf(name, have) {
 }
 
 /**
- * Checks the names that scenarios written as steps give values to: the fields of the events in given and then, and the arguments of when.
+ * Checks the names that scenarios written as steps give values to: the fields of the events and read models in given and then, and the arguments of when.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
@@ -198,11 +215,12 @@ function insteadOf(name, have) {
  * - Caching: statedFields and commandInputs build their maps once per call
  */
 function scenarioFieldIssues(model) {
-  const stepped = model.commands.flatMap((c) => c.scenarios.filter((sc) => sc.steps).map((sc) => [c, sc]));
+  const stepped = [...model.commands, ...model.views].flatMap((c) => c.scenarios.filter((sc) => sc.steps).map((sc) => [c, sc]));
   if (!stepped.length) return [];
   const out = [];
   const fields = statedFields(model);
   const inputs = commandInputs(model);
+  const shapes = viewFields(model);
   const look = (sc, given, have, what, line) => {
     if (!have) return;
     for (const { name } of given) {
@@ -211,7 +229,7 @@ function scenarioFieldIssues(model) {
   };
   for (const [c, sc] of stepped) {
     const { given, when, then } = sc.steps;
-    const event = (e, line) => look(sc, e.fields, fields.get(e.event), `event "${e.event}"`, line);
+    const event = (e, line) => (model.events.has(e.event) ? look(sc, e.fields, fields.get(e.event), `event "${e.event}"`, line) : look(sc, e.fields, shapes.get(e.event), `read model "${e.event}"`, line));
     for (const g of given) event(g, g.line);
     if (when && when.name === c.name) look(sc, when.fields, inputs.get(caller(c)), `command "${c.name}"`, when.line);
     if (then) for (const e of then.events) event(e, then.line);
@@ -235,31 +253,37 @@ function knownPayload(model) {
 
 /* ---------------------------------------------------------- eventmodeling */
 
+/* Adds the names that facts bring: their arguments, their alias and the fields of what they read. */
+const supply = (supplied, facts, fieldsOf) => {
+  for (const f of facts) for (const n of [...names(f.args), ...(f.alias ? [f.alias] : []), ...fieldsOf(f.name)]) supplied.add(n);
+};
+
 /**
  * Fields an event carries that its command or policy does not supply (hot path of the eventmodeling check).
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(c·(o + f + β·m·F) + p·(f + r·m·F)) where c = commands, o = on facts, f = from reads, β = branches, m = emits, F = fields per event, p = policies, r = rules; linear in model size (derived by reading the code)
- * - Cyclomatic Complexity (CC): 28 measured; target <= 8, over budget
- * - Branch Coverage: 74% measured; target >= 90%
- * - CRAP Score: 41.3 measured; threshold <= 10, over the hard ceiling of 30
+ * - Cyclomatic Complexity (CC): 23 measured; target <= 8, over budget
+ * - Branch Coverage: 93% measured; target >= 90%
+ * - CRAP Score: 23.2 measured; threshold <= 10, over budget
  * - Caching: knownPayload builds the per-event payload maps once per call
  */
 function unsourcedEventFields(model) {
   const out = [];
   const shape = new Map(model.views.map((v) => [v.name, v.shape.map((f) => f.name)]));
-  const declaredFields = (event) => { const e = model.events.get(event); return e && e.declared && e.declared.fields; };
+  const shown = (name) => shape.get(name) || [];
+  const stated = statedFields(model);
   const known = knownPayload(model);
 
-  /* A fact nothing records, or a read model nobody declares, may supply anything, so what it supplies is unknown. */
-  const unknownSource = (facts) => facts.some((f) => (model.events.has(f.name) ? !declaredFields(f.name) && model.events.get(f.name).emittedBy.length === 0 : !shape.has(f.name)));
+  /* An event or read model whose fields the model does not state may supply anything, so there is nothing to check against. */
+  const unknownSource = (facts) => facts.some((f) => (model.events.has(f.name) ? !stated.has(f.name) : !shown(f.name).length));
 
   for (const cmd of model.commands) {
-    if (unknownSource([...cmd.on, ...cmd.from])) continue;
+    if (!cmd.params.length || unknownSource([...cmd.on, ...cmd.from])) continue;
     const supplied = new Set([...cmd.params.map(bare), ...names(cmd.boundary && cmd.boundary.args), ...keys(cmd.annotations)]);
-    for (const f of cmd.on) { names(f.args).forEach((n) => supplied.add(n)); if (f.alias) supplied.add(f.alias); known(f.name).forEach((n) => supplied.add(n)); }
-    for (const f of cmd.from) { names(f.args).forEach((n) => supplied.add(n)); if (f.alias) supplied.add(f.alias); (shape.get(f.name) || []).forEach((n) => supplied.add(n)); }
+    supply(supplied, cmd.on, known);
+    supply(supplied, cmd.from, shown);
     for (const b of Model.recordings(cmd)) {
       for (const e of b.emits) {
         const missing = e.fields.filter((f) => carried(f) && !supplied.has(f.name)).map((f) => f.name);
@@ -269,9 +293,9 @@ function unsourcedEventFields(model) {
   }
   for (const pol of model.policies) {
     const who = pol.name ? pol.name : pol.trigger.readModels ? Model.policyLabel(pol) : `on "${Model.policyLabel(pol)}"`;
-    if (unknownSource(pol.from)) continue;
+    if (pol.trigger.event && !pol.trigger.fields.length || unknownSource(pol.from)) continue;
     const supplied = new Set([...(pol.trigger.fields || []).map((f) => f.name), ...keys(pol.annotations)]);
-    for (const f of pol.from) { names(f.args).forEach((n) => supplied.add(n)); if (f.alias) supplied.add(f.alias); (shape.get(f.name) || []).forEach((n) => supplied.add(n)); }
+    supply(supplied, pol.from, shown);
     for (const r of pol.rules) {
       if (r.worker) continue; // what a worker records is the worker's own business, not something the trigger must carry
       for (const e of r.emits) {
@@ -305,12 +329,10 @@ function eventContract(model) {
 function unsourcedViewFields(model) {
   const out = [];
   const known = knownPayload(model);
+  const stated = statedFields(model);
   for (const view of model.views) {
-    if (!view.sources.length) continue;
-    const events = view.sources.map((s) => model.events.get(s.name));
-    const declared = (e) => e && e.declared && e.declared.fields;
-    // A source nothing records and nothing declares with fields is an assumed fact: its payload is unknown, so there is nothing to check against.
-    if (events.some((e) => !declared(e) && (!e || e.emittedBy.length === 0))) continue;
+    // An event whose fields the model does not state may carry anything, so there is nothing to check against.
+    if (!view.sources.length || view.sources.some((s) => !stated.has(s.name))) continue;
     const have = new Set([...view.params.map(bare), ...view.sources.flatMap((s) => names(s.args)), ...keys(view.annotations)]);
     for (const s of view.sources) known(s.name).forEach((n) => have.add(n));
     const missing = view.shape.filter((f) => carried(f) && !have.has(f.name)).map((f) => f.name);
@@ -344,6 +366,41 @@ function loops(edges) {
   return found;
 }
 
+/**
+ * The commands and policies that can start, as the nodes of dependencyCycles. A plain on [...] fact must have happened and a * fact may
+ * read none; a policy waits for its event or for any event of its read models; an event that nothing records can always happen.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(k·M) where M = model size, k = passes until no more events are found, at most the longest chain written against its order; runs only when the model has a loop (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 4 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 4.0 measured; threshold <= 10
+ * - Caching: none
+ */
+function startable(model) {
+  const started = new Set();
+  const happened = new Set();
+  const can = (event) => happened.has(event) || !(model.events.get(event) || { emittedBy: [] }).emittedBy.length;
+  const fills = (f) => !f.target || f.target.els.some((v) => !v.sources.length || v.sources.some((s) => can(s.name)));
+  const wakes = (p) => (p.trigger.event ? can(p.trigger.event) : !p.trigger.readModels || p.from.some(fills));
+  const senders = new Map(); // a command as its processor writes it -> the policies that send it
+  const sent = (who, name) => `${who} ${name}`;
+  model.policies.forEach((p, i) => p.rules.forEach((r) => { if (r.command) senders.set(sent(r.worker, r.command.name), [...(senders.get(sent(r.worker, r.command.name)) || []), `p:${i}`]); }));
+  const runs = (c) => {
+    const by = senders.get(sent(c.actor, c.name));
+    return (!by || by.some((p) => started.has(p))) && c.on.every((f) => f.wildcard || can(f.name));
+  };
+  const start = (key, records) => { started.add(key); for (const b of records) for (const e of b.emits) happened.add(e.event); };
+  for (let before = -1; before < started.size + happened.size;) {
+    before = started.size + happened.size;
+    model.policies.forEach((p, i) => { if (wakes(p)) start(`p:${i}`, p.rules); });
+    for (const c of model.commands) if (runs(c)) start(`c:${c.name}`, Model.recordings(c));
+  }
+  return started;
+}
+
+/* Loops of commands and policies in which nothing can ever start. A to-do read model that an automation's own outcome ticks off is no such loop. */
 function dependencyCycles(model) {
   const out = [];
   const nodes = new Map();
@@ -363,9 +420,11 @@ function dependencyCycles(model) {
     if (p.trigger.readModels) for (const f of p.from) for (const v of f.target ? f.target.els : []) for (const s of v.sources) for (const from of emitters(s.name)) edge(from, `p:${i}`);
     for (const r of p.rules) if (r.command) edge(`p:${i}`, `c:${r.command.name}`);
   });
-  for (const group of loops(edges)) {
+  const found = loops(edges);
+  const started = found.length ? startable(model) : null;
+  for (const group of found.filter((g) => !g.some((k) => started.has(k)))) {
     const ordered = group.sort((a, b) => nodes.get(a).line - nodes.get(b).line);
-    out.push(issue('dependency-cycle', `${ordered.map((k) => nodes.get(k).label).join(', ')} wait on each other in a loop, so no order of work can start. Break it with an event that does not depend on the others`, nodes.get(ordered[0]).line));
+    out.push(issue('dependency-cycle', `${ordered.map((k) => nodes.get(k).label).join(', ')} wait on each other in a loop, so none of them can ever start. Break it with an event that does not depend on the others`, nodes.get(ordered[0]).line));
   }
   return out;
 }

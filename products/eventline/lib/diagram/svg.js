@@ -157,7 +157,7 @@ function legendItems(board) {
   const has = (f) => board.nodes.some(f);
   const legend = [
     ['command', 'command'], ['event', 'event'], ['view', 'read model'], ...(has((n) => n.implied) ? [['implied', 'implied read model']] : []), ['policy', 'processor'], ['assumed', 'assumed event (nothing records it)'],
-    ...(has((n) => n.kind === 'event' && n.declared) ? [['declared', 'declared event (nothing records it yet)']] : []),
+    ...(has((n) => n.kind === 'event' && n.declared) ? [['declared', 'declared event (nothing here records it)']] : []),
     ...(has((n) => n.elsewhere) ? [['elsewhere', 'stated in another context']] : []),
   ];
   const arrows = [

@@ -807,25 +807,6 @@
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
     "namespace": "eventline",
     "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "automation-reads-event",
-    "category": "slices",
-    "profile": "eventmodeling",
-    "message": "Automation on \"unavailable-shard-request-received\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingUnavailableShardRequestReceived(...) fed by unavailable-shard-request-received, and start from it: \"unavailable-shard-request-received from [PendingUnavailableShardRequestReceived] -> ...\" or \"from [PendingUnavailableShardRequestReceived] -> ...\"",
-    "line": 71,
-    "endLine": 78,
-    "subject": {
-     "kind": "policy",
-     "name": "unavailable-shard-request-received",
-     "line": 71,
-     "endLine": 78
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
-    "namespace": "eventline",
-    "tier": "core"
    }
   ],
   "eventmodeling": [
@@ -913,25 +894,6 @@
      "name": "rate-limit-reached",
      "line": 67,
      "endLine": 68
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "automation-reads-event",
-    "category": "slices",
-    "profile": "eventmodeling",
-    "message": "Automation on \"unavailable-shard-request-received\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingUnavailableShardRequestReceived(...) fed by unavailable-shard-request-received, and start from it: \"unavailable-shard-request-received from [PendingUnavailableShardRequestReceived] -> ...\" or \"from [PendingUnavailableShardRequestReceived] -> ...\"",
-    "line": 71,
-    "endLine": 78,
-    "subject": {
-     "kind": "policy",
-     "name": "unavailable-shard-request-received",
-     "line": 71,
-     "endLine": 78
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
@@ -1029,25 +991,6 @@
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
     "namespace": "eventline",
     "tier": "core"
-   },
-   {
-    "severity": "warn",
-    "rule": "automation-reads-event",
-    "category": "slices",
-    "profile": "eventmodeling",
-    "message": "Automation on \"unavailable-shard-request-received\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingUnavailableShardRequestReceived(...) fed by unavailable-shard-request-received, and start from it: \"unavailable-shard-request-received from [PendingUnavailableShardRequestReceived] -> ...\" or \"from [PendingUnavailableShardRequestReceived] -> ...\"",
-    "line": 71,
-    "endLine": 78,
-    "subject": {
-     "kind": "policy",
-     "name": "unavailable-shard-request-received",
-     "line": 71,
-     "endLine": 78
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
-    "namespace": "eventline",
-    "tier": "core"
    }
   ]
  },
@@ -1102,7 +1045,7 @@
      "id": "actor:makeRequest",
      "lane": "actor",
      "label": "User",
-     "col": 2,
+     "col": 3,
      "row": 0,
      "kind": "actor",
      "ranges": [
@@ -1116,7 +1059,7 @@
      "id": "cmd:makeRequest",
      "lane": "command",
      "label": "makeRequest(resourceId)",
-     "col": 2,
+     "col": 3,
      "row": 0,
      "kind": "command",
      "sub": "state change",
@@ -1158,7 +1101,7 @@
      "id": "evt:request-failed",
      "lane": "event",
      "label": "request-failed",
-     "col": 2,
+     "col": 3,
      "row": 0,
      "kind": "event",
      "indent": 26,
@@ -1169,7 +1112,7 @@
      "id": "evt:rate-limit-reached",
      "lane": "event",
      "label": "rate-limit-reached",
-     "col": 2,
+     "col": 3,
      "row": 1,
      "kind": "event",
      "indent": 26,
@@ -1180,7 +1123,7 @@
      "id": "evt:request-logged",
      "lane": "event",
      "label": "request-logged",
-     "col": 2,
+     "col": 3,
      "row": 2,
      "kind": "event",
      "indent": 26,
@@ -1188,10 +1131,40 @@
      "owner": "cmd:makeRequest"
     },
     {
+     "id": "evt:tier-created",
+     "lane": "event",
+     "label": "tier-created",
+     "col": 1,
+     "row": 0,
+     "kind": "event",
+     "assumed": true,
+     "sub": "assumed"
+    },
+    {
+     "id": "evt:tier-limit-increased",
+     "lane": "event",
+     "label": "tier-limit-increased",
+     "col": 1,
+     "row": 1,
+     "kind": "event",
+     "assumed": true,
+     "sub": "assumed"
+    },
+    {
+     "id": "evt:tier-limit-decreased",
+     "lane": "event",
+     "label": "tier-limit-decreased",
+     "col": 1,
+     "row": 2,
+     "kind": "event",
+     "assumed": true,
+     "sub": "assumed"
+    },
+    {
      "id": "view:TierLimit",
      "lane": "command",
      "label": "TierLimit(tierId)",
-     "col": 1,
+     "col": 2,
      "row": 0,
      "kind": "view",
      "sub": "state view",
@@ -1204,15 +1177,13 @@
       ]
      ],
      "fullNotes": [],
-     "notes": [
-      "from tier-created, tier-limit-increased, tie…"
-     ]
+     "notes": []
     },
     {
      "id": "view:UserQuota",
      "lane": "command",
      "label": "UserQuota(userId)",
-     "col": 3,
+     "col": 4,
      "row": 0,
      "kind": "view",
      "sub": "state view",
@@ -1231,7 +1202,7 @@
      "id": "pol:waf-bot",
      "lane": "actor",
      "label": "waf-bot",
-     "col": 3,
+     "col": 4,
      "row": 0,
      "kind": "policy",
      "sub": "automation",
@@ -1250,7 +1221,7 @@
      "id": "cmd:applyTemporaryBan",
      "lane": "command",
      "label": "applyTemporaryBan()",
-     "col": 4,
+     "col": 5,
      "row": 0,
      "kind": "command",
      "declared": false,
@@ -1260,7 +1231,7 @@
      "id": "evt:unavailable-shard-request-received",
      "lane": "event",
      "label": "unavailable-shard-request-received",
-     "col": 5,
+     "col": 6,
      "row": 0,
      "kind": "event",
      "assumed": true,
@@ -1270,7 +1241,7 @@
      "id": "auto:71:0",
      "lane": "actor",
      "label": "automation",
-     "col": 6,
+     "col": 7,
      "row": 0,
      "kind": "policy",
      "sub": "unnamed processor",
@@ -1289,7 +1260,7 @@
      "id": "rep:0:evt:request-logged",
      "lane": "event",
      "label": "request-logged",
-     "col": 7,
+     "col": 8,
      "row": 0,
      "kind": "event",
      "repeatOf": "evt:request-logged",
@@ -1337,6 +1308,24 @@
      "from": "cmd:makeRequest",
      "to": "evt:request-logged",
      "kind": "tree",
+     "label": ""
+    },
+    {
+     "from": "evt:tier-created",
+     "to": "view:TierLimit",
+     "kind": "projects",
+     "label": ""
+    },
+    {
+     "from": "evt:tier-limit-increased",
+     "to": "view:TierLimit",
+     "kind": "projects",
+     "label": ""
+    },
+    {
+     "from": "evt:tier-limit-decreased",
+     "to": "view:TierLimit",
+     "kind": "projects",
      "label": ""
     },
     {
@@ -1399,7 +1388,10 @@
      "type": "state view",
      "name": "TierLimit",
      "nodes": [
-      "view:TierLimit"
+      "view:TierLimit",
+      "evt:tier-created",
+      "evt:tier-limit-increased",
+      "evt:tier-limit-decreased"
      ]
     },
     {
@@ -1464,7 +1456,7 @@
      ]
     }
    ],
-   "cols": 8
+   "cols": 9
   },
   "context": {
    "title": "RateLimiterAPI · system context",

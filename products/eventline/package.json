@@ -76,11 +76,11 @@
     },
     "allow": {
       "lib/rules/profile.js check #1": {
-        "crap": 17,
+        "crap": 13,
         "why": "specs/067 batch B1 (lib/rules/profile.js)"
       },
       "lib/rules/profile.js unsourcedEventFields": {
-        "crap": 28.2,
+        "crap": 23.2,
         "why": "specs/067 batch B1 (lib/rules/profile.js)"
       },
       "lib/rules/profile.js (anonymous in dependencyCycles) #2": {
