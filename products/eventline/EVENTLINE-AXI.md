@@ -338,6 +338,7 @@ Check a thrown error's numeric `line` to tell a `ParseError` from a bug.
 The same entry exports `ruleBoxId(model, policy, i)`: the id of the box that the event model board draws for `policy.rules[i]`, known before anything is drawn.
 For `ordered -> shipper -> ship`, where the model also has `shipper -> ship`, it gives `actor:ship`.
 The section [The board](./docs/ARCHITECTURE.md#the-board) lists the other ids it can give.
+`senderBoxId(model, command)` gives the id of the box of the actor that sends an entry of `model.commands`: `actor:addRoom` for the first sender of `addRoom`, `actor:addRoom@manager` for a later one.
 
 A tool that also checks, but shows no diagram, can load the rules without the SVG drawing and the Mermaid and DOT exports:
 

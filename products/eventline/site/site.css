@@ -230,7 +230,6 @@ code, pre, kbd { font-family: var(--sc-font-mono); font-variant-ligatures: none;
 .pf-board__lead { flex: 0 0 min(26rem, 78vw); padding-right: var(--sc-7); }
 .pf-board__lead h2 { max-width: 10ch; }
 .pf-board__lead p { max-width: 36ch; }
-.pf-board__lead code { font-size: 0.86em; color: var(--sc-accent); overflow-wrap: anywhere; }
 .pf-board__fig { flex: none; margin: 0; padding-right: var(--page-pad); }
 .pf-board__fig :is(img, svg) { display: block; width: auto; max-width: none; height: min(calc(100svh - var(--bar-h) - 7rem), 52rem); border-radius: var(--r); }
 .pf-trace {

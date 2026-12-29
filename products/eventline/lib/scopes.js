@@ -152,11 +152,16 @@ function resolve(model) {
   return ix;
 }
 
+/* The index entry of an element; nothing for a name the index lacks. */
+const entryOf = (ix, kind, x) => {
+  const per = ix && ix.get(kind).get(x.name);
+  return per && pick(per, x.context || null);
+};
+
 /* An element's box name: bare when one scope defines its kind and name, else Context.Name. */
 const boxOf = (ix, kind, x) => {
-  const per = ix && ix.get(kind).get(x.name);
-  const e = per && pick(per, x.context || null);
+  const e = entryOf(ix, kind, x);
   return e ? e.box : x.name;
 };
 
-module.exports = { resolve, find, boxOf, hide, pick };
+module.exports = { resolve, find, entryOf, boxOf, hide, pick };

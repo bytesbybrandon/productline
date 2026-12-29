@@ -10,6 +10,8 @@
 
   const REQUIRED_IDS = ['pg', 'pg-text', 'pg-mirror', 'pg-board', 'pg-status', 'pg-trace', 'pg-issues', 'pg-hl', 'pg-marks', 'pg-links', 'pg-show-unused', 'pg-svg', 'pg-summary', 'pg-more', 'pg-fit-width', 'pg-fit-height', 'pg-zv', 'pg-zin', 'pg-zout', 'pg-share', 'pg-dsl'];
   const PROFILES = ['core', 'eventmodeling', 'opinionated', 'slicerm'];
+  const START_SET = 'eventmodeling'; // the set of a model that states none; an address names every other set (spec 098 part 10)
+  const setOf = (name) => (PROFILES.includes(name) ? name : START_SET);
 
   /**
    * Copies text to the clipboard, selecting the field on failure.
@@ -131,7 +133,39 @@
     }
     return { nodes, copies, orig };
   }
-  /* wires tracing onto a board svg; readout is the element that says what is lit */
+  /* What an arrow of the board says at its start and at its end, by the kinds of its two boxes (#500). */
+  const SENDS = ['Sends', 'Sent by']; const RECORDS = ['Records', 'Recorded by']; const READS = ['Read by', 'Reads']; const STARTS = ['Starts', 'Starts on'];
+  const ARROW_WORDS = {
+    'actor>command': SENDS, 'external>command': SENDS, 'policy>command': SENDS,
+    'command>event': RECORDS, 'policy>event': RECORDS,
+    'event>view': ['Feeds', 'Fed by'], 'view>command': READS, 'view>policy': READS,
+    'event>command': ['Checked by', 'Checks'], 'event>policy': STARTS, 'timer>policy': STARTS,
+  };
+  const LINKS = ['Links to', 'Linked from']; // the arrows of the other diagrams mean several things
+  /**
+   * The sentences about the arrows into and out of a box, one per word: " Sent by shipper. Records shipped."
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(a) where a = the arrows of the box (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 3 measured, and at most 5 in the nested functions; target <= 8
+   * - Branch Coverage: not measured (tests run this file through node:vm, which c8 cannot see); target >= 90%
+   * - CRAP Score: target <= 10 (not measured: needs branch coverage)
+   * - Caching: none
+   */
+  function arrowText(into, out, nodes, board) {
+    const said = new Map();
+    const say = (e, end, other) => {
+      const kind = (id) => nodes.get(id) && nodes.get(id).dataset.kind;
+      const word = ((board && ARROW_WORDS[`${kind(e.from)}>${kind(e.to)}`]) || LINKS)[end];
+      if (!said.has(word)) said.set(word, new Set());
+      said.get(word).add(nodes.has(other) ? nodes.get(other).dataset.label : other);
+    };
+    for (const e of into) say(e, 1, e.from);
+    for (const e of out) say(e, 0, e.to);
+    return [...said].map(([word, names]) => ` ${word} ${[...names].join(', ')}.`).join('');
+  }
+  /* wires tracing onto a board svg; readout is the element that says what is lit; opts.kind is the diagram, the board when not given */
   /**
    * Wires lineage tracing onto a board SVG.
    *
@@ -141,7 +175,7 @@
    * - Cyclomatic Complexity (CC): 8 measured; target <= 8
    * - Branch Coverage: not measured (tests run this file through node:vm, which c8 cannot see); target >= 90%
    * - CRAP Score: target <= 10 (not measured: needs branch coverage)
-   * - Largest nested function: CC 15 measured (branch coverage not reported), `function show(id, repeat = false)`
+   * - Largest nested function: CC 13 measured (branch coverage not reported), `function show(id, repeat = false)`
    * - Caching: none
    */
   function traceBoard(svg, readout, idle, opts = {}) {
@@ -153,7 +187,6 @@
       (down.get(e.from) || down.set(e.from, []).get(e.from)).push(e);
       (up.get(e.to) || up.set(e.to, []).get(e.to)).push(e);
     }
-    const label = (id) => (nodes.get(id) ? nodes.get(id).dataset.label : id);
     const walk = (start, next, key) => {
       const seen = new Set([start]); const used = new Set(); const q = [start];
       while (q.length) for (const e of next.get(q.shift()) || []) { used.add(e); if (!seen.has(e[key])) { seen.add(e[key]); q.push(e[key]); } }
@@ -170,16 +203,12 @@
       svg.classList.add('is-tracing');
       for (const el of boxes) el.classList.toggle('is-on', u.seen.has(idOf(el)) || d.seen.has(idOf(el)));
       for (const e of edges) e.el.classList.toggle('is-on', u.used.has(e) || d.used.has(e));
-      const names = (list, key) => [...new Set(list.map((e) => label(e[key])))];
-      const by = names(up.get(id) || [], 'from'); const to = names(down.get(id) || [], 'to');
       const node = nodes.get(id);
       readout.replaceChildren();
       const strong = document.createElement('b'); strong.textContent = node.dataset.label;
       const kind = node.dataset.kind === 'view' ? 'read model' : node.dataset.kind; // data-kind is library output and keeps its name
       readout.append(strong, ` is ${/^[aeiou]/.test(kind) ? 'an' : 'a'} ${kind}${repeat ? ' (repeat)' : ''}.`);
-      if (by.length) readout.append(` Fed by ${by.join(', ')}.`);
-      if (to.length) readout.append(` Read by ${to.join(', ')}.`);
-      if (!by.length && !to.length) readout.append(' Nothing links to it in this model.');
+      readout.append(arrowText(up.get(id) || [], down.get(id) || [], nodes, (opts.kind || 'eventmodel') === 'eventmodel') || ' Nothing links to it in this model.');
     }
     function clear() {
       svg.classList.remove('is-tracing');
@@ -290,7 +319,7 @@
       box.className = 'pg__board is-fit'; // the tracing styles apply inside a board
       box.append(svg);
       host.replaceChildren(box, readout);
-      traceBoard(svg, readout, idle);
+      traceBoard(svg, readout, idle, { kind });
       return true;
     } catch { return false; }
   }
@@ -353,7 +382,6 @@
       '',
       '// A command asks. The guards on its edges decide which events are recorded.',
       'Customer -> addItem(cartId, sku) in Cart(cartId)',
-      'on [cart-opened(cartId)]',
       '  --[outOfStock(sku)]--> [item-rejected { cartId, sku }]',
       '  --[default]--> [',
       '    item-added { cartId, sku, addedAt: clock.wall() }',
@@ -370,9 +398,12 @@
       '  items: count(item-added*(cartId))',
       '}',
       '',
-      '// A policy watches an event and issues the next command.',
-      'order-placed { cartId }',
-      '  -> fulfilment-worker -> shipOrder(cartId)',
+      '// A policy works through a to-do list, one more read model: an order is on it until it is shipped.',
+      'readmodel OrdersToShip = [order-placed*, order-shipped*] => { cartId }',
+      'from [OrdersToShip] -> fulfilment-worker -> shipOrder(cartId)',
+      '',
+      'fulfilment-worker -> shipOrder(cartId)',
+      '  --> [order-shipped { cartId }]',
       '',
     ].join('\n');
     const pgEl = {
@@ -398,7 +429,7 @@
     let lastModel = null;       // the model on the board; null when the text does not parse
     let pgKind = 'eventmodel';  // which diagram of the model is on the board
     let pgLinks = false;        // whether boxes link to the same thing in another diagram
-    let pgProfile = 'core';     // which checks run, one of PROFILES
+    let pgProfile = START_SET;  // which checks run, one of PROFILES
     let pgDirty = false;        // the text was edited or came from a link, so the address must carry it
     const SHOW_UNUSED_KEY = 'eventline.showUnused';
     const readShowUnused = () => { try { return localStorage.getItem(SHOW_UNUSED_KEY) === '1'; } catch { return false; } };
@@ -439,7 +470,7 @@
       let h = (forceText || pgDirty || pgKind !== 'eventmodel' || pgLinks) ? '#play=' + b64.enc(pgEl.text.value) : '#play';
       if (pgKind !== 'eventmodel') h += '&d=' + pgKind;
       if (pgLinks) h += '&links=1';
-      if (pgProfile !== 'core') h += '&p=' + pgProfile;
+      if (pgProfile !== START_SET) h += '&p=' + pgProfile;
       return h;
     }
     function setKind(kind) { pgKind = kind; paintKinds(); }
@@ -538,7 +569,7 @@
       pgEl.board.replaceChildren(svg);
       pgEl.grid.dataset.state = 'ok';
       paintFlows(model);
-      pgBoard = { svg, kind: pgKind, tracer: traceBoard(svg, pgEl.trace, IDLE, { focusable: true, onSelect: onBoardSelect, suppressClick: () => panMoved, lit: () => pgFlowLit }) };
+      pgBoard = { svg, kind: pgKind, tracer: traceBoard(svg, pgEl.trace, IDLE, { kind: pgKind, focusable: true, onSelect: onBoardSelect, suppressClick: () => panMoved, lit: () => pgFlowLit }) };
       pgBoard.tracer.repaint();
       applyZoom();
       const same = was.kind === pgKind;
@@ -983,11 +1014,11 @@
       const m = HASH.exec(location.hash);
       if (!m) return null;
       const p = new URLSearchParams((m[2] || '').replace(/^&/, ''));
-      return { text: m[1] || null, kind: p.get('d'), node: p.get('n'), links: p.get('links') === '1', profile: ['eventmodeling', 'opinionated', 'slicerm'].includes(p.get('p')) ? p.get('p') : 'core' };
+      return { text: m[1] || null, kind: p.get('d'), node: p.get('n'), links: p.get('links') === '1', profile: setOf(p.get('p')) };
     }
     function applyHash() {
       const h = parseHash();
-      if (!h || (h.text === null && !h.kind && h.profile === 'core')) return false; // a bare #play is just the section
+      if (!h || (h.text === null && !h.kind && h.profile === START_SET)) return false; // a bare #play is just the section
       try {
         if (h.kind && kindTabs.some((t) => t.dataset.kind === h.kind)) pgKind = h.kind; else if (!h.kind) pgKind = 'eventmodel';
         pgLinks = h.links;
@@ -1071,7 +1102,7 @@
       setView(view) {
         if (kindTabs.some((t) => t.dataset.kind === view.kind)) pgKind = view.kind;
         if ('links' in view) pgLinks = !!view.links;
-        if (PROFILES.includes(view.profile)) pgProfile = view.profile;
+        if ('profile' in view) pgProfile = setOf(view.profile);
         if ('node' in view) pgSel = view.node || null;
         paintKinds();
         lastView = JSON.stringify(getView()); // the host asked for this view, so it is not told about it
@@ -1084,5 +1115,5 @@
     };
   }
 
-  window.EventlinePlayground = { mount, drawStatic, loadDiagrams, inlineSvg, traceBoard, copyText, b64, safeHref, paint, fitScale, REQUIRED_IDS };
+  window.EventlinePlayground = { mount, drawStatic, loadDiagrams, inlineSvg, traceBoard, copyText, b64, safeHref, paint, fitScale, REQUIRED_IDS, START_SET };
 })();

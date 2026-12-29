@@ -456,7 +456,8 @@ test('parseAddress reads the view parts', () => {
     type: 'play', text: 'a', view: { links: false, profile: 'slicerm' },
   });
   assert.equal(parseAddress('#m=a&p=eventmodeling', decode).view.profile, 'eventmodeling');
-  for (const gone of ['nope', 'workshop']) assert.equal(parseAddress(`#m=a&p=${gone}`, decode).view.profile, 'core', gone);
+  assert.equal(parseAddress('#m=a&p=core', decode).view.profile, 'core');
+  assert.equal(parseAddress('#m=a', decode).view.profile, null, 'none is stated, so the playground gives its start set');
   assert.equal(parseAddress('#m=a&links=0', decode).view.links, false);
 });
 
