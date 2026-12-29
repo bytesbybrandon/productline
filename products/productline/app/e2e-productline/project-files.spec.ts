@@ -230,14 +230,14 @@ test("FR-043: the code for files is not loaded with the page", async ({ page }) 
   expect(asked.filter((u) => /project-files/.test(u))).toHaveLength(1);
 });
 
-test("the menu opens the file picker, by keyboard too, and a message's button holds what was typed after it", async ({ page }) => {
+test("the menu opens the file picker, by keyboard too, and a message's button holds what was typed after it", async ({ page, browserName }) => {
   await seed(page, [record("a", `${billing}// ${"x".repeat(6000)}\n`)], "#project=a");
   const item = (await openProjects(page)).getByRole("menuitem", { name: "Open files" });
   await item.focus();
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.keyboard.press("Enter")]);
   expect(chooser.isMultiple()).toBe(true);
 
-  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  if (browserName === "chromium") await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await (await openProjects(page)).getByRole("menuitem", { name: "Copy link" }).click();
   await expect(message(page)).toContainText("Link copied.");
   await modelText(page).fill("system Later {}\n");

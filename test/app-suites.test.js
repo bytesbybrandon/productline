@@ -89,7 +89,7 @@ test('the command prints the matrix for a file of changed paths, and all of it w
   const cli = (...args) => JSON.parse(execFileSync(process.execPath, [path.join(__dirname, '../scripts/app-suites.js'), ...args], { encoding: 'utf8' }));
   try {
     fs.writeFileSync(file, `${APP}src/pages/Frontline.tsx\n`);
-    assert.deepEqual(cli(file).map((job) => job.name), ['frontline']);
+    assert.deepEqual(cli(file).map((job) => job.name), ['frontline', 'frontline-firefox-webkit']);
     assert.deepEqual(cli(), JOBS);
   } finally {
     fs.rmSync(dir, { recursive: true });
