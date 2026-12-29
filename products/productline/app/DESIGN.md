@@ -14,6 +14,13 @@ The values live in [src/styles/theme.css](src/styles/theme.css) (colours, fonts,
 - **Blueprint sheets** (`.al-sheet`) redefine the same variables as white on blue, so components inside use `foreground` and `primary` as usual.
   Yellow, the correction pencil, marks what a demand added.
 
+## Four products, one family
+
+- Each product keeps its own look.
+  What they share is the end of each public page: productline, eventline, archline and frontline, in that order and with the same words.
+- productline has a design of its own, and each side nods to the product it comes from with one colour: eventline's yellow for Model, archline's blue for Architecture and frontline's guide blue for Screens.
+  The colour is always beside the side's name, and red stays for what no line covers.
+
 ## Type
 
 | Family | Used for |

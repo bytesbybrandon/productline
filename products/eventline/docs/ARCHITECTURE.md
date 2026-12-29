@@ -140,6 +140,7 @@ The editor's diagram tabs and Links button read and write those parts, and the b
 It reuses `site/playground.js`, so it parses, checks and draws exactly as the homepage does.
 `index.html` is the page and `app.css` its styles.
 `app.js` wires the page together.
+A blank model's board offers an example to start from, except in a practice attempt.
 `store.js` keeps models in the browser's `localStorage`, and nowhere else.
 `session.js` holds the state of the open model, reads the page address and checks imported files.
 `editor.js` attaches the completion popup and the editing help to the editor.

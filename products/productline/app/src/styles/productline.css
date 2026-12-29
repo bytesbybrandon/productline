@@ -150,6 +150,16 @@ html button[aria-pressed="true"] [class*="al-kind-"] { color: inherit; } /* the 
 html :is(button, input, textarea, select, [role="group"], [role="radiogroup"], .rounded-xl, .rounded-2xl, .mb-names, .mb-names li, .mb-card, .mb-behind, .board, .model-editor, .me-list, .me-list li):not([role="switch"], [role="radio"].rounded-full, .gen *) { border-radius: 0; }
 html .al-node-box { rx: 4px; }
 
+/* Each side nods to the product it comes from: eventline's events, archline's blueprint, frontline's guides. The name beside it says the same. */
+html [data-side="model"] { --side: #ffd400; }
+html [data-side="architecture"] { --side: #1746a8; }
+html [data-side="screens"] { --side: #1b86ad; }
+html[data-mode="dark"] [data-side="architecture"], html button[data-side="architecture"][aria-pressed="true"] { --side: #86b3ff; }
+html[data-mode="dark"] [data-side="screens"], html button[data-side="screens"][aria-pressed="true"] { --side: #7cc6e4; }
+html button[data-side] { position: relative; }
+html button[data-side]::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: var(--side); pointer-events: none; }
+html .sp-part[data-side] h2 { background: linear-gradient(var(--side), var(--side)) 0 100% / 100% 2px no-repeat; }
+
 /* Tabs are underlined words. */
 html [role="tablist"] { background: none; }
 html [role="tablist"] [role="tab"] { background: none; border-bottom: 3px solid transparent; box-shadow: none; color: hsl(var(--muted-foreground)); }

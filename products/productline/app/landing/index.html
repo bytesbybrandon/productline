@@ -110,16 +110,22 @@
       </section>
 
       <section class="tools">
-        <h2 class="big">Each side also works alone.</h2>
+        <h2 class="big">Need only one side? Each works alone.</h2>
+        <p class="tools__lede">Use productline to see all three together. Pick one of these for one job, or to check a file in your terminal.</p>
         <ul>
-          <li><a href="{{eventline}}">eventline</a><p>A text notation for event models, with a command-line tool and an app that check and draw them.</p><p><a href="{{eventline}}docs/">eventline docs</a></p></li>
-          <li><a href="{{archline}}">archline</a><p>Turns a model, its loads and promises into an architecture you can trace.</p><p><a href="{{archline}}docs/">archline docs</a></p></li>
-          <li><a href="{{frontline}}">frontline</a><p>Reads the screens a model states and marks in red what no line covers.</p><p><a href="{{frontline}}docs/">frontline docs</a></p></li>
+          <li class="t-eventline"><a href="{{eventline}}">eventline</a><p><b>To write down what a system does.</b> A text notation for event models, with a command-line tool and an app that check and draw them.</p><code>npx -y eventline-axi billing.dsl</code><p><a href="{{eventline}}docs/">eventline docs</a></p></li>
+          <li class="t-archline"><a href="{{archline}}">archline</a><p><b>To decide how it should run.</b> Turns a model, its loads and promises into an architecture you can trace.</p><code>npx -y archline-axi billing.dsl</code><p><a href="{{archline}}docs/">archline docs</a></p></li>
+          <li class="t-frontline"><a href="{{frontline}}">frontline</a><p><b>To find what the screens leave out.</b> Reads the screens a model states and marks in red what no line covers.</p><code>npx -y frontline-axi check billing.dsl</code><p><a href="{{frontline}}docs/">frontline docs</a></p></li>
         </ul>
+        <dl class="terms">
+          <div><dt>Price</dt><dd>Free, with no account.</dd></div>
+          <div><dt>License</dt><dd>The command-line tools are MIT. The apps are FSL-1.1-MIT: use them for anything but a competing product, and each version becomes MIT after two years. <a href="https://github.com/bytesbybrandon/productline#license">Read the licenses</a></dd></div>
+          <div><dt>In your repository</dt><dd>Keep the <code>.dsl</code> file beside your code. The apps and the command-line tools read the same text.</dd></div>
+        </dl>
       </section>
     </main>
 
-    <footer class="foot"><p>The billing system is an example.</p><p><a href="{{site}}docs/">Docs</a><a href="https://github.com/bytesbybrandon/productline">Source on GitHub</a></p></footer>
+    <footer class="foot"><p>The billing system is an example.</p><p><a href="{{app}}">App</a><a href="{{site}}docs/">Docs</a><a href="https://github.com/bytesbybrandon/productline">Source on GitHub</a><a href="https://github.com/bytesbybrandon/productline#license">License</a></p>{{family}}</footer>
     <script type="module" src="./page.ts"></script>
   </body>
 </html>
