@@ -26,11 +26,10 @@ write(); // a browser can fill the field again after a reload
 
 /* ---------- the Room turns once round by itself ---------- */
 
-// In seconds. For the trial the address can say other times: ?first=1&stay=3&turn=1.5
-const asked = new URLSearchParams(location.search);
-const FIRST = Number(asked.get("first")) || 2; // short, so people see early that it turns
-const STAY = Number(asked.get("stay")) || 4;
-const TURN = Number(asked.get("turn")) || 1;
+// In seconds.
+const FIRST = 2; // short, so people see early that it turns
+const STAY = 4;
+const TURN = 1;
 
 /** Turns the Room to each side and back to the corner. Whoever touches it stops it, and only the button starts it again. */
 function tour({ turn }: Room) {

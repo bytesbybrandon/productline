@@ -4,7 +4,7 @@ import { test, expect, type Page } from "@playwright/test";
 
 // The Room on the landing page (spec 094 FR-015 to FR-019).
 const { site } = JSON.parse(fs.readFileSync(new URL("../../../../pages.json", import.meta.url), "utf8"));
-const room = (page: Page) => page.locator(".room canvas");
+const room = (page: Page) => page.locator(".room canvas[role=img]"); // a slow device has a second canvas over it
 const view = (page: Page, name: string) => page.getByRole("group", { name: "Turn the room" }).getByRole("button", { name, exact: true });
 const picture = (page: Page) => room(page).evaluate((c) => (c as HTMLCanvasElement).toDataURL());
 /** The color of the canvas in one place, from 0 to 1 of its width and height. */
@@ -55,9 +55,7 @@ for (const [width, height] of [[1280, 800], [390, 844], [768, 1024], [1920, 1080
     await page.route(/\/room-[^/]*\.js$/, async (route) => { await wait; await route.continue(); });
     await page.goto(site);
     await page.evaluate(() => document.fonts.ready);
-    // The picture is in view, so a move below it would count.
-    await page.locator(".stage").evaluate((el) => el.scrollIntoView({ block: "end" }));
-    const places = () => page.evaluate(() => ["header", ".hero", ".name", ".picture", ".side", ".foot"].map((q) => {
+    const places = () => page.evaluate(() => ["header", ".hero", ".hero__say", ".name", ".side", ".foot"].map((q) => {
       const r = document.querySelector(q)!.getBoundingClientRect();
       return [q, r.top + scrollY, r.height];
     }));
@@ -75,17 +73,126 @@ for (const [width, height] of [[1280, 800], [390, 844], [768, 1024], [1920, 1080
   });
 }
 
-test("the Room loads only when its place is about to be seen (FR-015)", async ({ page }) => {
+test("the Room loads after the page, and only when its place is about to be seen (FR-015)", async ({ page }) => {
   const asked: string[] = [];
   page.on("request", (r) => { if (/\/room-/.test(r.url())) asked.push(r.url()); });
   await page.setViewportSize({ width: 390, height: 300 });
-  await page.goto(site);
+  await page.goto(`${site}#start`); // a link to a place far below it
   // Until the page has loaded and had time to ask.
   await page.waitForLoadState("networkidle");
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(1000);
   expect(asked).toEqual([]);
-  await page.locator(".picture").scrollIntoViewIfNeeded();
+  await page.evaluate(() => scrollTo(0, 0));
   await expect(room(page)).toBeVisible();
   expect(asked).toHaveLength(1);
+  // In view from the start, it still waits for the page.
+  await page.goto("about:blank");
+  await page.goto(site);
+  await expect(room(page)).toBeVisible();
+  const [loaded, from] = await page.evaluate(() => [performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming, performance.getEntriesByType("resource").find((r) => /\/room-[^/]*\.js$/.test(r.name))!].map((e) => ("loadEventStart" in e ? e.loadEventStart : e.startTime)));
+  expect(from).toBeGreaterThanOrEqual(loaded);
+});
+
+for (const [width, height] of [[1280, 800], [390, 844]]) {
+  test(`the first view has the headline, the field and the whole Room at ${width} px (FR-017)`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page);
+    await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByLabel("Rename this command")).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(".stand")).toBeInViewport({ ratio: 1 }); // the room is drawn to fit into it
+    await expect(view(page, "Corner")).toHaveAttribute("aria-pressed", "true");
+    for (const name of ["Corner", "Model", "Architecture", "Screens"]) await expect(view(page, name)).toBeInViewport({ ratio: 1 });
+  });
+}
+
+/* ---------- the turning (FR-007) ---------- */
+
+const ROUND = ["Model", "Architecture", "Screens", "Corner"];
+const button = (page: Page) => page.locator(".pause");
+const seen = (page: Page) => page.evaluate(() => (window as unknown as { seen: string[] }).seen);
+/** Opens the page with a clock that the test can move on, and writes down each view that comes. */
+const withClock = async (page: Page) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    const w = window as unknown as { seen: string[] };
+    w.seen = [];
+    new MutationObserver((changes) => { for (const { target } of changes) if ((target as Element).matches(".turn [aria-pressed=true]")) w.seen.push(target.textContent!); })
+      .observe(document, { subtree: true, attributeFilter: ["aria-pressed"] });
+  });
+  await open(page);
+};
+/** Longer than a round. A browser gives a page few frames of its own while its clock runs ahead, so in steps. */
+const later = async (page: Page, seconds = 30) => { for (let i = 0; i < seconds; i++) await page.clock.runFor(1000); };
+
+for (const width of [1280, 390]) {
+  test(`it turns once round by itself at ${width} px, then rests, and nothing on the page moves`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await withClock(page);
+    await page.evaluate(() => {
+      const w = window as unknown as { moved: number };
+      w.moved = 0;
+      new PerformanceObserver((list) => { for (const e of list.getEntries()) w.moved += (e as unknown as { value: number }).value; }).observe({ type: "layout-shift" });
+    });
+    const boxes = () => page.evaluate(() => [...document.querySelectorAll("header, main > *, .hero > *, .hero button, .foot")].map((el) => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }));
+    const before = await boxes();
+    await expect(button(page)).toHaveAccessibleName("Pause the turning");
+    await page.clock.runFor(1000);
+    expect(await seen(page)).toEqual([]); // it stands still first
+    await later(page);
+    expect(await seen(page)).toEqual(ROUND);
+    await expect(button(page)).toHaveAccessibleName("Turn the room once round");
+    expect(await boxes()).toEqual(before);
+    expect(await page.evaluate(() => (window as unknown as { moved: number }).moved)).toBe(0);
+  });
+}
+
+const touches: [string, (page: Page) => Promise<void>][] = [
+  ["a press on the Room", (page) => page.locator(".stand").click()],
+  ["a press on a view's button", (page) => view(page, "Screens").click()],
+  ["the focus on a view's button", (page) => view(page, "Model").focus()],
+  ["the focus in the name field", (page) => page.getByLabel("Rename this command").focus()],
+  ["typing a name", (page) => page.getByLabel("Rename this command").fill("sendBill")],
+  ["the pause button", (page) => button(page).click()],
+];
+for (const [name, touch] of touches) {
+  test(`${name} stops the turning, and only the button starts it again`, async ({ page }) => {
+    await withClock(page);
+    await expect(button(page)).toHaveAccessibleName("Pause the turning");
+    await touch(page);
+    await expect(button(page)).toHaveAccessibleName("Turn the room once round");
+    const was = await seen(page);
+    await later(page);
+    expect(await seen(page)).toEqual(was);
+    await button(page).click();
+    await expect(button(page)).toHaveAccessibleName("Pause the turning");
+    await later(page);
+    expect(await seen(page)).toEqual([...was, ...ROUND]);
+    await expect(button(page)).toHaveAccessibleName("Turn the room once round");
+  });
+}
+
+test("with reduced motion it does not start by itself, and the button shows each side at once", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await withClock(page);
+  await later(page);
+  expect(await seen(page)).toEqual([]);
+  await expect(button(page)).toHaveAccessibleName("Turn the room once round");
+  const corner = await picture(page);
+  await button(page).click();
+  expect(await seen(page)).toEqual(["Model"]);
+  expect(await picture(page)).not.toBe(corner);
+});
+
+test("out of view it waits, and goes on when it is seen again", async ({ page }) => {
+  await withClock(page);
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await expect(page.locator(".stand")).not.toBeInViewport();
+  await later(page);
+  expect(await seen(page)).toEqual([]);
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(page.locator(".stand")).toBeInViewport();
+  await later(page);
+  expect(await seen(page)).toEqual(ROUND);
 });
 
 test("the buttons and the arrow keys turn it, and a new name is drawn in every view", async ({ page }) => {
