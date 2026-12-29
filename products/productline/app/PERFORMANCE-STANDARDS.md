@@ -15,12 +15,12 @@ The compressed JavaScript each route loads, counted by `scripts/check-route-weig
 |---|---|---|---|---|
 | archline | `/` | public page | 200 kB | 162.94 kB |
 | archline | `/docs/<slug>` | public page | 200 kB | 176.33 kB |
-| archline | `/app` | tool page | 285 kB | 268.79 kB |
+| archline | `/app` | tool page | 285 kB | 268.98 kB |
 | productline | `/` | tool page | 285 kB | 231.19 kB |
 | productline | completion, loaded after `/` with the drawing | chunk | 14 kB | 11.06 kB |
-| productline | the drawing with the Context row, loaded after `/` | chunk | 80 kB | 78.13 kB |
+| productline | the drawing with the Context row, loaded after `/` | chunk | 80 kB | 78.15 kB |
 | productline | Screens, loaded when that side opens | chunk | 55 kB | 49.57 kB |
-| productline | Architecture, loaded after `/` | chunk | 65 kB | 61.23 kB |
+| productline | Architecture, loaded after `/` | chunk | 65 kB | 61.46 kB |
 | productline | frontline's engine for a name's screen, loaded at the first chosen name that can be on one, while Screens is on | chunk | 25 kB | 20.57 kB |
 | productline | the code for files, loaded when one is opened, dropped or downloaded | chunk | 5 kB | 4.00 kB |
 | frontline | `/` | public page | 200 kB | 181.00 kB |
