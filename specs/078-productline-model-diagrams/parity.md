@@ -69,7 +69,7 @@ Its colours, type and controls come in pull request **D** (spec D7); its header 
 
 | # | In the mock | When | On the page, and why where it differs |
 |---|---|---|---|
-| M35 | Model, Architecture and Screens to press, one drawn at a time | A | A Model and Architecture switch above the drawing, not under it: `canvasNotice`, above the canvas, is the only place the workspace gives productline; Screens joins with C4 |
+| M35 | Model, Architecture and Screens to press, one drawn at a time | A | A Model and Architecture switch above the drawing, not under it, at the right and in one place on every side: on Architecture in `underHeader`, the workspace's place under its header; Screens joined with C4 |
 | M36 | A project opens on Model | A | Same; until now it opened on Architecture when that was on |
 | M37 | The panel under the drawing that folds down to its headings | B | Same, with the Model's part; the sides' own spec adds Architecture's |
 | M38 | The Model's part: its line, what it records, refuses, is built from, and what follows | B | Same facts; after a command it names what uses its events, because "Records" already names the events |
