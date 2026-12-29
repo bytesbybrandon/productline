@@ -18,7 +18,7 @@ import type { Level } from "@/lib/frontline-view";
 export function PlayButton({ play, off, onSay }: { play: Play; off: boolean; onSay: (why: string) => void }) {
   const { flows, flow } = play;
   const why = off ? "Play is off until the model is read again." : flow ? "" : "This model has no flow line, so there is no order to play its screens in.";
-  const label = flow ? (flows.length > 1 ? "Play" : <>Play<span className="play__flow"> {flow.name}</span></>) : play.ready ? "No flow to play" : "Play";
+  const label = flow ? (flows.length > 1 ? "Play" : <>Play<span className="play__flow"> {flow.name}</span></>) : play.ready ? <>No flow<span className="play__flow"> to play</span></> : "Play";
   return (
     <div className="play">
       {flows.length > 1 && (

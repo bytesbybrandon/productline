@@ -79,17 +79,16 @@ code, pre { font-family: var(--mono); font-size: 0.9em; }
   .top { gap: 0.35rem 0.5rem; padding: 0.35rem 1rem; }
   .top :is(.mark, .top__docs) { margin-right: 0; }
   .top .mark { font-size: 1.1rem; }
-  .top > .models { flex: 1 1 10rem; }
   .top .models__button { max-width: 100%; margin-left: auto; }
-  .top > .models { display: flex; }
-  .top :is(.btn, .pick label, .identity select) { min-height: 2.5rem; padding: 0 0.6rem; font-size: 0.875rem; }
+  .top > .models { display: flex; flex: 1 1 8rem; }
+  .top :is(.btn, .pick label, .identity select) { min-height: 2.5rem; padding: 0 0.5rem; font-size: 0.875rem; }
   .top .play__flow { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
   .top > :is(.identity, .models:has(#tokens-button)) { order: 2; flex: none; }
 }
 @media (max-width: 23rem) {
-  /* The word goes and Play stands in the first row. */
+  /* The word goes, and Play stands in the first row before what follows the model. */
   .top .mark__word { position: absolute; clip-path: inset(50%); }
-  .top > :is(.btn, .pick) { order: 1; }
+  .top > .models ~ :is(.btn, .pick) { order: 1; }
   .top > .models { flex-basis: 6rem; }
 }
 .name { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.2rem 0.4rem; margin-top: 0.6rem; }

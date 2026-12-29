@@ -417,7 +417,7 @@ button.al-demand:hover { color: #fff; border-color: #fff; }
   .al-node, .al-edge path.al-edge-line { transition: none; }
 }
 
-/* Prototype: on a phone the app arranges the drawing, so Snap and Auto-layout have nothing to do. */
+/* On a phone the app arranges the drawing, so Snap and Auto-layout have nothing to do. */
 [data-down] > :is(:has(#snap-toggle), :has(#snap-toggle) ~ button) { display: none; }
 @media (max-width: 23rem) {
   [data-down] > [aria-hidden] { display: none; }

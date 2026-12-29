@@ -43,6 +43,7 @@ const MIN_ZOOM = 0.3;
 const KIND_MAX = 21;
 const MAX_ZOOM = 2;
 const FIT_MIN_ZOOM = 0.6;
+// A canvas narrower than this is a phone's: its drawing goes from the top down (spec 097).
 const DOWN_BELOW = 480;
 // The heights of the legend's row and of the controls, which lie over the canvas.
 const DOWN_CLEAR = 112;
@@ -98,6 +99,7 @@ export function DiagramCanvas({
 
   // On a phone the drawing goes from the top down, unless boxes have been moved: their places are for the other direction.
   const down = container.w < DOWN_BELOW && Object.keys(positions).length === 0;
+  const moveNode = down ? undefined : onMoveNode;
   const autoPos = useMemo(() => layoutNodes(view.nodes, positions, down ? 2 : 0), [view.nodes, positions, down]);
   const pos = useMemo(() => {
     if (!drag) return autoPos;
@@ -140,13 +142,13 @@ export function DiagramCanvas({
     maxZoom: MAX_ZOOM,
     onZoom: setZoom,
     onTapNode: onSelectNode,
-    onLiftNode: (id, pointerId, at) => { if (!down) startDrag(id, pointerId, at); },
+    onLiftNode: startDrag,
     onDoubleTap: (at, current) => (current < 0.95 ? zoomTo(1, at) : setZoom("whole")),
   });
 
   const onPointerDown = (e: React.PointerEvent<SVGGElement>, id: string) => {
     // A finger may be about to pan or pinch, so useCanvasGestures decides. Space means pan, even from a node.
-    if (down || e.button !== 0 || e.pointerType === "touch" || spaceHeld.current) return;
+    if (e.button !== 0 || e.pointerType === "touch" || spaceHeld.current) return;
     e.preventDefault();
     (e.currentTarget as SVGGElement).focus({ preventScroll: true });
     svgRef.current?.setPointerCapture(e.pointerId);
@@ -159,13 +161,13 @@ export function DiagramCanvas({
     const dx = p.x - drag.startSvg.x, dy = p.y - drag.startSvg.y;
     if (!drag.moved && Math.hypot(dx, dy) < 4) return;
     const raw = { x: drag.origin.x + dx, y: drag.origin.y + dy };
-    setDrag({ ...drag, moved: true, pos: !onMoveNode ? drag.pos : snap ? snapPoint(raw) : { x: Math.round(raw.x), y: Math.round(raw.y) } });
+    setDrag({ ...drag, moved: true, pos: !moveNode ? drag.pos : snap ? snapPoint(raw) : { x: Math.round(raw.x), y: Math.round(raw.y) } });
   };
 
   const endDrag = (e: React.PointerEvent<SVGSVGElement>, cancelled = false) => {
     if (!drag || e.pointerId !== drag.pointerId) return;
     if (!cancelled) {
-      if (drag.moved) onMoveNode?.(drag.id, drag.pos);
+      if (drag.moved) moveNode?.(drag.id, drag.pos);
       else onSelectNode(drag.id);
     }
     setDrag(null);
@@ -185,11 +187,11 @@ export function DiagramCanvas({
       ArrowDown: { x: 0, y: step },
     };
     const d = delta[e.key];
-    if (!d || !onMoveNode || down) return;
+    if (!d || !moveNode) return;
     e.preventDefault();
     const p = pos.get(id)!;
     const next = { x: p.x + d.x, y: p.y + d.y };
-    onMoveNode(id, snap ? snapPoint(next) : next);
+    moveNode(id, snap ? snapPoint(next) : next);
   };
 
   return (
@@ -208,7 +210,7 @@ export function DiagramCanvas({
           <svg
             ref={svgRef}
             role="group"
-            aria-label={`Architecture diagram with ${view.nodes.length} components. ${onMoveNode ? "Select a node and use arrow keys to move it. " : ""}The Trace panel lists the same nodes as text.`}
+            aria-label={`Architecture diagram with ${view.nodes.length} components. ${moveNode ? "Select a node and use arrow keys to move it. " : ""}The Trace panel lists the same nodes as text.`}
             viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
             width={box.w * scale}
             height={box.h * scale}

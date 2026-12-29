@@ -63,7 +63,7 @@ for (const viewport of VIEWPORTS) {
     test.use({ viewport: { width: viewport[1], height: viewport[2] } });
     for (const scene of SCENES) {
       const file = `${scene.name}-${viewport[0]}.png`;
-      if (comparedWithDyad(scene, viewport))
+      if (comparedWithDyad(scene))
         test(`dyad: ${scene.name}`, async ({ page }) => {
           await settle(page, scene, viewport);
           const css = scene.masks

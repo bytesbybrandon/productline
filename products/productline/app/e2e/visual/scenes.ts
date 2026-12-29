@@ -73,28 +73,26 @@ const POINTERS: Mask = {
   css: "display: none",
 };
 
-// The scenes that differ from Dyad by decision (spec 091), at the viewport named or at both, and why, as listed in spec 010.
+// The scenes that differ from Dyad by decision (specs 091 and 097) and why, as listed in spec 010.
 // archline's own reference still pins all of each.
 const PANEL = "the panel beside the diagram is the Model tab, whose text the diagram follows, where Dyad's has the Import model button";
+const PANEL_AND_PHONE = `${PANEL}; on a phone the diagram goes from the top down, with its legend in a row above it and without Snap and Auto-layout`;
 const TAB_NAME = "the first tab is called Model and has the icon of a text, where Dyad's is called Import model";
-const WITHOUT_DYAD: Record<string, { reason: string; viewport?: Viewport[0] }> = {
-  "docs-arch-language": { reason: "the page says that the diagram follows the text, where Dyad's says to press Apply" },
-  "docs-getting-started": { reason: "the page says that the diagram follows the model's text, where Dyad's says to import it" },
-  "workspace-tab-arch": { reason: "the Arch tab has no Apply, Discard and Applied, which Dyad's has" },
-  "workspace-tab-model": { reason: PANEL },
-  "workspace-baseline": { reason: PANEL, viewport: "desktop" },
-  "workspace-twitter-pure": { reason: PANEL, viewport: "desktop" },
-  "workspace-tab-trace": { reason: PANEL, viewport: "desktop" },
-  "workspace-tab-timeline": { reason: PANEL, viewport: "desktop" },
-  "workspace-tab-metrics": { reason: PANEL, viewport: "desktop" },
-  "workspace-tab-load": { reason: TAB_NAME },
-  "workspace-tab-services": { reason: TAB_NAME },
-  "workspace-tab-data": { reason: TAB_NAME },
+const WITHOUT_DYAD: Record<string, string> = {
+  "docs-arch-language": "the page says that the diagram follows the text, where Dyad's says to press Apply",
+  "docs-getting-started": "the page says that the diagram follows the model's text, where Dyad's says to import it",
+  "workspace-tab-arch": "the Arch tab has no Apply, Discard and Applied, which Dyad's has",
+  "workspace-tab-model": PANEL,
+  "workspace-baseline": PANEL_AND_PHONE,
+  "workspace-twitter-pure": PANEL_AND_PHONE,
+  "workspace-tab-trace": PANEL_AND_PHONE,
+  "workspace-tab-timeline": PANEL_AND_PHONE,
+  "workspace-tab-metrics": PANEL_AND_PHONE,
+  "workspace-tab-load": TAB_NAME,
+  "workspace-tab-services": TAB_NAME,
+  "workspace-tab-data": TAB_NAME,
 };
-export const comparedWithDyad = (scene: Scene, viewport: Viewport) => {
-  const without = WITHOUT_DYAD[scene.name];
-  return !without || (without.viewport !== undefined && without.viewport !== viewport[0]);
-};
+export const comparedWithDyad = (scene: Scene) => !(scene.name in WITHOUT_DYAD);
 
 const DOCS = ["getting-started", "reading-the-diagram", "loads", "arch-language", "rules"];
 const LEFT_TABS = ["Model", "Arch", "Load", "Services", "Data"];
