@@ -89,7 +89,7 @@ html:root:not([data-mode="dark"]) {
 
 /* On paper, and on what is white in both modes: buttons, fields, groups of choices, lists that drop down, and messages. */
 html:root:not([data-mode="dark"]),
-html :is(button, textarea, [role="group"], [role="radiogroup"]).border.bg-background,
+html :is(button[role="combobox"], textarea, [role="group"], [role="radiogroup"]).border.bg-background,
 html input.border,
 html :is([role="menu"], [role="listbox"], [role="tooltip"], .toaster, .mb-names, .me-list, .mb-behind, .mb-field) {
   color-scheme: light;
@@ -102,7 +102,9 @@ html :is([role="menu"], [role="listbox"], [role="tooltip"], .toaster, .mb-names,
   --al-error: #a30f25;
   --on-edge: #15171c;
 }
-html :is(button, textarea, [role="group"], [role="radiogroup"]).border.bg-background,
+/* A second button is white only on paper; on navy it is the page's own colour with a thin line, so the main one, which is white, stands out. */
+html:where(:not([data-mode="dark"])) button.border.bg-background,
+html :is(button[role="combobox"], textarea, [role="group"], [role="radiogroup"]).border.bg-background,
 html input.border,
 html :is([role="menu"], [role="listbox"], [role="tooltip"], .toaster, .mb-names, .me-list, .mb-behind, .mb-field) {
   --background: var(--pl-white);
@@ -139,7 +141,7 @@ html button[aria-pressed="true"]:is(.border, .bg-primary) {
   background: hsl(var(--primary));
   color: hsl(var(--primary-foreground));
   border-color: var(--on-edge);
-  box-shadow: inset 0 0 0 1px var(--on-edge);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), inset 0 0 0 1px var(--on-edge); /* the ring of the focus, then the line */
 }
 html button[aria-pressed="true"] [class*="al-kind-"] { color: inherit; } /* the icon of a selected row, for ink too */
 html :is(button, input, textarea, select, [role="group"], [role="radiogroup"], .rounded-xl, .rounded-2xl, .mb-names, .mb-names li, .mb-card, .mb-behind, .board, .model-editor, .me-list, .me-list li):not([role="switch"], [role="radio"].rounded-full, .gen *) { border-radius: 0; }

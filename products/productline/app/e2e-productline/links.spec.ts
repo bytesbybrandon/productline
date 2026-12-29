@@ -1,16 +1,15 @@
 import { test, expect, type Page } from "@playwright/test";
-import { billing, board, box, record, seed, selected } from "./helpers";
+import { billing, board, box, record, seed, selected, option, options, pressOption, expectOption } from "./helpers";
 
 // Spec 078 User Story 6: from a box to the same thing in another diagram.
 const linked = billing
   .replace(/( {2}Admin -> refundInvoice.*\n)/, '$1    @link(url="https://example.com/refunds", label="Refund rules")\n')
   .replace(/( {2}Customer -> openInvoice.*\n)/, '$1    @link(url="javascript:alert(1)")\n');
-const links = (page: Page) => page.getByRole("button", { name: "Links", exact: true });
 const badges = (page: Page) => board(page).locator(".lnk-badge");
 const open = async (page: Page, text = billing) => {
   await seed(page, [record("a", text)], "#project=a");
   await expect(badges(page)).toHaveCount(0);
-  await links(page).click();
+  await pressOption(page, "Links");
   await expect(badges(page).first()).toBeAttached();
 };
 
@@ -62,12 +61,14 @@ test("scenario 3: links and one context exclude each other", async ({ page }) =>
   await page.getByTestId("context").selectOption("Billing");
   await expect(box(page, "cmd:openInvoice")).toBeVisible();
   await expect(badges(page)).toHaveCount(0);
-  await expect(links(page)).toHaveAttribute("aria-disabled", "true");
-  await links(page).click({ force: true });
-  await expect(page.getByTestId("board-status")).toContainText("only when everything is drawn");
+  const links = option(await options(page), "Links");
+  await expect(links).toHaveAttribute("aria-disabled", "true");
+  await expect(links).toContainText("Only when everything is drawn");
+  await links.click({ force: true });
+  await page.keyboard.press("Escape");
   await expect(badges(page)).toHaveCount(0);
   await page.getByTestId("context").selectOption("Everything");
-  await expect(links(page)).toHaveAttribute("aria-pressed", "false");
-  await links(page).click();
+  await expectOption(page, "Links", false);
+  await pressOption(page, "Links");
   await expect(badges(page).first()).toBeAttached();
 });

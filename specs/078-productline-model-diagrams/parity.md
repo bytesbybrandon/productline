@@ -17,7 +17,7 @@ Its colours, type and controls come in pull request **D** (spec D7); its header 
 |---|---|---|---|
 | M01 | Text left, drawing right, both the height of the window | A | Same |
 | M02 | The edge: drag, Left and Right by 2%, Home, End, double click to reset; starts at 38% | A | Same, with eventline's limits of 20% and 70% and Shift for steps of 10%; the width survives a reload |
-| M03 | "Hide DSL" and "Show DSL"; showing it scrolls to the selected lines | A | Same, as "Hide text" and "Show text"; the choice survives a reload |
+| M03 | "Hide DSL" and "Show DSL"; showing it scrolls to the selected lines | A | Same, as one icon button named "Hide text" or "Show text", first in the header; the choice survives a reload |
 | M04 | On a phone, the drawing above the text at 46% of the window's height, pinned while the text scrolls | A | Same; the text starts right under it, in view without scrolling |
 | M05 | "Skip to the model" goes to the text and shows it when hidden | A | Same |
 | M06 | The project's name as a heading; "Not saved" | Today, and D | The header's project menu and saved state; the heading comes with pull request D |

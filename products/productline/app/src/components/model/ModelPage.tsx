@@ -14,7 +14,7 @@ import { blockSpans, loadEngine } from "@/lib/eventline-app";
 import { boxAt, linesOf, litLines, type Box } from "@/lib/model/board-lines";
 import type { Drawable } from "@/lib/model/board-view";
 import { foundIn, marksOf, type Finding } from "@/lib/model/findings";
-import { contextAt, EVERYTHING, type Shown } from "@/lib/model/contexts-view";
+import { contextAt, EVERYTHING, lineOfContext, type Shown } from "@/lib/model/contexts-view";
 import type { Status } from "@/lib/model/status";
 import { SPLIT, splitKey, splitOf, type Range } from "@/lib/model/split";
 import "./model-page.css";
@@ -68,6 +68,9 @@ export function Edge({ value, onChange, controls, range = SPLIT }: { value: numb
     />
   );
 }
+
+/** A start never takes the place of something written, and is written where it can be seen. */
+const canStart = (p: ProjectTab, textless: boolean) => !textless && !p.readOnly && p.record.text.trim() === "";
 
 /** Why the drawing is behind. The parser's own words stand under the text, so they are said here only while that is hidden. */
 const stopped = ({ line, message }: Status, textless: boolean) => (textless || !line ? message : `Line ${line} cannot be read: see under the text.`);
@@ -139,6 +142,15 @@ export function ModelPage({ p, v, textless }: { p: ProjectTab; v: ModelView; tex
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asked, textless]);
 
+  // With no name chosen, the text opens at the context that is shown, on every side.
+  useEffect(() => {
+    // The drawing's code may still be on its way, so the choice itself is asked.
+    const line = textless || v.selected ? undefined : lineOfContext(model, v.context?.shown, text, p.namesText);
+    if (line && editor.current?.caret() === null) editor.current.reveal(line);
+    // Only for a text that appears.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [textless]);
+
   // A line of the text that was drawn, wherever it is now.
   const showLine = (line?: number) => {
     const now = line && litLines([[line, line]], text, p.namesText)[0];
@@ -151,13 +163,16 @@ export function ModelPage({ p, v, textless }: { p: ProjectTab; v: ModelView; tex
   };
   const open = (context: Shown) => {
     places.open(context);
-    showLine(model?.contexts.find((c) => c.name === context)?.line);
+    const now = lineOfContext(model, context, text, p.namesText);
+    if (now) editor.current?.reveal(now);
   };
   const find = (name: string) => {
     const { box: found, line } = places.find(name);
     const lines = found ?? { id: "", kind: "event", label: name, lines: line ? [[line, line]] : [] };
     showLine(linesOf(lines as Box, p.namesText, blockSpans(p.namesText))[0]?.[0]);
   };
+
+  const start = (first: string) => editor.current!.apply({ from: 0, to: text.length, insert: first, selStart: first.length, selEnd: first.length });
 
   return (
     <div className="model-page" data-text={textless ? "hidden" : "shown"} style={{ "--mp-text": `${percent}%` } as React.CSSProperties}>
@@ -206,7 +221,7 @@ export function ModelPage({ p, v, textless }: { p: ProjectTab; v: ModelView; tex
             onOpen={open}
             onFind={find}
             onDrawn={drawn}
-            onStart={p.readOnly || text.trim() ? undefined : (first) => (textless ? p.type(first) : editor.current!.apply({ from: 0, to: text.length, insert: first, selStart: first.length, selEnd: first.length }))}
+            onStart={canStart(p, textless) ? start : undefined}
             onPress={(id) => {
               places.select(id);
               setAsked((n) => n + 1);

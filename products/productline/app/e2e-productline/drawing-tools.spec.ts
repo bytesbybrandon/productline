@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import fs from "node:fs";
 import { createRequire } from "node:module";
-import { details, billing, board, box, example, modelText, record, seed, selected, storage } from "./helpers";
+import { details, billing, board, box, example, modelText, record, seed, selected, storage, pressOption, expectOption, option, options } from "./helpers";
 
 // Spec 078 User Story 3: which diagram, how large, what is drawn.
 const engine = createRequire(import.meta.url)("../../node_modules/eventline-axi");
@@ -16,7 +16,7 @@ const zoom = (page: Page) => page.getByTestId("zoom");
 const size = (page: Page) => board(page).evaluate((el) => {
   const svg = el.querySelector("svg")!;
   const r = svg.getBoundingClientRect();
-  return { w: r.width, h: r.height, scale: r.width / svg.viewBox.baseVal.width, pane: [el.clientWidth, el.clientHeight] };
+  return { w: r.width, h: r.height, scale: r.width / svg.viewBox.baseVal.width, pane: [el.clientWidth, el.clientHeight - parseFloat(getComputedStyle(el).paddingBottom)] }; // less the zoom bar's room
 });
 
 test("each diagram can be chosen, and Left and Right move between the four", async ({ page }) => {
@@ -46,9 +46,13 @@ test("a diagram the model has nothing for says what to write, and leaves when it
   }
 });
 
+/** A fit by its button on the zoom bar, or on a phone by its line in the menu. */
+const fit = (page: Page, mode: string) => (page.viewportSize()!.width < 640 ? pressOption(page, mode) : button(page, mode).click());
+
 // Fit height as eventline's app has it: no largest size, and never below 55%.
 async function atFitHeight(page: Page) {
-  await expect(button(page, "Fit height")).toHaveAttribute("aria-pressed", "true");
+  if (page.viewportSize()!.width < 640) await expectOption(page, "Fit height", true);
+  else await expect(button(page, "Fit height")).toHaveAttribute("aria-pressed", "true");
   const s = await size(page);
   const natural = s.h / s.scale;
   expect(Math.abs(s.scale - Math.max(0.55, (s.pane[1] - 24) / natural))).toBeLessThan(0.01);
@@ -131,7 +135,7 @@ for (const width of [1280, 390]) {
       await open(page, text);
       for (const mode of ["Fit width", "Fit height"]) {
         await board(page).evaluate((el) => el.scrollTo(200, 200));
-        await button(page, mode).click();
+        await fit(page, mode);
         const s = await size(page);
         await expect(zoom(page)).toHaveText(`${mode} ${Math.round(s.scale * 100)}%`); // the number is the drawn size
         expect(s.scale, `${name}, ${mode}`).toBeGreaterThanOrEqual(0.549);
@@ -145,11 +149,11 @@ for (const width of [1280, 390]) {
           else expect(Math.abs(s.w - (s.pane[0] - 24))).toBeLessThan(2); // a tall drawing fills the width
         }
       }
-      await button(page, "Fit width").click();
+      await fit(page, "Fit width");
       const from = (await size(page)).scale;
       await button(page, "Zoom out").click();
       expect((await size(page)).scale).toBeCloseTo(from / 1.25, 2); // minus still goes smaller
-      await button(page, "Fit").click();
+      await fit(page, "Fit");
       const whole = await size(page);
       expect(whole.w).toBeLessThanOrEqual(whole.pane[0]);
       expect(whole.h).toBeLessThanOrEqual(whole.pane[1]);
@@ -239,12 +243,12 @@ test("loose ends and the light board are drawn, and kept in this browser under p
   await open(page, example("twitter-pure.dsl"));
   const now = () => board(page).locator(".nd").count();
   const few = await now();
-  await button(page, "Show loose ends").click();
+  await pressOption(page, "Show loose ends");
   await expect.poll(now).toBeGreaterThan(few);
-  await expect(button(page, "Show loose ends")).toHaveAttribute("aria-pressed", "true");
+  await expectOption(page, "Show loose ends", true);
   const paper = () => board(page).locator("svg > rect").first().getAttribute("fill");
   await expect.poll(paper).toBe("#ffffff");
-  await button(page, "Light drawing").click();
+  await pressOption(page, "Light drawing");
   await expect.poll(paper).toBe("#0a0e1a");
   await page.reload();
   await expect.poll(now).toBeGreaterThan(few);
@@ -257,18 +261,67 @@ test("loose ends and the light board are drawn, and kept in this browser under p
 test("the choices last until the page closes when the browser stores nothing", async ({ page }) => {
   await open(page);
   await page.evaluate(() => (Storage.prototype.setItem = () => { throw new DOMException("full", "QuotaExceededError"); }));
-  await button(page, "Light drawing").click();
-  await expect(button(page, "Light drawing")).toHaveAttribute("aria-pressed", "false");
+  await pressOption(page, "Light drawing");
+  await expectOption(page, "Light drawing", false);
 });
 
 test("Download SVG saves what the engine draws with the current choices, without selection or tracing", async ({ page }) => {
   await open(page);
   await box(page, "cmd:refundInvoice").click();
-  await button(page, "Light drawing").click();
+  await pressOption(page, "Light drawing");
   for (const [name, kind, file] of [["Event model", "eventmodel", "event-model.svg"], ["Context map", "contextmap", "context-map.svg"]]) {
     await tab(page, name).click();
-    const [download] = await Promise.all([page.waitForEvent("download"), button(page, "Download SVG").click()]);
+    const [download] = await Promise.all([page.waitForEvent("download"), pressOption(page, "Download SVG")]);
     expect(download.suggestedFilename()).toBe(file);
     expect(fs.readFileSync(await download.path(), "utf8")).toBe(engine.render(engine.parse(both), kind, "svg", "dark", { showUnused: false, profile: "core" }));
+  }
+});
+
+// The zoom bar lies over the drawing, as on Architecture.
+for (const [width, height, hasTouch] of [[1280, 800, false], [768, 1024, true], [390, 844, false], [390, 844, true]] as const) {
+  test.describe(`${width} px${hasTouch ? " by touch" : ""}`, () => {
+    test.use({ viewport: { width, height }, hasTouch, isMobile: hasTouch });
+    test("what is under the zoom bar scrolls clear of it", async ({ page }) => {
+      await open(page);
+      const bar = page.getByRole("group", { name: "Zoom" });
+      for (let i = 0; i < 3; i++) {
+        await board(page).evaluate((el) => el.scrollTo(0, 1e6));
+        const [over, svg] = [(await bar.boundingBox())!, (await board(page).locator("svg").boundingBox())!];
+        expect(svg.y + svg.height).toBeLessThanOrEqual(over.y);
+        await button(page, "Zoom in").click();
+      }
+    });
+  });
+}
+
+test("on a very low drawing the zoom is in the menu, which stays open for more steps", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await open(page);
+  await expect(page.getByRole("group", { name: "Zoom" })).toBeHidden();
+  const menu = await options(page);
+  await expect(menu).toContainText("55%");
+  await option(menu, "Zoom in").click();
+  await option(menu, "Zoom in").press("Enter");
+  await expect(menu).toContainText("86%");
+  await option(menu, "Zoom out").click();
+  await expect(menu).toContainText("69%");
+  expect((await size(page)).scale).toBeCloseTo(0.6875, 2);
+  await option(menu, "Fit height").click();
+  await expectOption(page, "Fit height", true);
+  await pressOption(page, "Fit height"); // pressed again it goes to 100%, as on the bar
+  await expect(await options(page)).toContainText("100%");
+});
+
+test("by keyboard the diagrams come first, then the menu, the drawing and the zoom bar", async ({ page }) => {
+  await open(page);
+  await tab(page, "Event model").focus();
+  await page.keyboard.press("Tab");
+  await expect(button(page, "Options of the drawing")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(board(page)).toBeFocused();
+  await button(page, "Zoom out").focus();
+  for (const name of ["Zoom in", "Fit", "Fit width", "Fit height"]) {
+    await page.keyboard.press("Tab");
+    await expect(button(page, name)).toBeFocused();
   }
 });

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { saveFile } from "@/lib/save-file";
 import { ChevronDown, Minus, MoreHorizontal, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BoardCanvas } from "@/components/model/BoardCanvas";
 import { ContextBar } from "@/components/model/ContextBar";
@@ -23,11 +23,17 @@ import { EVERYTHING, OVERVIEW, type Shown } from "@/lib/model/contexts-view";
 const NO_LINKS = "Only when everything is drawn: choose Everything in the Context list first.";
 const FITS = [["fit", "Fit"], ["width", "Fit width"], ["height", "Fit height"]] as const;
 
-/** The zoom bar, over the bottom of the drawing as on Architecture. */
+/** What the zoom bar and the menu do: another size, a step, or one of the fits, which a second press takes to 100%. */
+const zoomOf = (v: ModelView, scale: number) => ({
+  by: (step: number) => v.change({ zoom: limit(scale * step) }),
+  fit: (mode: Zoom) => v.change({ zoom: v.zoom === mode ? 1 : mode }),
+});
+
+/** The zoom bar, over the bottom of the drawing as on Architecture. board.css takes it away where the drawing is very low. */
 function ZoomBar({ v, scale }: { v: ModelView; scale: number }) {
-  const zoom = (to: Zoom) => v.change({ zoom: to });
+  const zoom = zoomOf(v, scale);
   const by = (label: string, step: number, icon: React.ReactNode) => (
-    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-xl [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11" aria-label={label} title={label} onClick={() => zoom(limit(scale * step))}>
+    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-xl [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11" aria-label={label} title={label} onClick={() => zoom.by(step)}>
       {icon}
     </Button>
   );
@@ -42,7 +48,7 @@ function ZoomBar({ v, scale }: { v: ModelView; scale: number }) {
         {by("Zoom in", STEP, <Plus className="h-4 w-4" />)}
         <div className="mx-1 h-6 w-px bg-border max-sm:hidden" aria-hidden="true" />
         {FITS.map(([mode, name]) => (
-          <Button key={mode} variant={v.zoom === mode ? "default" : "ghost"} size="sm" className="h-8 rounded-xl px-2 text-xs max-sm:hidden [@media(pointer:coarse)]:h-11" aria-pressed={v.zoom === mode} onClick={() => zoom(v.zoom === mode ? 1 : mode)}>
+          <Button key={mode} variant={v.zoom === mode ? "default" : "ghost"} size="sm" className="h-8 rounded-xl px-2 text-xs max-sm:hidden [@media(pointer:coarse)]:h-11" aria-pressed={v.zoom === mode} onClick={() => zoom.fit(mode)}>
             {name}
           </Button>
         ))}
@@ -53,6 +59,7 @@ function ZoomBar({ v, scale }: { v: ModelView; scale: number }) {
 
 interface OptionsProps {
   v: ModelView;
+  scale: number;
   kind: Diagram;
   /** One context is drawn. */
   narrowed: boolean;
@@ -63,11 +70,15 @@ interface OptionsProps {
   onLight: (on: boolean) => void;
 }
 
-/** What is drawn and how, which is seldom changed (spec 078 User Stories 3 and 6). */
-function Options({ v, kind, narrowed, svg, loose, onLoose, light, onLight }: OptionsProps) {
+const inView = (css: string) => !!document.querySelector(css)?.getClientRects().length;
+
+/** What is drawn and how, which is seldom changed (spec 078 User Stories 3 and 6), and the part of the zoom bar that has no room. */
+function Options({ v, scale, kind, narrowed, svg, loose, onLoose, light, onLight }: OptionsProps) {
   const item = "rounded-lg text-xs";
+  const zoom = zoomOf(v, scale);
+  const [bar, setBar] = useState({ steps: true, fits: true });
   return (
-    <DropdownMenu>
+    <DropdownMenu onOpenChange={(open) => open && setBar({ steps: inView(".board-tools"), fits: inView(".board-tools [aria-pressed]") })}>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="sm" className="ml-auto h-8 shrink-0 rounded-xl px-2 text-xs" aria-label="Options of the drawing">
           <span className="max-sm:hidden">Options</span>
@@ -76,15 +87,27 @@ function Options({ v, kind, narrowed, svg, loose, onLoose, light, onLight }: Opt
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60 rounded-xl">
-        {/* Where the zoom bar has no room for them. */}
-        <DropdownMenuRadioGroup className="sm:hidden" value={String(v.zoom)} onValueChange={(mode) => v.change({ zoom: mode as Zoom })}>
-          {FITS.map(([mode, name]) => (
-            <DropdownMenuRadioItem key={mode} value={mode} className={item}>
-              {name}
-            </DropdownMenuRadioItem>
-          ))}
-          <DropdownMenuSeparator />
-        </DropdownMenuRadioGroup>
+        {!bar.steps && (
+          <>
+            <DropdownMenuLabel inset className="py-1 font-mono text-xs">{Math.round(scale * 100)}%</DropdownMenuLabel>
+            {([["Zoom out", 1 / STEP], ["Zoom in", STEP]] as const).map(([name, step]) => (
+              // The menu stays, for more than one step.
+              <DropdownMenuItem key={name} inset className={item} onSelect={(e) => { e.preventDefault(); zoom.by(step); }}>
+                {name}
+              </DropdownMenuItem>
+            ))}
+          </>
+        )}
+        {!bar.fits && (
+          <DropdownMenuRadioGroup value={String(v.zoom)} onValueChange={(mode) => zoom.fit(mode as Zoom)}>
+            {FITS.map(([mode, name]) => (
+              <DropdownMenuRadioItem key={mode} value={mode} className={item}>
+                {name}
+              </DropdownMenuRadioItem>
+            ))}
+            <DropdownMenuSeparator />
+          </DropdownMenuRadioGroup>
+        )}
         <DropdownMenuCheckboxItem className={item} checked={loose} onCheckedChange={onLoose}>
           Show loose ends
         </DropdownMenuCheckboxItem>
@@ -110,9 +133,10 @@ function Options({ v, kind, narrowed, svg, loose, onLoose, light, onLight }: Opt
 function Start({ onStart }: { onStart: (text: string) => void }) {
   return (
     <div className="mb-start text-sm">
-      <p>The drawing appears here as you type. Start with a few lines:</p>
-      <pre className="font-mono text-xs">{start.trimEnd()}</pre>
-      <div className="flex flex-wrap gap-2">
+      <p className="text-base font-semibold">Start with one thing a person can do.</p>
+      <p className="text-muted-foreground">Write who does it, what they do, and what the record says afterwards:</p>
+      <pre className="font-mono text-xs" tabIndex={0} role="group" aria-label="A first model">{start.trimEnd()}</pre>
+      <div className="mb-start-go flex flex-wrap gap-2">
         <Button size="sm" className="h-8 rounded-xl text-xs" onClick={() => onStart(start)}>
           Use these lines
         </Button>
@@ -242,6 +266,7 @@ export function ModelBoard({ engine, model, error, v, places, badges, onOpen, on
         {!overview && svg && (
           <Options
             v={v}
+            scale={scale}
             kind={kind}
             narrowed={!!shown}
             svg={svg}

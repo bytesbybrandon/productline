@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { DEFAULT_ARCH } from "archline-axi";
-import { addArchitecture, billing, board, box, details, hideSide, modelText, nodes, record, seed, selected, stored, undoButton, withArchitecture } from "./helpers";
+import { addArchitecture, billing, board, box, details, hideSide, modelText, nodes, record, seed, selected, stored, undoButton, withArchitecture, pressOption, expectOption } from "./helpers";
 
 // Spec 078 User Story 4 and FR-034: room for the text or the drawing, and the two sides.
 const edge = (page: Page) => page.getByRole("separator", { name: "Width of the text" });
@@ -94,6 +94,24 @@ test("the text can be hidden and shown, keeps its width and caret, and a reload 
   await expect(modelText(page)).toBeHidden();
 });
 
+for (const width of [1280, 390]) {
+  test(`at ${width} px "Hide text" is first in the header and stays there when pressed`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await threeSides(page);
+    for (const name of ["Model", "Screens"]) {
+      await side(page, name).click();
+      const toggle = (now: string) => page.getByRole("banner").getByRole("button").first().and(page.getByRole("button", { name: now, exact: true }));
+      const place = await toggle("Hide text").boundingBox();
+      await toggle("Hide text").press("Enter");
+      await expect(toggle("Show text")).toBeFocused();
+      await expect(modelText(page)).toBeHidden();
+      expect(await toggle("Show text").boundingBox()).toEqual(place);
+      await toggle("Show text").press("Enter");
+      await expect(modelText(page)).toBeVisible();
+    }
+  });
+}
+
 test("the skip link goes to the text, and shows it when it is hidden", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "Hide text" }).click();
@@ -110,7 +128,7 @@ test("the skip link goes to the text, and shows it when it is hidden", async ({ 
 test("the switch shows the Model or archline's workspace, with the same text and choices", async ({ page }) => {
   await open(page);
   await expect(page.getByTestId("side-switch")).toHaveCount(0);
-  await page.getByRole("button", { name: "Light drawing" }).click();
+  await pressOption(page, "Light drawing");
   await box(page, "cmd:refundInvoice").click();
   await addArchitecture(page).click();
   await expect(nodes(page).first()).toBeVisible();
@@ -121,7 +139,7 @@ test("the switch shows the Model or archline's workspace, with the same text and
   await expect(side(page, "Model")).toBeFocused();
   await expect(board(page)).toBeVisible();
   await expect(nodes(page)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Light drawing" })).toHaveAttribute("aria-pressed", "false");
+  await expectOption(page, "Light drawing", false);
   expect(await selected(page)).toEqual(["cmd:refundInvoice"]);
   await expect(page.getByTestId("saved-state")).toHaveAttribute("data-state", "Saved");
 });

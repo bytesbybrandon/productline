@@ -10,8 +10,8 @@ const KEYS = "Drawing. Ctrl and scroll zoom, plus and minus zoom, zero fits widt
 // A wheel's turns closer together than this are one gesture, which keeps to one axis.
 const GESTURE_MS = 150;
 const DRAG_PX = 3;
-/** The room board.css keeps for the zoom bar over the bottom of the pane; on a very low pane at most half of it. */
-const barRoom = (pane: HTMLElement) => Math.min(parseFloat(getComputedStyle(pane).paddingBottom), pane.offsetHeight / 2);
+/** The room board.css keeps for the zoom bar over the bottom of the pane. */
+const barRoom = (pane: HTMLElement) => parseFloat(getComputedStyle(pane).paddingBottom);
 const FLASH_MS = 1400;
 
 const boxOf = (t: EventTarget) => (t as Element).closest<SVGGElement>(".nd");
