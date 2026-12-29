@@ -56,7 +56,7 @@
  },
  {
   "text": "user -> go(id\n",
-  "error": "Unclosed \"(\", found \"(id\" (line 1)",
+  "error": "Unclosed \"(\", found end of input (line 1)",
   "line": 1
  },
  {

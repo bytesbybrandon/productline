@@ -70,9 +70,14 @@ class Scanner {
     return k + 1 + this.lineOffset;
   }
 
-  fail(msg, at = this.i) {
-    const rest = this.orig.slice(at).split('\n')[0].trim().slice(0, 40);
-    throw new ParseError(rest ? `${msg}, found "${rest}"` : `${msg}, found end of input`, this.lineAt(at));
+  fail(msg) {
+    const rest = this.orig.slice(this.i).split('\n')[0].trim().slice(0, 40);
+    throw new ParseError(rest ? `${msg}, found "${rest}"` : `${msg}, found end of input`, this.lineAt());
+  }
+
+  /* Something that opens at `at` and never closes: the line is where it opens, and what the parser found is the end of the text. */
+  unclosed(what, at = this.i) {
+    throw new ParseError(`Unclosed ${what}, found end of input`, this.lineAt(at));
   }
 
   ws() {
@@ -166,7 +171,7 @@ class Scanner {
       out += ch;
       this.i++;
     }
-    this.fail(`Unclosed "${open}"`, start);
+    this.unclosed(`"${open}"`, start);
   }
 
   /* Reads a balanced region as balanced(braces) does and returns the text between the brackets as written, comments and spacing kept. */
@@ -256,7 +261,7 @@ function parseAnnotations(sc) {
     }
     else if (sc.s[sc.i] === '<') {
       const end = sc.s.indexOf('>', sc.i);
-      if (end < 0) sc.fail('Unclosed "<"');
+      if (end < 0) sc.unclosed('"<"');
       put(name, sc.s.slice(sc.i + 1, end).trim());
       sc.i = end + 1;
     } else put(name, true);
@@ -1059,7 +1064,7 @@ function parseFlow(sc, model, ctx, line) {
   if (str) {
     str.lastIndex = sc.i;
     const m = str.exec(sc.s);
-    if (!m) sc.fail('Unclosed string in the flow description');
+    if (!m) sc.unclosed('string in the flow description');
     description = unquote(m[0]);
     sc.i += m[0].length;
   }
@@ -1375,7 +1380,7 @@ function scannerFor(text) {
   sc.orig = text;
   sc.spans = spans;
   sc.spanAt = new Map(spans.map((sp) => [sp[0], sp]));
-  if (unclosed >= 0) sc.fail('Unclosed "/*"', unclosed);
+  if (unclosed >= 0) sc.unclosed('"/*"', unclosed);
   return sc;
 }
 

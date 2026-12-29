@@ -51,7 +51,7 @@ test('// after a non-space is not a comment, so the } in http://x/} closes the b
 });
 
 test('an odd quote runs on, so the block is unclosed', () => {
-  assert.equal(err('\nextension arch {\n  note it is "odd\n}\n'), 'Unclosed "{", found "{" (line 2)');
+  assert.equal(err('\nextension arch {\n  note it is "odd\n}\n'), 'Unclosed "{", found end of input (line 2)');
 });
 
 test('a { on the next line is not a block and stays today\'s error', () => {
@@ -120,7 +120,7 @@ test('a namespace not in the id form is an error, with the message namespaced an
 });
 
 test('an unclosed block is Unclosed "{" at the opening line', () => {
-  assert.equal(err(`${CMD}\n\nextension arch {\n  unit X\n`), 'Unclosed "{", found "{" (line 3)');
+  assert.equal(err(`${CMD}\n\nextension arch {\n  unit X\n`), 'Unclosed "{", found end of input (line 3)');
 });
 
 /* ------------------------------------------------------------------ unchecked-namespace -- */
