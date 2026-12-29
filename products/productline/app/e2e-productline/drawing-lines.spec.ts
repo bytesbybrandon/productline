@@ -107,6 +107,22 @@ test("pointing at a box or focusing it lights what leads to and from it, and say
   await expect(trace).toContainText("invoice-refunded is an event.");
 });
 
+for (const width of [1280, 1000]) {
+  test(`the drawing keeps its height while you point at ${width} px, and all of the line under it is in view`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await open(page, example("rate-limiter.dsl"));
+    const trace = page.getByTestId("trace");
+    const height = () => board(page).evaluate((el) => el.clientHeight);
+    const before = await height();
+    for (const el of await board(page).locator(".nd:not([data-of])").all()) {
+      await el.evaluate((e) => (e as SVGGElement).focus({ preventScroll: true }));
+      await expect(trace).toContainText(" is a");
+      expect(await height()).toBe(before);
+      expect(await trace.evaluate((p) => p.scrollHeight - p.clientHeight)).toBe(0);
+    }
+  });
+}
+
 test("a box drawn twice acts as one", async ({ page }) => {
   await open(page, example("rate-limiter.dsl"));
   const repeat = board(page).locator(".nd[data-of]").first();
