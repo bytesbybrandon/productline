@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { DEFAULT_ARCH } from "archline-axi";
 import { addArchitecture, billing, board, box, details, hideSide, modelText, nodes, record, seed, selected, stored, undoButton, withArchitecture } from "./helpers";
 
 // Spec 078 User Story 4 and FR-034: room for the text or the drawing, and the two sides.
@@ -93,6 +94,24 @@ test("the text can be hidden and shown, keeps its width and caret, and a reload 
   await expect(modelText(page)).toBeHidden();
 });
 
+for (const width of [1280, 390]) {
+  test(`at ${width} px "Hide text" is first in the header and stays there when pressed`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await threeSides(page);
+    for (const name of ["Model", "Screens"]) {
+      await side(page, name).click();
+      const toggle = (now: string) => page.getByRole("banner").getByRole("button").first().and(page.getByRole("button", { name: now, exact: true }));
+      const place = await toggle("Hide text").boundingBox();
+      await toggle("Hide text").press("Enter");
+      await expect(toggle("Show text")).toBeFocused();
+      await expect(modelText(page)).toBeHidden();
+      expect(await toggle("Show text").boundingBox()).toEqual(place);
+      await toggle("Show text").press("Enter");
+      await expect(modelText(page)).toBeVisible();
+    }
+  });
+}
+
 test("the skip link goes to the text, and shows it when it is hidden", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "Hide text" }).click();
@@ -124,6 +143,47 @@ test("the switch shows the Model or archline's workspace, with the same text and
   expect(await selected(page)).toEqual(["cmd:refundInvoice"]);
   await expect(page.getByTestId("saved-state")).toHaveAttribute("data-state", "Saved");
 });
+
+// A project with all three sides: what each shows once it is there.
+const threeSides = async (page: Page) => {
+  await seed(page, [record("a", billing, { project: { v: 1, architecture: { on: true, rev: 1, text: DEFAULT_ARCH }, screens: { on: true } } })], "#project=a");
+  await expect(board(page)).toBeVisible();
+};
+const SIDES = [
+  ["Architecture", (page: Page) => nodes(page).first()],
+  ["Screens", (page: Page) => page.locator("#stage")],
+  ["Model", board],
+] as const;
+
+for (const width of [1280, 1920]) {
+  test(`at ${width} px the switch has one place on the three sides, and keeps the focus`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await threeSides(page);
+    const place = () => page.getByTestId("side-switch").boundingBox();
+    const first = (await place())!;
+    expect(first.x + first.width).toBeGreaterThan(width - 40);
+    for (const [name, shown] of SIDES) {
+      await side(page, name).press("Enter");
+      await expect(shown(page)).toBeVisible();
+      await expect(page.getByTestId("side-switch")).toHaveCount(1);
+      await expect(side(page, name)).toBeFocused();
+      expect(await place(), name).toEqual(first);
+    }
+  });
+}
+
+for (const width of [390, 320]) {
+  test(`at ${width} px no side is wider than the page, and the switch is in view on each`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await threeSides(page);
+    for (const [name, shown] of SIDES) {
+      await side(page, name).click();
+      await expect(shown(page)).toBeVisible();
+      await expect(page.getByTestId("side-switch")).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), name).toBeLessThanOrEqual(0);
+    }
+  });
+}
 
 test("hiding Architecture shows the Model, without a switch", async ({ page }) => {
   await withArchitecture(page);

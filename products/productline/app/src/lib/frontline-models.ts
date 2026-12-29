@@ -170,8 +170,8 @@ export function createModels(kit: Kit) {
 
   /** A pick from the menu; the model that is open stays as it is. */
   const pick = (at: string) => { if (at !== now.at || atRisk()) open(at); };
-  /** The open text is not safely kept, so ask before leaving it (FR-012). */
-  const atRisk = () => session.needsLeaveWarning();
+  /** The open text or its tokens file is not safely kept, so ask before leaving it (FR-012). */
+  const atRisk = () => session.needsLeaveWarning() || !now.tokensKept;
 
   /** The model the address names, else the one that was open last, else the tool library (FR-008, FR-009). */
   function start(at: string | null) {

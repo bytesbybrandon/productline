@@ -69,8 +69,9 @@ html:root[data-mode="dark"] {
   --on-edge: var(--al-ink); /* the line around a button that is on */
 }
 
-/* On navy, and on a button that is on, which is ink in both modes. */
+/* On navy, and on a button that is on, which is ink in both modes; the chosen one of a group is one too. */
 html:root[data-mode="dark"],
+html[data-mode="dark"] button[role="radio"][aria-checked="true"].bg-primary,
 html button[aria-pressed="true"]:is(.border, .bg-primary) {
   --muted: 229 53% 20%; /* #18234F */
   --muted-foreground: 224 50% 79%; /* #AEBCE4 */
@@ -87,11 +88,11 @@ html:root:not([data-mode="dark"]) {
   --edit-quiet: #545a66;
 }
 
-/* On paper, and on what is white in both modes: buttons, fields, groups of choices, lists that drop down, and messages. */
+/* On paper, with its buttons, fields and groups of choices, and on what is white in both modes: lists that drop down, and messages. */
 html:root:not([data-mode="dark"]),
-html :is(button[role="combobox"], textarea, [role="group"], [role="radiogroup"]).border.bg-background,
-html input.border,
-html :is([role="menu"], [role="listbox"], [role="tooltip"], .toaster, .mb-names, .me-list, .mb-behind, .mb-field) {
+html:where(:not([data-mode="dark"])) :is(button[role="combobox"], textarea, [role="group"], [role="radiogroup"]).border.bg-background,
+html:where(:not([data-mode="dark"])) :is(input.border, .mb-field),
+html :is([role="menu"], [role="listbox"], [role="tooltip"], .toaster, .mb-names, .me-list, .mb-behind) {
   color-scheme: light;
   --foreground: var(--pl-ink);
   --muted: 216 23% 92%;
@@ -102,11 +103,10 @@ html :is([role="menu"], [role="listbox"], [role="tooltip"], .toaster, .mb-names,
   --al-error: #a30f25;
   --on-edge: #15171c;
 }
-/* A second button is white only on paper; on navy it is the page's own colour with a thin line, so the main one, which is white, stands out. */
-html:where(:not([data-mode="dark"])) button.border.bg-background,
-html :is(button[role="combobox"], textarea, [role="group"], [role="radiogroup"]).border.bg-background,
-html input.border,
-html :is([role="menu"], [role="listbox"], [role="tooltip"], .toaster, .mb-names, .me-list, .mb-behind, .mb-field) {
+/* A second button, a field and a group of choices are white only on paper; on navy they are the page's own colour with a thin line, so the main button, which is white, stands out. */
+html:where(:not([data-mode="dark"])) :is(button, textarea, [role="group"], [role="radiogroup"]).border.bg-background,
+html:where(:not([data-mode="dark"])) :is(input.border, .mb-field),
+html :is([role="menu"], [role="listbox"], [role="tooltip"], .toaster, .mb-names, .me-list, .mb-behind) {
   --background: var(--pl-white);
   --card: var(--pl-white);
   --popover: var(--pl-white);
@@ -130,7 +130,10 @@ html:not([data-mode="dark"]) :is(#diagram-region, aside.right-0) {
   color: hsl(var(--foreground));
 }
 
+html[data-mode="dark"] :is([role="group"], [role="radiogroup"]).border.bg-background { border-color: hsl(var(--input)); }
+
 /* A button that is on is ink; the values, so that its hover is ink too. */
+html[data-mode="dark"] button[role="radio"][aria-checked="true"].bg-primary,
 html button[aria-pressed="true"]:is(.border, .bg-primary) {
   --background: var(--pl-ink);
   --foreground: var(--pl-white);
@@ -146,6 +149,16 @@ html button[aria-pressed="true"]:is(.border, .bg-primary) {
 html button[aria-pressed="true"] [class*="al-kind-"] { color: inherit; } /* the icon of a selected row, for ink too */
 html :is(button, input, textarea, select, [role="group"], [role="radiogroup"], .rounded-xl, .rounded-2xl, .mb-names, .mb-names li, .mb-card, .mb-behind, .board, .model-editor, .me-list, .me-list li):not([role="switch"], [role="radio"].rounded-full, .gen *) { border-radius: 0; }
 html .al-node-box { rx: 4px; }
+
+/* Each side nods to the product it comes from: eventline's events, archline's blueprint, frontline's guides. The name beside it says the same. */
+html [data-side="model"] { --side: #ffd400; }
+html [data-side="architecture"] { --side: #1746a8; }
+html [data-side="screens"] { --side: #1b86ad; }
+html[data-mode="dark"] [data-side="architecture"], html button[data-side="architecture"][aria-pressed="true"] { --side: #86b3ff; }
+html[data-mode="dark"] [data-side="screens"], html button[data-side="screens"][aria-pressed="true"] { --side: #7cc6e4; }
+html button[data-side] { position: relative; }
+html button[data-side]::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: var(--side); pointer-events: none; }
+html .sp-part[data-side] h2 { background: linear-gradient(var(--side), var(--side)) 0 100% / 100% 2px no-repeat; }
 
 /* Tabs are underlined words. */
 html [role="tablist"] { background: none; }

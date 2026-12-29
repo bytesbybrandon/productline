@@ -2,11 +2,10 @@
    FR-054): the logo link right before the project bar keeps its mark and its name for assistive technology.
    Only the productline build imports this file. */
 @media (max-width: 359.98px) {
-  a:has(+ .project-bar) svg + span { display: none; }
   a:has(+ .project-bar) svg { width: 1.75rem; }
 }
 @media (max-width: 639.98px) {
-  a:has(+ .project-bar[data-tight="sm"]) svg + span { display: none; }
+  a:has(+ .project-bar) svg + span { display: none; }
 }
 /* The mark's three stops, one for each aspect, in the tab icon's colours (src/icons/productline.svg). */
 .mark-model { fill: #ffd400; }

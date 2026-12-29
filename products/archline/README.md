@@ -2,7 +2,7 @@
 
 Turns an eventline event model and an `.arch` text of architecture choices into an architecture diagram you can trace, the same every time.
 [eventline](https://bytesbybrandon.github.io/productline/eventline/) is the notation for the model, and [frontline](https://bytesbybrandon.github.io/productline/frontline/) draws the screens of the same model.
-[productline](https://bytesbybrandon.github.io/productline/app/) is an early version of one app for the model and its architecture.
+[productline](https://bytesbybrandon.github.io/productline/) is one app for the model, its architecture and its screens.
 
 ## Fastest way to use it
 

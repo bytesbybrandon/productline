@@ -547,13 +547,13 @@ export function useProject() {
   );
 
   const addArchitecture = useCallback(() => {
-    if (change((r) => turnOn(r), "Architecture was not added")?.ok) showSide("architecture");
+    if (change((r) => turnOn(r), "The Architecture side was not added")?.ok) showSide("architecture");
   }, [change, showSide]);
-  const hideArchitecture = useCallback(() => change((r) => hide(r), "Architecture was not hidden"), [change]);
+  const hideArchitecture = useCallback(() => change((r) => hide(r), "The Architecture side was not hidden"), [change]);
   const addScreens = useCallback(() => {
-    if (change(addScreensTo, "Screens was not added")?.ok) showSide("screens");
+    if (change(addScreensTo, "The Screens side was not added")?.ok) showSide("screens");
   }, [change, showSide]);
-  const hideScreens = useCallback(() => change(hideScreensOf, "Screens was not hidden"), [change]);
+  const hideScreens = useCallback(() => change(hideScreensOf, "The Screens side was not hidden"), [change]);
   /** The Screens side's tokens file, or null for none; false when it could not be saved, which a message says. */
   const setTokens = useCallback((tokens: string | null) => change((r) => setTokensOf(r, tokens), "The tokens file was not changed")?.ok === true, [change]);
 

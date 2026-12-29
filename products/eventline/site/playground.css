@@ -144,6 +144,9 @@
 .pg__board svg.is-tracing .nd:not(.is-on) .lnk-badge { pointer-events: none; }
 .pg__board svg.is-tracing .ed.is-on path { stroke: #ffd400; stroke-width: 2.4; }
 .pg__empty { margin: auto; color: var(--sc-ink-soft); font-size: var(--sc-t-sm); padding: var(--sc-5); }
+.pg__empty p { margin: 0; }
+.pg__empty pre { margin: var(--sc-4) 0; color: var(--sc-ink); font-size: var(--sc-t-xs); line-height: 1.7; white-space: pre-wrap; }
+[data-board="light"] .pg__empty :is(p, pre) { color: #0a0e1a; }
 .pg__grid[data-state="error"] .pg__board svg { opacity: 0.35; }
 .pg__foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sc-4) var(--sc-6); align-items: start; }
 .pg__read { display: grid; gap: var(--sc-2); min-width: 0; }
