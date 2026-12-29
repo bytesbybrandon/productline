@@ -40,12 +40,13 @@ test("the docs are a numbered set of sheets whose drawings open in the app", asy
   await expect(page.getByTestId("timeline-entry-0")).toContainText("C: reserveSeat (500 rps)");
 });
 
-test("the footer of the landing page and the docs points to frontline and productline", async ({ page }) => {
+test("the footer of the landing page and the docs points to the other products", async ({ page }) => {
   for (const path of ["./", "./docs/getting-started"]) {
     await page.goto(path);
-    const footer = page.getByRole("navigation", { name: "Footer" });
-    await expect(footer.getByRole("link", { name: "frontline", exact: true })).toHaveAttribute("href", "https://bytesbybrandon.github.io/productline/frontline/");
-    await expect(footer.getByRole("link", { name: "productline (early version)", exact: true })).toHaveAttribute("href", "https://bytesbybrandon.github.io/productline/app/");
+    const products = page.getByRole("navigation", { name: "Products" });
+    for (const [name, at] of [["productline", ""], ["eventline", "eventline/"], ["frontline", "frontline/"]]) {
+      await expect(products.getByRole("link", { name, exact: true })).toHaveAttribute("href", `https://bytesbybrandon.github.io/productline/${at}`);
+    }
   }
 });
 

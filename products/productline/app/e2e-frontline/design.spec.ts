@@ -209,6 +209,7 @@ test("a tokens file opens by its button, changes only the drawn screens, and is 
   await (await chooser).setFiles([{ name: "loud.json", mimeType: "application/json", buffer: Buffer.from(loud) }]);
   await expect(page.locator(".say")).toHaveText(/^tokens\.json sets 5 of 29 names, 1 not used, \d colors changed for contrast\.$/);
   await expect(menuButton(page)).toContainText("twitter-ui copy");
+  await page.mouse.move(0, 0); // the button under the closed menu has the color of a button that is pointed at
   expect((await app()).join("\n")).toBe(before.join("\n"));
   await page.locator(".thumb .open").first().click();
   expect(await styleOf(page, "--t-accent")).toBe("#ffff00");
@@ -262,6 +263,144 @@ test("the starter file opens as it is, and a wrong file names every problem and 
   await drop(page, [["tokens.json", starter]]);
   await expect(page.locator(".say")).toHaveText("tokens.json sets 29 of 29 names.");
 });
+
+test("the tokens file is edited in the app: the screens follow, a mistake waits, and it can be undone", async ({ page }) => {
+  await page.goto("./app/?model=billing&level=design&screen=InvoicesPage");
+  const text = page.getByLabel("The whole file");
+  await menu(page, "Edit here");
+  await expect(text).toBeFocused();
+  await expect(model(page)).toHaveAttribute("tabindex", "-1");
+  await text.fill(accent("#123456"));
+  await expect.poll(() => styleOf(page, "--t-accent")).toBe("#123456");
+  await expect(menuButton(page)).toContainText("billing copy");
+  await page.getByLabel("accent", { exact: true }).fill("#654321");
+  await expect.poll(() => styleOf(page, "--t-accent")).toBe("#654321");
+  await expect(text).toHaveValue(/"#654321"/);
+  // A mistake is not applied, and the last look stays.
+  await text.fill('{ "color": ');
+  await expect(page.locator("#tokens-state")).toContainText("Not applied yet.");
+  expect(await styleOf(page, "--t-accent")).toBe("#654321");
+  const { violations } = await new AxeBuilder({ page }).include(".tokens-pane").analyze();
+  expect(violations).toEqual([]);
+  // Another model asks first, and No keeps the text.
+  page.once("dialog", (d) => void d.dismiss());
+  await pick(page, "twitter-ui");
+  await expect(text).toHaveValue('{ "color": ');
+  await page.getByRole("button", { name: "Undo changes" }).click();
+  await expect(menuButton(page)).not.toContainText("copy");
+  await expect.poll(() => styleOf(page, "--t-accent")).toBe("#0a6349");
+  await text.fill(accent("#123456"));
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(text).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Tokens file" })).toBeFocused();
+  await page.reload();
+  expect(await styleOf(page, "--t-accent")).toBe("#123456");
+});
+
+const tokensText = (page: Page) => page.getByLabel("The whole file");
+const undoChanges = (page: Page) => page.getByRole("button", { name: "Undo changes" });
+
+test("Ctrl+Z in the tokens file takes back a picked color and Undo changes, and never reaches the hidden model", async ({ page }) => {
+  await page.goto("./app/?model=billing&level=design&screen=InvoicesPage");
+  await model(page).press("Control+End");
+  await page.keyboard.type("// kept");
+  const mine = await model(page).inputValue();
+  await menu(page, "Edit here");
+  const text = tokensText(page);
+  const ships = await text.inputValue();
+  await page.getByLabel("accent", { exact: true }).fill("#654321");
+  await expect(text).toHaveValue(/"#654321"/);
+  await expect(page.getByLabel("accent", { exact: true })).toBeFocused();
+  const picked = await text.inputValue();
+  await undoChanges(page).click();
+  await expect(text).toHaveValue(ships);
+  await expect(text).toBeFocused();
+  await page.keyboard.press("Control+z");
+  await expect(text).toHaveValue(picked);
+  await expect.poll(() => styleOf(page, "--t-accent")).toBe("#654321");
+  for (const at of [text, page.getByRole("button", { name: "Done" }), page.getByLabel("accent", { exact: true })]) {
+    await at.focus();
+    for (let i = 0; i < 4; i++) await page.keyboard.press("Control+z");
+    await expect(model(page)).toHaveValue(mine);
+  }
+  await expect(text).toHaveValue(ships);
+  await page.getByRole("button", { name: "Done" }).click();
+  await model(page).focus();
+  await expect(async () => {
+    await page.keyboard.press("Control+z");
+    expect(await model(page).inputValue()).not.toBe(mine);
+  }).toPass();
+});
+
+test("text with a problem is not lost to another tab or to another file, and Undo changes keeps the other tab's file", async ({ page, context }) => {
+  await page.goto("./app/?model=billing&level=design&screen=InvoicesPage");
+  await menu(page, "Edit here");
+  const text = tokensText(page);
+  await text.fill(accent("#111111"));
+  await expect(menuButton(page)).toContainText("billing copy");
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await menu(other, "Edit here");
+  const unfinished = '{ "color": ';
+  await text.fill(unfinished);
+  await tokensText(other).fill(accent("#222222"));
+  await expect.poll(() => styleOf(page, "--t-accent")).toBe("#222222");
+  await expect(text).toHaveValue(unfinished);
+  page.once("dialog", (d) => void d.dismiss());
+  await drop(page, [["b.json", accent("#333333")]]);
+  await expect(text).toHaveValue(unfinished);
+  await undoChanges(page).click();
+  await expect(text).toHaveValue(accent("#222222"));
+  await expect(tokensText(other)).toHaveValue(accent("#222222"));
+  await text.fill(unfinished);
+  page.once("dialog", (d) => void d.accept());
+  await drop(page, [["b.json", accent("#333333")]]);
+  await expect(text).toHaveValue(accent("#333333"));
+  await text.fill(unfinished);
+  page.once("dialog", (d) => void d.dismiss());
+  await menu(page, "Remove");
+  await expect(text).toHaveValue(unfinished);
+});
+
+test("with full storage a tokens file written here can be downloaded, leaving asks first, and it is kept once there is room", async ({ page }) => {
+  await page.goto("./app/?model=billing&level=design&screen=InvoicesPage");
+  await menu(page, "Edit here");
+  await tokensText(page).fill(accent("#111111"));
+  await expect(menuButton(page)).toContainText("billing copy");
+  await page.evaluate(() => {
+    const w = window as unknown as { full: boolean };
+    w.full = true;
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (w.full && k.includes("tokens.")) throw new DOMException("full", "QuotaExceededError");
+      set.call(this, k, v);
+    };
+  });
+  await tokensText(page).fill(accent("#444444"));
+  const says = notice(page).filter({ hasText: "This browser could not keep the tokens file" });
+  const saved = page.waitForEvent("download");
+  await says.getByRole("button", { name: "Download the tokens file" }).click();
+  expect(fs.readFileSync(await (await saved).path(), "utf8")).toBe(accent("#444444"));
+  page.once("dialog", (d) => { expect(d.message()).toContain("is not kept with your last changes"); void d.dismiss(); });
+  await pick(page, "twitter-ui");
+  await expect(tokensText(page)).toHaveValue(accent("#444444"));
+  await page.evaluate(() => { (window as unknown as { full: boolean }).full = false; });
+  await tokensText(page).fill(accent("#555555"));
+  await expect(says).toHaveCount(0);
+  await page.reload();
+  expect(await styleOf(page, "--t-accent")).toBe("#555555");
+});
+
+for (const width of [390, 1280]) {
+  test(`at ${width} px a tokens file can be written from the plain theme, and nothing runs off the side`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("./app/?model=twitter-ui&level=design");
+    await menu(page, "Write one here");
+    await expect(page.locator("#tokens-state")).toHaveText("tokens.json sets 29 of 29 names.");
+    await expect(menuButton(page)).not.toContainText("copy"); // looking changes nothing
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
 
 test("two tabs: the other one takes the new tokens at once", async ({ page, context }) => {
   await page.goto("./app/?model=billing");

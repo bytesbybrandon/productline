@@ -73,7 +73,9 @@ for (const [width, height] of [[1280, 800], [390, 844], [320, 640]]) {
     for (const [name, text, drawn] of [["Use these lines", `${lines}\n`, "cmd:placeOrder"], ["Open the billing example", billing, "cmd:refundInvoice"]]) {
       const start = page.getByRole("button", { name });
       await expect(start).toBeInViewport({ ratio: 1 });
-      await start.click();
+      // Where it stands, without the scrolling that click() does, so nothing may lie over it.
+      const at = (await start.boundingBox())!;
+      await page.mouse.click(at.x + at.width / 2, at.y + at.height - 2);
       await expect(modelText(page)).toHaveValue(text);
       await expect(modelText(page)).toBeFocused();
       await expect(box(page, drawn)).toBeVisible();

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { Family } from "@/components/frontline/Family";
 import { MarkIcon } from "@/components/frontline/MarkIcon";
 import { Dress } from "@/components/frontline/landing/Dress";
 import { Hero } from "@/components/frontline/landing/Hero";
@@ -22,6 +23,7 @@ const ORDER = ["unoffered-command", "stale-front-fact", "list-without-empty", "u
 const Links = ({ className }: { className?: string }) => (
   <>
     <Link className={className} to="/docs/">Docs</Link>
+    <a className={className} href={__SITE_BASE__}>productline</a>
     <a className={className} href={__EVENTLINE_BASE__}>eventline</a>
     <a className={className} href={__ARCHLINE_BASE__}>archline</a>
   </>
@@ -110,7 +112,7 @@ const FrontlineLanding = () => {
       <p className="sr" role="status">{left === model.gaps.length ? "" : left ? `${leftWords(left)}.` : "Nothing left out."}</p>
       <footer className="foot">
         <p>The tool library is an example model, written for this page. <a href={MODEL}>Read its text</a>.</p>
-        <p className="foot__links"><Links /><Link to="/app/">App</Link><a href={__EVENTLINE_BASE__.replace(/[^/]+\/$/, "")}>productline</a></p>
+        <Family />
       </footer>
     </div>
   );

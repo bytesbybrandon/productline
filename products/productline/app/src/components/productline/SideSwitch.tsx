@@ -20,6 +20,7 @@ export function SideSwitch({ v }: { v: ModelView }) {
       {v.sides.map((side) => (
         <Button
           key={side}
+          data-side={side}
           ref={v.side === side ? shown : undefined}
           size="sm"
           variant={v.side === side ? "default" : "outline"}

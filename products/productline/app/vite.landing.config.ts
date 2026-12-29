@@ -28,10 +28,11 @@ function fill(): Plugin {
           site: pages.site, eventline: pages.root, archline: pages.archline, frontline: pages.frontline, app: pages.productline,
           sentence: escape(first.text), play: playLink(pages.productline, first.text),
         };
-        return html.replace(/\{\{([\w-]+)\}\}/g, (_, name) => {
+        const write = (text: string): string => text.replace(/\{\{([\w-]+)\}\}/g, (_, name) => {
           if (!places[name]) throw new Error(`${filename} asks for {{${name}}}, which nothing writes`);
-          return places[name];
+          return name in parts ? write(places[name]) : places[name];
         });
+        return write(html);
       },
     },
   };

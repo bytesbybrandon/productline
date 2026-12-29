@@ -58,26 +58,18 @@ const TEXT_HEIGHT: Mask = {
   reason: "the height of the text boxes, which fill the panel in archline",
   css: "min-height: 0; display: block",
 };
-const LIVE_DRAWING: Mask = { selector: '[data-testid="live-drawing"]', reason: "the landing drawing (decision 10)" };
-const DRAWING: Mask = { selector: '[data-testid="doc-drawing"]', reason: "the docs drawings (decision 10)" };
-// Rules archline's engine has and Dyad's lacks (spec 009 B8, B12, B14, B16); without them the page lays out as Dyad's.
-const NEW_RULES: Mask = {
-  selector: "#name-ambiguous, #event-unrecorded, #read-model-unfed, #relay-unwritten",
-  reason: "the rules only archline's engine has",
-  css: "display: none",
-};
-// Without the two links the footer lays out as Dyad's; site.spec.ts checks that they are there.
-const POINTERS: Mask = {
-  selector: 'footer a[href="https://bytesbybrandon.github.io/productline/frontline/"], footer a[href="https://bytesbybrandon.github.io/productline/app/"]',
-  reason: "the footer's links to frontline and productline, which only archline has",
-  css: "display: none",
-};
-
-// The scenes that differ from Dyad by decision (spec 091), at the viewport named or at both, and why, as listed in spec 010.
+// The scenes that differ from Dyad by decision, at the viewport named or at both, and why, as listed in spec 010.
 // archline's own reference still pins all of each.
 const PANEL = "the panel beside the diagram is the Model tab, whose text the diagram follows, where Dyad's has the Import model button";
 const TAB_NAME = "the first tab is called Model and has the icon of a text, where Dyad's is called Import model";
+const FAMILY = "the header and the footer lead to productline, eventline and frontline, which Dyad's do not";
 const WITHOUT_DYAD: Record<string, { reason: string; viewport?: Viewport[0] }> = {
+  landing: { reason: FAMILY },
+  "landing-zone": { reason: FAMILY },
+  "docs-reading-the-diagram": { reason: FAMILY },
+  "docs-loads": { reason: FAMILY },
+  "docs-rules": { reason: FAMILY },
+  "not-found": { reason: FAMILY, viewport: "desktop" },
   "docs-arch-language": { reason: "the page says that the diagram follows the text, where Dyad's says to press Apply" },
   "docs-getting-started": { reason: "the page says that the diagram follows the model's text, where Dyad's says to import it" },
   "workspace-tab-arch": { reason: "the Arch tab has no Apply, Discard and Applied, which Dyad's has" },
@@ -153,7 +145,7 @@ async function twitterPure(page: Page, viewport: Viewport) {
 }
 
 export const SCENES: Scene[] = [
-  { name: "landing", open: landing, masks: [LIVE_DRAWING, POINTERS] },
+  { name: "landing", open: landing, masks: [] },
   {
     name: "landing-zone",
     open: async (page) => {
@@ -161,7 +153,7 @@ export const SCENES: Scene[] = [
       await page.getByRole("button", { name: "survive losing a zone" }).click();
       await expect(page.getByRole("button", { name: "survive losing a zone" })).toHaveAttribute("aria-pressed", "true");
     },
-    masks: [LIVE_DRAWING, POINTERS],
+    masks: [],
   },
   ...DOCS.map((slug) => ({
     name: `docs-${slug}`,
@@ -169,7 +161,7 @@ export const SCENES: Scene[] = [
       await page.goto(`./docs/${slug}`);
       await expect(page.getByTestId("doc-title-block")).toBeVisible();
     },
-    masks: [POINTERS, ...(["reading-the-diagram", "loads"].includes(slug) ? [DRAWING] : slug === "rules" ? [NEW_RULES] : [])],
+    masks: [],
   })),
   {
     name: "not-found",

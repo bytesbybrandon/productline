@@ -23,6 +23,9 @@ import "./model-page.css";
 const fetchDrawing = () => Promise.all([import("@/components/model/ModelBoard"), import("@/components/model/Findings"), loadEngine()]).then(([m, f, engine]) => ({ Board: m.ModelBoard, Findings: f.Findings, engine }));
 const useDrawing = later(fetchDrawing, "the drawing couldn't be loaded");
 
+/** An example never takes the place of something written, and is written where it can be seen. */
+const canStart = (p: ProjectTab, textless: boolean) => !textless && !p.readOnly && p.record.text.trim() === "";
+
 /**
  * The edge between the text and the drawing (spec 078 FR-031): dragged, moved by key, or put back with a double click.
  *
@@ -69,9 +72,6 @@ export function Edge({ value, onChange, controls, range = SPLIT }: { value: numb
   );
 }
 
-/** A start never takes the place of something written, and is written where it can be seen. */
-const canStart = (p: ProjectTab, textless: boolean) => !textless && !p.readOnly && p.record.text.trim() === "";
-
 /** Why the drawing is behind. The parser's own words stand under the text, so they are said here only while that is hidden. */
 const stopped = ({ line, message }: Status, textless: boolean) => (textless || !line ? message : `Line ${line} cannot be read: see under the text.`);
 
@@ -81,9 +81,9 @@ const stopped = ({ line, message }: Status, textless: boolean) => (textless || !
  * # Performance & Risk Budget
  * - Tier: P2 (app view)
  * - Complexity: O(T) per key while a box is selected, where T = text length: its lines are followed to where they are now
- * - Cyclomatic Complexity (CC): 13 measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 14 measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e contexts.spec.ts, drawing.spec.ts, drawing-lines.spec.ts, findings.spec.ts and layout.spec.ts reach each branch; target >= 70%
- * - CRAP Score: 13.0 at full coverage; threshold <= 25
+ * - CRAP Score: 14.0 at full coverage; threshold <= 25
  * - Caching: the selected box's lines, on the drawing and the text
  */
 export function ModelPage({ p, v, textless }: { p: ProjectTab; v: ModelView; textless: boolean }) {

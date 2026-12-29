@@ -327,7 +327,7 @@
    * - Caching: none
    */
   function mount(root, options = {}) {
-    const { base = '', address = 'none', load = 'now', onChange, onView, dslName = () => 'model.dsl' } = options;
+    const { base = '', address = 'none', load = 'now', onChange, onView, dslName = () => 'model.dsl', canStart = () => false } = options;
     let theme = options.theme || 'dark';
     const home = address === 'home';
     const $ = (s, r = root) => r.querySelector(s);
@@ -456,6 +456,25 @@
       const p = document.createElement('p'); p.className = 'pg__empty'; p.textContent = text;
       pgEl.board.replaceChildren(p);
     }
+    /* A blank model shows the shape of a first command, and can take the Start small model. */
+    function offerStart() {
+      const make = (tag, className, text) => { const e = document.createElement(tag); e.className = className; e.textContent = text; return e; };
+      const go = make('button', 'btn btn--go', 'Start from an example');
+      go.type = 'button';
+      go.addEventListener('click', () => {
+        setText(START, true);
+        // The button goes away, so the focus goes to the text, or to the open diagram's tab where the text is hidden.
+        pgEl.text.focus();
+        if (document.activeElement !== pgEl.text) kindTabs.find((b) => b.dataset.kind === pgKind).focus();
+      });
+      const box = make('div', 'pg__empty', '');
+      box.append(
+        make('p', '', 'Write who asks, what they ask for, and what is recorded:'),
+        make('pre', '', 'Customer -> openInvoice(invoiceId)\n  --[default]--> [invoice-opened { invoiceId }]'),
+        go,
+      );
+      pgEl.board.replaceChildren(box);
+    }
     /* fromEdit: an edit never retries a failed load of the diagram file; any other redraw does (#196). */
     function drawBoard(fromEdit) {
       if (!eventline) return;
@@ -483,8 +502,8 @@
         clearBoard();
         pgEl.grid.dataset.state = 'empty';
         pgEl.status.textContent = 'Nothing to draw yet. Add a command, an event, a read model or a policy.';
-        const p = document.createElement('p'); p.className = 'pg__empty'; p.textContent = 'Write a command and the board appears.';
-        pgEl.board.replaceChildren(p);
+        if (canStart() && !text.trim()) offerStart();
+        else boardNote('Write a command and the board appears.');
         lastSvg = '';
         return;
       }
