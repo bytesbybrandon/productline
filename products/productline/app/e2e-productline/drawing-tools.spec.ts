@@ -326,10 +326,12 @@ test("by keyboard the diagrams come first, then the menu, the drawing and the zo
   }
 });
 
-test("a drawing that is behind can still be seen on a phone as low as 640 px", async ({ page }) => {
+test("on a phone as low as 640 px a drawing that is behind keeps most of its room", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await open(page);
+  const height = async () => (await board(page).boundingBox())!.height;
+  const before = await height();
   await modelText(page).fill(`${both}\nUser -> \n`);
   await expect(page.getByTestId("board-status")).toContainText("Behind");
-  expect((await board(page).boundingBox())!.height).toBeGreaterThan(40);
+  expect(await height()).toBeGreaterThan(0.75 * before);
 });
