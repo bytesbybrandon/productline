@@ -92,13 +92,12 @@ test("scenario 2: each profile lists what the command-line tool does", async ({ 
 
 test("scenario 2: the drawing follows the profile", async ({ page }) => {
   await seed(page, [record("a", billing)], "#project=a");
-  await expect(box(page, "cmd:openInvoice")).toBeVisible();
-  await expect(box(page, "implied:invoice-opened")).toHaveCount(0);
-  await summary(page).click();
-  await profile(page, "Event Modeling").click();
   await expect(box(page, "implied:invoice-opened")).toBeAttached();
+  await summary(page).click();
   await profile(page, "Language").click();
   await expect(box(page, "implied:invoice-opened")).toHaveCount(0);
+  await profile(page, "Event Modeling").click();
+  await expect(box(page, "implied:invoice-opened")).toBeAttached();
 });
 
 test("scenario 3: a line has its worst mark, and a box the number of its errors and warnings", async ({ page }) => {

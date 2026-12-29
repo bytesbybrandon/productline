@@ -33,7 +33,7 @@ import { projectStore as store, storeDeps, schedule, MODEL_KEY, INDEX_KEY } from
 import { createParseCache } from "@/lib/model/parse-cache";
 import { statusOf, type Status } from "@/lib/model/status";
 import { placeAfter, placeIn, readAddress, writeAddress, type Side } from "@/lib/model/side";
-import type { Profile } from "@/lib/model/findings";
+import { START, type Profile } from "@/lib/model/findings";
 import type { Shown } from "@/lib/model/contexts-view";
 import { headOf, readLinkView, withSide, writeLinkView, type LinkView } from "@/lib/model/link-view";
 import { STARTER } from "@/lib/model/starter";
@@ -192,7 +192,7 @@ const DRAFT = "#draft";
 /** What the link, or else the address, says about how to look at this project; without either, the given look. */
 function askedFor(record: ProjectRecord | Draft, { link, look = {} }: { link?: string; look?: Partial<LinkView> }): ReturnType<typeof readLinkView> & { place: string; look: Pick<Tab, "profile" | "part"> } {
   const { view, side } = readLinkView(link ?? window.location.hash);
-  const start = { profile: "core" as Profile };
+  const start = { profile: START };
   if (link) return { view, side, place: placeIn(link), look: { ...start, ...view } };
   if (address().id !== record.id) return { view: {}, side: null, place: "", look: { ...start, ...look } };
   return { view: {}, side, place: placeIn(window.location.hash), look: { ...start, ...view } };

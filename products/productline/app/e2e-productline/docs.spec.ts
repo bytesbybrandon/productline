@@ -219,6 +219,9 @@ test("each link leads to a page or a section, and the example opens in the app",
   for (const tool of ["root", "archline", "frontline"]) expect(links).toContain(`${pages[tool]}docs/`);
   await page.getByRole("link", { name: "Open the billing example" }).click();
   await expect(modelText(page)).toHaveValue(/system BillingPlatform/);
+  // The page's own drawing is made with Language, and the app starts with Event Modeling, which draws more.
+  await expect(box(page, "cmd:openInvoice")).toBeVisible();
+  await expect(box(page, "implied:invoice-opened")).toHaveCount(0);
 });
 
 for (const mode of ["light", "dark"]) {

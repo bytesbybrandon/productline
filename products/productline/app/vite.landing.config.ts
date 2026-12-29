@@ -24,7 +24,9 @@ function fill(): Plugin {
         const first = modelOf({ who: "customer", does: "open an invoice", fact: "invoice opened" });
         if (!("text" in first)) throw new Error(first.wrong);
         const places: Record<string, string> = {
-          ...parts, ...(await (drawn ??= drawings())), billing: playLink(pages.productline, billing),
+          ...parts, ...(await (drawn ??= drawings())),
+          // The page's drawing is made with the set Language, and the app starts with another one.
+          billing: `${playLink(pages.productline, billing)}&amp;p=core`,
           site: pages.site, eventline: pages.root, archline: pages.archline, frontline: pages.frontline, app: pages.productline,
           sentence: escape(first.text), play: playLink(pages.productline, first.text),
         };

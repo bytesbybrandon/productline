@@ -18,6 +18,8 @@ export interface Finding {
 
 /** The engine's profiles, with eventline's names and words for them. */
 export type Profile = "core" | "eventmodeling" | "opinionated" | "slicerm";
+/** What a model opens with; an address or a link names every other one (spec 098). */
+export const START: Profile = "eventmodeling";
 export const PROFILES: { id: Profile; name: string; about: string }[] = [
   { id: "core", name: "Language", about: "The language itself: what cannot mean what it says" },
   { id: "eventmodeling", name: "Event Modeling", about: "Drawn from Event Modeling, every one a hint: where information comes from, to-do lists, slices" },

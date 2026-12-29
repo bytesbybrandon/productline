@@ -273,7 +273,7 @@ test("Download SVG saves what the engine draws with the current choices, without
     await tab(page, name).click();
     const [download] = await Promise.all([page.waitForEvent("download"), pressOption(page, "Download SVG")]);
     expect(download.suggestedFilename()).toBe(file);
-    expect(fs.readFileSync(await download.path(), "utf8")).toBe(engine.render(engine.parse(both), kind, "svg", "dark", { showUnused: false, profile: "core" }));
+    expect(fs.readFileSync(await download.path(), "utf8")).toBe(engine.render(engine.parse(both), kind, "svg", "dark", { showUnused: false, profile: "eventmodeling" }));
   }
 });
 
