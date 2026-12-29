@@ -1,58 +1,37 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "307853edbedd1a3fd75b50d8d824107b63df1fa9b48eab31d74c5779fea9895c",
-  "source_fingerprint": "eb61fffa838ca8054f7eedcfe117c608772b7d0abdc7ac5f166e377646d50464",
-  "checkpoint_hash": "a9c775c29075a8a5b307f3205fe4506a080c7da4d85b2d19fea41a48f1704325",
+  "plan_hash": "e6ff112943385085fefb79eb78deccd782e74568bd50a6c3dad4472443e82b3b",
+  "source_fingerprint": "ce75483f71e76411a03832998ed7b9660408f8fb6a0ce732b8a8e177eb96565d",
+  "checkpoint_hash": "766549f6fccd9953394f64a5d610a0f0fe5ca8b4009eb8dfb4b46f27397067d4",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/eventline/EVENTLINE-AXI.md",
+      "path": "products/archline/docs/spec/REQUIREMENTS.md",
       "status": "completed",
-      "output_hash": "246fa4a700f3dd327b2fdbcd188206b665df425de5d825dcc7dd0747c4054ce8"
+      "output_hash": "c1b5063334592a7fc3b972160fe77c917d6a3c4d676190921d1637005954ed8b"
     },
     {
       "id": "OP-002",
       "type": "edit",
-      "path": "products/eventline/docs/ACTORS.md",
+      "path": "products/productline/app/docs/design-gaps.md",
       "status": "completed",
-      "output_hash": "5071c0114a3b6401049d50b4cb299c36b133bfd9e671099d9a0162aaba69a43c"
+      "output_hash": "1b0a22e556c3eed05bf3b1ed4229a7512d984313c753cfd86eabf4f90a8d6b6a"
     },
     {
       "id": "OP-003",
       "type": "edit",
-      "path": "products/eventline/docs/ARCHITECTURE.md",
+      "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
       "status": "completed",
-      "output_hash": "338c342ea347c0e89ffb22dcaa3266c8acfd01dc451da271d098d51740f1cd0f"
+      "output_hash": "2a573ce40eeaca2bbe2a04544cc8f757da3c9448c3ced2399933634d0af20013"
     },
     {
       "id": "OP-004",
       "type": "edit",
-      "path": "products/eventline/docs/CONSISTENCY.md",
+      "path": "products/eventline/docs/ARCHITECTURE.md",
       "status": "completed",
-      "output_hash": "74aae0670e973ba364be445d95478df54df2e74007896371510944159cc4cbe3"
-    },
-    {
-      "id": "OP-005",
-      "type": "edit",
-      "path": "products/eventline/docs/EVENT-MODELING.md",
-      "status": "completed",
-      "output_hash": "3ec7353bd9f67bb8b3312b57e4aa2504be40f1a592145f47aaade236e8ec15ba"
-    },
-    {
-      "id": "OP-006",
-      "type": "edit",
-      "path": "products/eventline/docs/GLOSSARY.md",
-      "status": "completed",
-      "output_hash": "747616b1c4661f988f3895c47610eff91dad7ceaea4dda76204d770b87ddef2d"
-    },
-    {
-      "id": "OP-007",
-      "type": "edit",
-      "path": "products/eventline/docs/INTERVIEW_SIMULATION.md",
-      "status": "completed",
-      "output_hash": "33a30ceeb5a857daa58054ebdf2d43b2299d9ddc9110219f3396e510f70e4871"
+      "output_hash": "143330ccfe4bca5cc0a682c57690d83825ee1ebbd1b8021eb2ae04781bbcf17e"
     }
   ]
 }
