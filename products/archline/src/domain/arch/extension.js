@@ -286,9 +286,8 @@ const rules = [...ruleIds.map((id) => ({
   id: 'block-ignored', tier: 'extension', ...RULES['block-ignored'],
   check: ({ model }) => (model.unread?.blocks ?? []).map((line) => ({ message: `archline doesn't read extension arch blocks, so the one on line ${line} of the model isn't used. Write it as .arch text`, line: null })),
 }, {
-  id: 'accept-unknown', tier: 'extension', ...RULES['accept-unknown'],
-  check: ({ model }) => (model.unread?.accepts ?? []).filter(({ rule }) => !Object.hasOwn(RULES, rule.slice('arch.'.length)))
-    .map(({ rule, line }) => ({ message: `The @accept on line ${line} of the model names ${rule}, which is not one of archline's rules`, line: null })),
+  id: 'accept-ignored', tier: 'extension', ...RULES['accept-ignored'],
+  check: ({ model }) => (model.unread?.accepts ?? []).map(({ rule, line }) => ({ message: `archline doesn't read @accept yet, so the one on line ${line} of the model (${rule}) hides nothing`, line: null })),
 }];
 
 // `requires: { eventline }` waits for eventline to load extensions: until then no host definition exists to check the

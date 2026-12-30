@@ -1,7 +1,7 @@
 rules[27]{id,severity,category,title}:
   unknown-reference,warn,references,A line names something the model does not have
   block-ignored,warn,references,The model has an extension arch block
-  accept-unknown,warn,references,An @accept names an arch rule that does not exist
+  accept-ignored,warn,references,The model has an @accept for an arch rule
   scale-ignored,warn,sizing,A fixed count for something that runs on functions
   scale-below-target,warn,availability,A fixed count is too low for the availability target or the zones
   shard-field-missing,warn,data,A read model is not looked up by the shard key of its store

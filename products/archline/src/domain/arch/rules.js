@@ -13,11 +13,11 @@ export const RULES = {
     why: 'archline does not read these blocks, so what the block says has no effect.',
     fix: 'Write it as .arch text, and remove the block.',
   },
-  'accept-unknown': {
+  'accept-ignored': {
     severity: 'warn', category: 'references',
-    title: 'An @accept names an arch rule that does not exist',
-    why: 'It accepts nothing, and a misspelled name is easy to miss.',
-    fix: 'Correct the name, or remove the @accept.',
+    title: 'The model has an @accept for an arch rule',
+    why: 'archline does not read it yet, so the rule keeps reporting.',
+    fix: 'Remove the @accept.',
   },
   'scale-ignored': {
     severity: 'warn', category: 'sizing',
