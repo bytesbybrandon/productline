@@ -12,7 +12,7 @@ The [pictures](pictures/) show each view before and after.
 
 productline's Architecture side uses the same drawing, so all of this is true there too.
 
-- **FR-001**: On a canvas narrower than 480 pixels, a drawing in which no box has been moved MUST go from the top down, in the order it has from left to right on a wider one, with at most two boxes beside each other.
+- **FR-001**: On a canvas narrower than 480 pixels, a drawing MUST go from the top down, in the order it has from left to right on a wider one, with at most two boxes beside each other.
 - **FR-002**: Such a drawing MUST fit the width at 390 and at 320 pixels, so that it scrolls in one direction only.
 - **FR-003**: A line between two boxes with others between them MUST go around those on one side.
   Straight on, it would run behind them and look like a line of theirs.
@@ -21,10 +21,9 @@ productline's Architecture side uses the same drawing, so all of this is true th
 - **FR-005**: In such a drawing no box can be moved.
   Snap and Auto-layout, which are for moved boxes, are not shown, and the drawing's name for screen readers does not offer to move one.
   Selecting a box works as before, with a finger, a mouse, a pen and the keyboard.
-- **FR-006**: A drawing in which a box has been moved MUST keep the direction from left to right on a phone, with every control it has today.
-  The places were chosen for that direction.
-  Its boxes can still be moved there.
-  Auto-layout clears the places, and then the drawing goes from the top down.
+- **FR-006**: A drawing in which boxes have been moved MUST go from the top down there too, without their places.
+  The places were chosen for the other direction.
+  They MUST stay saved, and a canvas of 480 pixels or wider shows the drawing with them.
 
 ## frontline's page
 
@@ -72,7 +71,6 @@ In Chromium with a phone's settings, 844 pixels high, in archline's new design a
 ## Out of scope
 
 - Moving boxes in the drawing from the top down.
-- A drawing with moved boxes that fits a phone.
 - The rows above productline's drawing, which are another pull request's.
 
 ## Decided
@@ -80,4 +78,5 @@ In Chromium with a phone's settings, 844 pixels high, in archline's new design a
 By the owner, from the pictures:
 
 1. **No moving of boxes in the phone's drawing?** Yes.
-2. **Do drawings with moved boxes keep today's direction?** Yes.
+2. **Do drawings with moved boxes go from the top down too?** Yes, since 2026-12-30 (#461).
+   Until then they kept the direction from left to right.
