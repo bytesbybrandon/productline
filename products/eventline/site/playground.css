@@ -32,6 +32,7 @@
 }
 
 .btn {
+  display: inline-flex; align-items: center; justify-content: center; text-decoration: none; /* a link has none of these by itself */
   min-height: 44px; padding: 0 1.1em; border-radius: var(--r);
   background: var(--sc-surface); color: var(--sc-ink);
   border: 1px solid var(--sc-hairline-strong);
@@ -42,6 +43,7 @@
 @media (hover: hover) and (pointer: fine) { .btn:hover:not(:disabled) { border-color: var(--sc-accent); } }
 .btn:active:not(:disabled) { transform: scale(0.97); }
 .btn:disabled { cursor: not-allowed; color: var(--code-dim); border-style: dashed; }
+.btn[hidden] { display: none; }
 .btn--quiet { background: transparent; font-family: var(--sc-font-text); min-height: 36px; padding: 0 0.9em; font-size: var(--sc-t-xs); }
 .btn--quiet[aria-pressed="true"] { border-color: var(--sc-accent); }
 .btn--quiet { min-width: 24px; }
@@ -199,7 +201,7 @@
 .pg__z--fit[aria-pressed="true"] { color: var(--sc-accent); }
 .pg__zv { min-width: 3.4rem; text-align: center; font-family: var(--sc-font-mono); font-size: var(--sc-t-xs); color: var(--sc-ink-soft); font-variant-numeric: tabular-nums; }
 .pg__out { display: flex; flex-wrap: wrap; gap: var(--sc-2); justify-content: flex-end; }
-.pg__out .btn[data-done]::after { content: " \2713"; color: var(--sc-accent); }
+.pg__out .btn[data-done]::after { content: "\2713"; margin-left: 0.5ch; color: var(--sc-accent); }
 
 @media (max-width: 480px) { .pg__bar--kinds { padding-inline: var(--sc-1); } .pg__kind { padding: 0 0.4em; } .pg__kind[aria-selected="true"]::after { left: 0.4em; right: 0.4em; } }
 @media (max-width: 1000px) {
