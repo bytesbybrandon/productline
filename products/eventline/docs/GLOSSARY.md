@@ -475,35 +475,11 @@ In DSL: commands/policies handle each step; boundaries ensure atomicity within e
 
 ## Usage Patterns
 
-### When to Use Events in `on`
+### `on` or `from`
 
-Use event facts when:
-- The condition **must have happened** (e.g., user authenticated, payment authorized).
-- You need **causal ordering** (e.g., before we log a request, we need proof of authentication).
-- The condition is **audit-critical** (i.e., should be logged for compliance).
-
-**Example:**
-```text
-// fragment: a fact clause
-on [ user-authenticated(userId), tier-assigned(userId, tier) ]
-```
-
-### When to Use Read Models in `from`
-
-Use read model facts when:
-- You need **current state** (e.g., what's the user's tier *now*?).
-- The value **changes frequently** and recomputing is expensive (e.g., request count in a window).
-- **Staleness is acceptable** (within bounds of freshness policy).
-- The fact is a **performance optimization** (e.g., cached tier vs re-reading from tier-assignment events).
-
-**Example:**
-```text
-// fragment: a fact clause
-from [
-  UserTierCache(userId) @eventual,
-  user-quota-window(userId, minute) @fresh<1s>
-]
-```
+One question decides: if this changed just before the write, would the decision be wrong?
+If yes, read the events with `on`; if a slightly old value is fine, read a read model with `from`.
+The [language reference](./LANGUAGE.md#on-or-from) has the table, an example and the common mistakes.
 
 ### When to Use Policies
 
