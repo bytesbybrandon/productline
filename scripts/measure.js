@@ -217,6 +217,9 @@ function joinMessages(file, messages) {
   return out;
 }
 
+/* The lines of node --test that name a failed test, in its tap and its spec output: the end of a long run does not show them (#312). */
+const failedTests = (out) => out.split('\n').filter((l) => /^\s*(not ok|✖) /.test(l)).join('\n');
+
 /**
  * Runs the package's npm test with V8 coverage on and returns the raw coverage results of every process.
  *
@@ -232,7 +235,7 @@ function coverageRuns(root) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'productline-coverage-'));
   try {
     const run = spawnSync('npm test', { cwd: root, shell: true, env: { ...process.env, NODE_V8_COVERAGE: dir }, encoding: 'utf8', maxBuffer: 1 << 28 });
-    if (run.status !== 0) throw new Error(`npm test failed, so coverage would be wrong:\n${run.stdout.slice(-2000)}`);
+    if (run.status !== 0) throw new Error(`npm test failed, so coverage would be wrong. Failed:\n${failedTests(run.stdout)}\n\nThe end of its output:\n${run.stdout.slice(-2000)}`);
     return fs.readdirSync(dir).map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')).result);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -471,4 +474,4 @@ function main(argv) {
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
 
-module.exports = { packageOf, tierOf, crap, nameOf, joinMessages, attribute, parseArgs, fileOf, rowsOf, table, listFiles, report, LIMITS };
+module.exports = { packageOf, tierOf, crap, nameOf, joinMessages, attribute, parseArgs, fileOf, rowsOf, table, listFiles, report, LIMITS, failedTests };
