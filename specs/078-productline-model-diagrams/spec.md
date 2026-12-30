@@ -229,6 +229,7 @@ The engineer reads what eventline's checks say about the model, beside the lines
 - **FR-012**: The four diagrams MUST be a tab list with eventline's names, in its order, with an unavailable one disabled and its reason available to assistive technology and on hover.
 - **FR-013**: Fit height, Fit width, zoom out, zoom in, the percent, wheel, keys and drag MUST act as `playground.js` does, apart from Fit, which shows the whole drawing and never enlarges it beyond 125%.
   Zoom out, the percent, zoom in and the three fits MUST stand in one bar over the bottom of the drawing, as on Architecture, and what is under the bar MUST scroll clear of it.
+  Below 900 px, where the drawing stands above the text, the bar MUST stand beside the line under the drawing, in a row of a fixed height, and cover nothing.
   Below 640 px the fits, and over a drawing at most 140 px high the whole bar, MUST be in the "Options" menu at the end of the diagrams' row, which always holds loose ends, links, the light drawing and the SVG download.
   Fit width and Fit height MUST start at the drawing's top left corner and MUST NOT draw smaller than 55%, the minimum of eventline's Fit width; a drawing larger than its pane scrolls inside it.
   Every diagram of a new, opened or switched project MUST open at Fit height, and so MUST another context or everything; when the pane or the text changes the size of a fitted drawing, what is at the pane's corner MUST stay there.
