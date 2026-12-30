@@ -230,7 +230,8 @@ function rowsOf(screen) {
   return on;
 }
 
-const systemOf = (r) => (r.model.system?.name ? human(r.model.system.name) : 'Untitled');
+// `systemName` is what the caller calls a model that does not name its system, such as a project's name.
+const systemOf = (r, systemName = 'Untitled') => (r.model.system?.name ? human(r.model.system.name) : systemName);
 
 /**
  * One screen of frontline()'s result as the full design, for a state of statesOf(screen).
@@ -245,7 +246,7 @@ const systemOf = (r) => (r.model.system?.name ? human(r.model.system.name) : 'Un
  * - CRAP Score: 9.0 measured; threshold <= 15
  * - Caching: the index of links, in a WeakMap keyed by the result
  */
-export function drawScreen(r, { screen, state = 'normal', press = null, next = '#', theme = null, to = (s) => `#${encodeURIComponent(s.name)}` }) {
+export function drawScreen(r, { screen, state = 'normal', press = null, next = '#', theme = null, systemName, to = (s) => `#${encodeURIComponent(s.name)}` }) {
   const links = linksOf(r, screen);
   const here = (s) => (s === screen ? ' aria-current="page"' : links.from.includes(s) ? ' aria-current="true"' : '');
   const nav = links.nav.map((s) => `<a href="${esc(to(s))}"${here(s)}>${esc(titleOf(s))}</a>`).join('');
@@ -256,7 +257,7 @@ export function drawScreen(r, { screen, state = 'normal', press = null, next = '
   const parts = screen.parts.filter((p) => !p.row);
   const [main, side] = [parts.filter((p) => !p.aside), parts.filter((p) => p.aside)];
   const body = main.length && side.length ? `<div class="g-split"><div>${draw(main)}</div><div>${draw(side)}</div></div>` : draw(parts);
-  return `<div class="gen gen--design"${theme ? ` style="${esc(styleOf(theme))}"` : ''}><nav class="g-nav" aria-label="Screens"><b>${esc(systemOf(r))}</b><span class="g-links">${nav}</span><span class="g-who">${screen.actors.map((a) => esc(a.name)).join(', ')}</span></nav>`
+  return `<div class="gen gen--design"${theme ? ` style="${esc(styleOf(theme))}"` : ''}><nav class="g-nav" aria-label="Screens"><b>${esc(systemOf(r, systemName))}</b><span class="g-links">${nav}</span><span class="g-who">${screen.actors.map((a) => esc(a.name)).join(', ')}</span></nav>`
     + `<div class="g-body">${back}<h2 class="g-title">${esc(titleOf(screen))}</h2>${body}</div></div>`;
 }
 
@@ -265,37 +266,37 @@ export function drawScreen(r, { screen, state = 'normal', press = null, next = '
 // A section of the page: hidden until a link names it, so the page needs no script.
 const section = (id, title, more, body = '') => `<section id="${id}"><header class="p-bar"><a href="#top">All screens and flows</a><h1>${title}</h1>${more}</header>${body}</section>`;
 
-function screenSections(r, { screen, id, to }) {
+function screenSections(r, { screen, id, to, systemName }) {
   const states = statesOf(screen);
   const at = (i) => (i ? `${id}-${i}` : id);
   return states.map(({ id: state, label }, i) => {
     const links = states.map((s, n) => `<a href="#${at(n)}"${n === i ? ' aria-current="true"' : ''}>${esc(s.label)}</a>`).join('');
     const title = `${esc(screen.name || titleOf(screen))}${i ? `, ${esc(label)}` : ''}`;
-    return section(at(i), title, `<nav class="p-links" aria-label="States">${links}</nav>`, drawScreen(r, { screen, state, to }));
+    return section(at(i), title, `<nav class="p-links" aria-label="States">${links}</nav>`, drawScreen(r, { screen, state, to, systemName }));
   }).join('\n');
 }
 
 const said = (label, names) => (names.length ? `<li>${label} ${names.map(esc).join(', ')}</li>` : '');
 
-function flowSections(r, { flow, stops }, id, to) {
+function flowSections(r, { flow, stops }, id, { to, systemName }) {
   const end = `${id}-end`;
   const drawn = stops.map((s, i) => {
     const next = i + 1 < stops.length ? `${id}-${i + 2}` : end;
     const told = [said('Who:', s.who), said('Sees:', s.sees), said('Presses:', s.press ? [s.press] : []), said('Records:', s.records), ...s.gaps.map((g) => `<li>Not stated: ${esc(g.text)}</li>`)].join('');
     const go = s.pressed ? '' : `<a class="p-next" href="#${next}">${next === end ? 'Finish' : 'Next stop'}</a>`;
-    return section(`${id}-${i + 1}`, `${esc(human(flow.name))}, stop ${i + 1} of ${stops.length}`, `<ul>${told}</ul>${go}`, s.screen ? drawScreen(r, { screen: s.screen, press: s.pressed, next: `#${next}`, to }) : '');
+    return section(`${id}-${i + 1}`, `${esc(human(flow.name))}, stop ${i + 1} of ${stops.length}`, `<ul>${told}</ul>${go}`, s.screen ? drawScreen(r, { screen: s.screen, press: s.pressed, next: `#${next}`, to, systemName }) : '');
   });
   return [...drawn, section(end, `${esc(human(flow.name))} is complete`, `<p>${count(stops.length, 'stop')} on ${count(new Set(stops.map((s) => s.screen).filter(Boolean)).size, 'screen')}.</p><p><a class="p-next" href="#${id}-1">Start again</a></p>`)].join('\n');
 }
 
-function overview(r, { file, theme, tokens, flows, idOf }) {
+function overview(r, { file, theme, tokens, flows, idOf, systemName }) {
   const other = r.otherGaps.filter((g) => g.id !== 'no-flow').length + r.coverage.reduce((n, i) => n + (i.id === 'stale-front-fact' ? i.findings.length : 0), 0);
   const flowList = flows.map(({ flow: f, stops }, i) => `<li><a href="#f${i + 1}-1">${esc(human(f.name))}</a>${f.description ? ` ${esc(f.description)}` : ''} (${count(stops.length, 'stop')})</li>`);
   const screens = r.screens.map((s) => {
     const states = statesOf(s).slice(1).map((x, i) => `<a href="#${idOf.get(s)}-${i + 1}">${esc(x.label)}</a>`).join('');
     return `<li><a href="#${idOf.get(s)}">${esc(titleOf(s))}</a>${s.stated ? '' : ' <b class="f-mark">Suggested, not in the model</b>'}${states ? `<span class="p-links">${states}</span>` : ''}</li>`;
   });
-  return `<section id="top"><h1>${esc(systemOf(r))}</h1>
+  return `<section id="top"><h1>${esc(systemOf(r, systemName))}</h1>
 <p>The full design of ${esc(file)}, drawn from the model. ${indexed(r).examples.any ? "Example values come from the model's scenarios, and grey bars stand where no scenario gives one" : 'The model holds no examples, so grey bars stand where a value would be'}, and red marks what the model leaves unsaid. The buttons work inside a flow.</p>
 <p>${theme ? `The look comes from ${esc(tokens)}. A font shows only where it is installed.` : "No tokens file was given, so this is frontline's plain theme."}</p>
 <h2>Flows</h2>${flowList.length ? `<ul>${flowList.join('')}</ul>` : '<p>The model has no flow, so there is no path to walk through.</p>'}
@@ -314,7 +315,7 @@ ${other ? `<p>${count(other, 'other gap')} ${other === 1 ? 'is' : 'are'} not dra
  * - CRAP Score: 8.0 measured, its highest helper; threshold <= 15
  * - Caching: none
  */
-export function drawPage(r, { file = 'model.dsl', theme = null, tokens = 'the tokens file' } = {}) {
+export function drawPage(r, { file = 'model.dsl', theme = null, tokens = 'the tokens file', systemName } = {}) {
   const flows = walk(r);
   const idOf = new Map(r.screens.map((s, i) => [s, `s${i + 1}`]));
   const to = (s) => `#${idOf.get(s)}`;
@@ -324,14 +325,14 @@ export function drawPage(r, { file = 'model.dsl', theme = null, tokens = 'the to
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-<title>${esc(systemOf(r))}: the full design</title>
+<title>${esc(systemOf(r, systemName))}: the full design</title>
 <style>${CSS}${theme ? `.gen--design { ${styleOf(theme)} }` : ''}${PAGE}</style>
 </head>
 <body>
 <main>
-${r.screens.map((screen) => screenSections(r, { screen, id: idOf.get(screen), to })).join('\n')}
-${flows.map((f, i) => flowSections(r, f, `f${i + 1}`, to)).join('\n')}
-${overview(r, { file, theme, tokens, flows, idOf })}
+${r.screens.map((screen) => screenSections(r, { screen, id: idOf.get(screen), to, systemName })).join('\n')}
+${flows.map((f, i) => flowSections(r, f, `f${i + 1}`, { to, systemName })).join('\n')}
+${overview(r, { file, theme, tokens, flows, idOf, systemName })}
 </main>
 </body>
 </html>

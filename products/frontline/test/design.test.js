@@ -319,3 +319,15 @@ test('FR-029: a screen that states no one is in the navigation of the people who
   const chain = small(listOn('Xs', 'X', 'Y') + listOn('Ys', 'Y', 'Z') + doer('User', 'z', 'Z') + doer('User', 'h', 'Home'));
   for (const name of ['X', 'Y', 'Z', 'Home']) assert.deepEqual(nav(chain, name), ['X', 'Home'], name);
 });
+
+test('a model without a system goes by the name its caller gives, on a screen and through the whole page (#476)', () => {
+  const text = `actor Ann\n${cmd('Ann', 'buy', 'id', UI('ShopPage'))}`;
+  const [r, own] = [run(text), run(`system Till {}\n${text}`)];
+  const name = (html) => new Set(all(html, /<b>([^<]*)<\/b><span class="g-links"/g));
+  assert.deepEqual([...name(draw(r, 'ShopPage'))], ['Untitled']);
+  assert.deepEqual([...name(draw(r, 'ShopPage', { systemName: 'Acme & Co' }))], ['Acme &amp; Co']);
+  const page = drawPage(r, { systemName: 'Acme & Co' });
+  assert.deepEqual([...name(page)], ['Acme &amp; Co']);
+  assert.ok(page.includes('<title>Acme &amp; Co: the full design</title>') && page.includes('<h1>Acme &amp; Co</h1>') && !page.includes('Untitled'));
+  assert.equal(drawPage(own, { systemName: 'Acme & Co' }), drawPage(own));
+});

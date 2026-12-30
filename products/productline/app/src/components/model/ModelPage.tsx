@@ -79,6 +79,8 @@ interface Props {
   p: ProjectTab;
   v: ModelView;
   textless: boolean;
+  /** What a model that does not name its system is called in the drawing (#476). */
+  systemName?: string;
   /** What an app with more sides puts here: the project's text files, the switch and the panel of the sides (spec 099). */
   overText?: ReactNode;
   sideSwitch?: ReactNode;
@@ -98,7 +100,7 @@ interface Props {
  * - CRAP Score: 13.0 at full coverage; threshold <= 25
  * - Caching: the selected box's lines, on the drawing and the text
  */
-export function ModelPage({ p, v, textless, overText, sideSwitch, underDrawing, overDrawing }: Props) {
+export function ModelPage({ p, v, textless, systemName, overText, sideSwitch, underDrawing, overDrawing }: Props) {
   const textId = useId();
   const editor = useRef<EditorHandle>(null);
   const [split, saveSplit] = useChoice("split");
@@ -227,6 +229,7 @@ export function ModelPage({ p, v, textless, overText, sideSwitch, underDrawing, 
           <drawing.Board
             engine={drawing.engine}
             model={model}
+            systemName={systemName}
             error={waits ? stopped(p.status, textless) : null}
             v={v}
             places={places}

@@ -1031,3 +1031,18 @@ test('repeats: counts, Mermaid and DOT see one element each', () => {
   const g = boardToGraph(buildBoard(load('rate-limiter.dsl')));
   assert.ok(g.edges.some((e) => e.from === 'view:TierLimit' && e.to === 'cmd:makeRequest' && e.style === 'dashed'));
 });
+
+test('a model without a system goes by the name its caller gives, and by each diagram\'s own word without one (#476)', () => {
+  const text = 'context Shop {\n  user -> buy(id)\n    --[default]--> [bought { id }]\n}\nflow Buying { buy, bought }\n';
+  const model = parse(text);
+  const alone = { eventmodel: 'eventline model', context: 'System', contextmap: 'System', flow: 'System' };
+  for (const kind of KINDS) for (const format of kind === 'context' ? ['svg', 'mermaid', 'dot'] : ['svg', 'dot']) { // Mermaid has no title
+    const plain = render(model, kind, format);
+    const named = render(model, kind, format, 'light', { systemName: 'Acme & Co' });
+    assert.ok(plain.includes(alone[kind]) && !plain.includes('Acme'), `${kind} ${format}`);
+    assert.ok(named.includes('Acme') && !named.includes(`${alone[kind]} ·`), `${kind} ${format}`);
+    assert.equal(render(model, kind, format), plain, 'the shared board keeps its own title');
+    const own = parse(`system Till {}\n${text}`);
+    assert.equal(render(own, kind, format, 'light', { systemName: 'Acme & Co' }), render(own, kind, format));
+  }
+});
