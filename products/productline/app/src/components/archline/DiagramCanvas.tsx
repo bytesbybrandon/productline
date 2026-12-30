@@ -7,6 +7,7 @@ import { DOWN_PAD, GRID, NODE_H, NODE_W, bounds, layoutNodes, routeEdges, snapPo
 import { dotsBetween, partOf, type Traffic } from "@/lib/traffic";
 import { useCanvasGestures } from "@/hooks/use-canvas-gestures";
 import { kindIcon } from "./KindIcon";
+import { EdgeSigns } from "./EdgeSigns";
 import { Minimap } from "./Minimap";
 import { cn } from "@/lib/utils";
 
@@ -344,8 +345,14 @@ export function DiagramCanvas({
 
       <EdgeLegend row={down} />
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-3 flex flex-col items-center gap-2 px-3">
-        <div className="pointer-events-auto self-end">
+      <EdgeSigns
+        positions={autoPos}
+        box={box}
+        down={down}
+        containerRef={containerRef}
+        svgRef={svgRef}
+        onNavigate={stopGlide}
+        map={
           <Minimap
             visible={canPan && container.w >= MAP_MIN_CANVAS.w && container.h >= MAP_MIN_CANVAS.h}
             nodes={view.nodes}
@@ -362,7 +369,8 @@ export function DiagramCanvas({
             }
             onNavigate={stopGlide}
           />
-        </div>
+        }
+      >
         <div className={cn("canvas-tools pointer-events-auto flex flex-wrap items-center gap-1 rounded-2xl border bg-card/95 p-1.5 shadow-lg shadow-primary/5 backdrop-blur", down && "max-xs:flex-nowrap max-xs:gap-0")} data-down={down || undefined}>
           <ZoomButton label="Zoom out" onClick={() => zoomTo(scale - 0.15)}>
             <Minus className="h-4 w-4" />
@@ -383,7 +391,7 @@ export function DiagramCanvas({
           {controls && <div className="mx-1 h-6 w-px bg-border" aria-hidden="true" />}
           {controls}
         </div>
-      </div>
+      </EdgeSigns>
     </div>
   );
 }
