@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { DrawingEngine } from "@/lib/eventline-app";
 import type { Drawable } from "@/lib/model/board-view";
-import { inOrder, type Finding, type Profile } from "@/lib/model/findings";
+import { inOrder, withoutFront, type Finding, type Profile } from "@/lib/model/findings";
 
 const NONE: Finding[] = [];
 
@@ -23,7 +23,7 @@ export function useFindings(engine: DrawingEngine | null, model: Drawable | null
     if (!engine || !model) return setFound(null);
     let timer: ReturnType<typeof setTimeout>;
     const frame = requestAnimationFrame(() => {
-      timer = setTimeout(() => setFound(inOrder(engine.check(model, { profile }))));
+      timer = setTimeout(() => setFound(inOrder(withoutFront(engine.check(model, { profile }), model))));
     });
     return () => {
       cancelAnimationFrame(frame);

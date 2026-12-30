@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { createRequire } from 'node:module';
-import { frontline, FRONT, countsOf, screenRows, findingRows, checkRows, tally, flowsOf, flowRows, isError, shown } from '../src/index.js';
+import { frontline, FRONT, countsOf, checkWords, screenRows, findingRows, checkRows, tally, flowsOf, flowRows, isError, shown } from '../src/index.js';
 import { drawPage, statesOf, readTokens, writeTokens, TOKENS, PLAIN } from '../src/design.js';
 import Formatter, { scalar } from './output.mjs';
 
@@ -175,8 +175,7 @@ export function check(model, r, fmt, all) {
   const passes = (id) => all && { passing: passing.filter((p) => p.rule === id) };
   if (fmt.format === 'json') return { code, stdout: fmt.json({ coverage: r.coverage.map((i) => ({ id: i.id, ...tally([i]), findings: i.findings, ...passes(i.id) })), otherGaps: r.otherGaps, findings: plain(r.findings.map(shown)) }) };
   const rows = findingRows(r);
-  const { checks, checks_passed: passed } = tally(r.coverage);
-  return { code, stdout: `check: ${rows.length} finding(s) in ${path.basename(model)}\ncoverage: ${passed} of ${checks} checks pass\n\n${fmt.formatOutput('findings', rows, ['kind', 'severity', 'rule', 'message', 'line'])}${table}` };
+  return { code, stdout: `check: ${rows.length} finding(s) in ${path.basename(model)}\n${fields({ coverage: checkWords(countsOf(r)) })[0]}\n\n${fmt.formatOutput('findings', rows, ['kind', 'severity', 'rule', 'message', 'line'])}${table}` };
 }
 
 function write(out, text, flag = 'w') {
