@@ -23,12 +23,12 @@ context Billing {
 
   stripe -> recordPayment(invoiceId: id) in Invoice(invoiceId)
     @trigger(type=endpoint, name="StripeWebhook") @dedupe(invoiceId)
-    on [invoice-opened(invoiceId)]
+    on [invoice-opened(invoiceId), invoice-paid*(invoiceId)]
     --[the invoice was paid before]--> reject ALREADY_PAID
     --[default]--> [invoice-paid { invoiceId, accountId }]
 
   Admin -> refundInvoice(invoiceId: id, amount: number) in Invoice(invoiceId) @slice("Refund an invoice") @planned
-    on [invoice-paid(invoiceId)]
+    on [invoice-paid(invoiceId), invoice-refunded*(invoiceId)]
     --[the invoice was refunded before]--> reject ALREADY_REFUNDED
     --[default]--> [invoice-refunded { invoiceId, amount }]
 

@@ -268,6 +268,11 @@
       "name": "invoice-opened",
       "wildcard": false,
       "args": "invoiceId"
+     },
+     {
+      "name": "invoice-paid",
+      "wildcard": true,
+      "args": "invoiceId"
      }
     ],
     "from": [],
@@ -354,6 +359,11 @@
      {
       "name": "invoice-paid",
       "wildcard": false,
+      "args": "invoiceId"
+     },
+     {
+      "name": "invoice-refunded",
+      "wildcard": true,
       "args": "invoiceId"
      }
     ],
@@ -660,6 +670,11 @@
     "consumedBy": [
      {
       "kind": "command",
+      "name": "recordPayment",
+      "context": "Billing"
+     },
+     {
+      "kind": "command",
       "name": "refundInvoice",
       "context": "Billing"
      },
@@ -695,6 +710,11 @@
      }
     ],
     "consumedBy": [
+     {
+      "kind": "command",
+      "name": "refundInvoice",
+      "context": "Billing"
+     },
      {
       "kind": "view",
       "name": "InvoiceStatus",
@@ -1520,9 +1540,21 @@
     },
     {
      "from": "evt:invoice-paid",
+     "to": "cmd:recordPayment",
+     "kind": "decides",
+     "label": "*"
+    },
+    {
+     "from": "evt:invoice-paid",
      "to": "cmd:refundInvoice",
      "kind": "decides",
      "label": ""
+    },
+    {
+     "from": "evt:invoice-refunded",
+     "to": "cmd:refundInvoice",
+     "kind": "decides",
+     "label": "*"
     }
    ],
    "slices": [
