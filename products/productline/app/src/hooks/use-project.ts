@@ -10,6 +10,7 @@ import {
   hideScreens as hideScreensOf,
   setTokens as setTokensOf,
   screensOn,
+  fileBase,
   modelName,
   archlineOffer,
   openArchitecture,
@@ -30,6 +31,7 @@ import {
   type WriteResult,
 } from "@/lib/project";
 import type { BroughtIn } from "@/lib/project-files";
+import { saveFile } from "@/lib/save-file";
 import { projectStore as store, storeDeps, schedule, MODEL_KEY, INDEX_KEY } from "@/lib/project-store";
 import { createParseCache } from "@/lib/model/parse-cache";
 import { statusOf, type Status } from "@/lib/model/status";
@@ -885,6 +887,14 @@ export function useProject() {
     else fail(r, held);
     sync();
   }, [show, fail, sure, sync]);
+  /** The stored project as a file, with the part that cannot be read in it. */
+  const downloadUnreadable = useCallback(() => {
+    const { record } = tab.current!;
+    const raw = saved(record) ? store.raw(record.id) : null;
+    if (raw !== null) return saveFile(`${fileBase(record.name)}.saved.json`, raw, "application/json");
+    fail({ ok: false, reason: "deleted" }, record);
+    sync();
+  }, [fail, sync]);
   const discardUnreadable = useCallback(() => {
     const t = tab.current!;
     if (!saved(t.record)) return;
@@ -1165,6 +1175,7 @@ export function useProject() {
     keepMine,
     loadTheirs,
     saveAsNew,
+    downloadUnreadable,
     discardUnreadable,
     dismiss,
   };

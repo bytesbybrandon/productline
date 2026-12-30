@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { DEFAULT_ARCH } from 'archline-axi';
-import { createProjectStore, turnOn, hide } from '../src/index.js';
-import { billing, fakeDeps, fakeStorage } from './helpers.js';
+import { createProjectStore, openArchitecture, turnOn, hide } from '../src/index.js';
+import { billing, fakeDeps, fakeStorage, parse } from './helpers.js';
 
 function setup() {
   const storage = fakeStorage();
@@ -226,4 +227,20 @@ test('a tab with an old copy of a field it does not own leaves the stored one al
   const next = store.write(base, withArch(base, { positions: { a: { x: 1, y: 1 } } })).record;
   assert.deepStrictEqual(next.project.later, { s: 2 });
   assert.deepStrictEqual(arch(next).positions, { a: { x: 1, y: 1 } });
+});
+
+// Never made again: it is what the store saved at archline-axi 0.1.0. A new project or document version needs an upgrade step that opens it (#465).
+test('a project saved by release 0.1.0 opens with its Architecture and timeline', () => {
+  const { storage, store } = setup();
+  const raw = fs.readFileSync(new URL('./fixtures/saved-0.1.0.json', import.meta.url), 'utf8').trim();
+  const saved = JSON.parse(raw);
+  storage.setItem(`eventline.app.v1.model.${saved.id}`, raw);
+  const opened = store.open(saved.id);
+  assert.deepStrictEqual([opened.ok, opened.project], [true, { ok: true }]);
+  assert.deepStrictEqual(opened.record, saved);
+  const drawn = openArchitecture(opened.record, { parse });
+  assert.equal(drawn.ok, true);
+  assert.deepStrictEqual([drawn.doc.arch, drawn.doc.positions, drawn.doc.history], [saved.project.architecture.text, saved.project.architecture.positions, saved.project.architecture.timeline]);
+  assert.equal(store.raw(saved.id), raw);
+  assert.equal(store.raw('nope'), null);
 });
