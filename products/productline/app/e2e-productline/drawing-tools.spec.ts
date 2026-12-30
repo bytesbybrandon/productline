@@ -387,3 +387,37 @@ test("from 900 px the zoom bar lies over the drawing, as on Architecture", async
   expect(bar.y + bar.height).toBeLessThan(pane.y + pane.height);
   expect(Math.abs(bar.x + bar.width / 2 - pane.x - pane.width / 2)).toBeLessThan(1);
 });
+
+for (const [width, height] of [[844, 390], [667, 375]] as const) {
+  test.describe(`${width} by ${height} px, a phone held sideways`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
+    test("the drawing has room, and nothing under it overlaps, also while it is behind the text", async ({ page }) => {
+      await open(page);
+      const [bar, line, below] = [page.getByRole("group", { name: "Zoom" }), page.getByTestId("trace"), details(page)];
+      /** The drawing's height; what stands under it, from top to bottom, starts where the one above it ends. */
+      const room = async () => {
+        const pane = (await board(page).boundingBox())!;
+        const next = (await below.boundingBox())!;
+        for (const part of [line, bar]) {
+          if (!(await part.isVisible())) continue;
+          const b = (await part.boundingBox())!;
+          expect(b.y).toBeGreaterThanOrEqual(pane.y + pane.height);
+          expect(b.y + b.height).toBeLessThanOrEqual(next.y);
+        }
+        expect(next.y).toBeGreaterThanOrEqual(pane.y + pane.height);
+        expect((await modelText(page).boundingBox())!.y).toBeGreaterThanOrEqual(next.y + next.height);
+        expect((await place(page)).page).toBe(0);
+        return pane.height;
+      };
+      const before = await room();
+      expect(before).toBeGreaterThanOrEqual(160);
+      await expect(bar).toBeVisible();
+      await box(page, "cmd:openInvoice").tap();
+      await expect(line).toContainText("openInvoice");
+      expect(await room()).toBe(before);
+      await modelText(page).fill(`${both}\nUser -> \n`);
+      await expect(page.getByTestId("board-status")).toContainText("Behind");
+      expect(await room()).toBe(before);
+    });
+  });
+}

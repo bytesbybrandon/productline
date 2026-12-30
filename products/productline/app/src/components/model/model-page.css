@@ -95,6 +95,13 @@ select.mb-field { max-width: 12rem; }
   .mb-context, .mb-finder { flex: 1; min-width: 0; }
   .mb-context .mb-field, .mb-finder .mb-field { width: 100%; max-width: none; font-size: 1rem; }
 }
+/* On a phone held sideways no room is left for a pinned drawing, so it scrolls with the page here too. */
+@media (max-width: 899px) and (max-height: 540px) {
+  .model-page .mp-drawing:has(.board) { position: static; height: auto; min-height: 46svh; }
+  .model-page[data-text="hidden"] .mp-drawing:has(.board) { min-height: calc(100svh - 3.5rem); }
+  .mp-drawing .board { min-height: 11rem; }
+  .model-page:has(.board) .mp-text { scroll-margin-top: 0; }
+}
 @media (max-width: 479px) {
   .mp-asks { display: none; }
   .mp-head { flex-wrap: wrap; }
