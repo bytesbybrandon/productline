@@ -262,7 +262,7 @@ const modelFrame = (prefix: string) => `<div id="root"></div>
         let hidden = false, width = ${SPLIT.start};
         try {
           const split = localStorage.getItem("${prefix}.split");
-          if (Number.isFinite(parseFloat(split))) width = Math.round(Math.min(${SPLIT.max}, Math.max(${SPLIT.min}, split)));
+          if (split !== null && Number.isFinite(Number(split))) width = Math.round(Math.min(${SPLIT.max}, Math.max(${SPLIT.min}, split)));
           hidden = localStorage.getItem("${prefix}.textHidden") === "on";
         } catch { /* Storage is blocked: the text has its first width. */ }
         document.getElementById("root").innerHTML = '<div class="model-alone min-h-[100dvh] bg-background"><header class="flex h-14 items-center border-b bg-card/90"></header><main><div class="model-page"' + (hidden ? ' data-text="hidden"' : "") + ' style="--mp-text: ' + width + '%">' + (hidden ? '<div class="mp-text" hidden></div>' : '<div class="mp-text"></div><div class="mp-edge"></div>') + '<div class="mp-drawing"></div></div></main></div>';

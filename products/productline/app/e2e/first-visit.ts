@@ -22,9 +22,12 @@ export function testsOfTheFrame(prefix: string) {
         localStorage.setItem(`${p}.mode`, m);
         localStorage.setItem(`${p}.split`, "50");
         if (hidden) localStorage.setItem(`${p}.textHidden`, "on");
-        const w = window as unknown as { shifts: number };
-        w.shifts = 0;
-        new PerformanceObserver((l) => l.getEntries().forEach((e) => (w.shifts += (e as unknown as { value: number }).value))).observe({ type: "layout-shift", buffered: true });
+        // Only the frame's own parts: the letters in them also move when the web font replaces the browser's, with or without a frame.
+        const w = window as unknown as { moved: string[] };
+        w.moved = [];
+        type Shift = PerformanceEntry & { sources: { node: Node | null }[] };
+        const isPart = (n: Node | null) => !n || (n instanceof Element && n.matches(".model-alone, .model-alone > *, .model-page, .model-page > *"));
+        new PerformanceObserver((l) => (l.getEntries() as Shift[]).forEach((e) => e.sources.filter((x) => isPart(x.node)).forEach((x) => w.moved.push((x.node as Element | null)?.className ?? "gone")))).observe({ type: "layout-shift", buffered: true });
       }, [prefix, mode, text === "hidden" ? "on" : ""]);
       let go = () => {};
       const held = new Promise<void>((done) => (go = done));
@@ -39,8 +42,26 @@ export function testsOfTheFrame(prefix: string) {
       expect(await parts(page)).toEqual(before);
       await expect(page.getByTestId("board")).toBeVisible();
       expect(await parts(page)).toEqual(before);
-      expect(await page.evaluate(() => (window as unknown as { shifts: number }).shifts)).toBeLessThan(0.01);
+      expect(await page.evaluate(() => (window as unknown as { moved: string[] }).moved)).toEqual([]);
     });
+
+  // The browser may draw what stands before a script, and would show the first width before the saved one.
+  test("the frame goes in as a whole, by the script that knows the saved width", async ({ page }) => {
+    expect(await (await page.request.get("./")).text()).toContain('<div id="root"></div>');
+  });
+
+  test("a saved width that is no number is the first width, in the frame as in the page", async ({ page }) => {
+    await page.addInitScript((p) => localStorage.setItem(`${p}.split`, "50x"), prefix);
+    const script = /\/assets\/index-[^/]*\.js$/;
+    const width = () => page.locator(".model-page").evaluate((el) => (el as HTMLElement).style.getPropertyValue("--mp-text"));
+    await page.route(script, (route) => route.abort());
+    await page.goto("./");
+    const before = await width();
+    await page.unroute(script);
+    await page.reload();
+    await expect(page.getByTestId("board")).toBeVisible();
+    expect([before, await width()]).toEqual(["38%", "38%"]);
+  });
 
   test("an address of another side opens without the Model's frame", async ({ page }) => {
     await page.route(/\/assets\/index-[^/]*\.js$/, (route) => route.abort());
