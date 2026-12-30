@@ -8,7 +8,7 @@ import { later } from "@/hooks/use-later";
 import { useChoice, type ModelView } from "@/hooks/use-model-view";
 import type { ProjectTab } from "@/hooks/use-project";
 import { blockSpans, loadEngine } from "@/lib/eventline-app";
-import { boxAt, linesOf, litLines, type Box } from "@/lib/model/board-lines";
+import { boxAt, linesOf, linesSaid, litLines, type Box } from "@/lib/model/board-lines";
 import type { Drawable } from "@/lib/model/board-view";
 import { foundIn, marksOf, type Finding } from "@/lib/model/findings";
 import { contextAt, EVERYTHING, lineOfContext, type Shown } from "@/lib/model/contexts-view";
@@ -75,6 +75,17 @@ export function Edge({ value, onChange, controls, range = SPLIT }: { value: numb
 /** Why the drawing is behind. The parser's own words stand under the text, so they are said here only while that is hidden. */
 const stopped = ({ line, message }: Status, textless: boolean) => (textless || !line ? message : `Line ${line} cannot be read: see under the text.`);
 
+/** The lines that the last press of a box, a finding's line or a name marked, in words; null once the caret or the text has moved on. */
+function useMarked(lit: number[], text: string, textless: boolean, told: string) {
+  const [pressedIn, setPressedIn] = useState<string | null>(null);
+  const marked = pressedIn !== text ? null : textless ? "" : linesSaid(lit);
+  // A message of the page is about something later, so what was pressed is not said again when that goes.
+  useEffect(() => {
+    if (told) setPressedIn(null);
+  }, [told, pressedIn]);
+  return [marked, (on: boolean) => setPressedIn(on ? text : null)] as const;
+}
+
 interface Props {
   p: ProjectTab;
   v: ModelView;
@@ -87,6 +98,8 @@ interface Props {
   underDrawing?: ReactNode;
   /** What practice puts there. */
   overDrawing?: ReactNode;
+  /** The page has its own title above this, so "Model" stands under it. */
+  titled?: boolean;
 }
 
 /**
@@ -95,12 +108,13 @@ interface Props {
  * # Performance & Risk Budget
  * - Tier: P2 (app view)
  * - Complexity: O(T) per key while a box is selected, where T = text length: its lines are followed to where they are now
- * - Cyclomatic Complexity (CC): 13 measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 15 measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e contexts.spec.ts, drawing.spec.ts, drawing-lines.spec.ts, findings.spec.ts and layout.spec.ts reach each branch; target >= 70%
- * - CRAP Score: 13.0 at full coverage; threshold <= 25
+ * - CRAP Score: 15.0 at full coverage; threshold <= 25
  * - Caching: the selected box's lines, on the drawing and the text
  */
-export function ModelPage({ p, v, textless, systemName, overText, sideSwitch, underDrawing, overDrawing }: Props) {
+export function ModelPage({ p, v, textless, systemName, overText, sideSwitch, underDrawing, overDrawing, titled }: Props) {
+  const Title = titled ? "h2" : "h1";
   const textId = useId();
   const editor = useRef<EditorHandle>(null);
   const [split, saveSplit] = useChoice("split");
@@ -119,6 +133,8 @@ export function ModelPage({ p, v, textless, systemName, overText, sideSwitch, un
   }, [pointed, box, p.namesText]);
   const lit = useMemo(() => litLines(ranges, text, p.namesText), [ranges, text, p.namesText]);
 
+  const [marked, press] = useMarked(lit, p.namesText, textless, places.told);
+
   // The checks' findings, while the text parses; until then only the parser's own error is marked.
   const waits = p.status.kind === "error";
   const { checked, findings } = useFindings(engine, model, v.profile, waits);
@@ -128,6 +144,7 @@ export function ModelPage({ p, v, textless, systemName, overText, sideSwitch, un
   // Where the caret is, unless the text is ahead of the drawing (FR-022).
   const caretNow = () => (text === p.namesText ? (editor.current?.caret() ?? null) : null);
   const follow = () => {
+    press(false);
     const caret = caretNow();
     if (caret === null) return;
     const id = boxAt(boxes, text, caret, model?.actors);
@@ -172,16 +189,19 @@ export function ModelPage({ p, v, textless, systemName, overText, sideSwitch, un
   };
   const point = (f: Finding) => {
     places.point(f, p.namesText);
+    press(true);
     showLine(f.line!);
     document.getElementById("model")!.scrollIntoView(); // on a phone the list is far below the text
   };
   const open = (context: Shown) => {
     places.open(context);
+    press(false);
     const now = lineOfContext(model, context, text, p.namesText);
     if (now) editor.current?.reveal(now);
   };
   const find = (name: string) => {
     const { box: found, line } = places.find(name);
+    press(true);
     const lines = found ?? { id: "", kind: "event", label: name, lines: line ? [[line, line]] : [] };
     showLine(linesOf(lines as Box, p.namesText, blockSpans(p.namesText))[0]?.[0]);
   };
@@ -204,9 +224,9 @@ export function ModelPage({ p, v, textless, systemName, overText, sideSwitch, un
       <section aria-labelledby={`${textId}-title`} className="mp-drawing">
         {overDrawing}
         <div className={sideSwitch ? "mp-head" : "sr-only"}>
-          <h1 id={`${textId}-title`} className="text-sm font-semibold">
+          <Title id={`${textId}-title`} className="text-sm font-semibold">
             Model
-          </h1>
+          </Title>
           <p className="mp-asks text-xs text-muted-foreground">What does it do?</p>
           <div className="mp-does">
             {sideSwitch}
@@ -231,6 +251,8 @@ export function ModelPage({ p, v, textless, systemName, overText, sideSwitch, un
             model={model}
             systemName={systemName}
             error={waits ? stopped(p.status, textless) : null}
+            textless={textless}
+            marked={marked}
             v={v}
             places={places}
             badges={badges}
@@ -240,6 +262,7 @@ export function ModelPage({ p, v, textless, systemName, overText, sideSwitch, un
             onStart={canStart(p, textless) ? start : undefined}
             onPress={(id) => {
               places.select(id);
+              press(true);
               setAsked((n) => n + 1);
             }}
           />
