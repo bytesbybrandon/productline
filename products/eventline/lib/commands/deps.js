@@ -65,15 +65,16 @@ module.exports = {
     if (ev) {
       kind = 'event';
       // The event index has a policy by its trigger only, so policies come from the model.
-      ev.emittedBy.forEach((x) => x.kind !== 'policy' && dependsOn.add(label(x.kind, x.name)));
+      ev.emittedBy.forEach((x) => x.kind !== 'policy' && dependsOn.add(label(x.kind, box(x.kind, x))));
       policyLabels(model, (p) => p.rules.some((r) => r.emits.some((e) => e.event === entity))).forEach((l) => dependsOn.add(l));
-      ev.consumedBy.forEach((x) => x.kind !== 'policy' && dependedBy.add(label(x.kind, x.name)));
+      ev.consumedBy.forEach((x) => x.kind !== 'policy' && dependedBy.add(label(x.kind, box(x.kind, x))));
       policyLabels(model, (p) => p.trigger.event === entity).forEach((l) => dependedBy.add(l));
     }
     if (viewHit) {
       kind = 'view';
       for (const v of viewHit.els) v.sources.forEach((s) => dependsOn.add(label('event', s.name)));
       for (const c of model.commands) if (c.from.some((f) => f.target === viewHit)) dependedBy.add(cmdLabel(c));
+      policyLabels(model, (p) => p.from.some((f) => f.target === viewHit)).forEach((l) => dependedBy.add(l));
     }
     if (bndHit) {
       kind = 'boundary'; // the events its commands record, and those commands (#51)
