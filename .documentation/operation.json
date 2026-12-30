@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "f3843a2a552fe40b4966ac291bf2b7868aa8d5e2492a1c17e3d29278b02b808d",
-  "source_fingerprint": "a3c08dd8d006249c529b2fe279735adfa590d05d5d915297550ab5d2de0b8ccf",
-  "checkpoint_hash": "8d8914d3ca00864c4fbc2595adc2e955cb34bdd262efc5ee740fcb5d0973e0e9",
+  "plan_hash": "44f47a97007b0554627af3968f9eabff9f75dfe63ceb29ba59caf41cdcdc966c",
+  "source_fingerprint": "c277eb9e4598ca78390ee2081fa645f44433b4b39f6e2afe72a656e17f94c27c",
+  "checkpoint_hash": "86d40afc7ab8014c2a565e68c9ffe47a136557717d971b60e361706a2ab600e2",
   "status": "verified",
   "operations": [
     {
@@ -10,7 +10,7 @@
       "type": "edit",
       "path": "specs/078-productline-model-diagrams/spec.md",
       "status": "completed",
-      "output_hash": "c0dd35f858cb84335c3c8953b84a3e35362e88d20e235bc16c0aad3ea927abe4"
+      "output_hash": "d47b8e9a8093362acb4cbcd106a81124db8ef88e279469f77048126b42977663"
     }
   ]
 }
