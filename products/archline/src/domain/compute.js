@@ -1,6 +1,8 @@
 // What runs each piece: containers (instances you count) or functions (they scale from zero on their own). The
 // topology sets the default, functions for serverless, and the document's `run` lines make exceptions.
-import { apis, byRole, isMicro, replaceGraph } from './graph.js';
+import { NOT_MODELED, apis, byRole, isMicro, replaceGraph } from './graph.js';
+
+const STORE_ROLES = ['store', 'dedicated-store'];
 
 export const RUNTIMES = ['containers', 'functions'];
 export const MAX_CONCURRENCY = 10000;
@@ -123,9 +125,9 @@ const loadOf = (text) => (text ? ` · ${text}` : '');
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(N · r · c + E · f²) where r = refs per node, c = commands per service, f = functions per split service
- * - Cyclomatic Complexity (CC): 17 measured, its callbacks at most 8; target <= 8, over target
- * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 17.0 measured; threshold <= 10, over threshold
+ * - Cyclomatic Complexity (CC): 22 measured (npm run measure), its callbacks at most 8; target <= 8, over target
+ * - Branch Coverage: 100% measured (npm run measure, from lcov); target >= 90%
+ * - CRAP Score: 22.0 measured (npm run measure); threshold <= 10, over threshold
  * - Caching: none
  */
 export function expandFunctions(g, commandEvents = {}) {
@@ -138,7 +140,8 @@ export function expandFunctions(g, commandEvents = {}) {
     // Each function also stands for its service, so tracing the service finds all of them.
     const shared = n.sourceRefs.filter((r) => !commands.includes(r));
     const fns = commands.map((c) => ({
-      id: `${n.id}/fn/${c}`, role: 'function', kind: 'function', label: c, service: n.short, detail: `${n.short} function${limit(n)}${loadOf(n.commandLoads?.[c])}`, sourceRefs: [c, ...shared],
+      id: `${n.id}/fn/${c}`, role: 'function', kind: 'function', label: c, service: n.short, detail: n.unwritten?.includes(c) ? NOT_MODELED : `${n.short} function${limit(n)}${loadOf(n.commandLoads?.[c])}`, sourceRefs: [c, ...shared],
+      ...(n.unwritten?.includes(c) ? { unwritten: [c] } : {}),
     }));
     split.set(n.id, fns);
     return fns;
@@ -153,18 +156,25 @@ export function expandFunctions(g, commandEvents = {}) {
   };
   const kept = [];
   const entry = new Set(apis(g).map((a) => a.id));
+  // The commands the gateway sends each service, so the function of a command nobody outside sends gets no arrow (spec 015 A13).
+  const routes = new Map();
+  for (const e of g.edges) if (split.has(e.to) && entry.has(e.from) && !e.calls) routes.set(e.to, [...(routes.get(e.to) ?? []), ...e.label.split(', ')]);
+  const data = new Set(nodes.filter((n) => STORE_ROLES.includes(n.role)).map((n) => n.id));
   for (const e of g.edges) {
     const from = split.get(e.from);
     const to = split.get(e.to);
     if (!from && !to) { kept.push(e); continue; }
     // An event leaves only from the functions that record it, and a queue is filled only by the commands it buffers.
-    const recorders = (from ?? []).filter((f) => e.calls?.includes(f.label) || commandEvents[f.label]?.includes(e.label));
-    const sources = !from ? [e.from] : (recorders.length ? recorders : from).map((f) => f.id);
+    // A store is used only by the functions of commands that record events (spec 015 A7).
+    const recorders = (from ?? []).filter((f) => (data.has(e.to) ? commandEvents[f.label]?.length : e.calls?.includes(f.label) || commandEvents[f.label]?.includes(e.label)));
+    // Anything else leaves from every function of a command the model writes out, or from all when it writes none.
+    const written = (from ?? []).filter((f) => !f.unwritten);
+    const sources = !from ? [e.from] : [recorders, written, from].find((fs) => fs.length).map((f) => f.id);
     if (!to) { for (const s of sources) add(s, e.to, e.label, e.pull); continue; }
     // The gateway routes each command to its function; a worker or an event reaches the function of its command.
     const routed = entry.has(e.from) && !e.calls;
-    const called = to.filter((f) => f.label === e.label || e.calls?.includes(f.label));
-    for (const f of routed || !called.length ? to : called) for (const s of sources) add(s, f.id, routed ? f.label : e.label, e.pull);
+    const called = to.filter((f) => (routed ? ['route', f.label].some((r) => routes.get(e.to).includes(r)) : f.label === e.label || e.calls?.includes(f.label)));
+    for (const f of called.length ? called : to) for (const s of sources) add(s, f.id, routed && called.length ? f.label : e.label, e.pull);
   }
   replaceGraph(g, nodes, [...kept, ...[...edges.values()].map(({ from, to, labels, pull }) => {
     const label = [...labels].join(', ');

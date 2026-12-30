@@ -4,7 +4,7 @@ import { TENANCIES } from '../../tenancy.js';
 import { defaultRuntime } from '../../compute.js';
 import { elementKey } from '../../keys.js';
 import { isName } from '../lexer.js';
-import { GROUP_LABEL_MAX, slug, serviceKey } from '../groupings.js';
+import { GROUP_LABEL_MAX, NO_CORE, slug, serviceKey } from '../groupings.js';
 import { runFor, repeated } from './deploy.js';
 
 /**
@@ -102,6 +102,49 @@ function settings(st, ctx, extra = []) {
  * - Caching: none
  */
 const groupsOf = (required) => [...required.style.groups, ...required.deploy.units];
+
+/**
+ * Why a split design has no store for a primary line's target, else null (spec 015 A9 to A12): nothing records there, or
+ * there is no Core Service at all. A group or unit has none when none of its services records; a service in one is told
+ * to write that name instead.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(G + m · u) where G = groups and units, m = the target's services, u = services without a store
+ * - Cyclomatic Complexity (CC): 9 measured (npm run measure); target <= 8, over target
+ * - Branch Coverage: 100% measured (npm run measure, from lcov); target >= 90%
+ * - CRAP Score: 9.0 measured (npm run measure); threshold <= 10
+ * - Caching: none
+ */
+function noStore(target, groups, { unwritten, core }) {
+  if (same(target, 'core') && !core) return NO_CORE;
+  const members = groups.find((g) => same(g.label, target))?.services;
+  if (!members && groups.some((g) => g.services.some((s) => same(s, target)))) return null;
+  if (!(members ?? [target]).every((name) => unwritten.some((u) => same(u, name)))) return null;
+  return members ? `no service of ${target} records events, so it has no store` : `${target} records no events, so it has no store`;
+}
+
+/**
+ * What is wrong with the target of a primary line, else null: a store the design does not have, a service that uses the
+ * store of its group, or a name the model lacks.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(G + S + m · u) where G = grouped services, S = services, m · u as in noStore
+ * - Cyclomatic Complexity (CC): 7 measured (npm run measure); target <= 8
+ * - Branch Coverage: 100% measured (npm run measure, from lcov); target >= 90%
+ * - CRAP Score: 7.0 measured (npm run measure); threshold <= 10
+ * - Caching: none
+ */
+function primaryProblem(target, { groups, services, unwritten, core, split }) {
+  // A name that is right, for a store the design does not have (spec 015 A12).
+  const missing = split && noStore(target, groups, { unwritten, core });
+  if (missing) return `${missing}, and this line isn't used`;
+  if (same(target, 'core') || groups.some((g) => same(g.label, target))) return null;
+  const inside = groups.find((g) => g.services.some((s) => same(s, target)));
+  if (inside) return `${target} uses the store of ${inside.label}; write primary ${inside.label} instead`;
+  return services.some((s) => same(s.label, target)) ? null : `${target} is not a service, group or unit`;
+}
 
 export default {
   name: 'data',
@@ -261,12 +304,12 @@ export default {
        * # Performance & Risk Budget
        * - Tier: P0 (edit loop < 50 ms at 10x)
        * - Complexity: O(m · R + P · (G + S)) where m = names in stores, caches and cdns, R = read models, P = primaries, G = grouped services, S = services
-       * - Cyclomatic Complexity (CC): 15 measured; target <= 8, over target
-       * - Branch Coverage: 94.1% measured; target >= 90%
-       * - CRAP Score: 15.0 measured; threshold <= 10, over threshold
+       * - Cyclomatic Complexity (CC): 15 measured (npm run measure), its callbacks at most 4; target <= 8, over target
+       * - Branch Coverage: 93.3% measured (npm run measure, from lcov); target >= 90%
+       * - CRAP Score: 15.1 measured (npm run measure); threshold <= 10, over threshold
        * - Caching: none
        */
-      check: ({ own, required, services, readModels }) => {
+      check: ({ own, required, services, readModels, unwritten, core }) => {
         const out = [];
         if (readModels) {
           const known = (name) => readModels.some((r) => same(r.label, name));
@@ -275,11 +318,10 @@ export default {
           for (const c of [...own.caches, ...own.cdns]) if (!known(c.target)) out.push({ at: c, message: `${c.target} is not a read model of the imported model. ${hint}` });
         }
         if (services) {
+          const model = { groups: groupsOf(required), services, unwritten: unwritten || [], core, split: (required.style.style?.topology ?? 'monolith') !== 'monolith' };
           for (const p of own.primaries) {
-            if (p.target === null || same(p.target, 'core') || groupsOf(required).some((g) => same(g.label, p.target))) continue;
-            const inside = groupsOf(required).find((g) => g.services.some((s) => same(s, p.target)));
-            if (inside) out.push({ at: p, message: `${p.target} uses the store of ${inside.label}; write primary ${inside.label} instead` });
-            else if (!services.some((s) => same(s.label, p.target))) out.push({ at: p, message: `${p.target} is not a service, group or unit` });
+            const message = p.target !== null && primaryProblem(p.target, model);
+            if (message) out.push({ at: p, message });
           }
         }
         return out;
@@ -400,30 +442,6 @@ export default {
         const { mode = 'eda', persistence = 'event-sourced' } = required.style.style ?? {};
         if (mode === 'eda' && persistence === 'state') return [];
         return own.primaries.filter((p) => p.relay).map((p) => ({ at: p, message: `${p.target ?? 'The store'} has no outbox relay: only event-driven designs over a state store publish through an outbox` }));
-      },
-    },
-    {
-      id: 'relay-unwritten',
-      /**
-       * Reports relays set on primaries whose store nothing writes, so it has no relay (spec 009 B16, #275); a group's
-       * store is written when one of its members is, and a unit's line applies to each member's store.
-       *
-       * # Performance & Risk Budget
-       * - Tier: P0 (edit loop < 50 ms at 10x)
-       * - Complexity: O(P · (G + m · u)) where P = primaries, G = groups and units, m = members, u = unwritten stores
-       * - Cyclomatic Complexity (CC): 8 counted by hand, its callbacks at most 4; target <= 8
-       * - Branch Coverage: 100% measured (lcov from node --test --experimental-test-coverage); target >= 90%
-       * - CRAP Score: 8.0 computed from those; threshold <= 10
-       * - Caching: none
-       */
-      check: ({ own, required, unwritten }) => {
-        const { mode = 'eda', persistence = 'event-sourced', topology = 'monolith' } = required.style.style ?? {};
-        if (mode !== 'eda' || persistence !== 'state' || topology === 'monolith') return [];
-        const idle = (name) => (unwritten || []).some((n) => same(n, name));
-        const members = (name) => groupsOf(required).find((g) => same(g.label, name))?.services ?? [name];
-        return own.primaries
-          .filter((p) => p.relay && p.target !== null && members(p.target).every(idle))
-          .map((p) => ({ at: p, message: `${p.target} has no outbox relay: no command or policy writes its store` }));
       },
     },
     {

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import type { Point, View } from "@/lib/archline";
 import { NODE_H, NODE_W, type Rect } from "@/lib/layout";
 import { cn } from "@/lib/utils";
+import { onVisiblePart, visiblePart } from "@/lib/visible-part";
 
 const MAX_W = 180;
 const MAX_H = 110;
@@ -30,24 +31,10 @@ export function Minimap({ visible, nodes, positions, edges, box, containerRef, s
   const grip = useRef<Point | null>(null);
   const shown = visible && open;
 
-  // The part of the drawing on screen, in the drawing's own coordinates. Read from the page, since
-  // panning and pinching change it without a render.
-  const viewport = useCallback(() => {
-    const el = containerRef.current!;
-    const c = el.getBoundingClientRect(), s = svgRef.current!.getBoundingClientRect();
-    const scale = s.width / box.w;
-    return {
-      x: box.x + (c.left - s.left) / scale,
-      y: box.y + (c.top - s.top) / scale,
-      w: el.clientWidth / scale,
-      h: el.clientHeight / scale,
-      scale,
-    };
-  }, [containerRef, svgRef, box]);
+  const viewport = useCallback(() => visiblePart(containerRef.current!, svgRef.current!, box), [containerRef, svgRef, box]);
 
   useLayoutEffect(() => {
     if (!shown) return;
-    const el = containerRef.current!;
     const sync = () => {
       const v = viewport();
       const x = Math.max(box.x, v.x), y = Math.max(box.y, v.y);
@@ -57,15 +44,7 @@ export function Minimap({ visible, nodes, positions, edges, box, containerRef, s
       frame.setAttribute("width", String(Math.max(0, Math.min(box.x + box.w, v.x + v.w) - x)));
       frame.setAttribute("height", String(Math.max(0, Math.min(box.y + box.h, v.y + v.h) - y)));
     };
-    sync();
-    const ro = new ResizeObserver(sync);
-    ro.observe(el);
-    ro.observe(svgRef.current!);
-    el.addEventListener("scroll", sync, { passive: true });
-    return () => {
-      ro.disconnect();
-      el.removeEventListener("scroll", sync);
-    };
+    return onVisiblePart(containerRef.current!, svgRef.current!, sync);
   }, [shown, box, containerRef, svgRef, viewport]);
 
   if (!visible) return null;

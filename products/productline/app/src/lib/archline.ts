@@ -92,6 +92,7 @@ export type {
   TenancyModel,
   TimelineEntry,
   Topology,
+  Reason,
   View,
   Workflow,
   WorkflowStyle,

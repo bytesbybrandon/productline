@@ -12,6 +12,10 @@
   .board-tools { display: none; }
   .board-frame > .board { padding-bottom: 0; }
 }
+@media (min-width: 900px) and (max-height: 479px) {
+  .board-tools { display: none; }
+  .board-frame > .board { padding-bottom: 0; }
+}
 .board {
   padding-bottom: 66px;
   --board-mark: var(--al-pencil);
@@ -57,6 +61,8 @@
 /* Beside the text it has a fixed number of lines, so the drawing keeps its size while you point; a longer text scrolls. */
 @media (min-width: 900px) { .board-trace { --lines: 3; flex: none; height: calc(0.375rem + var(--lines) * 1.25rem); overflow: auto; } }
 @media (min-width: 1200px) { .board-trace { --lines: 2; } }
+/* In a low window it gives its other lines to the drawing. */
+@media (min-width: 900px) and (max-height: 479px) { .board-trace { --lines: 1; } }
 @media (prefers-reduced-motion: reduce) {
   .board .nd, .board .ed { transition: none; }
   .board .gp.is-flash { animation-timing-function: step-end; }

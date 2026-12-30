@@ -121,6 +121,22 @@ export function emptyGraph(mode, persistence = persistenceForMode(mode), topolog
   return { mode, persistence, topology, nodes: [], edges: [], groups: [] };
 }
 
+/**
+ * Notes why a step wants a box that more than one step can add, for applyReasons (spec 015 B2). It never enters the view.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(c) where c = the causes noted for the box, at most two
+ * - Cyclomatic Complexity (CC): 3 measured (npm run measure); target <= 8
+ * - Branch Coverage: 100% measured (npm run measure, from lcov); target >= 90%
+ * - CRAP Score: 3.0 measured (npm run measure); threshold <= 10
+ * - Caching: none
+ */
+export function noteCause(g, id, cause) {
+  g.causes ??= new Map();
+  g.causes.set(id, [...(g.causes.get(id) ?? []), cause]);
+}
+
 // The index of a graph (spec 005): its nodes and edges by id. g.nodes and g.edges stay the truth; the index is rebuilt
 // when either array is replaced or changes length outside this file, and never enters the view.
 const INDEX = new WeakMap();
@@ -425,8 +441,7 @@ export const scoped = (g, store, id, lbl) => (isMicro(g) ? { id: `${store.scope}
 
 /**
  * Transactional outbox: with a bus, writers to a state store never publish directly (a dual write). The change and an
- * outbox row are written in one transaction, and a relay per store pulls the outbox rows and publishes them (an imported
- * design drops the relay of a store nothing writes, see dropUnwrittenRelays). The label
+ * outbox row are written in one transaction, and a relay per store pulls the outbox rows and publishes them. The label
  * names no mechanism, since the relay may poll the table or tail the transaction log (CDC). An event store's log is
  * already the record of what happened, so it publishes to the bus directly (spec 009 FR-010).
  *
@@ -448,26 +463,8 @@ function addOutboxRelay(g, store) {
   addEdge(g, relay.id, bus.id, 'publish');
 }
 
-/**
- * A relay relays what is written: drops the outbox relay of each store no command or policy writes (spec 009 B16, #273).
- *
- * # Performance & Risk Budget
- * - Tier: P0 (edit loop < 50 ms at 10x)
- * - Complexity: O(N + E), one pass over the edges for the written stores and one filter of nodes and edges
- * - Cyclomatic Complexity (CC): 2 counted by hand, its callbacks at most 2; target <= 8
- * - Branch Coverage: 100% measured (lcov from node --test --experimental-test-coverage); target >= 90%
- * - CRAP Score: 2.0 computed from those; threshold <= 10
- * - Caching: none
- */
-function dropUnwrittenRelays(g) {
-  const written = new Set(g.edges.filter((e) => e.label === RELATIONS[g.persistence].append).map((e) => e.to));
-  const idle = new Set(g.edges.filter((e) => e.label === 'outbox events' && !written.has(e.from)).map((e) => e.to));
-  if (!idle.size) return;
-  const ix = index(g);
-  g.nodes = g.nodes.filter((n) => !idle.has(n.id));
-  Object.assign(ix, { nodes: g.nodes, nodeCount: g.nodes.length, nodeById: byId(g.nodes) });
-  dropEdges(g, (e) => idle.has(e.from) || idle.has(e.to));
-}
+// What a box says when the model names its commands and writes none of them out, as eventline's board does (spec 015 A15).
+export const NOT_MODELED = 'not modeled';
 
 // The most instances a service can be given by hand.
 export const MAX_INSTANCES = 1000;
@@ -546,24 +543,27 @@ const serviceLabel = (name) => (/service$/i.test(name) ? name : `${name} Service
  * `instances` is a fixed count set in the document; without one the service follows its load (see ops.js).
  * `api` is the entry's id, which a caller adding many services looks up once (spec 009: one scan per service was quadratic).
  * `unit` names the unit it is deployed in, whose run and primary lines apply to it without its own.
+ * `routed` are the commands the gateway sends it (spec 015 A13). `stored` says whether anything records there, else it
+ * gets no store, and `records` whether its own commands do, which is when it uses the store itself (A9, A10).
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(N + r) where r = the service's refs and routes, N from the bus lookup, and apis() when no api is passed
- * - Cyclomatic Complexity (CC): 8 measured; target <= 8
- * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 8.0 measured; threshold <= 10
+ * - Cyclomatic Complexity (CC): 13 measured (npm run measure); target <= 8, over target
+ * - Branch Coverage: 100% measured (npm run measure, from lcov); target >= 90%
+ * - CRAP Score: 13.0 measured (npm run measure); threshold <= 10, over threshold
  * - Caching: the graph index
  */
-function addMicroservice(g, { id, name, routes, sourceRefs = [], store = { id: `${id}/store`, short: name, scope: id }, instances, api = apis(g)[0].id, unit }) {
+function addMicroservice(g, { id, name, routes, sourceRefs = [], store = { id: `${id}/store`, short: name, scope: id }, instances, api = apis(g)[0].id, unit, routed = ['route'], stored = true, records = true }) {
   const kind = STORES[g.persistence];
   addNode(g, { id, role: 'microservice', kind: 'service', label: serviceLabel(name), baseLabel: serviceLabel(name), short: name, commands: routes, sourceRefs, fixed: instances !== undefined, ...(unit ? { unit } : {}) });
   setInstances(nodeOf(g, id), instances ?? 1);
+  if (routed.length) addEdge(g, api, id, routed.join(', '));
+  if (!stored) return;
   addNode(g, { id: store.id, role: 'store', kind: kind.kind, label: `${store.short} ${kind.label}`, short: store.short, scope: store.scope, owners: [], ...(unit ? { unit } : {}) });
   const node = nodeOf(g, store.id);
   node.owners.push(id);
-  addEdge(g, api, id, routes.length ? routes.join(', ') : 'route');
-  addEdge(g, id, store.id, 'query');
+  if (records) addEdge(g, id, store.id, 'query');
   addOutboxRelay(g, node);
 }
 
@@ -632,40 +632,99 @@ function activeGroupings(services, groupings) {
 const ownUnits = (services) => services.map((s) => ({ key: s.key, label: s.label, refs: [s.label, ...(s.boundaries || []), ...s.commands], commands: s.commands, events: s.events }));
 
 /**
+ * Whether the gateway routes a command: somebody outside can send it, which is an actor, a service the design does not
+ * draw as one of its own, the service that owns it, or a sender the model does not name. One that only workers, policies
+ * and other services of the design send reaches its owner directly (spec 015 A13).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(n + E + k) where n = draft nodes, E = draft edges, k = commands in their labels
+ * - Cyclomatic Complexity (CC): 6 measured (npm run measure), its callbacks at most 2; target <= 8
+ * - Branch Coverage: 100% measured (npm run measure, from lcov); target >= 90%
+ * - CRAP Score: 6.0 measured (npm run measure); threshold <= 10
+ * - Caching: edgesOf caches the draft's edges
+ */
+function routedCommands(draft, services) {
+  const nodes = new Map(draft.nodes.map((n) => [n.key, n]));
+  const own = new Map(services.map((s) => [s.label.toLowerCase(), new Set(s.commands)]));
+  const isOutside = (key, c) => {
+    const { role, label } = nodes.get(key);
+    const service = role === 'service' && own.get(label.toLowerCase());
+    return role !== 'worker' && (!service || service.has(c));
+  };
+  const outside = new Set();
+  const inside = new Set();
+  for (const e of edgesOf(draft)) {
+    if (e.rel === 'call') inside.add(e.label);
+    else if (e.rel === 'command') for (const c of e.label.split(', ')) (isOutside(e.from, c) ? outside : inside).add(c);
+  }
+  return (c) => outside.has(c) || !inside.has(c);
+}
+
+/**
+ * Says on each service which of its commands the model does not write out, and "not modeled" when that is all it has
+ * (spec 015 A15, A16).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(N + c) where N = nodes, c = commands of the services
+ * - Cyclomatic Complexity (CC): 5 measured (npm run measure); target <= 8
+ * - Branch Coverage: 100% measured (npm run measure, from lcov); target >= 90%
+ * - CRAP Score: 5.0 measured (npm run measure); threshold <= 10
+ * - Caching: none
+ */
+function markUnwritten(g, draft) {
+  if (!draft.unwritten) return;
+  const unwritten = new Set(draft.unwritten);
+  for (const s of byRole(g, 'microservice')) {
+    const names = s.commands.filter((c) => unwritten.has(c));
+    if (!names.length) continue;
+    s.unwritten = names;
+    if (names.length === s.commands.length) s.detail = NOT_MODELED;
+  }
+}
+
+/**
  * Microservices: one service per eventline context (else per boundary, else per declared service that sends the
  * command), each with its own store, owning its commands and the events they record. Document groupings can put
  * services on one store or deploy them as one service.
- * Commands outside any service (and drafts imported before services existed) stay in the Core Service.
+ * Commands outside any service (and drafts imported before services existed) stay in the Core Service. A store is drawn
+ * only where something records events (spec 015 A9).
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(model + E + S · N) where S = services, addOutboxRelay scans the nodes for the bus per service
- * - Cyclomatic Complexity (CC): 14 measured (npm run measure), its callbacks at most 3; target <= 8, over target
- * - Branch Coverage: 84.2% measured (npm run measure, from lcov); target >= 90%, below target
- * - CRAP Score: 14.8 measured (npm run measure); threshold <= 10, over threshold
+ * - Cyclomatic Complexity (CC): 14 measured (npm run measure), its callbacks at most 2; target <= 8, over target
+ * - Branch Coverage: 90.5% measured (npm run measure, from lcov); target >= 90%
+ * - CRAP Score: 14.2 measured (npm run measure); threshold <= 10, over threshold
  * - Caching: edgesOf caches the draft's edges
  */
-function splitServices(g, draft, groupings, scaling) {
+function splitServices(g, draft, groupings, scaling, { written, commandWriters }) {
   const services = draft.services || [];
+  const unbound = draft.unboundCommands || [];
   const core = 'b:svc-core';
-  one(g, 'microservice').commands = draft.unboundCommands || [];
+  const routed = routedCommands(draft, services);
+  const coreNode = one(g, 'microservice');
+  coreNode.commands = unbound;
+  if (!written.has(core)) { dropNode(g, `${core}/b:outbox-relay`); dropNode(g, `${core}/store`); }
+  else if (!commandWriters.has(core)) dropEdges(g, (e) => e.from === core && e.label === 'query');
+  // The gateway routes to it only what somebody outside sends (spec 002 N3, spec 015 A13), by name unless that is all there is.
+  const sent = unbound.filter(routed);
+  if (services.length || sent.length < unbound.length) {
+    dropEdges(g, (e) => e.to === core && e.label === 'route');
+    if (sent.length) addEdge(g, apis(g)[0].id, core, sent.join(', '));
+  }
+  const notInModel = unbound.filter((c) => draft.unwritten?.includes(c));
   if (!services.length) {
-    one(g, 'microservice').sourceRefs.push(...draft.apiRefs);
+    coreNode.sourceRefs.push(...draft.apiRefs, ...notInModel);
+    markUnwritten(g, draft);
     return { owner: () => core, unitOf: () => undefined };
   }
   const owned = new Set(services.flatMap((s) => [s.label, ...(s.boundaries || []), ...s.commands]));
   const loose = draft.apiRefs.filter((r) => !owned.has(r));
-  // The Core Service stays for the commands outside every service, and for a command a worker calls that no service
-  // declares (spec 002 Conventions, F7).
-  const declared = new Set([...services.flatMap((s) => s.commands), ...(draft.unboundCommands || [])]);
-  const fallsBack = draft.unboundCommands?.length || edgesOf(draft).some((e) => e.rel === 'call' && !declared.has(e.label));
-  if (fallsBack) {
-    one(g, 'microservice').sourceRefs.push(...loose);
-    // The gateway routes to the Core Service only the commands outside every service (spec 002 N3).
-    dropEdges(g, (e) => e.to === core && e.label === 'route');
-    if (draft.unboundCommands?.length) addEdge(g, apis(g)[0].id, core, draft.unboundCommands.join(', '));
-  }
-  else { dropNode(g, `${core}/b:outbox-relay`); dropNode(g, `${core}/store`); dropNode(g, core); apis(g)[0].sourceRefs.push(...loose); }
+  // The Core Service stays for the commands outside every service (spec 002 Conventions, spec 015 A3).
+  if (unbound.length) coreNode.sourceRefs.push(...loose, ...notInModel);
+  else { dropNode(g, core); apis(g)[0].sourceRefs.push(...loose); }
   const active = activeGroupings(services, groupings);
   const units = ownUnits(services);
   const sharing = new Map(active.filter((gr) => gr.share === 'store').flatMap((gr) => gr.services.map((k) => [k, gr])));
@@ -677,8 +736,12 @@ function splitServices(g, draft, groupings, scaling) {
     const gr = sharing.get(u.key);
     const store = gr ? { id: `og:${gr.id}/store`, short: gr.label, scope: `og:${gr.id}` } : undefined;
     const unit = unitOf.get(u.key);
-    addMicroservice(g, { id: u.key, name: u.label, routes: u.commands, sourceRefs: u.refs, store, instances: scaling[u.key] ?? scaling[unit], api, unit });
+    addMicroservice(g, {
+      id: u.key, name: u.label, routes: u.commands, routed: u.commands.filter(routed), sourceRefs: u.refs, store, instances: scaling[u.key] ?? scaling[unit], api, unit,
+      stored: written.has(u.key), records: commandWriters.has(u.key),
+    });
   }
+  markUnwritten(g, draft);
   for (const gr of deployed) addGroup(g, { id: `og:${gr.id}`, kind: 'unit', label: gr.label, members: gr.services, sourceRefs: [gr.label] });
   const byCommand = new Map(units.flatMap((u) => u.commands.map((c) => [c, u.key])));
   const hasCore = g.nodes.some((n) => n.id === core);
@@ -836,7 +899,7 @@ function readThroughOwner(g, e, { split, api, at, readOwner }) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(model · r + E + S · N) where S = services, r = recorders per event; writeOwnership is O(model)
- * - Cyclomatic Complexity (CC): 15 measured (npm run measure), its callbacks at most 3; target <= 8, over target
+ * - Cyclomatic Complexity (CC): 15 measured (npm run measure), its callbacks at most 2; target <= 8, over target
  * - Branch Coverage: 100% measured (npm run measure, from lcov); target >= 90%
  * - CRAP Score: 15.0 measured (npm run measure); threshold <= 10, over threshold
  * - Caching: edgesOf caches the draft's edges
@@ -846,7 +909,7 @@ function applyMicroDraft(g, draft, groupings, scaling) {
   const bus = one(g, 'bus')?.id;
   // Who records each event and whose store each write goes to, as the rules see it too (spec 002 N2, #280).
   const writes = writeOwnership(draft);
-  const split = { ...splitServices(g, draft, groupings, scaling), recordedBy: writes.recordedBy, policyOwners: writes.policyOwners };
+  const split = { ...splitServices(g, draft, groupings, scaling, writes), recordedBy: writes.recordedBy, policyOwners: writes.policyOwners };
   const services = backends(g).map((b) => b.id);
   // The first store a service owns, looked up once per service (spec 005).
   const storeOf = new Map();
@@ -871,7 +934,6 @@ function applyMicroDraft(g, draft, groupings, scaling) {
   const writers = services.filter((s) => writes.commandWriters.has(s));
   const m = { api, bus, split, services, storeId, standsFor, at, writers, readOwner: readModelOwners(draft, split, services) };
   for (const e of edgesOf(draft)) drawMicroEdge(g, e, m);
-  dropUnwrittenRelays(g);
   // When every sender turned out to be the owner, nobody in the model calls the gateway: the stand-in Client does.
   const callers = new Set(g.nodes.filter((n) => n.role === 'actor' || n.role === 'service').map((n) => n.id));
   if (standsFor.size && !g.edges.some((e) => e.to === api && callers.has(e.from))) {

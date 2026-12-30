@@ -1,11 +1,10 @@
-rules[26]{id,severity,category,title}:
+rules[25]{id,severity,category,title}:
   unknown-reference,warn,references,A line names something the model does not have
   scale-ignored,warn,sizing,A fixed count for something that runs on functions
   scale-below-target,warn,availability,A fixed count is too low for the availability target or the zones
   shard-field-missing,warn,data,A read model is not looked up by the shard key of its store
   function-connections,warn,data,Functions write to a relational store
   relay-unused,warn,data,An outbox relay is chosen for a store that has none
-  relay-unwritten,warn,data,An outbox relay is chosen for a store nothing writes
   event-unrecorded,warn,data,A read model or worker hears an event that nothing records
   read-model-unfed,warn,data,A read model lists no events
   name-ambiguous,warn,references,A plain name that several contexts have
