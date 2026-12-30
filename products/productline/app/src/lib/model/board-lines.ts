@@ -96,6 +96,17 @@ export function litLines(ranges: Range[], now: string, was: string): number[] {
   return rows.flatMap((_, i) => (inside(before(i), ranges) ? [i + 1] : []));
 }
 
+/** Which lines are marked, for a person who cannot see the marks (#496). */
+export function linesSaid(lines: number[]): string {
+  const runs: Range[] = [];
+  for (const n of lines) {
+    if (runs.at(-1)?.[1] === n - 1) runs.at(-1)![1] = n;
+    else runs.push([n, n]);
+  }
+  const words = runs.map(([from, to]) => (from === to ? from : `${from} to ${to}`)).join(", ");
+  return lines.length ? (lines.length > 1 ? `Lines ${words} are marked in the text.` : `Line ${words} is marked in the text.`) : "";
+}
+
 /** The box to keep selected after a redraw: itself, or the one that took its place when only its name was retyped. */
 export function renamed(was: Box[], now: Box[], id: string): string | null {
   if (now.some((b) => b.id === id)) return id;
