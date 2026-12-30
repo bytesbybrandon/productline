@@ -43,6 +43,7 @@ const BUILDS = [
   { name: "productline", dist: "../dist-productline/", routes: [{ route: "/", pages: [], ceiling: APP_CEILING }], later: { name: "the drawing", ceiling: DRAWING_CEILING } },
   { name: "the landing page", dist: "../dist-landing/", entry: "index.html", routes: [{ route: "/", pages: [], ceiling: LANDING_CEILING }], room: "room.ts" },
   { name: "productline's docs", dist: "../dist-landing/", entry: "docs/index.html", routes: [{ route: "/docs/", pages: [], ceiling: LANDING_CEILING }], room: "room.ts" },
+  { name: "the privacy page", dist: "../dist-landing/", entry: "privacy/index.html", routes: [{ route: "/privacy/", pages: [], ceiling: LANDING_CEILING }] },
   // frontline's / and /docs are public pages that carry the engine; /app is a workspace (spec 075 FR-017, spec 076 FR-019, spec 077 FR-010).
   {
     name: "frontline",

@@ -1,30 +1,37 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "a2308352488338ff65f3fab234602cc15573645269c3dced7217bf982094e6f8",
-  "source_fingerprint": "fad78984f19af958b7acb792757b3512d1a5bae0bc3b4b32fbf7161699017212",
-  "checkpoint_hash": "766549f6fccd9953394f64a5d610a0f0fe5ca8b4009eb8dfb4b46f27397067d4",
+  "plan_hash": "541e758cc22b6847c1b9fb7b9aafc4a3b8a4e556d30acd5c57b4899bbf5ee20e",
+  "source_fingerprint": "63f2b4cde2ccf0718839a4bef9854c32b669a58d5e4385ac310453cd9a34772e",
+  "checkpoint_hash": "ee2ac88620c4bb3935673c15272431be324a1faea006cf3c1d0a637172111d45",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/eventline/EVENTLINE-AXI.md",
+      "path": "products/archline/docs/spec/REQUIREMENTS.md",
       "status": "completed",
-      "output_hash": "7841b2bef05cbd27f34647a82cc32c969bef4a35996d201e1f90df9f3ee988d9"
+      "output_hash": "c1b5063334592a7fc3b972160fe77c917d6a3c4d676190921d1637005954ed8b"
     },
     {
       "id": "OP-002",
       "type": "edit",
-      "path": "products/eventline/docs/ARCHITECTURE.md",
+      "path": "products/productline/app/docs/design-gaps.md",
       "status": "completed",
-      "output_hash": "6719d57069561f72d1aa1c8d944f65c9c5f44c24b5a64658de8f5ba9a8d8fd4c"
+      "output_hash": "1b0a22e556c3eed05bf3b1ed4229a7512d984313c753cfd86eabf4f90a8d6b6a"
     },
     {
       "id": "OP-003",
       "type": "edit",
-      "path": "products/eventline/docs/LANGUAGE.md",
+      "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
       "status": "completed",
-      "output_hash": "f12acdc53723b0a91b70248b0d5970381ce7af91531a08e051445b53dd993f52"
+      "output_hash": "2a573ce40eeaca2bbe2a04544cc8f757da3c9448c3ced2399933634d0af20013"
+    },
+    {
+      "id": "OP-004",
+      "type": "edit",
+      "path": "products/eventline/docs/ARCHITECTURE.md",
+      "status": "completed",
+      "output_hash": "91fb653fc4f83dce92526cf9730f08a4934c3922574aaa6673dfa27303c28469"
     }
   ]
 }

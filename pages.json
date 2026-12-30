@@ -3,5 +3,10 @@
   "root": "/productline/eventline/",
   "archline": "/productline/archline/",
   "productline": "/productline/app/",
-  "frontline": "/productline/frontline/"
+  "frontline": "/productline/frontline/",
+  "visits": {
+    "server": "https://umami-production-abb4.up.railway.app",
+    "host": "bytesbybrandon.github.io",
+    "website": "d5932082-8acf-4e4b-82da-66309d74fe94"
+  }
 }

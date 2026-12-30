@@ -11,6 +11,7 @@ export const Family = () => (
       <a href="https://www.npmjs.com/package/frontline-axi">npm</a>
       <a href="https://github.com/bytesbybrandon/productline">Source on GitHub</a>
       <a href={LICENSE}>License</a>
+      <a href={`${__SITE_BASE__}privacy/`}>Privacy</a>
     </nav>
     <nav className="family" aria-label="Products">
       <ul>

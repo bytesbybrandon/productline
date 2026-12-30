@@ -7,6 +7,7 @@
  * Usage: node scripts/build-pages.js <out>, after `npm run build` in docs-site/ and products/productline/app/.
  * pages.yml deploys the tree and ci.yml stages the same tree for the disclosure and accessibility checks.
  * It fails when <out> already exists or when two sources would write the same file, so nothing is silently replaced.
+ * Every page gets the few lines that count a visit, when `visits` in pages.json has a website id.
  * It uses only Node built-ins, because pages.yml does not install the root dependencies.
  */
 const fs = require('fs');
@@ -61,20 +62,61 @@ function copy(sources, out, from = repo) {
 }
 
 /**
+ * The script that sends one page view to Umami when a page opens, or nothing without a website id.
+ * Umami's own script sends the whole address and the title, which hold people's models here; this one sends the path alone (#509).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (deploy script, run once per deploy)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 3 counted by hand; target <= 15
+ * - Caching: none
+ */
+function counter({ server, host, website }) {
+  if (!website) return '';
+  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(website)) throw new Error(`pages.json visits.website ${website} is not a website id`);
+  return `<script>try{const l=location,n=navigator,r=(document.referrer.match(/^https?:\\/\\/[^/?#]+/)||[""])[0];`
+    + `if(l.hostname===${JSON.stringify(host)}&&n.doNotTrack!=="1"&&!n.globalPrivacyControl&&!localStorage.getItem("umami.disabled"))`
+    + `fetch(${JSON.stringify(`${server}/api/send`)},{method:"POST",headers:{"Content-Type":"application/json"},credentials:"omit",keepalive:true,priority:"low",`
+    + `body:JSON.stringify({type:"event",payload:{website:${JSON.stringify(website)},hostname:l.hostname,url:l.pathname,language:n.language,screen:screen.width+"x"+screen.height,referrer:r===l.origin?"":r}})`
+    + '}).catch(()=>{})}catch{}</script>';
+}
+
+/**
+ * Puts script at the end of the head of every page under out. Google's site verification file is not a page.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (deploy script, run once per deploy)
+ * - Complexity: O(F) where F = files under out
+ * - Cyclomatic Complexity (CC): 4 counted by hand; target <= 15
+ * - Caching: none
+ */
+function addToPages(out, script) {
+  for (const file of fs.readdirSync(out, { recursive: true })) {
+    if (!file.endsWith('.html') || /^google[0-9a-f]+\.html$/.test(path.basename(file))) continue;
+    const page = fs.readFileSync(path.join(out, file), 'utf8');
+    if (!page.includes('</head>')) throw new Error(`${file} has no </head>`);
+    fs.writeFileSync(path.join(out, file), page.replace('</head>', () => `${script}</head>`));
+  }
+}
+
+/**
  * Writes the Pages tree of the repository at `from` to the folder argv names, or exits with a message.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (deploy script, run once per deploy)
  * - Complexity: O(S + F) where S, F = sources and files in them
- * - Cyclomatic Complexity (CC): 10 counted by hand (the two default parameters count, as in ESLint); target <= 15
+ * - Cyclomatic Complexity (CC): 11 counted by hand (the two default parameters count, as in ESLint); target <= 15
  * - Branch Coverage: 100% (3 of 3 in its lines) from node --test --experimental-test-coverage --test-reporter=lcov, through child processes on a temporary tree; target >= 70%
- * - CRAP Score: 10.0 from those; threshold <= 25
+ * - CRAP Score: 11.0 from those; threshold <= 25
  * - Caching: none
  */
 function main(argv = process.argv.slice(2), from = repo) {
   let sources;
+  let script;
   try {
-    sources = layout(JSON.parse(fs.readFileSync(path.join(from, 'pages.json'), 'utf8')));
+    const pages = JSON.parse(fs.readFileSync(path.join(from, 'pages.json'), 'utf8'));
+    sources = layout(pages);
+    script = counter(pages.visits);
   } catch (err) {
     console.error(`build-pages: ${err.message}`);
     process.exit(1);
@@ -100,6 +142,7 @@ function main(argv = process.argv.slice(2), from = repo) {
 
   try {
     copy(sources, out, from);
+    if (script) addToPages(out, script);
   } catch (err) {
     console.error(`build-pages: ${err.code === 'ERR_FS_CP_EEXIST' ? 'two sources write the same file' : 'copy failed'}: ${err.message}`);
     process.exit(1);
@@ -108,4 +151,4 @@ function main(argv = process.argv.slice(2), from = repo) {
 }
 
 if (require.main === module) main();
-module.exports = { layout, copy, main };
+module.exports = { layout, copy, counter, addToPages, main };
