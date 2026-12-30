@@ -254,19 +254,19 @@ const SHARED_LINK = `<link rel="canonical" href="https://bytesbybrandon.github.i
 /**
  * The Model page without what is in it, on the page until the script has loaded and React puts the page itself there (#571): the elements and
  * classes of TextPage and ModelPage, with the saved width of the text. Another side has another frame, so it opens as an empty page.
+ * It goes in as a whole: the browser may draw what stands before a script, and would then draw the first width before the saved one.
  */
-const modelFrame = (prefix: string) => `<div id="root"><div class="model-alone min-h-[100dvh] bg-background"><header class="flex h-14 items-center border-b bg-card/90"></header><main><div class="model-page" style="--mp-text: ${SPLIT.start}%"><div class="mp-text"></div><div class="mp-edge"></div><div class="mp-drawing"></div></div></main></div></div>
+const modelFrame = (prefix: string) => `<div id="root"></div>
     <script>
-      if (/[&#]side=/.test(location.hash)) document.getElementById("root").replaceChildren();
-      else try {
-        const page = document.querySelector(".model-page"), split = localStorage.getItem("${prefix}.split");
-        if (Number.isFinite(parseFloat(split))) page.style.setProperty("--mp-text", Math.round(Math.min(${SPLIT.max}, Math.max(${SPLIT.min}, split))) + "%");
-        if (localStorage.getItem("${prefix}.textHidden") === "on") {
-          page.dataset.text = "hidden";
-          page.querySelector(".mp-text").hidden = true;
-          page.querySelector(".mp-edge").remove();
-        }
-      } catch { /* Storage is blocked: the text has its first width. */ }
+      if (!/[&#]side=/.test(location.hash)) {
+        let hidden = false, width = ${SPLIT.start};
+        try {
+          const split = localStorage.getItem("${prefix}.split");
+          if (Number.isFinite(parseFloat(split))) width = Math.round(Math.min(${SPLIT.max}, Math.max(${SPLIT.min}, split)));
+          hidden = localStorage.getItem("${prefix}.textHidden") === "on";
+        } catch { /* Storage is blocked: the text has its first width. */ }
+        document.getElementById("root").innerHTML = '<div class="model-alone min-h-[100dvh] bg-background"><header class="flex h-14 items-center border-b bg-card/90"></header><main><div class="model-page"' + (hidden ? ' data-text="hidden"' : "") + ' style="--mp-text: ' + width + '%">' + (hidden ? '<div class="mp-text" hidden></div>' : '<div class="mp-text"></div><div class="mp-edge"></div>') + '<div class="mp-drawing"></div></div></main></div>';
+      }
     </script>`;
 
 // index.html is archline's; the other builds swap what is not theirs, before any script runs (spec 076 FR-018, FR-024).
