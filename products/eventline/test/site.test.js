@@ -16,6 +16,14 @@ const TEXT = ['why', 'fix', 'example'];
 const withoutText = (r) => Object.fromEntries(Object.entries(r).filter(([k]) => !TEXT.includes(k)));
 const html = read('site/index.html');
 
+test('the committed bundles are what scripts/build-site.js builds from lib/ now (#553)', async () => {
+  const { bundleTexts } = require('../scripts/build-site');
+  const stale = Object.entries(await bundleTexts(require('terser').minify))
+    .map(([name, text]) => [`site/${name === 'main' ? 'eventline' : name}.js`, text])
+    .filter(([file, text]) => read(file) !== text).map(([file]) => file);
+  assert.deepEqual(stale, [], 'older than lib/; run: node products/eventline/scripts/build-site.js');
+});
+
 test('the site ships the same example file it tells visitors to download', () => {
   assert.equal(read('site/twitter-pure.dsl'), dsl);
 });
