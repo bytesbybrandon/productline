@@ -31,6 +31,7 @@
 const Model = require('../model');
 const { listOf, resolve, todo } = require('../rules/profiles');
 const { OUTSIDE, checkContext } = require('../summary');
+const { splitTop } = require('../parser');
 
 const LANES = ['actor', 'command', 'event'];
 const LANE_LABELS = { actor: 'ACTOR', command: 'COMMAND · READ MODEL', event: 'EVENT' };
@@ -227,10 +228,20 @@ const factMark = (assumed, declared, elsewhere) => {
 /* A box for an element the drawn context references from another scope: dashed, saying where it is. */
 const foreignLook = (kind, context) => ({ kind, elsewhere: true, sub: context ? `in ${context}` : 'outside any context' });
 
+/* The tags a command in a boundary queries by a value that is none of the boundary's keys: its decision reaches past its bracket (371). */
+const outsideTags = (cmd) => {
+  if (!cmd.boundary) return [];
+  const tight = (s) => s.replace(/\s/g, '');
+  const keys = new Set(cmd.bindings.flatMap((b) => splitTop(b.args).map(tight)));
+  const names = [...new Set(cmd.on.flatMap((f) => (f.tags || []).filter((t) => !keys.has(tight(t.expr))).map((t) => `#${t.name}`)))];
+  return names.length ? [`also decides on ${names.join(', ')}`] : [];
+};
+
 /* A command box's notes: where it translates from, the facts it checks, its append conditions and its responses (refusals live in their own field, #64). */
 const commandNotes = (cmd, checks) => [
   ...(cmd.source && cmd.source.system ? [`translates from ${clip(`${cmd.source.system} ${cmd.source.version || ''}`.trim(), 30)}`] : []),
   ...(checks.length ? [`checks ${checks.join(', ')}`] : []),
+  ...outsideTags(cmd),
   ...cmd.appendNotes,
   ...cmd.returnsNotes,
 ];
