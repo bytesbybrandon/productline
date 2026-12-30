@@ -1,23 +1,16 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "5a4444c3ae0095acce2c001a24dcfbdc635962d055e191645a2796d07eb2491a",
-  "source_fingerprint": "904730cf9b34d0bf6402774c9b7b75600602f0f50e0b840711e7c0733b9ca99a",
-  "checkpoint_hash": "c9e2657615ffde58e51ad150e35908ca33e27e058a0940d5122ac2a1189c1e1b",
+  "plan_hash": "252955663434b1148718cd99e6194232ed8956394f8131b3d073d17e7cdb38b5",
+  "source_fingerprint": "8f087954d6abbb402a459370dc67913bc91d78346c21da3049a0c1b3338db001",
+  "checkpoint_hash": "9e33dd362e26b65e6ec15610c9fd61b924bfbb931617439e294ed501e93d5f4c",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/eventline/docs/CONSISTENCY.md",
+      "path": "products/eventline/docs/EXAMPLES.md",
       "status": "completed",
-      "output_hash": "5582761d9956869307a20ef1bbfac8c27a5f875ca880bcd5e0ab1cfedc5c5729"
-    },
-    {
-      "id": "OP-002",
-      "type": "edit",
-      "path": "products/eventline/docs/LANGUAGE.md",
-      "status": "completed",
-      "output_hash": "65cedf7c8bbc8c641c95e0297622f28d596a1243520e2bae3e59653cbcccde54"
+      "output_hash": "f1f636351285732d49fdb4a12660eff6a2551c6a01ea5e6e6e684eaa5d47ed48"
     }
   ]
 }

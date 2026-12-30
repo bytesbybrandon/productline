@@ -35,7 +35,7 @@
     "attrs": {
      "infrastructure": "Email provider"
     },
-    "line": 44
+    "line": 50
    }
   ],
   "actors": [
@@ -86,6 +86,11 @@
       "args": "invoiceId"
      },
      {
+      "name": "invoice-paid",
+      "wildcard": true,
+      "args": "invoiceId"
+     },
+     {
       "name": "invoice-refunded",
       "wildcard": true,
       "args": "invoiceId"
@@ -102,8 +107,8 @@
     "triggers": [],
     "query": null,
     "scenarios": [],
-    "line": 29,
-    "endLine": 29,
+    "line": 35,
+    "endLine": 35,
     "context": "Billing"
    },
    {
@@ -125,9 +130,14 @@
       "args": "accountId"
      },
      {
+      "name": "invoice-paid",
+      "wildcard": true,
+      "args": "accountId"
+     },
+     {
       "name": "reminder-sent",
       "wildcard": true,
-      "args": "accountId, window: 7d"
+      "args": "accountId"
      }
     ],
     "shape": [
@@ -138,6 +148,10 @@
      {
       "name": "daysLate",
       "expr": "number"
+     },
+     {
+      "name": "remindedAt",
+      "expr": "time"
      }
     ],
     "annotations": {},
@@ -145,8 +159,8 @@
     "triggers": [],
     "query": null,
     "scenarios": [],
-    "line": 32,
-    "endLine": 32,
+    "line": 38,
+    "endLine": 38,
     "context": "Billing"
    }
   ],
@@ -233,6 +247,87 @@
     "context": "Billing"
    },
    {
+    "actor": "stripe",
+    "name": "recordPayment",
+    "params": [
+     "invoiceId"
+    ],
+    "paramDefs": [
+     {
+      "name": "invoiceId",
+      "optional": false,
+      "type": "id"
+     }
+    ],
+    "boundary": {
+     "name": "Invoice",
+     "args": "invoiceId"
+    },
+    "on": [
+     {
+      "name": "invoice-opened",
+      "wildcard": false,
+      "args": "invoiceId"
+     }
+    ],
+    "from": [],
+    "branches": [
+     {
+      "guard": "the invoice was paid before",
+      "default": false,
+      "emits": [],
+      "reject": "ALREADY_PAID",
+      "line": 27
+     },
+     {
+      "guard": null,
+      "default": true,
+      "emits": [
+       {
+        "event": "invoice-paid",
+        "fields": [
+         {
+          "name": "invoiceId"
+         },
+         {
+          "name": "accountId"
+         }
+        ],
+        "payload": "invoiceId, accountId"
+       }
+      ],
+      "reject": null,
+      "line": 28
+     }
+    ],
+    "always": null,
+    "annotations": {
+     "trigger": {
+      "type": "endpoint",
+      "name": "StripeWebhook"
+     },
+     "dedupe": {
+      "_": [
+       "invoiceId"
+      ]
+     }
+    },
+    "notes": [],
+    "scenarios": [],
+    "line": 24,
+    "endLine": 28,
+    "triggers": [
+     {
+      "type": "endpoint",
+      "name": "StripeWebhook",
+      "part": null,
+      "route": null
+     }
+    ],
+    "source": null,
+    "context": "Billing"
+   },
+   {
     "actor": "Admin",
     "name": "refundInvoice",
     "params": [
@@ -257,7 +352,7 @@
     },
     "on": [
      {
-      "name": "invoice-opened",
+      "name": "invoice-paid",
       "wildcard": false,
       "args": "invoiceId"
      }
@@ -269,7 +364,7 @@
       "default": false,
       "emits": [],
       "reject": "ALREADY_REFUNDED",
-      "line": 26
+      "line": 32
      },
      {
       "guard": null,
@@ -289,7 +384,7 @@
        }
       ],
       "reject": null,
-      "line": 27
+      "line": 33
      }
     ],
     "always": null,
@@ -303,8 +398,8 @@
     },
     "notes": [],
     "scenarios": [],
-    "line": 24,
-    "endLine": 27,
+    "line": 30,
+    "endLine": 33,
     "triggers": [],
     "source": null,
     "context": "Billing"
@@ -337,7 +432,7 @@
       "default": false,
       "emits": [],
       "reject": "REMINDED_THIS_WEEK",
-      "line": 40
+      "line": 46
      },
      {
       "guard": null,
@@ -348,21 +443,25 @@
         "fields": [
          {
           "name": "accountId"
+         },
+         {
+          "name": "remindedAt",
+          "expr": "clock.wall()"
          }
         ],
-        "payload": "accountId"
+        "payload": "accountId, remindedAt: clock.wall()"
        }
       ],
       "reject": null,
-      "line": 41
+      "line": 47
      }
     ],
     "always": null,
     "annotations": {},
     "notes": [],
     "scenarios": [],
-    "line": 38,
-    "endLine": 41,
+    "line": 44,
+    "endLine": 47,
     "triggers": [],
     "source": null,
     "append": [
@@ -398,7 +497,7 @@
       "default": false,
       "emits": [],
       "reject": "ALREADY_SENT",
-      "line": 54
+      "line": 60
      },
      {
       "guard": null,
@@ -415,15 +514,15 @@
        }
       ],
       "reject": null,
-      "line": 55
+      "line": 61
      }
     ],
     "always": null,
     "annotations": {},
     "notes": [],
     "scenarios": [],
-    "line": 52,
-    "endLine": 55,
+    "line": 58,
+    "endLine": 61,
     "triggers": [],
     "source": null,
     "append": [
@@ -453,18 +552,18 @@
     ],
     "rules": [
      {
-      "guard": null,
+      "guard": "no reminder in the last 7 days",
       "worker": "reminder-sender",
       "command": {
        "name": "sendReminder",
        "args": "accountId"
       },
       "emits": [],
-      "line": 36
+      "line": 42
      }
     ],
-    "line": 34,
-    "endLine": 36,
+    "line": 40,
+    "endLine": 42,
     "context": "Billing"
    },
    {
@@ -494,11 +593,11 @@
        "args": "invoiceId"
       },
       "emits": [],
-      "line": 50
+      "line": 56
      }
     ],
-    "line": 49,
-    "endLine": 50,
+    "line": 55,
+    "endLine": 56,
     "context": "Notifications"
    }
   ],
@@ -516,7 +615,7 @@
     "consumedBy": [
      {
       "kind": "command",
-      "name": "refundInvoice",
+      "name": "recordPayment",
       "context": "Billing"
      },
      {
@@ -544,6 +643,43 @@
      },
      {
       "name": "amount"
+     }
+    ],
+    "declared": null
+   },
+   {
+    "name": "invoice-paid",
+    "emittedBy": [
+     {
+      "kind": "command",
+      "name": "recordPayment",
+      "branch": "default",
+      "context": "Billing"
+     }
+    ],
+    "consumedBy": [
+     {
+      "kind": "command",
+      "name": "refundInvoice",
+      "context": "Billing"
+     },
+     {
+      "kind": "view",
+      "name": "InvoiceStatus",
+      "context": "Billing"
+     },
+     {
+      "kind": "view",
+      "name": "OverdueInvoices",
+      "context": "Billing"
+     }
+    ],
+    "fields": [
+     {
+      "name": "invoiceId"
+     },
+     {
+      "name": "accountId"
      }
     ],
     "declared": null
@@ -600,6 +736,10 @@
     "fields": [
      {
       "name": "accountId"
+     },
+     {
+      "name": "remindedAt",
+      "expr": "clock.wall()"
      }
     ],
     "declared": null
@@ -640,13 +780,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Read model \"InvoiceStatus\" shows \"state\", which no event it projects from carries. Add it to an event, or compute it (name: expression)",
-    "line": 29,
-    "endLine": 29,
+    "line": 35,
+    "endLine": 35,
     "subject": {
      "kind": "view",
      "name": "InvoiceStatus",
-     "line": 29,
-     "endLine": 29
+     "line": 35,
+     "endLine": 35
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unsourced-view-field",
@@ -659,13 +799,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Read model \"OverdueInvoices\" shows \"daysLate\", which no event it projects from carries. Add it to an event, or compute it (name: expression)",
-    "line": 32,
-    "endLine": 32,
+    "line": 38,
+    "endLine": 38,
     "subject": {
      "kind": "view",
      "name": "OverdueInvoices",
-     "line": 32,
-     "endLine": 32
+     "line": 38,
+     "endLine": 38
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unsourced-view-field",
@@ -678,13 +818,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"invoice-opened\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingMailer(...) fed by invoice-opened, and start from it: \"invoice-opened from [PendingMailer] -> ...\" or \"from [PendingMailer] -> ...\"",
-    "line": 49,
-    "endLine": 50,
+    "line": 55,
+    "endLine": 56,
     "subject": {
      "kind": "policy",
      "name": "invoice-opened",
-     "line": 49,
-     "endLine": 50
+     "line": 55,
+     "endLine": 56
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
@@ -718,13 +858,13 @@
     "category": "triggers",
     "profile": "opinionated",
     "message": "Command \"Admin -> refundInvoice\" does not say what is used to reach it (add: @trigger(type=ui, name=\"...\"))",
-    "line": 24,
-    "endLine": 27,
+    "line": 30,
+    "endLine": 33,
     "subject": {
      "kind": "command",
      "name": "refundInvoice",
-     "line": 24,
-     "endLine": 27
+     "line": 30,
+     "endLine": 33
     },
     "slice": "Refund an invoice",
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#command-trigger",
@@ -737,13 +877,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Read model \"InvoiceStatus\" shows \"state\", which no event it projects from carries. Add it to an event, or compute it (name: expression)",
-    "line": 29,
-    "endLine": 29,
+    "line": 35,
+    "endLine": 35,
     "subject": {
      "kind": "view",
      "name": "InvoiceStatus",
-     "line": 29,
-     "endLine": 29
+     "line": 35,
+     "endLine": 35
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unsourced-view-field",
@@ -756,13 +896,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Read model \"OverdueInvoices\" shows \"daysLate\", which no event it projects from carries. Add it to an event, or compute it (name: expression)",
-    "line": 32,
-    "endLine": 32,
+    "line": 38,
+    "endLine": 38,
     "subject": {
      "kind": "view",
      "name": "OverdueInvoices",
-     "line": 32,
-     "endLine": 32
+     "line": 38,
+     "endLine": 38
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unsourced-view-field",
@@ -775,13 +915,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"invoice-opened\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingMailer(...) fed by invoice-opened, and start from it: \"invoice-opened from [PendingMailer] -> ...\" or \"from [PendingMailer] -> ...\"",
-    "line": 49,
-    "endLine": 50,
+    "line": 55,
+    "endLine": 56,
     "subject": {
      "kind": "policy",
      "name": "invoice-opened",
-     "line": 49,
-     "endLine": 50
+     "line": 55,
+     "endLine": 56
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
@@ -793,7 +933,7 @@
     "rule": "slice-no-scenario",
     "category": "scenarios",
     "profile": "opinionated",
-    "message": "6 of 6 commands and read models have no scenario, starting with \"openInvoice\"",
+    "message": "7 of 7 commands and read models have no scenario, starting with \"openInvoice\"",
     "line": 19,
     "endLine": 22,
     "subject": {
@@ -834,13 +974,13 @@
     "category": "triggers",
     "profile": "opinionated",
     "message": "Command \"Admin -> refundInvoice\" does not say what is used to reach it (add: @trigger(type=ui, name=\"...\"))",
-    "line": 24,
-    "endLine": 27,
+    "line": 30,
+    "endLine": 33,
     "subject": {
      "kind": "command",
      "name": "refundInvoice",
-     "line": 24,
-     "endLine": 27
+     "line": 30,
+     "endLine": 33
     },
     "slice": "Refund an invoice",
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#command-trigger",
@@ -853,13 +993,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Read model \"InvoiceStatus\" shows \"state\", which no event it projects from carries. Add it to an event, or compute it (name: expression)",
-    "line": 29,
-    "endLine": 29,
+    "line": 35,
+    "endLine": 35,
     "subject": {
      "kind": "view",
      "name": "InvoiceStatus",
-     "line": 29,
-     "endLine": 29
+     "line": 35,
+     "endLine": 35
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unsourced-view-field",
@@ -872,13 +1012,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Read model \"OverdueInvoices\" shows \"daysLate\", which no event it projects from carries. Add it to an event, or compute it (name: expression)",
-    "line": 32,
-    "endLine": 32,
+    "line": 38,
+    "endLine": 38,
     "subject": {
      "kind": "view",
      "name": "OverdueInvoices",
-     "line": 32,
-     "endLine": 32
+     "line": 38,
+     "endLine": 38
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unsourced-view-field",
@@ -891,13 +1031,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"invoice-opened\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingMailer(...) fed by invoice-opened, and start from it: \"invoice-opened from [PendingMailer] -> ...\" or \"from [PendingMailer] -> ...\"",
-    "line": 49,
-    "endLine": 50,
+    "line": 55,
+    "endLine": 56,
     "subject": {
      "kind": "policy",
      "name": "invoice-opened",
-     "line": 49,
-     "endLine": 50
+     "line": 55,
+     "endLine": 56
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
@@ -909,7 +1049,7 @@
     "rule": "slice-no-scenario",
     "category": "scenarios",
     "profile": "opinionated",
-    "message": "6 of 6 commands and read models have no scenario, starting with \"openInvoice\"",
+    "message": "7 of 7 commands and read models have no scenario, starting with \"openInvoice\"",
     "line": 19,
     "endLine": 22,
     "subject": {
@@ -975,13 +1115,13 @@
      "id": "actor:sendReminder",
      "lane": "actor",
      "label": "reminder-sender",
-     "col": 3,
+     "col": 4,
      "row": 0,
      "kind": "policy",
      "ranges": [
       [
-       34,
-       36
+       40,
+       42
       ]
      ],
      "sub": "automation",
@@ -994,7 +1134,7 @@
      "id": "cmd:sendReminder",
      "lane": "command",
      "label": "sendReminder(accountId)",
-     "col": 3,
+     "col": 4,
      "row": 0,
      "kind": "command",
      "sub": "state change",
@@ -1002,8 +1142,8 @@
      "planned": false,
      "ranges": [
       [
-       38,
-       41
+       44,
+       47
       ]
      ],
      "notes": [
@@ -1019,13 +1159,13 @@
      "id": "actor:sendInvoiceEmail",
      "lane": "actor",
      "label": "mailer",
-     "col": 5,
+     "col": 6,
      "row": 0,
      "kind": "policy",
      "ranges": [
       [
-       49,
-       50
+       55,
+       56
       ]
      ],
      "sub": "automation",
@@ -1038,7 +1178,7 @@
      "id": "cmd:sendInvoiceEmail",
      "lane": "command",
      "label": "sendInvoiceEmail(invoiceId)",
-     "col": 5,
+     "col": 6,
      "row": 0,
      "kind": "command",
      "sub": "state change",
@@ -1046,8 +1186,8 @@
      "planned": false,
      "ranges": [
       [
-       52,
-       55
+       58,
+       61
       ]
      ],
      "notes": [
@@ -1060,12 +1200,12 @@
      "checks": []
     },
     {
-     "id": "actor:refundInvoice",
+     "id": "actor:recordPayment",
      "lane": "actor",
-     "label": "Admin",
-     "col": 6,
+     "label": "stripe",
+     "col": 1,
      "row": 0,
-     "kind": "actor",
+     "kind": "external",
      "ranges": [
       [
        24,
@@ -1074,10 +1214,47 @@
      ]
     },
     {
+     "id": "cmd:recordPayment",
+     "lane": "command",
+     "label": "recordPayment(invoiceId)",
+     "col": 1,
+     "row": 0,
+     "kind": "command",
+     "sub": "translation",
+     "slice": "translation",
+     "planned": false,
+     "ranges": [
+      [
+       24,
+       28
+      ]
+     ],
+     "notes": [],
+     "refusals": [
+      "rejects ALREADY_PAID if the invoice was paid be…"
+     ],
+     "fullNotes": [],
+     "checks": []
+    },
+    {
+     "id": "actor:refundInvoice",
+     "lane": "actor",
+     "label": "Admin",
+     "col": 7,
+     "row": 0,
+     "kind": "actor",
+     "ranges": [
+      [
+       30,
+       30
+      ]
+     ]
+    },
+    {
      "id": "cmd:refundInvoice",
      "lane": "command",
      "label": "refundInvoice(invoiceId, amount)",
-     "col": 6,
+     "col": 7,
      "row": 0,
      "kind": "command",
      "sub": "planned",
@@ -1085,8 +1262,8 @@
      "planned": true,
      "ranges": [
       [
-       24,
-       27
+       30,
+       33
       ]
      ],
      "notes": [],
@@ -1111,7 +1288,7 @@
      "id": "evt:reminder-sent",
      "lane": "event",
      "label": "reminder-sent",
-     "col": 3,
+     "col": 4,
      "row": 0,
      "kind": "event",
      "indent": 26,
@@ -1122,7 +1299,7 @@
      "id": "evt:invoice-email-sent",
      "lane": "event",
      "label": "invoice-email-sent",
-     "col": 5,
+     "col": 6,
      "row": 0,
      "kind": "event",
      "indent": 26,
@@ -1130,10 +1307,21 @@
      "owner": "cmd:sendInvoiceEmail"
     },
     {
+     "id": "evt:invoice-paid",
+     "lane": "event",
+     "label": "invoice-paid",
+     "col": 1,
+     "row": 0,
+     "kind": "event",
+     "indent": 26,
+     "sub": "",
+     "owner": "cmd:recordPayment"
+    },
+    {
      "id": "evt:invoice-refunded",
      "lane": "event",
      "label": "invoice-refunded",
-     "col": 6,
+     "col": 7,
      "row": 0,
      "kind": "event",
      "indent": 26,
@@ -1144,7 +1332,7 @@
      "id": "view:InvoiceStatus",
      "lane": "command",
      "label": "InvoiceStatus(invoiceId)",
-     "col": 7,
+     "col": 8,
      "row": 0,
      "kind": "view",
      "sub": "state view",
@@ -1152,8 +1340,8 @@
      "planned": false,
      "ranges": [
       [
-       29,
-       29
+       35,
+       35
       ]
      ],
      "fullNotes": [],
@@ -1163,7 +1351,7 @@
      "id": "view:OverdueInvoices",
      "lane": "command",
      "label": "OverdueInvoices(accountId)",
-     "col": 1,
+     "col": 2,
      "row": 0,
      "kind": "view",
      "sub": "state view",
@@ -1171,8 +1359,8 @@
      "planned": false,
      "ranges": [
       [
-       32,
-       32
+       38,
+       38
       ]
      ],
      "fullNotes": [],
@@ -1182,7 +1370,7 @@
      "id": "timer:every 1 hours",
      "lane": "actor",
      "label": "every 1 hours",
-     "col": 2,
+     "col": 3,
      "row": 0,
      "kind": "timer"
     },
@@ -1190,7 +1378,7 @@
      "id": "rep:0:view:OverdueInvoices",
      "lane": "command",
      "label": "OverdueInvoices(accountId)",
-     "col": 4,
+     "col": 5,
      "row": 0,
      "kind": "view",
      "repeatOf": "view:OverdueInvoices",
@@ -1203,6 +1391,12 @@
      "to": "cmd:openInvoice",
      "kind": "triggers",
      "label": "InvoicesPage > Open button"
+    },
+    {
+     "from": "actor:recordPayment",
+     "to": "cmd:recordPayment",
+     "kind": "triggers",
+     "label": "StripeWebhook"
     },
     {
      "from": "actor:refundInvoice",
@@ -1229,6 +1423,12 @@
      "label": ""
     },
     {
+     "from": "cmd:recordPayment",
+     "to": "evt:invoice-paid",
+     "kind": "tree",
+     "label": ""
+    },
+    {
      "from": "cmd:refundInvoice",
      "to": "evt:invoice-refunded",
      "kind": "tree",
@@ -1241,6 +1441,12 @@
      "label": ""
     },
     {
+     "from": "evt:invoice-paid",
+     "to": "view:InvoiceStatus",
+     "kind": "projects",
+     "label": ""
+    },
+    {
      "from": "evt:invoice-refunded",
      "to": "view:InvoiceStatus",
      "kind": "projects",
@@ -1248,6 +1454,12 @@
     },
     {
      "from": "evt:invoice-opened",
+     "to": "view:OverdueInvoices",
+     "kind": "projects",
+     "label": ""
+    },
+    {
+     "from": "evt:invoice-paid",
      "to": "view:OverdueInvoices",
      "kind": "projects",
      "label": ""
@@ -1268,7 +1480,7 @@
      "from": "timer:every 1 hours",
      "to": "actor:sendReminder",
      "kind": "triggers",
-     "label": ""
+     "label": "no reminder in the last…"
     },
     {
      "from": "actor:sendReminder",
@@ -1302,6 +1514,12 @@
     },
     {
      "from": "evt:invoice-opened",
+     "to": "cmd:recordPayment",
+     "kind": "decides",
+     "label": ""
+    },
+    {
+     "from": "evt:invoice-paid",
      "to": "cmd:refundInvoice",
      "kind": "decides",
      "label": ""
@@ -1314,6 +1532,7 @@
      "nodes": [
       "view:InvoiceStatus",
       "evt:invoice-opened",
+      "evt:invoice-paid",
       "evt:invoice-refunded"
      ]
     },
@@ -1323,6 +1542,7 @@
      "nodes": [
       "view:OverdueInvoices",
       "evt:invoice-opened",
+      "evt:invoice-paid",
       "evt:reminder-sent"
      ]
     },
@@ -1372,6 +1592,15 @@
      ]
     },
     {
+     "type": "translation",
+     "name": "recordPayment",
+     "nodes": [
+      "actor:recordPayment",
+      "cmd:recordPayment",
+      "evt:invoice-paid"
+     ]
+    },
+    {
      "type": "state change",
      "name": "refundInvoice",
      "nodes": [
@@ -1389,12 +1618,14 @@
      "members": [
       "cmd:openInvoice",
       "evt:invoice-opened",
+      "cmd:recordPayment",
+      "evt:invoice-paid",
       "cmd:refundInvoice",
       "evt:invoice-refunded"
      ]
     }
    ],
-   "cols": 8
+   "cols": 9
   },
   "context": {
    "title": "BillingPlatform · system context",
@@ -1460,9 +1691,9 @@
      "label": "sendInvoiceEmail"
     },
     {
-     "from": "sys",
-     "to": "ext:stripe",
-     "label": "depends on"
+     "from": "ext:stripe",
+     "to": "sys",
+     "label": "recordPayment"
     }
    ],
    "groups": []
@@ -1475,7 +1706,7 @@
     {
      "id": "ctx:Billing",
      "label": "Billing",
-     "sub": "core · 3 commands, 2 read models",
+     "sub": "core · 4 commands, 2 read models",
      "kind": "process"
     },
     {
@@ -1503,6 +1734,14 @@
      "diagram": "context",
      "node": "actor:customer",
      "label": "system context: Customer",
+     "url": null
+    }
+   ],
+   "actor:recordPayment": [
+    {
+     "diagram": "context",
+     "node": "ext:stripe",
+     "label": "system context: stripe",
      "url": null
     }
    ],
@@ -1543,46 +1782,52 @@
      22
     ]
    ],
-   "cmd:refundInvoice": [
+   "cmd:recordPayment": [
     [
      24,
-     27
+     28
+    ]
+   ],
+   "cmd:refundInvoice": [
+    [
+     30,
+     33
     ]
    ],
    "cmd:sendReminder": [
     [
-     38,
-     41
+     44,
+     47
     ]
    ],
    "cmd:sendInvoiceEmail": [
     [
-     52,
-     55
+     58,
+     61
     ]
    ],
    "view:InvoiceStatus": [
     [
-     29,
-     29
+     35,
+     35
     ]
    ],
    "view:OverdueInvoices": [
     [
-     32,
-     32
+     38,
+     38
     ]
    ],
    "actor:sendReminder": [
     [
-     34,
-     36
+     40,
+     42
     ]
    ],
    "actor:sendInvoiceEmail": [
     [
-     49,
-     50
+     55,
+     56
     ]
    ],
    "bnd:Invoice": [

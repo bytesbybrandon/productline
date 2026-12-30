@@ -21,24 +21,30 @@ context Billing {
     --[the amount is not positive]--> reject AMOUNT_INVALID
     --[default]--> [invoice-opened { invoiceId, accountId, amount }]
 
-  Admin -> refundInvoice(invoiceId: id, amount: number) in Invoice(invoiceId) @slice("Refund an invoice") @planned
+  stripe -> recordPayment(invoiceId: id) in Invoice(invoiceId)
+    @trigger(type=endpoint, name="StripeWebhook") @dedupe(invoiceId)
     on [invoice-opened(invoiceId)]
+    --[the invoice was paid before]--> reject ALREADY_PAID
+    --[default]--> [invoice-paid { invoiceId, accountId }]
+
+  Admin -> refundInvoice(invoiceId: id, amount: number) in Invoice(invoiceId) @slice("Refund an invoice") @planned
+    on [invoice-paid(invoiceId)]
     --[the invoice was refunded before]--> reject ALREADY_REFUNDED
     --[default]--> [invoice-refunded { invoiceId, amount }]
 
-  readmodel InvoiceStatus(invoiceId: id) = [invoice-opened(invoiceId), invoice-refunded*(invoiceId)] => { state: text }
+  readmodel InvoiceStatus(invoiceId: id) = [invoice-opened(invoiceId), invoice-paid*(invoiceId), invoice-refunded*(invoiceId)] => { state: text }
 
-  // A reminder takes the account off this list for a week.
-  readmodel OverdueInvoices(accountId: id) = [invoice-opened*(accountId), reminder-sent*(accountId, window: 7d)] => { invoiceId: id, daysLate: number }
+  // A paid invoice leaves this list, and with it a refunded one, because only a paid invoice can be refunded.
+  readmodel OverdueInvoices(accountId: id) = [invoice-opened*(accountId), invoice-paid*(accountId), reminder-sent*(accountId)] => { invoiceId: id, daysLate: number, remindedAt: time }
 
   every 1 hours
     from [OverdueInvoices(accountId) @fresh<5m>]
-    -> reminder-sender -> sendReminder(accountId)
+    --[no reminder in the last 7 days]--> reminder-sender -> sendReminder(accountId)
 
   reminder-sender -> sendReminder(accountId: id) @append(reminder-sent)
     on [reminder-sent*(accountId, window: 7d)]
     --[a reminder went out in the last 7 days]--> reject REMINDED_THIS_WEEK
-    --[default]--> [reminder-sent { accountId }]
+    --[default]--> [reminder-sent { accountId, remindedAt: clock.wall() }]
 }
 
 context Notifications {
