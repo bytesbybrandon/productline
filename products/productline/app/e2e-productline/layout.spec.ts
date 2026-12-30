@@ -290,6 +290,20 @@ test.describe("on a phone with its keyboard open", () => {
   });
 });
 
+for (const [width, height] of [[390, 664], [320, 640]]) {
+  test.describe(`${width} by ${height} px by touch`, () => {
+    test.use({ viewport: { width, height }, isMobile: true, hasTouch: true });
+    test("a button of the drawing can be tapped right after typing, with the page scrolled", async ({ page }) => {
+      await open(page);
+      await modelText(page).focus();
+      await page.evaluate(() => scrollTo(0, 120));
+      const b = (await addArchitecture(page).boundingBox())!;
+      await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+      await expect(nodes(page).first()).toBeVisible();
+    });
+  });
+}
+
 test("both sides' headers draw productline's mark, never archline's", async ({ page }) => {
   await withArchitecture(page);
   for (const name of ["Architecture", "Model"]) {
@@ -368,4 +382,62 @@ test("the design panel's open tab has its line at the side, or below on a phone,
       await expect(modelText(page)).toBeFocused();
     }
   }
+});
+
+// Above the text the drawing has at least 160 px. It is pinned there while that leaves enough of the text in view, from 640 px of height.
+for (const [width, height, pinned] of [[320, 568, false], [390, 639, false], [390, 640, true], [390, 664, true], [320, 640, true], [374, 844, true], [375, 844, true], [899, 700, true]] as const) {
+  test(`at ${width} by ${height} px the drawing has room, and ${pinned ? "stays" : "goes"} while the text scrolls`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page);
+    const pane = page.locator(".mp-drawing");
+    const room = async () => (await board(page).boundingBox())!.height;
+    const before = await room();
+    expect(before).toBeGreaterThanOrEqual(160);
+    await box(page, "cmd:openInvoice").click();
+    expect(await room()).toBe(before);
+    await page.evaluate(() => scrollTo(0, 1e6));
+    const { y, height: high } = (await pane.boundingBox())!;
+    if (pinned) {
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(height - y - high).toBeGreaterThan(200); // ten lines of the text
+    } else expect(y).toBeLessThan(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  });
+}
+
+// Beside the text, on a large phone held sideways too: the line under the drawing gives way, and what has no room scrolls with the drawing.
+for (const [width, height] of [[932, 430], [915, 412], [1280, 400], [900, 360], [932, 479]] as const) {
+  test(`at ${width} by ${height} px the drawing beside the text has room, and nothing lies over it`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page);
+    const pane = page.locator(".mp-drawing");
+    const inOrder = async () => {
+      const parts = [board(page), page.getByTestId("trace"), details(page)];
+      const [drawing, line, below] = await Promise.all(parts.map(async (part) => (await part.boundingBox())!));
+      expect(drawing.height).toBeGreaterThanOrEqual(160);
+      expect(line.y).toBeGreaterThanOrEqual(drawing.y + drawing.height);
+      expect(below.y).toBeGreaterThanOrEqual(line.y + line.height);
+      return drawing;
+    };
+    const before = await inOrder();
+    const text = (await modelText(page).boundingBox())!;
+    expect(text.x + text.width).toBeLessThan(before.x);
+    await expect(page.getByRole("group", { name: "Zoom" })).toBeHidden();
+    await box(page, "cmd:openInvoice").click();
+    expect(await inOrder()).toEqual(before);
+    await details(page).click();
+    await inOrder();
+    await pane.evaluate((p) => p.scrollTo(0, 1e6));
+    const panel = (await page.locator(".sp").boundingBox())!;
+    expect(panel.y + panel.height).toBeLessThanOrEqual(height);
+    expect(await modelText(page).boundingBox()).toEqual(text);
+    expect(await page.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight])).toEqual([0, 0]);
+  });
+}
+
+test("from 480 px of height the zoom bar is over the drawing beside the text", async ({ page }) => {
+  await page.setViewportSize({ width: 932, height: 480 });
+  await open(page);
+  await expect(page.getByRole("group", { name: "Zoom" })).toBeVisible();
+  expect((await board(page).boundingBox())!.height).toBeGreaterThanOrEqual(160);
 });
