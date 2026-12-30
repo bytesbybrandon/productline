@@ -1,6 +1,6 @@
 # Feature Specification: Copy for your AI
 
-**Branch**: `feat/copy-for-your-ai` | **Created**: 2026-12-30 | **Status**: Draft; the owner approved the feature from its pictures on 2026-12-30
+**Branch**: `feat/copy-for-your-ai` | **Created**: 2026-12-30 | **Status**: Built; the owner approved the feature from its pictures on 2026-12-30
 
 **Input**: [#517](https://github.com/bytesbybrandon/productline/issues/517).
 A person copies their model with a task and a short guide to the language, pastes it into the AI they use, and pastes the answer back.
