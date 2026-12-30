@@ -106,7 +106,13 @@ export function DiagramCanvas({
   // On a phone the drawing goes from the top down, unless boxes have been moved: their places are for the other direction.
   const down = container.w < DOWN_BELOW && Object.keys(positions).length === 0;
   const moveNode = down ? undefined : onMoveNode;
-  const autoPos = useMemo(() => layoutNodes(view.nodes, positions, down ? 2 : 0, view.edges), [view.nodes, view.edges, positions, down]);
+  // The box the arrow keys are moving, and where it was. The others step aside when it loses the focus, as after a drop.
+  const [held, setHeld] = useState<{ id: string; from?: Point } | null>(null);
+  const autoPos = useMemo(() => {
+    const { [held?.id ?? ""]: now, ...rest } = positions;
+    const placed = layoutNodes(view.nodes, held?.from ? { ...rest, [held.id]: held.from } : rest, down ? 2 : 0, view.edges);
+    return held && now ? placed.set(held.id, now) : placed;
+  }, [view.nodes, view.edges, positions, down, held]);
   const pos = useMemo(() => {
     if (!drag) return autoPos;
     const m = new Map(autoPos);
@@ -137,6 +143,7 @@ export function DiagramCanvas({
 
   const startDrag = (id: string, pointerId: number, at: Point) => {
     const origin = pos.get(id)!;
+    setHeld(null);
     setDrag({ id, pointerId, startSvg: toSvg(at.x, at.y), origin, pos: origin, moved: false, box: liveBox });
   };
 
@@ -195,6 +202,7 @@ export function DiagramCanvas({
     const d = delta[e.key];
     if (!d || !moveNode) return;
     e.preventDefault();
+    if (held?.id !== id) setHeld({ id, from: positions[id] });
     const p = pos.get(id)!;
     const next = { x: p.x + d.x, y: p.y + d.y };
     moveNode(id, snap ? snapPoint(next) : next);
@@ -297,6 +305,7 @@ export function DiagramCanvas({
                   style={entering ? { animationDelay: `${Math.min(i, 14) * 45}ms` } : undefined}
                   onPointerDown={(e) => onPointerDown(e, n.id)}
                   onKeyDown={(e) => onNodeKey(e, n.id)}
+                  onBlur={() => setHeld(null)}
                 >
                   <title>{`${n.label} (${kind})`}</title>
                   <rect x={p.x} y={p.y} width={NODE_W} height={NODE_H} rx={12} className="al-node-box" />

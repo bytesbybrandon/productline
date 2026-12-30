@@ -81,7 +81,8 @@ function sameArchitecture(m, a) {
   return mine?.on === true && sameText(mine.text, a.text) && equal(mine.positions ?? {}, a.positions ?? {});
 }
 
-export function createProjectStore(storage, deps) {
+// `attempts`: the app shows practice attempts, so they open and are saved. The others may not write one (spec 099, practice PR-003).
+export function createProjectStore(storage, deps, { attempts = false } = {}) {
   function readJson(key) {
     try {
       const raw = storage.getItem(key);
@@ -155,17 +156,21 @@ export function createProjectStore(storage, deps) {
   }
   // A changed project part is refused while the stored one is newer or damaged; a model edit still goes through.
   function blocked(base, next, stored) {
-    if (stored.practice) return PRACTICE;
+    if (stored.practice && !(attempts && equal(base.project, next.project) && (isActive(stored) || next.text === base.text))) return PRACTICE;
     const check = stored.project ? checkProject(stored.project) : { ok: true };
     return !check.ok && !equal(base.project, next.project) ? check : null;
   }
-  function fresh({ name, text, project }) {
+  function fresh({ name, text, project, practice }) {
     const t = deps.now();
     const m = { id: deps.uuid(), name: name || modelName(text), text, rev: 1, createdAt: t, updatedAt: t };
     if (project) m.project = project;
+    if (practice) m.practice = practice;
     return m;
   }
   const records = () => ids().map(get).filter(Boolean).reverse().sort((a, b) => b.updatedAt - a.updatedAt);
+
+  // At most one attempt is unfinished (spec 099, practice PR-005).
+  const insertAttempt = (m) => (isActive(m) && records().some(isActive) ? PRACTICE : insert(m));
 
   const store = {
     get,
@@ -174,10 +179,23 @@ export function createProjectStore(storage, deps) {
     open(id) {
       const record = get(id);
       if (!record) return DELETED;
-      if (isActive(record)) return PRACTICE;
-      return { ok: true, record, readOnly: Boolean(record.practice), project: record.project ? checkProject(record.project) : null };
+      if (isActive(record) && !attempts) return PRACTICE;
+      return { ok: true, record, readOnly: Boolean(record.practice) && !isActive(record), project: record.project ? checkProject(record.project) : null };
     },
-    create: (fields) => insert(fresh(fields)),
+    create: (fields) => (fields.practice && !attempts ? PRACTICE : insertAttempt(fresh(fields))),
+    // `change` makes the next practice from the stored one, so no other tab's change is lost; nothing in its place makes the attempt an
+    // ordinary model (spec 099, practice PR-004).
+    practise(id, change) {
+      const stored = get(id);
+      if (!stored) return DELETED;
+      const { practice, ...rest } = stored;
+      if (!attempts || !practice) return PRACTICE;
+      const next = change(practice);
+      if (equal(next, practice)) return { ok: true, record: stored };
+      // Of a finished attempt only the ticks and the notes change (PR-003).
+      if (!isActive(stored) && !(next && equal({ ...practice, covered: next.covered, notes: next.notes }, next))) return PRACTICE;
+      return put(next ? { ...rest, practice: next } : rest);
+    },
     duplicate(id) {
       const m = get(id);
       // Every part comes with the copy; a practice attempt's copy is an ordinary project (spec 074 FR-015, FR-019).
@@ -226,7 +244,7 @@ export function createProjectStore(storage, deps) {
         storage.removeItem(MODEL + id);
         write(INDEX, ids().filter((x) => x !== id));
       } catch { return FAIL; }
-      return { ok: true, restore: () => insert(m) };
+      return { ok: true, restore: () => insertAttempt(m) };
     },
     // A saved project with the same name, text and, when given, the same Architecture text and positions (FR-030) and Screens (spec 086 FR-019).
     findSame(candidate) {

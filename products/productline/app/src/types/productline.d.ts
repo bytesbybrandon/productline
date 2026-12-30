@@ -26,6 +26,8 @@ declare module "productline-project" {
     drawn?: string;
     [key: string]: unknown;
   }
+  /** A practice attempt, as eventline's practice.js makes it. */
+  export type Practice = import("eventline-app/practice").Practice;
   export interface ProjectRecord {
     id: string;
     name: string;
@@ -34,7 +36,7 @@ declare module "productline-project" {
     createdAt: number;
     updatedAt: number;
     project?: ProjectPart;
-    practice?: { status: string; [key: string]: unknown };
+    practice?: Practice;
     [key: string]: unknown;
   }
   export type Part = "model" | "architecture" | "screens" | "positions";
@@ -68,10 +70,11 @@ declare module "productline-project" {
     get(id: string): ProjectRecord | null;
     list(): Summary[];
     open(id: string): OpenResult;
-    create(fields: { name?: string; text: string; project?: ProjectPart }): WriteResult;
+    create(fields: { name?: string; text: string; project?: ProjectPart; practice?: Practice }): WriteResult;
     duplicate(id: string): WriteResult;
     remove(id: string): { ok: true; restore: () => WriteResult } | Failure;
     write(base: ProjectRecord, next: ProjectRecord): WriteResult;
+    practise(id: string, change: (practice: Practice) => Practice | null): WriteResult;
     lost(base: ProjectRecord): Part[];
     apply(from: ProjectRecord, to: ProjectRecord): WriteResult;
     keepMine(next: ProjectRecord): WriteResult;
@@ -83,7 +86,7 @@ declare module "productline-project" {
     meta(): Record<string, unknown>;
     setMeta(fields: Record<string, unknown>): { ok: true; meta: Record<string, unknown> } | Failure;
   }
-  export function createProjectStore(storage: Storage, deps: StoreDeps): ProjectStore;
+  export function createProjectStore(storage: Storage, deps: StoreDeps, options?: { attempts?: boolean }): ProjectStore;
 
   export interface Step {
     before: ProjectRecord;
@@ -164,5 +167,5 @@ declare module "productline-project/files" {
     | (import("productline-project").Failure & { text?: undefined })
     | { ok: false; reason: "archline-refused"; message: string; text: string | null };
   export function bringIn(store: import("productline-project").ProjectStore, deps: { parse: (text: string) => unknown }): BroughtIn;
-  export function exportFiles(records: Shared[], folder?: string): { files: TextFile[]; unreadable: string[] };
+  export function exportFiles(records: Shared[], folder?: string, prompts?: import("eventline-app/practice").Prompt[]): { files: TextFile[]; unreadable: string[] };
 }

@@ -1,5 +1,6 @@
 import { createProjectStore, type ProjectStore, type StoreDeps } from "productline-project";
 import { parse } from "@/lib/archline";
+import { ATTEMPTS } from "@/lib/words";
 // A type only, so no view module comes with it.
 import type { Notice } from "@/lib/notice";
 
@@ -27,7 +28,7 @@ export const schedule = (fn: () => void, ms: number) => {
   return () => clearTimeout(t);
 };
 
-export const projectStore: ProjectStore = createProjectStore(storage, storeDeps);
+export const projectStore: ProjectStore = createProjectStore(storage, storeDeps, { attempts: ATTEMPTS });
 
 // The store's record keys, for telling which `storage` events concern the open project; only the store writes them.
 export const MODEL_KEY = "eventline.app.v1.model.";

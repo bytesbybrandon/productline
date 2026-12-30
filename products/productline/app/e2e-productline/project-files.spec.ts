@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { test, expect, type Page } from "@playwright/test";
 import { DEFAULT_ARCH, DOC_VERSION, decodeDocument, encodeDocument, importEventlineDsl } from "archline-axi";
 import eventline from "eventline-axi/parser";
-import { MODEL_KEY, billing, modelText, nodes, openProjects, projectId, record, rowNames, seed, storage, stored, undoButton } from "./helpers";
+import { MODEL_KEY, billing, modelText, nodes, openProjects, projectId, record, rowNames, seed, storage, stored, undoButton, unzip } from "./helpers";
 
 // Spec 084 User Stories 3 and 4: projects as files, out and in, and the export of all of them.
 const { parse } = eventline;
@@ -16,22 +16,11 @@ const report = (page: Page) => page.getByTestId("file-report");
 const message = (page: Page) => page.locator("[data-sonner-toast]").first();
 const all = async (page: Page) => Object.entries(await storage(page)).filter(([k]) => k.startsWith(MODEL_KEY)).map(([, v]) => JSON.parse(v as string));
 
-interface File { name: string; text: string }
+type File = ReturnType<typeof unzip>[number];
 async function download(page: Page, item: string | RegExp) {
   const list = await openProjects(page);
   const [file] = await Promise.all([page.waitForEvent("download"), list.getByRole("menuitem", { name: item }).click()]);
   return { name: file.suggestedFilename(), bytes: fs.readFileSync(await file.path()) };
-}
-/** The files of a zip whose parts are stored as they are. */
-function unzip(b: Buffer): File[] {
-  const files: File[] = [];
-  for (let at = 0; b.readUInt32LE(at) === 0x04034b50; ) {
-    const [size, name, extra] = [b.readUInt32LE(at + 18), b.readUInt16LE(at + 26), b.readUInt16LE(at + 28)];
-    const from = at + 30 + name + extra;
-    files.push({ name: b.toString("utf8", at + 30, at + 30 + name), text: b.toString("utf8", from, from + size) });
-    at = from + size;
-  }
-  return files;
 }
 const pick = (page: Page, files: { name: string; text: string | Buffer }[]) =>
   page.getByTestId("open-files").setInputFiles(files.map((f) => ({ name: f.name, mimeType: "application/octet-stream", buffer: Buffer.from(f.text) })));

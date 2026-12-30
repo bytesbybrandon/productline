@@ -82,8 +82,9 @@ export function useProjectFiles(p: ProjectTab) {
   });
 
   const exportAll = attempt("Nothing was exported.", async () => {
-    const { exportFiles, zip } = await load();
-    const { files, unreadable } = exportFiles(p.everyProject(), `${THING}s`);
+    const { exportFiles, loadPrompts, zip } = await load();
+    const all = p.everyProject();
+    const { files, unreadable } = exportFiles(all, `${THING}s`, all.some((r) => r.practice?.status === "finished") ? await loadPrompts() : []);
     saveFile(ZIP, zip(files), "application/zip");
     p.exported();
     if (!unreadable.length) return void toast.success(`Every ${THING} is in ${ZIP}.`, { description: `To bring them back, unpack it and open the files in its ${THING}s folder.`, duration: READ_MS });

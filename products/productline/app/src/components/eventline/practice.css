@@ -1,0 +1,35 @@
+/* Practice in eventline's app (spec 099): the bar above an attempt, what stands above its text, and the list of prompts. */
+.pr-bar { display: flex; flex-shrink: 0; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0.5rem 1rem; border-bottom: 1px solid hsl(var(--border)); background: hsl(var(--muted)); font-size: 0.875rem; }
+.pr-bar h2 { overflow-wrap: anywhere; }
+.pr-bar h2:focus-visible, .pr-page h1:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+.pr-does { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-left: auto; }
+.pr-over { flex: 0 1 auto; margin-bottom: 0.75rem; padding: 0.5rem 0.75rem; border: 1px solid hsl(var(--border)); }
+.pr-over summary { font-weight: 600; cursor: pointer; }
+.pr-over > p { margin: 0.375rem 0; }
+.pr-over summary:focus-visible, .pr-list summary:focus-visible, .pr-past:focus-visible, .pr-ticks input:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
+.pr-reqs { display: grid; gap: 0.375rem; padding-left: 1.125rem; list-style: disc; }
+.pr-ticks { display: grid; gap: 0.25rem; margin-top: 0.375rem; }
+.pr-ticks label { display: flex; align-items: flex-start; gap: 0.625rem; min-height: 1.5rem; }
+/* Yellow, as an event: something that happened. */
+.pr-ticks input { flex: none; width: 1rem; height: 1rem; margin-top: 0.125rem; accent-color: #ffd400; }
+.pr-page { flex: 1; min-height: 0; overflow: auto; outline: none; }
+.pr-list { max-width: 50rem; margin: 0 auto; padding: 1rem 1rem 3rem; }
+.pr-back { max-width: 100%; margin: 0 0 1rem -0.75rem; }
+.pr-open { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-top: 1.25rem; padding: 0.75rem 1rem; border: 1px solid hsl(var(--input)); overflow-wrap: anywhere; }
+.pr-prompts { margin-top: 1.5rem; border-bottom: 1px solid hsl(var(--border)); }
+.pr-list details { border-top: 1px solid hsl(var(--border)); }
+.pr-list details[open] { padding-bottom: 1.5rem; }
+.pr-list summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; padding: 0.875rem 0; cursor: pointer; }
+.pr-list summary h2 { font-weight: 600; }
+.pr-list details > p { max-width: 44rem; }
+.pr-list .pr-reqs { list-style: "\2013\a0\a0"; }
+.pr-list h3 { margin: 1rem 0 0.375rem; font-size: 0.875rem; font-weight: 600; }
+.pr-past { min-height: 1.75rem; text-align: left; text-decoration: underline; text-underline-offset: 0.2em; }
+.pr-list button[aria-disabled] { opacity: 0.6; cursor: not-allowed; }
+@media (max-width: 899px) { .pr-does { margin-left: 0; } }
+@media (min-width: 900px) {
+  .pr-over { flex-shrink: 0; max-height: 50%; overflow: auto; }
+  /* With the notes in sight: the text below it is only read, so it gives up height. */
+  .pr-over.pr-review { max-height: 72%; }
+  .pr-over.pr-review ~ * .model-editor { min-height: 5rem; }
+}

@@ -140,9 +140,9 @@ function sizeShards(g, queries, { draft, tenancy }) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(N + E + C log C + (C + Q) · l + s · N), C commands, Q read models, l load lines, s streams
- * - Cyclomatic Complexity (CC): 16 measured (npm run measure), its callbacks at most 2; target <= 8, over target
- * - Branch Coverage: 96.7% measured (npm run measure, from lcov); target >= 90%
- * - CRAP Score: 16.0 measured (npm run measure); threshold <= 10, over threshold
+ * - Cyclomatic Complexity (CC): 19 measured (npm run measure), its callbacks at most 2; target <= 8, over target
+ * - Branch Coverage: 97.1% measured (npm run measure, from lcov); target >= 90%
+ * - CRAP Score: 19.0 measured (npm run measure); threshold <= 10, over threshold
  * - Caching: none
  */
 export function applyOps(g, doc) {
@@ -168,6 +168,8 @@ export function applyOps(g, doc) {
       size(s, handled, INSTANCE_RPS, INSTANCE_CONNECTIONS);
       s.commandLoads = Object.fromEntries(handled.map((o) => [o.name, formatLoad(sumLoad([o]))]));
     }
+    const asked = new Map(of('Q').map((o) => [o.key, o]));
+    for (const a of g.answers?.values() ?? []) a.load = formatLoad(sumLoad(a.keys.flatMap((k) => asked.get(k) ?? [])));
   }
   const requests = [...commands, ...of('Q')];
   // A serverless gateway is scaled by its platform, so it shows its load without a count.

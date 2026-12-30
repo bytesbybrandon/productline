@@ -23,8 +23,8 @@ const useDrawing = later(fetchDrawing, "the drawing couldn't be loaded");
 // Asked for before React draws the page, which takes a phone half a second (#571); another side has files of its own.
 if (!readLinkView(window.location.hash).side) useDrawing.ahead();
 
-/** An example never takes the place of something written, and is written where it can be seen. */
-const canStart = (p: ProjectTab, textless: boolean) => !textless && !p.readOnly && p.record.text.trim() === "";
+/** An example never takes the place of something written, is written where it can be seen, and may be what a practice attempt is compared with. */
+const canStart = (p: ProjectTab, textless: boolean) => !textless && !p.readOnly && !p.record.practice && p.record.text.trim() === "";
 
 /**
  * The edge between the text and the drawing (spec 078 FR-031): dragged, moved by key, or put back with a double click.
@@ -83,6 +83,8 @@ interface Props {
   overText?: ReactNode;
   sideSwitch?: ReactNode;
   underDrawing?: ReactNode;
+  /** What practice puts there. */
+  overDrawing?: ReactNode;
 }
 
 /**
@@ -96,7 +98,7 @@ interface Props {
  * - CRAP Score: 13.0 at full coverage; threshold <= 25
  * - Caching: the selected box's lines, on the drawing and the text
  */
-export function ModelPage({ p, v, textless, overText, sideSwitch, underDrawing }: Props) {
+export function ModelPage({ p, v, textless, overText, sideSwitch, underDrawing, overDrawing }: Props) {
   const textId = useId();
   const editor = useRef<EditorHandle>(null);
   const [split, saveSplit] = useChoice("split");
@@ -198,6 +200,7 @@ export function ModelPage({ p, v, textless, overText, sideSwitch, underDrawing }
       </section>
       {!textless && <Edge value={percent} onChange={(n) => saveSplit(String(n))} controls="model" />}
       <section aria-labelledby={`${textId}-title`} className="mp-drawing">
+        {overDrawing}
         <div className={sideSwitch ? "mp-head" : "sr-only"}>
           <h1 id={`${textId}-title`} className="text-sm font-semibold">
             Model
