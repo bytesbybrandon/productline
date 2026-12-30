@@ -658,3 +658,95 @@ test('#582: a calculation repeated in one statement is told once', () => { // co
   const twice = SALES({ shape: 'a: count(refunded*(id)) - count(refunded*(id)), b: sum(refunded*(id).seats), c: count(refunded), d: sum(sold*(id).seatz), e: sum(sold*(id).seatz) + sum(sold*(id).seat)' });
   assert.deepEqual(calcs(twice).map(([rule, , line, m]) => [rule, line, /"(\w+)" of/.exec(m)?.[1]]), [['unread-event', 7, undefined], ['unread-event', 7, undefined], ['read-unknown-field', 7, 'seatz'], ['read-unknown-field', 7, 'seat']]);
 });
+
+// ---- the checks of a first real model (#596 to #599) ----
+
+const told = (text, ...ids) => check(parse(text), { profile: 'eventmodeling' }).filter((f) => ids.includes(f.rule)).map((f) => [f.severity, f.line, f.message]);
+
+test('#596: a read of an event close to one the model has asks for the name that was meant', () => {
+  const pay = (read, more = '') => `${more}customer -> pay(orderId)\n  on [${read}*(orderId)]\n  --[count(${read}) > 0]--> []\n  --[default]--> [order-paid { orderId }]\nreadmodel R(orderId) = [${read}*(orderId)] => { orderId }\n${read} { orderId } -> w -> note(orderId)\n`;
+  const WHICH = '"order-payed", which nothing records or declares; did you mean "order-paid"?';
+  assert.deepEqual(told(pay('order-payed'), 'read-unknown-event', 'assumed-events'), [
+    ['warn', 1, `Command "customer -> pay" reads ${WHICH}`], ['warn', 5, `Read model "R" reads ${WHICH}`], ['warn', 6, `A policy starts on ${WHICH}`]], 'and it is not also assumed');
+  assert.deepEqual(told(pay('order-payed', 'event order-payed\n'), 'read-unknown-event', 'assumed-events'), [], 'declared: it comes from outside');
+  assert.deepEqual(told(pay('user-registered'), 'read-unknown-event', 'assumed-events').map((f) => f[0]), ['info'], 'close to nothing: assumed, as before');
+  assert.deepEqual(told(pay('order-paid'), 'read-unknown-event', 'assumed-events'), []);
+  for (const typed of ['rder-paid', 'xorder-paidy', 'zyder-paid', 'order-pa']) assert.equal(told(pay(typed), 'read-unknown-event').length, 3, `${typed}: two edits, anywhere`);
+  assert.deepEqual(told(pay('zyxer-paid'), 'read-unknown-event'), [], 'three edits');
+});
+
+test('#597: an external system that is also a service or an actor', () => {
+  const at = (also) => told(`system Shop {\n  external: stripe (payments), mailgun (mail)\n}\n${also}\n`, 'external-kind-conflict');
+  assert.deepEqual(at('service Stripe'), [['warn', 4, 'stripe is an external system and also declared as a service (line 4). Keep one: a service is part of your own system, an external is one you depend on']]);
+  assert.deepEqual(at('actor stripe'), [['warn', 4, 'stripe is an external system and also declared as an actor (line 4). Keep one: an actor uses your system, an external is one you depend on']]);
+  assert.deepEqual(at('service Payments\nactor customer'), []);
+});
+
+test('#598: a command that takes a set and decides in the boundary of one', () => {
+  const at = (params, args = 'orderId', on = '', key = 'orderId') => told(`boundary Order(${key})\nclerk -> cancel(${params}) in Order(${args})${on}\n  --[default]--> [cancelled { at: clock.wall() }]\n`, 'unsourced-boundary-key').map((f) => f[2]);
+  const says = (set, args = 'orderId', key = 'orderId') => [`Command "clerk -> cancel" takes "${set}" but decides in Order(${args}), the boundary of one; nothing gives it "${key}"`];
+  for (const [params, set] of [['orders', 'orders'], ['orderIds', 'orderIds'], ['late: list[Order]', 'late'], ['late: list[orderId]', 'late'], ['orders: list[text]', 'orders'], ['orders.except(recent)', 'orders'], ['reason, orders?', 'orders']]) assert.deepEqual(at(params), says(set), params);
+  assert.deepEqual(at('stories', 'storyId', '', 'storyId'), says('stories', 'storyId', 'storyId'));
+  assert.deepEqual(at('boxes', 'boxId', '', 'boxId'), says('boxes', 'boxId', 'boxId'));
+  for (const args of ['orders', 'orders.except(recent)']) assert.deepEqual(at('orders', args), says('orders', args), args);
+  for (const params of ['orders, orderId', 'order', 'amount', 'late', 'text, tags: list[text]', 'orders: number', '']) assert.deepEqual(at(params), [], params);
+  assert.deepEqual(at('id, orders', 'id'), [], 'the key under another name');
+  assert.deepEqual(at('orders', 'sorted(orderId, orderId)', '\n  on [cancelled*(orderId)]'), [], 'a fact it reads gives the key');
+  assert.deepEqual(at('orders', '"orders"'), []);
+});
+
+test('#599: a field without a source inside a nested shape, and an optional field that has one', () => {
+  const at = (shape) => told(`customer -> pay(orderId, customerId, note?)\n  --[default]--> [paid { orderId, customerId, note? }]\nreadmodel Orders(customerId) = [paid*(customerId)] => { ${shape} }\n`, 'unsourced-view-field', 'unsourced-event-field').map((f) => /shows (.*), which/.exec(f[2])[1]);
+  assert.deepEqual(at('orders: [{ orderId, price }]'), ['"price"']);
+  assert.deepEqual(at('who: { customerId, city? }, orders: [{ orderId, lines: [{ sku, n: count(paid*(customerId)) }] }]'), ['"city", "sku"']);
+  assert.deepEqual(at('price, orders: [{ price }]'), ['"price"'], 'one name is told once');
+  assert.deepEqual(at('note, orders: [{ orderId, note?, total: sum(a, b) }]'), []);
+  assert.deepEqual(at('note?'), []);
+});
+
+test('#596: a name with un, re, de or dis before one of its words is the other half of a pair, not a typo', () => {
+  const read = (known, name) => told(`user -> act(id)\n  --[default]--> [${known} { id }]\nreadmodel R(id) = [${name}*(id)] => { id }\n`, 'read-unknown-event', 'assumed-events').map((f) => f[0]);
+  const pairs = [['post-liked', 'post-unliked'], ['user-locked', 'user-unlocked'], ['card-linked', 'card-unlinked'], ['user-muted', 'user-unmuted'], ['order-opened', 'order-reopened'], ['invoice-sent', 'invoice-resent'], ['user-activated', 'user-deactivated'], ['card-connected', 'card-disconnected'], ['PostLiked', 'PostUnliked']];
+  for (const [a, b] of pairs) for (const [known, name] of [[a, b], [b, a]]) assert.deepEqual(read(known, name), ['info'], `${name}, with ${known} recorded`);
+  for (const [known, name] of [['order-paid', 'order-payed'], ['order-reopened', 'order-repoened'], ['post-unliked', 'post-unlikd'], ['OrderPaid', 'OrderPayed']]) assert.deepEqual(read(known, name), ['warn'], `${name}, with ${known} recorded`);
+});
+
+test('#596: skipping names that cannot be close changes no answer', () => {
+  const { eventTypos } = require('../lib/rules/profile');
+  const { nearest } = require('@productline/kernel/nearest');
+  let seed = 7; // fixed, so a failure repeats
+  const pick = (n) => { seed = (seed * 48271) % 2147483647; return seed % n; };
+  const letter = () => 'abcdnorst-19'[pick(12)]; // no e, i or u, so no name is another with un, re, de or dis before it
+  let hits = 0;
+  for (let i = 0; i < 500; i++) {
+    const names = [...new Set(Array.from({ length: 12 }, () => Array.from({ length: 5 + pick(5) }, letter).join('')))];
+    const typed = [...names[0]];
+    for (let edits = pick(4); edits > 0; edits--) typed.splice(pick(typed.length), pick(2), ...(pick(2) ? [letter()] : []));
+    const name = typed.join('');
+    const model = { views: [], events: new Map(names.map((n) => [n, { name: n, emittedBy: ['x'] }])), assumedEvents: () => [name] };
+    const want = name.length > 3 ? nearest(name, names) : undefined;
+    if (want) hits++;
+    assert.equal(eventTypos(model).get(name), want, `${name} among ${names}`);
+  }
+  assert.ok(hits > 100 && hits < 500, `${hits} of 500 are close`);
+});
+
+// ---- #370: filters, which the reader of a list may give ----
+
+const PAYMENTS = (params, shape = 'txId, status, amount') => `actor clerk\nclerk -> queue(txId, payeeId, status, amount)\n  --[default]--> [payment-queued { txId, payeeId, status, amount }]\nreadmodel Payments(${params}) = [payment-queued*(payeeId)] => { ${shape} } @query(returns=page)\n`;
+const filtered = (...a) => told(PAYMENTS(...a), 'read-unknown-field', 'unsourced-view-field');
+
+test('#370: a filter close to a field that exists asks for that field, and any other name is no typo', () => {
+  const typo = (name, near) => [['warn', 4, `Read model "Payments" is filtered by "${name}", a field neither it nor its events have; did you mean "${near}"?`]];
+  assert.deepEqual(filtered('payeeId, stauts?'), typo('stauts', 'status'));
+  assert.deepEqual(filtered('payeeId, amuont: range'), typo('amuont', 'amount'));
+  assert.deepEqual(filtered('payeeId, totl?', 'txId, total: sum(payment-queued*(payeeId).amount)'), typo('totl', 'total'), 'a field the read model computes');
+  for (const params of ['payeeId, status?, amount?: range', 'limit?, after?, search?: text', 'payeId', 'period: range']) assert.deepEqual(filtered(params), [], params);
+  assert.deepEqual(filtered('payeeId, total?', 'txId, total: sum(payment-queued*(payeeId).amount)'), []);
+  assert.deepEqual(told(PAYMENTS('payeeId, stauts?').replace(' { txId, payeeId, status, amount }]', ']'), 'read-unknown-field'), [], 'an event whose fields are not stated');
+});
+
+test('#370: a filter is no source of a field', () => {
+  assert.deepEqual(filtered('payeeId, region?', 'txId, region').map((f) => f[2].split(',')[0]), ['Read model "Payments" shows "region"']);
+  assert.deepEqual(filtered('payeeId, region', 'txId, region'), [], 'a key is');
+});

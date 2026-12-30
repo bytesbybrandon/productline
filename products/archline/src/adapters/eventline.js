@@ -313,7 +313,9 @@ export function translateEventlineModel(model) {
   draft.services = servicesFrom(model, owned, shardOf, b.usable);
   draft.ids = idsFrom(model, draft.services, b);
   draft.shards = [...new Set((model.boundaries || []).map(shardOf).filter(Boolean))];
-  draft.readModels = (model.views || []).map((v) => ({ key: b.viewKey(v), label: b.views.shown(v), name: v.name, params: (v.params || []).map(plainName), cache: caches.get(v) ?? null, update: v.update ?? null, context: v.context ?? null,
+  draft.readModels = (model.views || []).map((v) => ({ key: b.viewKey(v), label: b.views.shown(v), name: v.name,
+    // Its keys: a filter, with ? or as a range, may be left out, so it neither names the tenant nor picks a shard.
+    params: (v.paramDefs || []).filter((p) => !p.optional && p.type !== 'range').map((p) => p.name), cache: caches.get(v) ?? null, update: v.update ?? null, context: v.context ?? null,
     // The events it reads, so a microservice split can project it from the stores that record them.
     events: (v.sources || []).map((s) => s.name) }));
   // The operations a load can be written for, with what the model already says about repeats.

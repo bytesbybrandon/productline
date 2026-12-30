@@ -254,3 +254,15 @@ test('FR-032: a command that adds a row stays a form, and one that acts on a row
   const close = part(inbox, 'closeTicket');
   assert.deepEqual([close.row.list, close.inputs, close.gaps], ['Inbox', [], []], 'the row has the id, so nobody types it');
 });
+
+test('#370: a parameter with ? or a range filters a list, and only a key decides which screen a command goes on', () => {
+  const list = (params, fields = 'txId: id, payeeId: id, status: text, amount: number, note') => frontline(`system S {}\nactor Clerk {}\nreadmodel Payments(${params}) = [e*] => { ${fields} } @query(returns=page)\nClerk -> note(payeeId, text)\n  --[default]--> [noted { payeeId, text }]\n`, { parse, check });
+  const filters = (...a) => part(byName(list(...a), 'PaymentsScreen'), 'Payments').filters;
+  assert.deepEqual(filters('payeeId, status?, amount?: range'), [{ name: 'status', type: 'text', optional: true }, { name: 'amount', type: 'range', optional: true, of: 'number' }], 'the type of the field');
+  assert.deepEqual(filters('note?, period: range'), [{ name: 'note', type: null, optional: true }, { name: 'period', type: 'range', optional: false, of: null }]);
+  assert.deepEqual(filters('limit?, after?, search?: text'), [{ name: 'search', type: 'text', optional: true }], 'a name that is no field needs a type of its own');
+  assert.deepEqual(filters('payeeId?, txId?: id'), [], 'an id is not typed');
+  assert.deepEqual(filters('payeeId, status?', 'txId: id, status?: text')[0], { name: 'status', type: 'text', optional: true });
+  assert.deepEqual(list('payeeId, status?, amount?: range').screens.map((s) => [s.name, s.parts.map((p) => p.name)]), [['PaymentsScreen', ['Payments', 'note']]]);
+  assert.deepEqual(list('payeeId, status').screens.map((s) => s.name), ['PaymentsScreen', 'NoteScreen'], 'a key the command does not take');
+});
