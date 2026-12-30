@@ -406,4 +406,11 @@ test("an attempt is checked for language only, then by Event Modeling; a set cho
     await sure(page, "Finish");
     await expectSet(name);
   }
+
+  const saved = kept(paused);
+  await visit(page, saved, `#m=${idsOf(saved)[0]}`);
+  await expectSet("Language");
+  await sure(page, "Give up");
+  await expect(bar(page)).toHaveCount(0);
+  await expectSet("Event Modeling");
 });
