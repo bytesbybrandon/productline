@@ -112,3 +112,22 @@ test("the lines of a name in both texts", () => {
   assert.deepEqual(linesOfId(boxes, "evt:b-done", text, []), [[15, 15]]);
   assert.deepEqual(linesOfId(boxes, "cmd:gone", text, []), []);
 });
+
+test("each sender of one command has its own box, and two spellings that differ only by case have one (#502)", () => {
+  const m = ev.parse(`actor clerk { auth: session }
+actor manager { auth: session }
+context A {
+  clerk -> addRoom(id)
+    --[default]--> [room-added { id }]
+  manager -> addRoom(id)
+    --[default]--> [room-added { id }]
+  Manager -> addRoom(id)
+    --[default]--> [room-added { id }]
+}
+`);
+  const all = boxesIn(m);
+  const drawn = [...ev.render(m, "eventmodel", "svg", "light", {}).matchAll(/data-id="(actor:[^"]+)" data-kind="([^"]+)" data-label="([^"]+)" data-lines="([^"]+)"/g)].map((x) => x.slice(1));
+  assert.deepEqual(all.filter((b) => b.id.startsWith("actor:")).map((b) => [b.id, b.kind, b.label, b.lines.map((r) => r.join("-")).join(",")]), drawn);
+  assert.deepEqual(["clerk", "manager", "Manager"].map((name) => idOfName(m, all, name)), ["actor:addRoom", "actor:addRoom@manager", "actor:addRoom@manager"]);
+  assert.deepEqual(namesOfBox(m, all.find((b) => b.id === "actor:addRoom@manager")!), ["manager"]);
+});

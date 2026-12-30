@@ -10,11 +10,11 @@ const ids = (svg: string) => [...svg.matchAll(/<g class="nd" data-id="([^"]*)"/g
 const drawnIds = (page: Page) => board(page).locator(".nd").evaluateAll((els) => els.map((e) => (e as SVGGElement).dataset.id));
 const behind = (page: Page) => page.getByTestId("board-status");
 
-test("the event model beside the text has the boxes the command-line tool draws", async ({ page }) => {
+test("the event model beside the text has the boxes the command-line tool draws with the same set", async ({ page }) => {
   await blank(page);
   await modelText(page).fill(billing);
   await expect(box(page, "cmd:refundInvoice")).toBeVisible();
-  const svg = execFileSync(process.execPath, [cli, "diagram", "eventmodel", file("billing.dsl")], { encoding: "utf8", maxBuffer: 1e8 });
+  const svg = execFileSync(process.execPath, [cli, "diagram", "eventmodel", file("billing.dsl"), "--profile", "eventmodeling"], { encoding: "utf8", maxBuffer: 1e8 });
   expect(ids(svg).length).toBeGreaterThan(5);
   expect(await drawnIds(page)).toEqual(ids(svg));
 });
