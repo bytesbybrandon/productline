@@ -41,6 +41,7 @@ const REVISIONS: { rev: string; title: string; lines: string[]; where: ReactNode
       <>The API asks the cache instead of the read model.</>,
       <>Without a cache, a read model that gets more than {n(READ_NODE_RPS)} requests a second gets replicas, if its reads may lag.</>,
       <>A read that must be the latest (<C>PC/EC</C> or <C>PA/EC</C>) gets neither, since a copy can be behind.</>,
+      <>A store sharded by the field a read looks up spreads those reads, and says about how many shards they need. Writes are not in that number.</>,
       <>A <C>cdn</C> line answers reads before they arrive, {CDN_HIT * 100}% of them unless you say otherwise.</>,
       <>The response time is written down, not checked against the design yet.</>,
     ],

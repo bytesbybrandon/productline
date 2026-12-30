@@ -86,7 +86,7 @@ A change of line numbers alone makes no timeline entry.
 ## C. How many shards (515)
 
 - **C1**: The number of a sharded `store` is what `nodesFor` gives for the reads of its read models together, with the reads per node of the read check (10,000 a second). Reads that a cache or a CDN answers are left out, as there. Reads that may lag count for the store's replicas too.
-- **C2**: Box: `key-value · by orderId, about 5 shards`. One shard is not mentioned.
+- **C2**: Box: `key-value · by orderId, about 5 shards`. On the drawing there is no room for all of it, so the box says `about 5 shards`. One shard is not mentioned.
 - **C3**: Metrics: "Shards for reads: about 5", the sum over the stores, always with "about", and only when there is a number. `archline-axi metrics` has `shards` always, empty without one, as `burst` is.
 - **C4**: Trace of the store: "About 5 shards, for `OrderMap (50k rps)`, line 5. This counts on reads that spread evenly over `orderId`, and on 10,000 reads a second for each shard. Writes are not in the number."
 - **C5**: No number where it would be wrong: when a read model with load is not looked up by the shard field, since each read then goes to every shard, and with a store for each tenant.

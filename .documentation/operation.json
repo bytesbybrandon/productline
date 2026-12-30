@@ -1,37 +1,93 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "541e758cc22b6847c1b9fb7b9aafc4a3b8a4e556d30acd5c57b4899bbf5ee20e",
-  "source_fingerprint": "63f2b4cde2ccf0718839a4bef9854c32b669a58d5e4385ac310453cd9a34772e",
-  "checkpoint_hash": "ee2ac88620c4bb3935673c15272431be324a1faea006cf3c1d0a637172111d45",
+  "plan_hash": "f35e77ef6a8066a05ea8d45c3b01e49d82233f3f6892eb851abcc35bfe42f63e",
+  "source_fingerprint": "19aff0adc6c9cab71c0d03ffda9b80ce7231f42bfa1a5cc60a2e752c63c3715b",
+  "checkpoint_hash": "c9e2657615ffde58e51ad150e35908ca33e27e058a0940d5122ac2a1189c1e1b",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/archline/docs/spec/REQUIREMENTS.md",
+      "path": "products/productline/app/src/docs/ReadingTheDiagram.tsx",
       "status": "completed",
-      "output_hash": "c1b5063334592a7fc3b972160fe77c917d6a3c4d676190921d1637005954ed8b"
+      "output_hash": "9f87f19c042ed7493459991d6938090b5f901554c13ee0a2e8359bb88c615ae6"
     },
     {
       "id": "OP-002",
       "type": "edit",
-      "path": "products/productline/app/docs/design-gaps.md",
+      "path": "products/productline/app/src/docs/LoadsAndPromises.tsx",
       "status": "completed",
-      "output_hash": "1b0a22e556c3eed05bf3b1ed4229a7512d984313c753cfd86eabf4f90a8d6b6a"
+      "output_hash": "aa1ab8ac8fe8f130eba241d5cecbd5d1c9182dd9906eb05042bb110da3de55bc"
     },
     {
       "id": "OP-003",
       "type": "edit",
-      "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
+      "path": "products/productline/app/src/docs/ArchLanguage.tsx",
       "status": "completed",
-      "output_hash": "2a573ce40eeaca2bbe2a04544cc8f757da3c9448c3ced2399933634d0af20013"
+      "output_hash": "24fdb058bd779a23a9218175899cd843b6175f320e48141a7ead913c71f5ed5b"
     },
     {
       "id": "OP-004",
       "type": "edit",
-      "path": "products/eventline/docs/ARCHITECTURE.md",
+      "path": "products/archline/ARCHLINE-AXI.md",
       "status": "completed",
-      "output_hash": "91fb653fc4f83dce92526cf9730f08a4934c3922574aaa6673dfa27303c28469"
+      "output_hash": "172d353a05cef052e848a54be7521f7c92e2de6fa02e2e9a2b99f2d778c70e2f"
+    },
+    {
+      "id": "OP-005",
+      "type": "edit",
+      "path": "products/archline/docs/design/archline-extension.md",
+      "status": "completed",
+      "output_hash": "b671a8f9ed48b66d5d97928eca4f6be9ea50aec7b68dbbcaad44bc040306cfce"
+    },
+    {
+      "id": "OP-006",
+      "type": "edit",
+      "path": "products/archline/docs/architecture/README.md",
+      "status": "completed",
+      "output_hash": "4e7e2f58b8a88da8a2119efff62685aa17c345bfdb7e40a1d4e0809eef9cbcfc"
+    },
+    {
+      "id": "OP-007",
+      "type": "edit",
+      "path": "products/archline/docs/adr/0009-style-axes-and-topology.md",
+      "status": "completed",
+      "output_hash": "fdd2d7bacd358a8f96dc3ff9a78d12c220930ff3797e454c6921744f9a4bc945"
+    },
+    {
+      "id": "OP-008",
+      "type": "edit",
+      "path": "products/archline/specs/002-engine-findings/spec.md",
+      "status": "completed",
+      "output_hash": "2b5b603f101399534959a42d490c907613815370c98bf7e5f2552404a0959e52"
+    },
+    {
+      "id": "OP-009",
+      "type": "edit",
+      "path": "products/archline/specs/009-dyad-engine/spec.md",
+      "status": "completed",
+      "output_hash": "1de769d5a8d7da91650dec40cc4e20feba2d66df997e0f8554306213c4e8a6cc"
+    },
+    {
+      "id": "OP-010",
+      "type": "edit",
+      "path": "products/archline/specs/013-archline-axi/walkthrough.md",
+      "status": "completed",
+      "output_hash": "79c77704781a536fc8a66ce65abf5fc1cedbfd3ff68c8d50094d176f1e152b49"
+    },
+    {
+      "id": "OP-011",
+      "type": "edit",
+      "path": "products/archline/specs/015-box-origins/spec.md",
+      "status": "completed",
+      "output_hash": "d555a839fef3abd81faa898ad3f6f51e248a052432fde93f6ff90be85de40a33"
+    },
+    {
+      "id": "OP-012",
+      "type": "edit",
+      "path": "products/archline/STATE.md",
+      "status": "completed",
+      "output_hash": "04f12a560585f0a766fd4d008b90c5ad0ae513b65c4db8bc442441294e87a6be"
     }
   ]
 }

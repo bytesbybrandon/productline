@@ -1,5 +1,8 @@
 # STATE: archline
 
+This is the record of December 2026, from before the engine was replaced (spec 009); it is not kept up to date.
+What holds today is in [docs/architecture/README.md](docs/architecture/README.md).
+
 Current: phase 5, iteration 0, milestone M1. Greenfield.
 
 Done:
@@ -34,7 +37,7 @@ Cost so far: ~1 context window, 0 CI runs, 2 owner touch-points (plan/brief appr
 
 Decisions made without owner:
 
-- New repo/tool; scaffold in `C:\Users\brand\Desktop\Ideas\archline`. Guardrail: approved by owner in chat.
+- New repo/tool, in a folder of its own. Guardrail: approved by owner in chat.
 - Reuse strategy: depend on `eventline-axi`, copy small app-shell patterns only (no fork/core merge). Guardrail: owner asked to assert; minimizes drift and keeps eventline non-C4.
 - 2-way connectivity = generate/trace/re-import/re-apply (manual action), not realtime sync. Guardrail: owner approved.
 - MVP scope: deterministic rule engine + params, no AI/hosted storage/auth/realtime. Guardrail: owner approved.
