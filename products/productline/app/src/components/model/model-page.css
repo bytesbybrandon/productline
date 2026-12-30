@@ -32,7 +32,13 @@
 /* A pressed button keeps its colour under the pointer: the lighter one leaves its words under 4.5 to 1. */
 .canvas-tools [aria-pressed="true"]:hover { background: hsl(var(--primary)); }
 /* On a narrow screen the diagrams scroll sideways, and the options stay in view. */
-.mb .mb-tabs { justify-content: flex-start; min-width: 0; padding: 2px; overflow-x: auto; scrollbar-width: none; }
+.mb .mb-tabs { justify-content: flex-start; min-width: 0; padding: 2px; overflow-x: auto; scrollbar-width: none; scroll-padding-inline: 2rem; }
+/* An end that goes on fades out; the room above keeps a tab that has the keyboard's focus clear of it. */
+@media (forced-colors: none) {
+  .mb-tabs:is([data-more-left], [data-more-right]) { mask-image: linear-gradient(to right, transparent, #000 var(--mb-left, 0px), #000 calc(100% - var(--mb-right, 0px)), transparent); }
+  .mb-tabs[data-more-left] { --mb-left: 2rem; }
+  .mb-tabs[data-more-right] { --mb-right: 2rem; }
+}
 .mb-tabs [role="tab"] { min-height: 1.75rem; padding-block: 0; }
 /* Fainter than the ones that can be chosen, and still 3 to 1 on the page in both modes. */
 .mb-tabs [role="tab"]:disabled { pointer-events: auto; cursor: not-allowed; opacity: 0.7; }

@@ -356,6 +356,20 @@ const engineVersion: Plugin = {
   load: (id) => (id.endsWith("/eventline-axi/package.json") || id === eventline("package.json") ? JSON.stringify({ version: JSON.parse(fs.readFileSync(id, "utf8")).version }) : undefined),
 };
 
+// eventline's rules without why and example, which no page shows: "why" links to the docs site. Completion reads a rule's title and the findings its fix,
+// and the kernel takes no rule without a why once frontline's rules join them.
+// Written from the package on every build, as products/eventline/scripts/build-site.js does for eventline's site.
+const shortRules: Plugin = {
+  name: "short-rules",
+  enforce: "pre",
+  load(id) {
+    if (!id.endsWith("/eventline-axi/lib/rules/catalogue.js")) return;
+    const { BY_ID: _, ...catalogue } = createRequire(import.meta.url)(id);
+    const short = JSON.stringify(catalogue, (key, value) => (key === "example" ? undefined : key === "why" ? "See the docs." : value));
+    return `const c = ${short};\nc.BY_ID = new Map(c.RULES.map((r) => [r.id, r]));\nmodule.exports = c;`;
+  },
+};
+
 // Each build's base, route copies and output folder.
 const BUILDS = {
   archline: { base: pages.archline, routes: ROUTES, outDir: "dist" },
@@ -394,7 +408,7 @@ export default defineConfig(({ mode }) => {
     define: { __SITE_BASE__: JSON.stringify(pages.site), __ARCHLINE_BASE__: JSON.stringify(pages.archline), __EVENTLINE_BASE__: JSON.stringify(pages.root), __FRONTLINE_BASE__: JSON.stringify(pages.frontline), ...(build === "frontline" && { __FRONTLINE_HELP__: cli("help"), __FRONTLINE_VERSION__: cli("--version") }) },
     // The manifest lets scripts/check-route-weights.mjs follow each route's chunks (spec 010 SC-007).
     build: { manifest: true, outDir },
-    plugins: [engineVersion, pageSwaps(build), react(), routeCopies(routes), moduleGraphCheck(build), ...(build === "productline" || build === "eventline" ? [noTextDiagrams, laterTimeline] : [])],
+    plugins: [engineVersion, shortRules, pageSwaps(build), react(), routeCopies(routes), moduleGraphCheck(build), ...(build === "productline" || build === "eventline" ? [noTextDiagrams, laterTimeline] : [])],
     // The kept files are UMD: prebundled, the dev server reads them as CommonJS, as the build does (spec 074 FR-003).
     optimizeDeps: { include: Object.keys(KEPT) },
     resolve: {

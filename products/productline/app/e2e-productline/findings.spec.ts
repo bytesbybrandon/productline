@@ -46,6 +46,25 @@ function validated(text: string, name: string, dir: string): { severity: string;
   return JSON.parse(run());
 }
 
+test("no build ships a rule's why or example, which no page shows", () => {
+  const { RULES } = createRequire(import.meta.url)("../../node_modules/eventline-axi/lib/rules/catalogue.js") as { RULES: { id: string; why: string; fix: string; example?: { bad: string } }[] };
+  // As far as the first character that a minifier may write in another way.
+  const start = (text: string) => text.split(/["'`\\\n]/)[0];
+  const built = (dist: string) => {
+    const assets = new URL(`../${dist}/assets/`, import.meta.url);
+    return fs.readdirSync(assets).filter((f) => f.endsWith(".js")).map((f) => fs.readFileSync(new URL(f, assets), "utf8")).join("\n");
+  };
+  const long = (text?: string): text is string => !!text && start(text).length > 25;
+  for (const dist of ["dist", "dist-productline", "dist-eventline", "dist-frontline"]) {
+    const js = built(dist);
+    expect(RULES.filter((r) => [r.why, r.example?.bad].some((text) => long(text) && js.includes(start(text)))).map((r) => r.id), dist).toEqual([]);
+  }
+  const fixes = RULES.filter((r) => long(r.fix));
+  const js = built("dist-productline");
+  expect(fixes.length).toBeGreaterThan(50);
+  expect(fixes.filter((r) => !js.includes(start(r.fix))).map((r) => r.id)).toEqual([]);
+});
+
 test("scenario 1: the summary counts, and the list says what is wrong, how to fix it, where and why", async ({ page }) => {
   await open(page, faulty);
   await expect(summary(page)).toHaveText(/Checks: 1 error, 1 warning, \d+ hints?/);

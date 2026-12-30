@@ -167,6 +167,23 @@ function Notices({ behind, drawn, told }: { behind?: string | null; drawn: boole
   );
 }
 
+/** Says on the row of diagrams at which ends it goes on, so model-page.css fades those: people see that there is more. */
+function markEnds(row: HTMLDivElement | null) {
+  if (!row) return;
+  const mark = () => {
+    row.toggleAttribute("data-more-left", row.scrollLeft > 1);
+    row.toggleAttribute("data-more-right", row.scrollLeft + row.clientWidth < row.scrollWidth - 1);
+  };
+  const watch = new ResizeObserver(mark);
+  // The tabs too: they grow when their font arrives.
+  for (const el of [row, ...row.children]) watch.observe(el);
+  row.addEventListener("scroll", mark, { passive: true });
+  return () => {
+    watch.disconnect();
+    row.removeEventListener("scroll", mark);
+  };
+}
+
 const useTimeline = later(loadTimeline, "the timeline couldn't be loaded");
 
 /** In the drawing's place while the timeline's own code is on its way, which is asked for when it is first drawn. */
@@ -284,7 +301,7 @@ export function ModelBoard({ engine, model, error, v, places, badges, onOpen, on
     >
       <ContextBar rows={rows} shown={shown} names={names} onOpen={onOpen} onFind={onFind} onTold={places.setTold} />
       <div className="mb-bars">
-        <TabsList className="mb-tabs h-8 rounded-xl" aria-label="Diagram, all derived from the model">
+        <TabsList ref={markEnds} className="mb-tabs h-8 rounded-xl" aria-label="Diagram, all derived from the model">
           {diagramsOf(model).map((d) => (
             <TabsTrigger key={d.kind} value={d.kind} disabled={!!d.reason} title={d.reason} className="text-xs">
               {d.name}

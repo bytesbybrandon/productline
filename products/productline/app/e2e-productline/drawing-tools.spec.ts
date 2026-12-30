@@ -52,6 +52,21 @@ test("the timeline's own code is asked for when it is first drawn, also by a lin
   await expect.poll(() => selected(page)).toEqual(["cmd:refundInvoice"]);
 });
 
+test("the row of diagrams fades at an end that goes on, and nowhere when all of it fits or in forced colours", async ({ page }) => {
+  const row = page.getByRole("tablist", { name: "Diagram, all derived from the model" });
+  const ends = () => row.evaluate((el) => [el.hasAttribute("data-more-left"), el.hasAttribute("data-more-right"), getComputedStyle(el).maskImage !== "none"]);
+  await open(page);
+  expect(await ends()).toEqual([false, false, false]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(ends).toEqual([false, true, true]);
+  await row.evaluate((el) => (el.scrollLeft = 20));
+  await expect.poll(ends).toEqual([true, true, true]);
+  await tab(page, "Flows").click();
+  await expect.poll(ends).toEqual([true, false, true]);
+  await page.emulateMedia({ forcedColors: "active" });
+  expect(await ends()).toEqual([true, false, false]);
+});
+
 test("a diagram the model has nothing for says what to write, and leaves when its last part goes", async ({ page }) => {
   await open(page);
   await tab(page, "Flows").click();
