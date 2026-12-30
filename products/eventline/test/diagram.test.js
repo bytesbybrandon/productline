@@ -973,7 +973,7 @@ test('repeats svg: the mark, the attributes, the original link, and the legend e
   assert.doesNotMatch(svg, / id="rep:/, 'no DOM id on a repeat');
   assert.doesNotMatch(svg, /data-id="rep:[^"]*"[^>]*data-lines/);
   assert.match(svg, /↻ = repeat of an element drawn elsewhere/);
-  assert.doesNotMatch(render(load('billing.dsl'), 'eventmodel', 'svg', 'dark'), /↻/);
+  assert.doesNotMatch(render(load('payment-webhook.dsl'), 'eventmodel', 'svg', 'dark'), /↻/);
 });
 
 /* #205: a read model no recorded event feeds sits just before its first reader, drawn once. */

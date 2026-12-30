@@ -395,13 +395,14 @@
      {
       "name": "user-banned",
       "wildcard": true,
-      "args": "userId, window: 15m"
+      "args": "userId",
+      "alias": "bans"
      }
     ],
     "from": [],
     "branches": [
      {
-      "guard": "count(user-banned) > 0",
+      "guard": "bans.latest.until > clock.wall()",
       "default": false,
       "emits": [],
       "reject": "ALREADY_BANNED",
@@ -418,10 +419,11 @@
           "name": "userId"
          },
          {
-          "name": "duration"
+          "name": "until",
+          "expr": "clock.wall() + duration"
          }
         ],
-        "payload": "userId, duration"
+        "payload": "userId, until: clock.wall() + duration"
        }
       ],
       "reject": null,
@@ -712,7 +714,8 @@
       "name": "userId"
      },
      {
-      "name": "duration"
+      "name": "until",
+      "expr": "clock.wall() + duration"
      }
     ],
     "declared": null
@@ -1102,7 +1105,7 @@
       "append user-banned"
      ],
      "refusals": [
-      "rejects ALREADY_BANNED if count(user-banned) > 0"
+      "rejects ALREADY_BANNED if bans.latest.until > clo…"
      ],
      "fullNotes": [],
      "checks": []
@@ -1428,7 +1431,7 @@
      "from": "evt:user-banned",
      "to": "cmd:applyTemporaryBan",
      "kind": "decides",
-     "label": "*, window 15m"
+     "label": "*, as bans"
     },
     {
      "from": "evt:user-auth-succeeded",
