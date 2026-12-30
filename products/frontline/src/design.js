@@ -85,8 +85,8 @@ function inputs(p, example) {
   return drawn.join('') + (used ? note(`Example from the scenario ${quote([example.scenario])}`) : '');
 }
 
-// A range is asked for as two values of its field's type, and either may be left out.
-const filter = (f) => (f.type === 'range' ? ['from', 'to'].map((end) => input({ name: `${f.name} ${end}`, type: f.of, optional: true })).join('') : input(f));
+// A range is asked for as two values of its field's type.
+const filter = (f) => (f.type === 'range' ? ['from', 'to'].map((end) => input({ name: `${f.name} ${end}`, type: f.of, optional: f.optional })).join('') : input(f));
 
 const refusal = (r) => (r.message === null ? film(`${r.code} has no message`) : `<p class="g-error" role="alert">${esc(r.message)}</p>`);
 
