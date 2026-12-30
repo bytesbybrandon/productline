@@ -22,19 +22,19 @@ export function edgesOf(draft) {
 }
 
 /**
- * The edges of one policy: its trigger, its call when it sends a command, and its append when it records events.
+ * The edges of one policy: its trigger, a call for each command it sends (spec 015 A8), and its append when it records events.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
- * - Complexity: O(1)
- * - Cyclomatic Complexity (CC): 6 measured; target <= 8
- * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 6.0 measured; threshold <= 10
+ * - Complexity: O(k) where k = the commands it sends
+ * - Cyclomatic Complexity (CC): 5 measured (npm run measure); target <= 8
+ * - Branch Coverage: 100% measured (npm run measure, from lcov); target >= 90%
+ * - CRAP Score: 5.0 measured (npm run measure); threshold <= 10
  * - Caching: none
  */
 const policyEdges = ({ runner, trigger, calls, emits }) => [
   { from: '@store', to: runner, rel: 'trigger', label: trigger ?? 'schedule', ...(calls.length ? { calls } : {}) },
-  ...(calls.length ? [{ from: runner, to: '@api', rel: 'call', label: calls[0] }] : []),
+  ...calls.map((label) => ({ from: runner, to: '@api', rel: 'call', label })),
   ...(emits.length ? [{ from: runner, to: '@store', rel: 'append', label: 'append', events: emits, ...(trigger ? { trigger } : {}) }] : []),
 ];
 

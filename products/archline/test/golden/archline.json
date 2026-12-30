@@ -1591,7 +1591,12 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
@@ -1985,14 +1990,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 19,
+      "components": 18,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -2009,7 +2019,6 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
@@ -2024,7 +2033,6 @@
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[query]-> cache:Bergcache",
-        "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
@@ -2042,7 +2050,7 @@
       ],
       "mode": "eda",
       "nodes": [
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"detail\":\"not modeled\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"TweetFeed Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserTimeline Service\",\"role\":\"microservice\"}",
@@ -2054,7 +2062,6 @@
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
         "{\"kind\":\"read-model\",\"label\":\"TweetDetails\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserProfile\",\"role\":\"read-model\"}",
@@ -2403,14 +2410,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 22,
+      "components": 21,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -2444,7 +2456,6 @@
         "relay:UserFollows Outbox Relay -[publish]-> event-bus:Event Bus",
         "relay:UserTimeline Outbox Relay -[publish]-> event-bus:Event Bus",
         "service:Core Service -[query]-> cache:Bergcache",
-        "service:Core Service -[query]-> database:Core Database",
         "service:TweetFeed Service -[query]-> database:TweetFeed Database",
         "service:TweetFeed Service -[write]-> database:TweetFeed Database",
         "service:UserFollows Service -[query]-> database:UserFollows Database",
@@ -2462,7 +2473,7 @@
       ],
       "mode": "eda",
       "nodes": [
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"detail\":\"not modeled\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"TweetFeed Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserTimeline Service\",\"role\":\"microservice\"}",
@@ -2473,7 +2484,6 @@
         "{\"kind\":\"client\",\"label\":\"Admin\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
-        "{\"kind\":\"database\",\"label\":\"Core Database\",\"role\":\"store\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
         "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
         "{\"kind\":\"read-model\",\"label\":\"TweetDetails\",\"role\":\"read-model\"}",
@@ -2826,14 +2836,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 18,
+      "components": 17,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -2859,7 +2874,6 @@
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[query]-> cache:Bergcache",
-        "service:Core Service -[query]-> database:Core Database",
         "service:TweetFeed Service -[query]-> database:TweetFeed Database",
         "service:TweetFeed Service -[tweet-liked]-> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
         "service:TweetFeed Service -[write]-> database:TweetFeed Database",
@@ -2879,7 +2893,7 @@
       ],
       "mode": "request-response",
       "nodes": [
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"detail\":\"not modeled\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"TweetFeed Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserTimeline Service\",\"role\":\"microservice\"}",
@@ -2890,7 +2904,6 @@
         "{\"kind\":\"client\",\"label\":\"Admin\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
-        "{\"kind\":\"database\",\"label\":\"Core Database\",\"role\":\"store\"}",
         "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
         "{\"kind\":\"read-model\",\"label\":\"TweetDetails\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserProfile\",\"role\":\"read-model\"}",
@@ -4099,7 +4112,11 @@
           "unavailable-shard-request-received"
         ],
         "unboundCommands": [
-          "authenticate"
+          "authenticate",
+          "applyTemporaryBan"
+        ],
+        "unwritten": [
+          "applyTemporaryBan"
         ]
       },
       "positions": {}
@@ -4385,7 +4402,11 @@
           "unavailable-shard-request-received"
         ],
         "unboundCommands": [
-          "authenticate"
+          "authenticate",
+          "applyTemporaryBan"
+        ],
+        "unwritten": [
+          "applyTemporaryBan"
         ]
       },
       "positions": {}
@@ -4684,7 +4705,11 @@
           "unavailable-shard-request-received"
         ],
         "unboundCommands": [
-          "authenticate"
+          "authenticate",
+          "applyTemporaryBan"
+        ],
+        "unwritten": [
+          "applyTemporaryBan"
         ]
       },
       "positions": {}
@@ -4987,7 +5012,11 @@
           "unavailable-shard-request-received"
         ],
         "unboundCommands": [
-          "authenticate"
+          "authenticate",
+          "applyTemporaryBan"
+        ],
+        "unwritten": [
+          "applyTemporaryBan"
         ]
       },
       "positions": {}
@@ -5571,10 +5600,8 @@
         "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Payments Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Shipping Event Store -[publish]-> event-bus:Event Bus",
-        "gateway:API Gateway -[capturePayment]-> service:Payments Service",
         "gateway:API Gateway -[placeOrder]-> service:Orders Service",
         "gateway:API Gateway -[query]-> service:Orders Service",
-        "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
         "service:Orders Service -[append]-> event-store:Orders Event Store",
         "service:Orders Service -[query]-> event-store:Orders Event Store",
         "service:Orders Service -[query]-> read-model:OrderStatus",
@@ -5860,10 +5887,8 @@
         "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
         "event-bus:Event Bus -[payment-captured]~> worker:packer {\"calls\":[\"shipParcel\"]}",
         "event-bus:Event Bus -[project]~> read-model:OrderStatus",
-        "gateway:API Gateway -[capturePayment]-> service:Payments Service",
         "gateway:API Gateway -[placeOrder]-> service:Orders Service",
         "gateway:API Gateway -[query]-> service:Orders Service",
-        "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
         "relay:Orders Outbox Relay -[publish]-> event-bus:Event Bus",
         "relay:Payments Outbox Relay -[publish]-> event-bus:Event Bus",
         "relay:Shipping Outbox Relay -[publish]-> event-bus:Event Bus",
@@ -6151,10 +6176,8 @@
         "database:Orders Database -[project]~> read-model:OrderStatus",
         "database:Payments Database -[project]~> read-model:OrderStatus",
         "database:Shipping Database -[project]~> read-model:OrderStatus",
-        "gateway:API Gateway -[capturePayment]-> service:Payments Service",
         "gateway:API Gateway -[placeOrder]-> service:Orders Service",
         "gateway:API Gateway -[query]-> service:Orders Service",
-        "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
         "service:Orders Service -[order-placed]-> worker:charger {\"calls\":[\"capturePayment\"]}",
         "service:Orders Service -[query]-> database:Orders Database",
         "service:Orders Service -[query]-> read-model:OrderStatus",
@@ -6288,7 +6311,11 @@
           "orphan-handled"
         ],
         "unboundCommands": [
-          "CreateUser"
+          "CreateUser",
+          "SendWelcome"
+        ],
+        "unwritten": [
+          "SendWelcome"
         ]
       },
       "positions": {}
@@ -6427,7 +6454,11 @@
           "orphan-handled"
         ],
         "unboundCommands": [
-          "CreateUser"
+          "CreateUser",
+          "SendWelcome"
+        ],
+        "unwritten": [
+          "SendWelcome"
         ]
       },
       "positions": {}
@@ -6452,7 +6483,7 @@
         "event-bus:Event Bus -[orphan-event]~> automation:orphan-event policy",
         "event-bus:Event Bus -[user-created]~> service:UserCreator {\"calls\":[\"SendWelcome\"]}",
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
-        "gateway:API Gateway -[route]-> service:Core Service",
+        "gateway:API Gateway -[CreateUser]-> service:Core Service",
         "service:Core Service -[append]-> event-store:Core Event Store",
         "service:Core Service -[query]-> event-store:Core Event Store",
         "service:UserCreator -[SendWelcome]-> service:Core Service"
@@ -6570,7 +6601,11 @@
           "orphan-handled"
         ],
         "unboundCommands": [
-          "CreateUser"
+          "CreateUser",
+          "SendWelcome"
+        ],
+        "unwritten": [
+          "SendWelcome"
         ]
       },
       "positions": {}
@@ -6595,7 +6630,7 @@
         "database:Core Database -[outbox events]~> relay:Core Outbox Relay",
         "event-bus:Event Bus -[orphan-event]~> automation:orphan-event policy",
         "event-bus:Event Bus -[user-created]~> service:UserCreator {\"calls\":[\"SendWelcome\"]}",
-        "gateway:API Gateway -[route]-> service:Core Service",
+        "gateway:API Gateway -[CreateUser]-> service:Core Service",
         "relay:Core Outbox Relay -[publish]-> event-bus:Event Bus",
         "service:Core Service -[query]-> database:Core Database",
         "service:Core Service -[write]-> database:Core Database",
@@ -6715,7 +6750,11 @@
           "orphan-handled"
         ],
         "unboundCommands": [
-          "CreateUser"
+          "CreateUser",
+          "SendWelcome"
+        ],
+        "unwritten": [
+          "SendWelcome"
         ]
       },
       "positions": {}
@@ -6737,7 +6776,7 @@
       "edges": [
         "automation:orphan-event policy -[write]-> database:Core Database",
         "client:User -[CreateUser]-> gateway:API Gateway",
-        "gateway:API Gateway -[route]-> service:Core Service",
+        "gateway:API Gateway -[CreateUser]-> service:Core Service",
         "service:Core Service -[orphan-event]-> automation:orphan-event policy",
         "service:Core Service -[query]-> database:Core Database",
         "service:Core Service -[user-created]-> service:UserCreator {\"calls\":[\"SendWelcome\"]}",
@@ -6884,7 +6923,11 @@
           "item-added"
         ],
         "unboundCommands": [
-          "addItem"
+          "addItem",
+          "recount"
+        ],
+        "unwritten": [
+          "recount"
         ]
       },
       "positions": {}
@@ -7054,7 +7097,11 @@
           "item-added"
         ],
         "unboundCommands": [
-          "addItem"
+          "addItem",
+          "recount"
+        ],
+        "unwritten": [
+          "recount"
         ]
       },
       "positions": {}
@@ -7078,8 +7125,8 @@
         "event-store:Core Event Store -[project]~> read-model:ItemCount",
         "event-store:Core Event Store -[project]~> read-model:ListItems",
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
+        "gateway:API Gateway -[addItem]-> service:Core Service",
         "gateway:API Gateway -[query]-> service:Core Service",
-        "gateway:API Gateway -[route]-> service:Core Service",
         "gateway:API Gateway -[schedule]-> worker:counter {\"calls\":[\"recount\"]}",
         "service:Core Service -[append]-> event-store:Core Event Store",
         "service:Core Service -[query]-> event-store:Core Event Store",
@@ -7229,7 +7276,11 @@
           "item-added"
         ],
         "unboundCommands": [
-          "addItem"
+          "addItem",
+          "recount"
+        ],
+        "unwritten": [
+          "recount"
         ]
       },
       "positions": {}
@@ -7253,8 +7304,8 @@
         "database:Core Database -[outbox events]~> relay:Core Outbox Relay",
         "database:Core Database -[project]~> read-model:ItemCount",
         "database:Core Database -[project]~> read-model:ListItems",
+        "gateway:API Gateway -[addItem]-> service:Core Service",
         "gateway:API Gateway -[query]-> service:Core Service",
-        "gateway:API Gateway -[route]-> service:Core Service",
         "gateway:API Gateway -[schedule]-> worker:counter {\"calls\":[\"recount\"]}",
         "relay:Core Outbox Relay -[publish]-> event-bus:Event Bus",
         "service:Core Service -[query]-> database:Core Database",
@@ -7406,7 +7457,11 @@
           "item-added"
         ],
         "unboundCommands": [
-          "addItem"
+          "addItem",
+          "recount"
+        ],
+        "unwritten": [
+          "recount"
         ]
       },
       "positions": {}
@@ -7429,8 +7484,8 @@
         "client:User -[addItem]-> gateway:API Gateway",
         "database:Core Database -[project]~> read-model:ItemCount",
         "database:Core Database -[project]~> read-model:ListItems",
+        "gateway:API Gateway -[addItem]-> service:Core Service",
         "gateway:API Gateway -[query]-> service:Core Service",
-        "gateway:API Gateway -[route]-> service:Core Service",
         "gateway:API Gateway -[schedule]-> worker:counter {\"calls\":[\"recount\"]}",
         "service:Core Service -[query]-> database:Core Database",
         "service:Core Service -[query]-> read-model:ItemCount",
@@ -7790,14 +7845,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 21,
+      "components": 20,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -7814,27 +7874,25 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> function:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> function:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
         "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
-        "function:Core Function -[query]-> cache:Bergcache",
-        "function:Core Function -[query]-> event-store:Core Event Store",
         "function:deleteTweet -[query, append]-> event-store:TweetFeed Event Store",
         "function:followUser -[query, append]-> event-store:UserFollows Event Store",
         "function:likeTweet -[query, append]-> event-store:TweetFeed Event Store",
-        "function:notification-worker -[sendLikeNotification]-> function:Core Function",
+        "function:notification-worker -[sendLikeNotification]-> function:sendLikeNotification",
         "function:postTweet -[query, append]-> event-store:UserTimeline Event Store",
         "function:postTweet -[query]-> cache:Bergcache",
         "function:retweet -[query, append]-> event-store:TweetFeed Event Store",
+        "function:sendLikeNotification -[query]-> cache:Bergcache",
         "function:trending-analyzer -[append]-> event-store:UserTimeline Event Store",
         "gateway:API Gateway -[deleteTweet]-> function:deleteTweet",
         "gateway:API Gateway -[followUser]-> function:followUser",
         "gateway:API Gateway -[likeTweet]-> function:likeTweet",
         "gateway:API Gateway -[postTweet]-> function:postTweet",
-        "gateway:API Gateway -[query]-> function:Core Function",
+        "gateway:API Gateway -[query]-> function:sendLikeNotification",
         "gateway:API Gateway -[retweet]-> function:retweet",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
@@ -7847,7 +7905,6 @@
       ],
       "mode": "eda",
       "nodes": [
-        "{\"ceiling\":1,\"detail\":\"function\",\"instances\":1,\"kind\":\"function\",\"label\":\"Core Function\",\"role\":\"microservice\"}",
         "{\"detail\":\"TweetFeed function\",\"kind\":\"function\",\"label\":\"deleteTweet\",\"role\":\"function\"}",
         "{\"detail\":\"TweetFeed function\",\"kind\":\"function\",\"label\":\"likeTweet\",\"role\":\"function\"}",
         "{\"detail\":\"TweetFeed function\",\"kind\":\"function\",\"label\":\"retweet\",\"role\":\"function\"}",
@@ -7858,12 +7915,12 @@
         "{\"detail\":\"event store · by userId\",\"kind\":\"event-store\",\"label\":\"UserTimeline Event Store\",\"role\":\"store\"}",
         "{\"detail\":\"function\",\"kind\":\"function\",\"label\":\"notification-worker\",\"role\":\"worker\"}",
         "{\"detail\":\"function\",\"kind\":\"function\",\"label\":\"trending-analyzer\",\"role\":\"worker\"}",
+        "{\"detail\":\"not modeled\",\"kind\":\"function\",\"label\":\"sendLikeNotification\",\"role\":\"function\"}",
         "{\"kind\":\"cache\",\"label\":\"Bergcache\",\"role\":\"read-cache\"}",
         "{\"kind\":\"client\",\"label\":\"Admin\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
         "{\"kind\":\"read-model\",\"label\":\"TweetDetails\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserProfile\",\"role\":\"read-model\"}",
@@ -8210,14 +8267,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 19,
+      "components": 18,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -8264,23 +8326,21 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> function:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> function:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
         "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
-        "function:Core Function -[query]-> cache:Bergcache",
-        "function:Core Function -[query]-> event-store:Core Event Store",
         "function:followUser -[query, append]-> event-store:UserFollows Event Store",
-        "function:notification-worker -[sendLikeNotification]-> function:Core Function",
+        "function:notification-worker -[sendLikeNotification]-> function:sendLikeNotification",
         "function:postTweet -[query, append]-> event-store:UserTimeline Event Store",
         "function:postTweet -[query]-> cache:Bergcache",
+        "function:sendLikeNotification -[query]-> cache:Bergcache",
         "function:trending-analyzer -[append]-> event-store:UserTimeline Event Store",
         "gateway:API Gateway -[followUser]-> function:followUser",
         "gateway:API Gateway -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service",
         "gateway:API Gateway -[postTweet]-> function:postTweet",
-        "gateway:API Gateway -[query]-> function:Core Function",
+        "gateway:API Gateway -[query]-> function:sendLikeNotification",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
@@ -8294,7 +8354,6 @@
       ],
       "mode": "eda",
       "nodes": [
-        "{\"ceiling\":1,\"detail\":\"function\",\"instances\":1,\"kind\":\"function\",\"label\":\"Core Function\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"TweetFeed Service\",\"role\":\"microservice\"}",
         "{\"detail\":\"UserFollows function\",\"kind\":\"function\",\"label\":\"followUser\",\"role\":\"function\"}",
         "{\"detail\":\"UserTimeline function\",\"kind\":\"function\",\"label\":\"postTweet\",\"role\":\"function\"}",
@@ -8303,12 +8362,12 @@
         "{\"detail\":\"event store · by userId\",\"kind\":\"event-store\",\"label\":\"UserTimeline Event Store\",\"role\":\"store\"}",
         "{\"detail\":\"function\",\"kind\":\"function\",\"label\":\"notification-worker\",\"role\":\"worker\"}",
         "{\"detail\":\"function\",\"kind\":\"function\",\"label\":\"trending-analyzer\",\"role\":\"worker\"}",
+        "{\"detail\":\"not modeled\",\"kind\":\"function\",\"label\":\"sendLikeNotification\",\"role\":\"function\"}",
         "{\"kind\":\"cache\",\"label\":\"Bergcache\",\"role\":\"read-cache\"}",
         "{\"kind\":\"client\",\"label\":\"Admin\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
         "{\"kind\":\"read-model\",\"label\":\"TweetDetails\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserProfile\",\"role\":\"read-model\"}",
@@ -8655,14 +8714,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 18,
+      "components": 17,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -8708,7 +8772,6 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Social Event Store -[project]~> read-model:TweetDetails",
         "event-store:Social Event Store -[project]~> read-model:UserTimeline",
         "event-store:Social Event Store -[publish]-> event-bus:Event Bus",
@@ -8722,7 +8785,6 @@
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[query]-> cache:Bergcache",
-        "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:Social Event Store",
         "service:TweetFeed Service -[query]-> event-store:Social Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
@@ -8740,7 +8802,7 @@
       ],
       "mode": "eda",
       "nodes": [
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"detail\":\"not modeled\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"TweetFeed Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserTimeline Service\",\"role\":\"microservice\"}",
@@ -8751,7 +8813,6 @@
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
         "{\"kind\":\"read-model\",\"label\":\"TweetDetails\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserProfile\",\"role\":\"read-model\"}",
@@ -9100,14 +9161,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 19,
+      "components": 18,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -9147,7 +9213,6 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
@@ -9162,7 +9227,6 @@
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[query]-> cache:Bergcache",
-        "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
@@ -9181,7 +9245,7 @@
       ],
       "mode": "eda",
       "nodes": [
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"detail\":\"not modeled\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"TweetFeed Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserTimeline Service\",\"role\":\"microservice\"}",
@@ -9193,7 +9257,6 @@
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
         "{\"kind\":\"read-model\",\"label\":\"TweetDetails\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserProfile\",\"role\":\"read-model\"}",
@@ -9542,14 +9605,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 21,
+      "components": 20,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 4,
@@ -9660,7 +9728,6 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[replicate]-> database:TweetFeed DB Replica ×2",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
@@ -9677,7 +9744,6 @@
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[query]-> cache:Bergcache",
-        "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service ×3 -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service ×3 -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
@@ -9696,7 +9762,7 @@
       ],
       "mode": "eda",
       "nodes": [
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"detail\":\"not modeled\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":2,\"instances\":2,\"kind\":\"database\",\"label\":\"TweetFeed DB Replica ×2\",\"role\":\"db-replica\"}",
         "{\"ceiling\":2,\"instances\":2,\"kind\":\"database\",\"label\":\"UserTimeline DB Replica ×2\",\"role\":\"db-replica\"}",
@@ -9710,7 +9776,6 @@
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
         "{\"kind\":\"read-model\",\"label\":\"TweetDetails\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserProfile\",\"role\":\"read-model\"}",
@@ -10059,14 +10124,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 19,
+      "components": 18,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -10089,11 +10159,6 @@
               "from": "API Gateway",
               "id": "b:api-1",
               "to": "API Gateway (API gateway · 6.4k rps)"
-            },
-            {
-              "from": "Core Service",
-              "id": "b:svc-core",
-              "to": "Core Service (service · 0 rps)"
             },
             {
               "from": "UserTimeline Service",
@@ -10145,7 +10210,6 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
@@ -10160,7 +10224,6 @@
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[query]-> cache:Bergcache",
-        "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service ×4 -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service ×4 -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service ×2 -[append]-> event-store:UserFollows Event Store",
@@ -10179,7 +10242,7 @@
       "mode": "eda",
       "nodes": [
         "{\"ceiling\":1,\"detail\":\"API gateway · 6.4k rps\",\"instances\":1,\"kind\":\"gateway\",\"label\":\"API Gateway\",\"load\":\"6.4k rps\",\"role\":\"api\"}",
-        "{\"ceiling\":1,\"detail\":\"service · 0 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"load\":\"0 rps\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"detail\":\"not modeled\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"load\":\"0 rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":2,\"detail\":\"service · 800 rps\",\"instances\":2,\"kind\":\"service\",\"label\":\"UserFollows Service ×2\",\"load\":\"800 rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":2,\"detail\":\"service · 800 rps\",\"instances\":2,\"kind\":\"service\",\"label\":\"UserTimeline Service ×2\",\"load\":\"800 rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":4,\"detail\":\"service · 2.4k rps\",\"instances\":4,\"kind\":\"service\",\"label\":\"TweetFeed Service ×4\",\"load\":\"2.4k rps\",\"role\":\"microservice\"}",
@@ -10194,7 +10257,6 @@
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"worker\",\"label\":\"notification-worker\",\"role\":\"worker\"}",
         "{\"kind\":\"worker\",\"label\":\"trending-analyzer\",\"role\":\"worker\"}"
       ],
@@ -10539,14 +10601,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 20,
+      "components": 19,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -10574,11 +10641,6 @@
               "from": "API Gateway",
               "id": "b:api-1",
               "to": "API Gateway ×4"
-            },
-            {
-              "from": "Core Service",
-              "id": "b:svc-core",
-              "to": "Core Service (service · 0 rps)"
             },
             {
               "from": "UserTimeline Service",
@@ -10631,7 +10693,6 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
@@ -10647,7 +10708,6 @@
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[query]-> cache:Bergcache",
-        "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
@@ -10665,7 +10725,7 @@
       ],
       "mode": "eda",
       "nodes": [
-        "{\"ceiling\":1,\"detail\":\"service · 0 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"load\":\"0 rps\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"detail\":\"not modeled\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"load\":\"0 rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"detail\":\"service · 20 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"load\":\"20 rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"detail\":\"service · 60 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"TweetFeed Service\",\"load\":\"60 rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":3,\"detail\":\"service · 2k rps\",\"instances\":3,\"kind\":\"service\",\"label\":\"UserTimeline Service ×3\",\"load\":\"2k rps\",\"role\":\"microservice\"}",
@@ -10681,7 +10741,6 @@
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"lb\",\"label\":\"Load Balancer\",\"role\":\"lb\"}",
         "{\"kind\":\"worker\",\"label\":\"notification-worker\",\"role\":\"worker\"}",
         "{\"kind\":\"worker\",\"label\":\"trending-analyzer\",\"role\":\"worker\"}"
@@ -11027,14 +11086,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.9,
       "burst": "up to 10x",
-      "components": 22,
+      "components": 21,
       "hasCache": true,
       "hasQueue": true,
       "replicas": 0,
@@ -11070,11 +11134,6 @@
               "from": "API Gateway",
               "id": "b:api-1",
               "to": "API Gateway ×1–3"
-            },
-            {
-              "from": "Core Service",
-              "id": "b:svc-core",
-              "to": "Core Service (service · 0 rps)"
             },
             {
               "from": "UserTimeline Service",
@@ -11126,7 +11185,6 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
@@ -11143,7 +11201,6 @@
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[query]-> cache:Bergcache",
-        "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
@@ -11163,7 +11220,7 @@
       ],
       "mode": "eda",
       "nodes": [
-        "{\"ceiling\":1,\"detail\":\"service · 0 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"load\":\"0 rps\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"detail\":\"not modeled\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"load\":\"0 rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"detail\":\"service · 20 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"load\":\"20 rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"detail\":\"service · 60 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"TweetFeed Service\",\"load\":\"60 rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":29,\"detail\":\"service · 2k rps\",\"instances\":3,\"kind\":\"service\",\"label\":\"UserTimeline Service ×3–29\",\"load\":\"2k rps\",\"role\":\"microservice\"}",
@@ -11179,7 +11236,6 @@
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"lb\",\"label\":\"Load Balancer\",\"role\":\"lb\"}",
         "{\"kind\":\"queue\",\"label\":\"UserTimeline Queue\",\"role\":\"queue\"}",
         "{\"kind\":\"worker\",\"label\":\"UserTimeline Worker\",\"role\":\"burst-worker\"}",
@@ -11527,14 +11583,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 19,
+      "components": 18,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -11557,11 +11618,6 @@
               "from": "API Gateway",
               "id": "b:api-1",
               "to": "API Gateway (API gateway · 5.1k rps)"
-            },
-            {
-              "from": "Core Service",
-              "id": "b:svc-core",
-              "to": "Core Service (service · 0 rps)"
             },
             {
               "from": "UserTimeline Service",
@@ -11613,7 +11669,6 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
@@ -11627,7 +11682,6 @@
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[query]-> cache:Bergcache",
-        "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
@@ -11647,7 +11701,7 @@
       "mode": "eda",
       "nodes": [
         "{\"ceiling\":1,\"detail\":\"API gateway · 5.1k rps\",\"instances\":1,\"kind\":\"gateway\",\"label\":\"API Gateway\",\"load\":\"5.1k rps\",\"role\":\"api\"}",
-        "{\"ceiling\":1,\"detail\":\"service · 0 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"load\":\"0 rps\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"detail\":\"not modeled\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"load\":\"0 rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"detail\":\"service · 20 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"load\":\"20 rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"detail\":\"service · 20 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"UserTimeline Service\",\"load\":\"20 rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"detail\":\"service · 60 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"TweetFeed Service\",\"load\":\"60 rps\",\"role\":\"microservice\"}",
@@ -11662,7 +11716,6 @@
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"worker\",\"label\":\"notification-worker\",\"role\":\"worker\"}",
         "{\"kind\":\"worker\",\"label\":\"trending-analyzer\",\"role\":\"worker\"}"
       ],
@@ -12007,14 +12060,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 21,
+      "components": 20,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -12046,11 +12104,6 @@
               "from": "API Gateway",
               "id": "b:api-1",
               "to": "API Gateway ×11"
-            },
-            {
-              "from": "Core Service",
-              "id": "b:svc-core",
-              "to": "Core Service (service · 0 rps)"
             },
             {
               "from": "UserTimeline Service",
@@ -12102,7 +12155,6 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
@@ -12119,7 +12171,6 @@
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "read-model:UserTimeline -[stream]~> worker:UserTimeline Fan-out ×10",
         "service:Core Service -[query]-> cache:Bergcache",
-        "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
@@ -12138,7 +12189,7 @@
       ],
       "mode": "eda",
       "nodes": [
-        "{\"ceiling\":1,\"detail\":\"service · 0 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"load\":\"0 rps\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"detail\":\"not modeled\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"load\":\"0 rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"detail\":\"service · 20 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"load\":\"20 rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"detail\":\"service · 20 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"UserTimeline Service\",\"load\":\"20 rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"detail\":\"service · 60 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"TweetFeed Service\",\"load\":\"60 rps\",\"role\":\"microservice\"}",
@@ -12155,7 +12206,6 @@
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"lb\",\"label\":\"Load Balancer\",\"role\":\"lb\"}",
         "{\"kind\":\"worker\",\"label\":\"notification-worker\",\"role\":\"worker\"}",
         "{\"kind\":\"worker\",\"label\":\"trending-analyzer\",\"role\":\"worker\"}"
@@ -12501,14 +12551,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 20,
+      "components": 19,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -12564,11 +12619,6 @@
               "to": "API Gateway ×2"
             },
             {
-              "from": "Core Service",
-              "id": "b:svc-core",
-              "to": "Core Service (service · 0 rps)"
-            },
-            {
               "from": "UserTimeline Service",
               "id": "el:microservice:usertimeline",
               "to": "UserTimeline Service ×3"
@@ -12618,7 +12668,6 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
@@ -12634,7 +12683,6 @@
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[query]-> cache:Bergcache",
-        "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service ×2 -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service ×2 -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service ×3 -[append]-> event-store:UserFollows Event Store",
@@ -12652,7 +12700,7 @@
       ],
       "mode": "eda",
       "nodes": [
-        "{\"ceiling\":1,\"detail\":\"service · 0 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"load\":\"0 rps\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"detail\":\"not modeled\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"load\":\"0 rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":2,\"detail\":\"API gateway · 16k rps\",\"instances\":2,\"kind\":\"gateway\",\"label\":\"API Gateway ×2\",\"load\":\"16k rps\",\"role\":\"api\"}",
         "{\"ceiling\":2,\"detail\":\"service · 6k rps\",\"instances\":2,\"kind\":\"service\",\"label\":\"TweetFeed Service ×2\",\"load\":\"6k rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":3,\"detail\":\"service · 2k rps\",\"instances\":3,\"kind\":\"service\",\"label\":\"UserFollows Service ×3\",\"load\":\"2k rps\",\"role\":\"microservice\"}",
@@ -12668,7 +12716,6 @@
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"lb\",\"label\":\"Load Balancer\",\"role\":\"lb\"}",
         "{\"kind\":\"worker\",\"label\":\"notification-worker\",\"role\":\"worker\"}",
         "{\"kind\":\"worker\",\"label\":\"trending-analyzer\",\"role\":\"worker\"}"
@@ -13014,14 +13061,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 20,
+      "components": 19,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -13075,11 +13127,6 @@
               "from": "API Gateway",
               "id": "b:api-1",
               "to": "API Gateway ×2"
-            },
-            {
-              "from": "Core Service",
-              "id": "b:svc-core",
-              "to": "Core Service (service · 0 rps)"
             },
             {
               "from": "UserTimeline Service",
@@ -13157,7 +13204,6 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
@@ -13173,7 +13219,6 @@
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[query]-> cache:Bergcache",
-        "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service ×9 -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service ×9 -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service ×3 -[append]-> event-store:UserFollows Event Store",
@@ -13191,7 +13236,7 @@
       ],
       "mode": "eda",
       "nodes": [
-        "{\"ceiling\":1,\"detail\":\"service · 0 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"load\":\"0 rps\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"detail\":\"not modeled\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"load\":\"0 rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":2,\"detail\":\"API gateway · 16k rps\",\"instances\":2,\"kind\":\"gateway\",\"label\":\"API Gateway ×2\",\"load\":\"16k rps\",\"role\":\"api\"}",
         "{\"ceiling\":3,\"detail\":\"service · 2k rps\",\"instances\":3,\"kind\":\"service\",\"label\":\"UserFollows Service ×3\",\"load\":\"2k rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":3,\"detail\":\"service · 2k rps\",\"instances\":3,\"kind\":\"service\",\"label\":\"UserTimeline Service ×3\",\"load\":\"2k rps\",\"role\":\"microservice\"}",
@@ -13207,7 +13252,6 @@
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"lb\",\"label\":\"Load Balancer\",\"role\":\"lb\"}",
         "{\"kind\":\"worker\",\"label\":\"notification-worker\",\"role\":\"worker\"}",
         "{\"kind\":\"worker\",\"label\":\"trending-analyzer\",\"role\":\"worker\"}"
@@ -13799,14 +13843,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.99,
       "burst": null,
-      "components": 21,
+      "components": 20,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -13879,7 +13928,6 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
@@ -13895,7 +13943,6 @@
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service ×2 -[query]-> cache:Bergcache",
-        "service:Core Service ×2 -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service ×2 -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service ×2 -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service ×2 -[append]-> event-store:UserFollows Event Store",
@@ -13913,8 +13960,8 @@
       ],
       "mode": "eda",
       "nodes": [
+        "{\"ceiling\":2,\"detail\":\"not modeled\",\"instances\":2,\"kind\":\"service\",\"label\":\"Core Service ×2\",\"role\":\"microservice\"}",
         "{\"ceiling\":2,\"instances\":2,\"kind\":\"gateway\",\"label\":\"API Gateway ×2\",\"role\":\"api\"}",
-        "{\"ceiling\":2,\"instances\":2,\"kind\":\"service\",\"label\":\"Core Service ×2\",\"role\":\"microservice\"}",
         "{\"ceiling\":2,\"instances\":2,\"kind\":\"service\",\"label\":\"TweetFeed Service ×2\",\"role\":\"microservice\"}",
         "{\"ceiling\":2,\"instances\":2,\"kind\":\"service\",\"label\":\"UserFollows Service ×2\",\"role\":\"microservice\"}",
         "{\"ceiling\":2,\"instances\":2,\"kind\":\"service\",\"label\":\"UserTimeline Service ×2\",\"role\":\"microservice\"}",
@@ -13927,7 +13974,6 @@
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"lb\",\"label\":\"Load Balancer\",\"role\":\"lb\"}",
         "{\"kind\":\"read-model\",\"label\":\"TweetDetails\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserProfile\",\"role\":\"read-model\"}",
@@ -14276,17 +14322,22 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.999,
       "burst": null,
-      "components": 28,
+      "components": 26,
       "hasCache": true,
       "hasQueue": false,
-      "replicas": 7,
+      "replicas": 6,
       "responseTime": null,
       "services": 4,
       "traffic": "20 rps",
@@ -14295,7 +14346,7 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 9,
+          "edgesAdded": 8,
           "edgesChanged": 0,
           "edgesRemoved": 1,
           "groupsAdded": [
@@ -14311,10 +14362,6 @@
             {
               "id": "r:lb",
               "label": "Load Balancer"
-            },
-            {
-              "id": "b:svc-core/r:db-replica",
-              "label": "Core DB Replica"
             },
             {
               "id": "el:microservice:usertimeline/r:db-replica",
@@ -14387,8 +14434,6 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
-        "event-store:Core Event Store -[replicate]-> database:Core DB Replica",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[replicate]-> database:TweetFeed DB Replica",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
@@ -14410,7 +14455,6 @@
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "read-model:UserTimeline -[replicate]-> database:UserTimeline Replica",
         "service:Core Service ×2 -[query]-> cache:Bergcache",
-        "service:Core Service ×2 -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service ×2 -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service ×2 -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service ×2 -[append]-> event-store:UserFollows Event Store",
@@ -14430,15 +14474,14 @@
       ],
       "mode": "eda",
       "nodes": [
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"Core DB Replica\",\"role\":\"db-replica\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"TweetDetails Replica\",\"role\":\"read-store-replica\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"TweetFeed DB Replica\",\"role\":\"db-replica\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"UserFollows DB Replica\",\"role\":\"db-replica\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"UserProfile Replica\",\"role\":\"read-store-replica\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"UserTimeline DB Replica\",\"role\":\"db-replica\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"UserTimeline Replica\",\"role\":\"read-store-replica\"}",
+        "{\"ceiling\":2,\"detail\":\"not modeled\",\"instances\":2,\"kind\":\"service\",\"label\":\"Core Service ×2\",\"role\":\"microservice\"}",
         "{\"ceiling\":2,\"instances\":2,\"kind\":\"gateway\",\"label\":\"API Gateway ×2\",\"role\":\"api\"}",
-        "{\"ceiling\":2,\"instances\":2,\"kind\":\"service\",\"label\":\"Core Service ×2\",\"role\":\"microservice\"}",
         "{\"ceiling\":2,\"instances\":2,\"kind\":\"service\",\"label\":\"TweetFeed Service ×2\",\"role\":\"microservice\"}",
         "{\"ceiling\":2,\"instances\":2,\"kind\":\"service\",\"label\":\"UserFollows Service ×2\",\"role\":\"microservice\"}",
         "{\"ceiling\":2,\"instances\":2,\"kind\":\"service\",\"label\":\"UserTimeline Service ×2\",\"role\":\"microservice\"}",
@@ -14451,7 +14494,6 @@
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"lb\",\"label\":\"Load Balancer\",\"role\":\"lb\"}",
         "{\"kind\":\"read-model\",\"label\":\"TweetDetails\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserProfile\",\"role\":\"read-model\"}",
@@ -14800,17 +14842,22 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 27,
+      "components": 25,
       "hasCache": true,
       "hasQueue": false,
-      "replicas": 7,
+      "replicas": 6,
       "responseTime": null,
       "services": 4,
       "traffic": "20 rps",
@@ -14819,7 +14866,7 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 9,
+          "edgesAdded": 8,
           "edgesChanged": 0,
           "edgesRemoved": 1,
           "groupsAdded": [
@@ -14832,10 +14879,6 @@
             {
               "id": "r:lb",
               "label": "Load Balancer"
-            },
-            {
-              "id": "b:svc-core/r:db-replica",
-              "label": "Core DB Replica"
             },
             {
               "id": "el:microservice:usertimeline/r:db-replica",
@@ -14908,8 +14951,6 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
-        "event-store:Core Event Store -[replicate]-> database:Core DB Replica",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[replicate]-> database:TweetFeed DB Replica",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
@@ -14931,7 +14972,6 @@
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "read-model:UserTimeline -[replicate]-> database:UserTimeline Replica",
         "service:Core Service ×3 -[query]-> cache:Bergcache",
-        "service:Core Service ×3 -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service ×3 -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service ×3 -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service ×3 -[append]-> event-store:UserFollows Event Store",
@@ -14952,15 +14992,14 @@
       ],
       "mode": "eda",
       "nodes": [
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"Core DB Replica\",\"role\":\"db-replica\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"TweetDetails Replica\",\"role\":\"read-store-replica\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"TweetFeed DB Replica\",\"role\":\"db-replica\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"UserFollows DB Replica\",\"role\":\"db-replica\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"UserProfile Replica\",\"role\":\"read-store-replica\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"UserTimeline DB Replica\",\"role\":\"db-replica\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"UserTimeline Replica\",\"role\":\"read-store-replica\"}",
+        "{\"ceiling\":3,\"detail\":\"not modeled\",\"instances\":3,\"kind\":\"service\",\"label\":\"Core Service ×3\",\"role\":\"microservice\"}",
         "{\"ceiling\":3,\"instances\":3,\"kind\":\"gateway\",\"label\":\"API Gateway ×3\",\"role\":\"api\"}",
-        "{\"ceiling\":3,\"instances\":3,\"kind\":\"service\",\"label\":\"Core Service ×3\",\"role\":\"microservice\"}",
         "{\"ceiling\":3,\"instances\":3,\"kind\":\"service\",\"label\":\"TweetFeed Service ×3\",\"role\":\"microservice\"}",
         "{\"ceiling\":3,\"instances\":3,\"kind\":\"service\",\"label\":\"UserFollows Service ×3\",\"role\":\"microservice\"}",
         "{\"ceiling\":3,\"instances\":3,\"kind\":\"service\",\"label\":\"UserTimeline Service ×3\",\"role\":\"microservice\"}",
@@ -14972,7 +15011,6 @@
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"lb\",\"label\":\"Load Balancer\",\"role\":\"lb\"}",
         "{\"kind\":\"read-model\",\"label\":\"TweetDetails\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserProfile\",\"role\":\"read-model\"}",
@@ -15321,14 +15359,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.99,
       "burst": null,
-      "components": 22,
+      "components": 21,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 2,
@@ -15432,7 +15475,6 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[replicate]-> database:TweetFeed DB Replica ×2",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
@@ -15449,7 +15491,6 @@
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service ×2 -[query]-> cache:Bergcache",
-        "service:Core Service ×2 -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service ×2 -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service ×2 -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service ×2 -[append]-> event-store:UserFollows Event Store",
@@ -15467,9 +15508,9 @@
       ],
       "mode": "eda",
       "nodes": [
+        "{\"ceiling\":2,\"detail\":\"not modeled\",\"instances\":2,\"kind\":\"service\",\"label\":\"Core Service ×2\",\"role\":\"microservice\"}",
         "{\"ceiling\":2,\"instances\":2,\"kind\":\"database\",\"label\":\"TweetFeed DB Replica ×2\",\"role\":\"db-replica\"}",
         "{\"ceiling\":2,\"instances\":2,\"kind\":\"gateway\",\"label\":\"API Gateway ×2\",\"role\":\"api\"}",
-        "{\"ceiling\":2,\"instances\":2,\"kind\":\"service\",\"label\":\"Core Service ×2\",\"role\":\"microservice\"}",
         "{\"ceiling\":2,\"instances\":2,\"kind\":\"service\",\"label\":\"TweetFeed Service ×2\",\"role\":\"microservice\"}",
         "{\"ceiling\":2,\"instances\":2,\"kind\":\"service\",\"label\":\"UserFollows Service ×2\",\"role\":\"microservice\"}",
         "{\"ceiling\":2,\"instances\":2,\"kind\":\"service\",\"label\":\"UserTimeline Service ×2\",\"role\":\"microservice\"}",
@@ -15482,7 +15523,6 @@
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"lb\",\"label\":\"Load Balancer\",\"role\":\"lb\"}",
         "{\"kind\":\"read-model\",\"label\":\"TweetDetails\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserProfile\",\"role\":\"read-model\"}",
@@ -15831,14 +15871,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 21,
+      "components": 20,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 2,
@@ -15886,7 +15931,6 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
@@ -15903,7 +15947,6 @@
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "read-model:UserTimeline -[stored in]-> database:FeedReads",
         "service:Core Service -[query]-> cache:Bergcache",
-        "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
@@ -15921,7 +15964,7 @@
       ],
       "mode": "eda",
       "nodes": [
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"detail\":\"not modeled\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"TweetFeed Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserTimeline Service\",\"role\":\"microservice\"}",
@@ -15935,7 +15978,6 @@
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
         "{\"kind\":\"read-model\",\"label\":\"TweetDetails\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserProfile\",\"role\":\"read-model\"}",
@@ -16284,14 +16326,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 22,
+      "components": 21,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -16357,7 +16404,6 @@
         "relay:UserFollows Outbox Relay -[publish]-> event-bus:Event Bus",
         "relay:UserTimeline Outbox Relay -[publish]-> event-bus:Event Bus",
         "service:Core Service -[query]-> cache:Bergcache",
-        "service:Core Service -[query]-> database:Core Database",
         "service:TweetFeed Service -[query]-> database:TweetFeed Database",
         "service:TweetFeed Service -[write]-> database:TweetFeed Database",
         "service:UserFollows Service -[query]-> database:UserFollows Database",
@@ -16375,7 +16421,7 @@
       ],
       "mode": "eda",
       "nodes": [
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"detail\":\"not modeled\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"TweetFeed Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserTimeline Service\",\"role\":\"microservice\"}",
@@ -16387,7 +16433,6 @@
         "{\"kind\":\"client\",\"label\":\"Admin\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
-        "{\"kind\":\"database\",\"label\":\"Core Database\",\"role\":\"store\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
         "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
         "{\"kind\":\"read-model\",\"label\":\"TweetDetails\",\"role\":\"read-model\"}",
@@ -16739,14 +16784,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 22,
+      "components": 21,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -16812,7 +16862,6 @@
         "relay:UserFollows Outbox Relay -[publish]-> event-bus:Event Bus",
         "relay:UserTimeline Outbox Relay -[publish]-> event-bus:Event Bus",
         "service:Core Service -[query]-> cache:Bergcache",
-        "service:Core Service -[query]-> database:Core Database",
         "service:TweetFeed Service -[query]-> database:TweetFeed Database",
         "service:TweetFeed Service -[write]-> database:TweetFeed Database",
         "service:UserFollows Service -[query]-> database:UserFollows Database",
@@ -16830,7 +16879,7 @@
       ],
       "mode": "eda",
       "nodes": [
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"detail\":\"not modeled\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"TweetFeed Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserTimeline Service\",\"role\":\"microservice\"}",
@@ -16842,7 +16891,6 @@
         "{\"kind\":\"client\",\"label\":\"Admin\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
-        "{\"kind\":\"database\",\"label\":\"Core Database\",\"role\":\"store\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
         "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
         "{\"kind\":\"read-model\",\"label\":\"TweetDetails\",\"role\":\"read-model\"}",
@@ -17194,14 +17242,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 20,
+      "components": 19,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -17244,7 +17297,6 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
@@ -17259,7 +17311,6 @@
         "read-model:UserProfile -[fill, ttl 5m]-> cache:Redis",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[query]-> cache:Redis",
-        "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
@@ -17277,7 +17328,7 @@
       ],
       "mode": "eda",
       "nodes": [
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"detail\":\"not modeled\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"TweetFeed Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserTimeline Service\",\"role\":\"microservice\"}",
@@ -17290,7 +17341,6 @@
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
         "{\"kind\":\"read-model\",\"label\":\"TweetDetails\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserProfile\",\"role\":\"read-model\"}",
@@ -17639,14 +17689,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 20,
+      "components": 19,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -17689,7 +17744,6 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
@@ -17704,7 +17758,6 @@
         "read-model:UserProfile -[fill, ttl 5m]-> cache:Memcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[query]-> cache:Memcache",
-        "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
@@ -17722,7 +17775,7 @@
       ],
       "mode": "eda",
       "nodes": [
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"detail\":\"not modeled\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"TweetFeed Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserTimeline Service\",\"role\":\"microservice\"}",
@@ -17735,7 +17788,6 @@
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
         "{\"kind\":\"read-model\",\"label\":\"TweetDetails\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserProfile\",\"role\":\"read-model\"}",
@@ -18084,14 +18136,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 19,
+      "components": 18,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -18129,7 +18186,6 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
@@ -18144,7 +18200,6 @@
         "read-model:UserProfile -[fill, ttl 5m]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[query]-> cache:Bergcache",
-        "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
@@ -18162,7 +18217,7 @@
       ],
       "mode": "eda",
       "nodes": [
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"detail\":\"not modeled\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"TweetFeed Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserTimeline Service\",\"role\":\"microservice\"}",
@@ -18174,7 +18229,6 @@
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
         "{\"kind\":\"read-model\",\"label\":\"TweetDetails\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserProfile\",\"role\":\"read-model\"}",
@@ -18523,14 +18577,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 20,
+      "components": 19,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -18573,7 +18632,6 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
@@ -18588,7 +18646,6 @@
         "read-model:UserProfile -[fill, ttl 5m]-> cache:Read Cache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[query]-> cache:Read Cache",
-        "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
@@ -18606,7 +18663,7 @@
       ],
       "mode": "eda",
       "nodes": [
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"detail\":\"not modeled\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"TweetFeed Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserTimeline Service\",\"role\":\"microservice\"}",
@@ -18619,7 +18676,6 @@
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
         "{\"kind\":\"read-model\",\"label\":\"TweetDetails\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserProfile\",\"role\":\"read-model\"}",
@@ -18968,14 +19024,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 19,
+      "components": 18,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -19013,7 +19074,6 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
@@ -19026,7 +19086,6 @@
         "gateway:API Gateway -[query]-> service:UserTimeline Service",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
-        "service:Core Service -[query]-> event-store:Core Event Store",
         "service:Core Service -[query]-> read-model:UserProfile",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
@@ -19045,7 +19104,7 @@
       ],
       "mode": "eda",
       "nodes": [
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"detail\":\"not modeled\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"TweetFeed Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserTimeline Service\",\"role\":\"microservice\"}",
@@ -19057,7 +19116,6 @@
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
         "{\"kind\":\"read-model\",\"label\":\"TweetDetails\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserProfile\",\"role\":\"read-model\"}",
@@ -19406,14 +19464,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 20,
+      "components": 19,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -19457,7 +19520,6 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
@@ -19472,7 +19534,6 @@
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[query]-> cache:Bergcache",
-        "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
@@ -19490,7 +19551,7 @@
       ],
       "mode": "eda",
       "nodes": [
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"detail\":\"not modeled\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"TweetFeed Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserTimeline Service\",\"role\":\"microservice\"}",
@@ -19503,7 +19564,6 @@
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
         "{\"kind\":\"read-model\",\"label\":\"TweetDetails\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserProfile\",\"role\":\"read-model\"}",
@@ -19852,14 +19912,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 19,
+      "components": 18,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -19877,13 +19942,7 @@
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [],
-          "nodesChanged": [
-            {
-              "from": "Core Event Store",
-              "id": "b:svc-core/store",
-              "to": "Core Event Store (event store · by userId)"
-            }
-          ],
+          "nodesChanged": [],
           "nodesRemoved": []
         },
         "lines": {
@@ -19903,7 +19962,6 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
@@ -19918,7 +19976,6 @@
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[query]-> cache:Bergcache",
-        "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
@@ -19936,12 +19993,11 @@
       ],
       "mode": "eda",
       "nodes": [
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"detail\":\"not modeled\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"TweetFeed Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserTimeline Service\",\"role\":\"microservice\"}",
         "{\"detail\":\"event store · by tweetId\",\"kind\":\"event-store\",\"label\":\"TweetFeed Event Store\",\"role\":\"store\"}",
-        "{\"detail\":\"event store · by userId\",\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"detail\":\"event store · by userId\",\"kind\":\"event-store\",\"label\":\"UserFollows Event Store\",\"role\":\"store\"}",
         "{\"detail\":\"event store · by userId\",\"kind\":\"event-store\",\"label\":\"UserTimeline Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"cache\",\"label\":\"Bergcache\",\"role\":\"read-cache\"}",
@@ -20297,14 +20353,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 20,
+      "components": 19,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -20316,7 +20377,7 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 4,
+          "edgesAdded": 3,
           "edgesChanged": 0,
           "edgesRemoved": 0,
           "groupsAdded": [],
@@ -20328,11 +20389,6 @@
             }
           ],
           "nodesChanged": [
-            {
-              "from": "Core Event Store",
-              "id": "b:svc-core/store",
-              "to": "Core Event Store (per tenant · event store)"
-            },
             {
               "from": "UserTimeline Event Store (event store · by userId)",
               "id": "el:microservice:usertimeline/store",
@@ -20368,7 +20424,6 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
@@ -20382,9 +20437,7 @@
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
-        "service:Core Service -[find store]-> database:Tenant Catalog",
         "service:Core Service -[query]-> cache:Bergcache",
-        "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[find store]-> database:Tenant Catalog",
         "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
@@ -20405,14 +20458,13 @@
       ],
       "mode": "eda",
       "nodes": [
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"detail\":\"not modeled\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"TweetFeed Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserTimeline Service\",\"role\":\"microservice\"}",
         "{\"detail\":\"per tenant · event store · by tweetId\",\"kind\":\"event-store\",\"label\":\"TweetFeed Event Store\",\"role\":\"store\"}",
         "{\"detail\":\"per tenant · event store · by userId\",\"kind\":\"event-store\",\"label\":\"UserFollows Event Store\",\"role\":\"store\"}",
         "{\"detail\":\"per tenant · event store · by userId\",\"kind\":\"event-store\",\"label\":\"UserTimeline Event Store\",\"role\":\"store\"}",
-        "{\"detail\":\"per tenant · event store\",\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"detail\":\"userId → store\",\"kind\":\"database\",\"label\":\"Tenant Catalog\",\"role\":\"tenant-catalog\"}",
         "{\"kind\":\"cache\",\"label\":\"Bergcache\",\"role\":\"read-cache\"}",
         "{\"kind\":\"client\",\"label\":\"Admin\",\"role\":\"actor\"}",
@@ -20767,14 +20819,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 24,
+      "components": 22,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -20786,16 +20843,12 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 18,
+          "edgesAdded": 15,
           "edgesChanged": 0,
           "edgesRemoved": 0,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
-            {
-              "id": "b:svc-core/store/dedicated",
-              "label": "Dedicated Core Event Store"
-            },
             {
               "id": "el:microservice:usertimeline/store/dedicated",
               "label": "Dedicated UserTimeline Event Store"
@@ -20813,13 +20866,7 @@
               "label": "Tenant Catalog"
             }
           ],
-          "nodesChanged": [
-            {
-              "from": "Core Event Store",
-              "id": "b:svc-core/store",
-              "to": "Core Event Store (event store · by userId)"
-            }
-          ],
+          "nodesChanged": [],
           "nodesRemoved": []
         },
         "lines": {
@@ -20839,8 +20886,6 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
-        "event-store:Dedicated Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Dedicated TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Dedicated UserFollows Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Dedicated UserTimeline Event Store -[project]~> read-model:TweetDetails",
@@ -20859,10 +20904,7 @@
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
-        "service:Core Service -[find store]-> database:Tenant Catalog",
         "service:Core Service -[query]-> cache:Bergcache",
-        "service:Core Service -[query]-> event-store:Core Event Store",
-        "service:Core Service -[query]-> event-store:Dedicated Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:Dedicated TweetFeed Event Store",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[find store]-> database:Tenant Catalog",
@@ -20890,16 +20932,14 @@
       ],
       "mode": "eda",
       "nodes": [
-        "{\"ceiling\":1,\"detail\":\"dedicated · Acme\",\"instances\":1,\"kind\":\"event-store\",\"label\":\"Dedicated Core Event Store\",\"role\":\"dedicated-store\"}",
         "{\"ceiling\":1,\"detail\":\"dedicated · Acme\",\"instances\":1,\"kind\":\"event-store\",\"label\":\"Dedicated TweetFeed Event Store\",\"role\":\"dedicated-store\"}",
         "{\"ceiling\":1,\"detail\":\"dedicated · Acme\",\"instances\":1,\"kind\":\"event-store\",\"label\":\"Dedicated UserFollows Event Store\",\"role\":\"dedicated-store\"}",
         "{\"ceiling\":1,\"detail\":\"dedicated · Acme\",\"instances\":1,\"kind\":\"event-store\",\"label\":\"Dedicated UserTimeline Event Store\",\"role\":\"dedicated-store\"}",
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"detail\":\"not modeled\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"TweetFeed Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserTimeline Service\",\"role\":\"microservice\"}",
         "{\"detail\":\"event store · by tweetId\",\"kind\":\"event-store\",\"label\":\"TweetFeed Event Store\",\"role\":\"store\"}",
-        "{\"detail\":\"event store · by userId\",\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"detail\":\"event store · by userId\",\"kind\":\"event-store\",\"label\":\"UserFollows Event Store\",\"role\":\"store\"}",
         "{\"detail\":\"event store · by userId\",\"kind\":\"event-store\",\"label\":\"UserTimeline Event Store\",\"role\":\"store\"}",
         "{\"detail\":\"userId → store\",\"kind\":\"database\",\"label\":\"Tenant Catalog\",\"role\":\"tenant-catalog\"}",
@@ -21170,10 +21210,8 @@
         "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Payments Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Shipping Event Store -[publish]-> event-bus:Event Bus",
-        "gateway:API Gateway -[capturePayment]-> service:Payments Service",
         "gateway:API Gateway -[placeOrder]-> service:Orders Service",
         "gateway:API Gateway -[query]-> service:Orders Service",
-        "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
         "service:Orders Service -[append]-> event-store:Orders Event Store",
         "service:Orders Service -[query]-> event-store:Orders Event Store",
         "service:Orders Service -[query]-> read-model:OrderStatus",
@@ -21488,10 +21526,8 @@
         "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Payments Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Shipping Event Store -[publish]-> event-bus:Event Bus",
-        "gateway:API Gateway -[capturePayment]-> service:Payments Service",
         "gateway:API Gateway -[placeOrder]-> service:Orders Service",
         "gateway:API Gateway -[query]-> service:Orders Service",
-        "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
         "service:Orders Service -[append]-> event-store:Orders Event Store",
         "service:Orders Service -[query]-> event-store:Orders Event Store",
         "service:Orders Service -[query]-> read-model:OrderStatus",
@@ -21797,10 +21833,8 @@
         "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Payments Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Shipping Event Store -[publish]-> event-bus:Event Bus",
-        "gateway:API Gateway -[capturePayment]-> service:Payments Service",
         "gateway:API Gateway -[placeOrder]-> service:Orders Service",
         "gateway:API Gateway -[query]-> service:Orders Service",
-        "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
         "service:Orders Service -[append]-> event-store:Orders Event Store",
         "service:Orders Service -[query]-> event-store:Orders Event Store",
         "service:Orders Service -[query]-> read-model:OrderStatus",
@@ -22107,10 +22141,8 @@
         "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Payments Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Shipping Event Store -[publish]-> event-bus:Event Bus",
-        "gateway:API Gateway -[capturePayment]-> service:Payments Service",
         "gateway:API Gateway -[placeOrder]-> service:Orders Service",
         "gateway:API Gateway -[query]-> service:Orders Service",
-        "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
         "service:Orders Service -[append]-> event-store:Orders Event Store",
         "service:Orders Service -[query]-> event-store:Orders Event Store",
         "service:Orders Service -[query]-> read-model:OrderStatus",
@@ -22422,10 +22454,8 @@
         "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Payments Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Shipping Event Store -[publish]-> event-bus:Event Bus",
-        "gateway:API Gateway -[capturePayment]-> service:Payments Service",
         "gateway:API Gateway -[placeOrder]-> service:Orders Service",
         "gateway:API Gateway -[query]-> service:Orders Service",
-        "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
         "service:Orders Service -[append]-> event-store:Orders Event Store",
         "service:Orders Service -[query]-> event-store:Orders Event Store",
         "service:Orders Service -[query]-> read-model:OrderStatus",
@@ -22760,11 +22790,9 @@
         "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Payments Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Shipping Event Store -[publish]-> event-bus:Event Bus",
-        "gateway:API Gateway -[capturePayment]-> service:Payments Service",
         "gateway:API Gateway -[count requests]-> cache:Rate Limits",
         "gateway:API Gateway -[placeOrder · breaker 2s]-> service:Orders Service {\"guards\":[\"placeOrder fails closed after 2s\"]}",
         "gateway:API Gateway -[query · breaker]-> service:Orders Service {\"guards\":[\"placeOrder fails closed after 2s\",\"OrderStatus degrades to the last known state after 500ms\"]}",
-        "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
         "service:Orders Service -[append]-> event-store:Orders Event Store",
         "service:Orders Service -[query]-> event-store:Orders Event Store",
         "service:Orders Service -[query]-> read-model:OrderStatus",
@@ -23137,14 +23165,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 20,
+      "components": 19,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -23194,7 +23227,6 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
@@ -23209,7 +23241,6 @@
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 1m]-> cache:Redis",
         "service:Core Service -[query]-> cache:Bergcache",
-        "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
@@ -23228,7 +23259,7 @@
       ],
       "mode": "eda",
       "nodes": [
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"detail\":\"not modeled\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"TweetFeed Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserTimeline Service\",\"role\":\"microservice\"}",
@@ -23241,7 +23272,6 @@
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
         "{\"kind\":\"read-model\",\"label\":\"TweetDetails\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserProfile\",\"role\":\"read-model\"}",
@@ -23601,14 +23631,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 22,
+      "components": 21,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 1,
@@ -23644,11 +23679,6 @@
               "from": "API Gateway",
               "id": "b:api-1",
               "to": "API Gateway (API gateway · 240 rps)"
-            },
-            {
-              "from": "Core Service",
-              "id": "b:svc-core",
-              "to": "Core Service (service · 0 rps)"
             },
             {
               "from": "UserTimeline Service",
@@ -23711,7 +23741,6 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[replicate]-> database:TweetFeed DB Replica",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
@@ -23727,7 +23756,6 @@
         "read-model:UserProfile -[fill]-> cache:Redis",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[query]-> cache:Redis",
-        "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service ×2 -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service ×2 -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
@@ -23746,7 +23774,7 @@
       "mode": "eda",
       "nodes": [
         "{\"ceiling\":1,\"detail\":\"API gateway · 240 rps\",\"instances\":1,\"kind\":\"gateway\",\"label\":\"API Gateway\",\"load\":\"240 rps\",\"role\":\"api\"}",
-        "{\"ceiling\":1,\"detail\":\"service · 0 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"load\":\"0 rps\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"detail\":\"not modeled\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"load\":\"0 rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"detail\":\"service · 20 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"load\":\"20 rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"detail\":\"service · 20 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"UserTimeline Service\",\"load\":\"20 rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"TweetFeed DB Replica\",\"role\":\"db-replica\"}",
@@ -23764,7 +23792,6 @@
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"worker\",\"label\":\"notification-worker\",\"role\":\"worker\"}",
         "{\"kind\":\"worker\",\"label\":\"trending-analyzer\",\"role\":\"worker\"}"
       ],
@@ -24120,14 +24147,19 @@
           "user-updated",
           "trend-detected"
         ],
-        "unboundCommands": []
+        "unboundCommands": [
+          "sendLikeNotification"
+        ],
+        "unwritten": [
+          "sendLikeNotification"
+        ]
       },
       "positions": {}
     },
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 22,
+      "components": 21,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 1,
@@ -24163,11 +24195,6 @@
               "from": "API Gateway",
               "id": "b:api-1",
               "to": "API Gateway (API gateway · 240 rps)"
-            },
-            {
-              "from": "Core Service",
-              "id": "b:svc-core",
-              "to": "Core Service (service · 0 rps)"
             },
             {
               "from": "UserTimeline Service",
@@ -24254,7 +24281,6 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[replicate]-> database:TweetFeed DB Replica",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
@@ -24270,7 +24296,6 @@
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[query]-> cache:Redis",
-        "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service ×2 -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service ×2 -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
@@ -24289,7 +24314,7 @@
       "mode": "eda",
       "nodes": [
         "{\"ceiling\":1,\"detail\":\"API gateway · 240 rps\",\"instances\":1,\"kind\":\"gateway\",\"label\":\"API Gateway\",\"load\":\"240 rps\",\"role\":\"api\"}",
-        "{\"ceiling\":1,\"detail\":\"service · 0 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"load\":\"0 rps\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"detail\":\"not modeled\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"load\":\"0 rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"detail\":\"service · 20 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"load\":\"20 rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"detail\":\"service · 20 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"UserTimeline Service\",\"load\":\"20 rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"TweetFeed DB Replica\",\"role\":\"db-replica\"}",
@@ -24307,7 +24332,6 @@
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"worker\",\"label\":\"notification-worker\",\"role\":\"worker\"}",
         "{\"kind\":\"worker\",\"label\":\"trending-analyzer\",\"role\":\"worker\"}"
       ],
@@ -24566,10 +24590,8 @@
         "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Payments Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Shipping Event Store -[publish]-> event-bus:Event Bus",
-        "gateway:API Gateway -[capturePayment]-> service:Payments Service",
         "gateway:API Gateway -[placeOrder]-> service:Orders Service",
         "gateway:API Gateway -[query]-> service:Orders Service",
-        "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
         "service:Orders Service -[append]-> event-store:Orders Event Store",
         "service:Orders Service -[query]-> event-store:Orders Event Store",
         "service:Orders Service -[query]-> read-model:OrderStatus",
@@ -24822,7 +24844,7 @@
         "changes": {
           "edgesAdded": 0,
           "edgesChanged": 0,
-          "edgesRemoved": 6,
+          "edgesRemoved": 5,
           "groupsAdded": [],
           "groupsRemoved": [
             "Parcel"
@@ -24851,7 +24873,6 @@
         "event-store:Orders Event Store -[project]~> read-model:OrderStatus",
         "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Payments Event Store -[publish]-> event-bus:Event Bus",
-        "gateway:API Gateway -[capturePayment]-> service:Payments Service",
         "gateway:API Gateway -[placeOrder]-> service:Orders Service ×4",
         "gateway:API Gateway -[query]-> service:Orders Service ×4",
         "service:Orders Service ×4 -[append]-> event-store:Orders Event Store",
@@ -25097,7 +25118,7 @@
         "changes": {
           "edgesAdded": 0,
           "edgesChanged": 0,
-          "edgesRemoved": 5,
+          "edgesRemoved": 4,
           "groupsAdded": [],
           "groupsRemoved": [
             "Parcel"
@@ -25123,7 +25144,6 @@
         "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
         "event-store:Everything Event Store -[project]~> read-model:OrderStatus",
         "event-store:Everything Event Store -[publish]-> event-bus:Event Bus",
-        "gateway:API Gateway -[capturePayment]-> service:Payments Service",
         "gateway:API Gateway -[placeOrder]-> service:Orders Service",
         "gateway:API Gateway -[query]-> service:Orders Service",
         "service:Orders Service -[append]-> event-store:Everything Event Store",
@@ -25367,7 +25387,7 @@
         "changes": {
           "edgesAdded": 3,
           "edgesChanged": 0,
-          "edgesRemoved": 8,
+          "edgesRemoved": 7,
           "groupsAdded": [],
           "groupsRemoved": [
             "Parcel"
@@ -25401,7 +25421,6 @@
         "event-store:Orders Event Store -[project]~> read-model:OrderStatus",
         "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Payments Event Store -[publish]-> event-bus:Event Bus",
-        "gateway:API Gateway -[capturePayment]-> service:Payments Service",
         "gateway:API Gateway -[placeOrder]-> service:Orders Service",
         "gateway:API Gateway -[query]-> service:Orders Service",
         "service:Orders Service -[append]-> event-store:Orders Event Store",
@@ -25704,7 +25723,7 @@
         "changes": {
           "edgesAdded": 3,
           "edgesChanged": 0,
-          "edgesRemoved": 8,
+          "edgesRemoved": 7,
           "groupsAdded": [],
           "groupsRemoved": [
             "Parcel"
@@ -25731,7 +25750,7 @@
       },
       {
         "changes": {
-          "edgesAdded": 8,
+          "edgesAdded": 7,
           "edgesChanged": 0,
           "edgesRemoved": 3,
           "groupsAdded": [
@@ -25774,10 +25793,8 @@
         "event-store:Back Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Orders Event Store -[project]~> read-model:OrderStatus",
         "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
-        "gateway:API Gateway -[capturePayment]-> service:Payments Service",
         "gateway:API Gateway -[placeOrder]-> service:Orders Service",
         "gateway:API Gateway -[query]-> service:Orders Service",
-        "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
         "service:Orders Service -[append]-> event-store:Orders Event Store",
         "service:Orders Service -[query]-> event-store:Orders Event Store",
         "service:Orders Service -[query]-> read-model:OrderStatus",
@@ -26098,10 +26115,8 @@
         "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Payments Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Shipping Event Store -[publish]-> event-bus:Event Bus",
-        "gateway:API Gateway -[capturePayment]-> service:Payments Service ×2",
         "gateway:API Gateway -[placeOrder]-> service:Orders Service ×2",
         "gateway:API Gateway -[query]-> service:Orders Service ×2",
-        "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
         "service:Orders Service ×2 -[append]-> event-store:Orders Event Store",
         "service:Orders Service ×2 -[query]-> event-store:Orders Event Store",
         "service:Orders Service ×2 -[query]-> read-model:OrderStatus",
@@ -26515,10 +26530,8 @@
         "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Payments Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Shipping Event Store -[publish]-> event-bus:Event Bus",
-        "gateway:API Gateway -[capturePayment]-> service:Payments Service",
         "gateway:API Gateway -[placeOrder]-> service:Orders Service ×3",
         "gateway:API Gateway -[query]-> service:Orders Service ×3",
-        "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
         "service:Orders Service ×3 -[append]-> event-store:Orders Event Store",
         "service:Orders Service ×3 -[query]-> event-store:Orders Event Store",
         "service:Orders Service ×3 -[query]-> read-model:OrderStatus",
@@ -26794,10 +26807,10 @@
         "event-store:Billing Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Sales Event Store -[project]~> read-model:Sales.Order",
         "event-store:Sales Event Store -[publish]-> event-bus:Event Bus",
+        "gateway:API Gateway -[Billing.cancel]-> service:Billing Service",
         "gateway:API Gateway -[placeOrder, Sales.cancel]-> service:Sales Service",
         "gateway:API Gateway -[query]-> service:Billing Service",
         "gateway:API Gateway -[query]-> service:Sales Service",
-        "gateway:API Gateway -[raiseInvoice, Billing.cancel]-> service:Billing Service",
         "service:Billing Service -[append]-> event-store:Billing Event Store",
         "service:Billing Service -[query]-> event-store:Billing Event Store",
         "service:Billing Service -[query]-> read-model:Billing.Order",
@@ -27334,7 +27347,7 @@
         "changes": {
           "edgesAdded": 0,
           "edgesChanged": 0,
-          "edgesRemoved": 6,
+          "edgesRemoved": 5,
           "groupsAdded": [],
           "groupsRemoved": [
             "Parcel"
@@ -27356,7 +27369,7 @@
       },
       {
         "changes": {
-          "edgesAdded": 6,
+          "edgesAdded": 5,
           "edgesChanged": 0,
           "edgesRemoved": 0,
           "groupsAdded": [
@@ -27451,9 +27464,9 @@
       },
       {
         "changes": {
-          "edgesAdded": 11,
+          "edgesAdded": 9,
           "edgesChanged": 0,
-          "edgesRemoved": 15,
+          "edgesRemoved": 13,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -27501,9 +27514,9 @@
       },
       {
         "changes": {
-          "edgesAdded": 15,
+          "edgesAdded": 13,
           "edgesChanged": 0,
-          "edgesRemoved": 11,
+          "edgesRemoved": 9,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -28148,9 +28161,7 @@
         "function:placeOrder -[order-placed]-> worker:placeOrder Orchestrator",
         "function:placeOrder -[query, write]-> database:Orders Database",
         "function:placeOrder -[query]-> cache:Redis",
-        "gateway:API Gateway ×2 -[capturePayment · breaker 1s]-> service:Payments Service ×2 {\"guards\":[\"capturePayment fails open after 1s\"]}",
         "gateway:API Gateway ×2 -[placeOrder]-> function:placeOrder",
-        "gateway:API Gateway ×2 -[shipParcel]-> service:Shipping Service ×2",
         "lb:Load Balancer -[route]-> gateway:API Gateway ×2",
         "read-model:OrderStatus -[fill, ttl 30s]-> cache:Redis",
         "read-model:OrderStatus -[replicate]-> database:OrderStatus Replica",
@@ -28159,7 +28170,7 @@
         "service:Payments Service ×2 -[write]-> database:Payments Database",
         "service:Shipping Service ×2 -[query]-> database:Shipping Database",
         "service:Shipping Service ×2 -[write]-> database:Shipping Database",
-        "worker:placeOrder Orchestrator -[capturePayment]-> service:Payments Service ×2",
+        "worker:placeOrder Orchestrator -[capturePayment · breaker 1s]-> service:Payments Service ×2 {\"guards\":[\"capturePayment fails open after 1s\"]}",
         "worker:placeOrder Orchestrator -[shipParcel]-> service:Shipping Service ×2"
       ],
       "groups": [

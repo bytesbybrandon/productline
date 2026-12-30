@@ -160,7 +160,11 @@ test('B16: a relay line on a store nothing writes is warned about', () => {
       const base = api.importInto(style('eda', 'state', topology), text, 'x');
       const doc = api.lines(base, ...['Core', ...base.draft.services.map((sv) => sv.label)].map((n) => `primary ${n} { relay: cdc }`));
       const v = view(doc);
-      const idle = v.nodes.filter((n) => n.role === 'store' && !from(v, n.id).some((e) => roleOf(v, e.to) === 'outbox-relay')).map((n) => n.primary).sort();
+      // Such a service has no store at all (spec 015 A9), so every store there is has its relay.
+      const stores = v.nodes.filter((n) => n.role === 'store');
+      assert(stores.every((n) => from(v, n.id).some((e) => roleOf(v, e.to) === 'outbox-relay')), s);
+      const holders = [...(writeOwnership(base.draft).core ? ['Core'] : []), ...base.draft.services.map((sv) => sv.label)].map((n) => serviceKey(n));
+      const idle = holders.filter((k) => !stores.some((n) => n.primary === k)).sort();
       const warnings = unwritten(doc);
       assert.deepEqual(warnings.map((d) => serviceKey(targetOf(doc, d))).sort(), idle, s);
       assert(warnings.every((d) => d.severity === 'warn'), s);
@@ -200,8 +204,7 @@ test('#280: a policy chained on another policy writes the store of that policy\'
     assert.deepEqual(warned(api.lines(base, 'primary Core { relay: cdc }'), 'relay-unwritten'), [], topology);
     const quiet = api.importInto(style('eda', 'state', topology), tw.replace(loop, ''), 'x');
     assert.deepEqual(warned(api.lines(quiet, 'primary Core { relay: cdc }'), 'relay-unwritten').length, 1, topology);
-    const qv = view(quiet);
-    assert(!to(qv, qv.nodes.find((n) => n.role === 'store' && n.primary === 'el:microservice:core').id).some((e) => e.label.split(', ').includes('write')), topology);
+    assert(!view(quiet).nodes.some((n) => n.role === 'store' && n.primary === 'el:microservice:core'), topology);
   }
   // A draft without services, unbound commands or their events: the Core Service runs everything and nothing is written.
   assert.deepEqual([writeOwnership({}).core, [...writeOwnership({}).written]], [true, []]);

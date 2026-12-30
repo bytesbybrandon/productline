@@ -81,6 +81,11 @@ export function TracePanel({ view, selectedNodeId, selectedRef, tracedIds, added
                   No eventline names. This node comes from the baseline or the architecture text.
                 </p>
               )}
+              {node.unwritten?.map((name) => (
+                <p key={name} className="text-xs text-muted-foreground" data-testid="unwritten">
+                  <span className="font-mono text-foreground">{name}</span> is only named by a policy. The model does not write it out, so nothing is recorded for it.
+                </p>
+              ))}
             </div>
 
             {(outgoing.length > 0 || incoming.length > 0) && (

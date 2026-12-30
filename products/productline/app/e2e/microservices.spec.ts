@@ -50,10 +50,13 @@ test("event-driven state-stored microservices get one outbox relay per store", a
   for (const name of ["TweetFeed", "UserTimeline", "UserFollows"]) {
     await expect(nodes.getByRole("button", { name: new RegExp(`^${name} Outbox Relay`) })).toBeVisible();
   }
-  // The Core Service takes the call no service owns (sendLikeNotification) but writes nothing, so its store gets no relay (spec 009 B16, #273).
-  await expect(nodes.getByRole("button", { name: /^Core Database/ })).toBeVisible();
+  // The Core Service takes the call no service owns (sendLikeNotification), which only a policy names: nothing is recorded, so there is no store (spec 015 A9).
+  await expect(nodes.getByRole("button", { name: /^Core Database/ })).toHaveCount(0);
   await expect(nodes.getByRole("button", { name: /Outbox Relay/ })).toHaveCount(3);
   await expect(nodes.getByRole("button", { name: /^Core Outbox Relay/ })).toHaveCount(0);
+  await nodes.getByRole("button", { name: /^Core Service/ }).click();
+  await expect(page.getByTestId("node-details")).toContainText("not modeled");
+  await expect(page.getByTestId("unwritten")).toHaveText("sendLikeNotification is only named by a policy. The model does not write it out, so nothing is recorded for it.");
 });
 
 test("microservices follow eventline contexts before boundaries", async ({ page }) => {

@@ -8,4 +8,4 @@ metrics:
   replicas: 0
   hasCache: true
   hasQueue: false
-  components: 14
+  components: 13

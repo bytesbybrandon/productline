@@ -212,6 +212,8 @@ declare module "archline-axi" {
     ceiling?: number;
     /** More about the node than its kind, such as a store's kind and shard key or a function's service. */
     detail?: string;
+    /** The commands it has that only policies name, so the model writes nothing about them. */
+    unwritten?: string[];
     storeKind?: StoreKind | null;
     /** Stores services write to only: the key of its settings, and what the model says about sharding. */
     primary?: string;
