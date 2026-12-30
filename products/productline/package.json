@@ -36,7 +36,7 @@
     "archline-axi": "0.5.0"
   },
   "devDependencies": {
-    "eventline-axi": "^2.1.0"
+    "eventline-axi": "^2.2.0"
   },
   "measure": {
     "paths": [
