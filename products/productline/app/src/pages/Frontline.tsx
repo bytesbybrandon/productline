@@ -100,7 +100,7 @@ const Frontline = () => {
   const [page, setPage] = useState(false);
   const [full, setFull] = useState(false);
   const [said, setSaid] = useState("");
-  /** Apart from `said`, which gives way to an error in the model: a model with an error is copied too. */
+  /** Said for ten seconds, over an error in the model too: such a model can be copied. */
   const [copied, setCopied] = useState("");
   useEffect(() => {
     const gone = setTimeout(() => setCopied(""), 10_000);
@@ -216,8 +216,7 @@ const Frontline = () => {
           {text.trim() === "" && <p className="blank">This model is empty. Paste or type an eventline model beside this, open a .dsl file, or pick an example from the menu.</p>}
           <div className="says">
             <ModelNotice models={models} onKeep={() => answer(models.keepMine)} onLoad={() => answer(loadOther)} onSaveAsNew={() => answer(models.saveAsNew)} onDownload={save} onRestore={restore}><TokensNotice models={models} onDownload={() => saveFile(fileName(name, "tokens.json"), models.view.tokens!, "application/json")} /></ModelNotice>
-            <p className="say" role="status">{say(error, shown !== null, said)}</p>
-            <p className="say" role="status">{copied}</p>
+            <p className="say" data-copied={copied} role="status">{say(error, shown !== null, said, copied)}</p>
           </div>
         </section>
         <ModelPane name={name} example={example} id={key} onName={models.rename} onDownload={save} onCopyForAi={forAi.ask} text={text} shown={shown} from={from} pending={pending} wrote={fixes.wrote} target={target} errorLine={line} pane={{ ...pane, hidden: edit.out }} off={full} onType={fixes.type} onShow={show} handle={editor} />

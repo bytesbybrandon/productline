@@ -6,7 +6,8 @@ export const TOO_LARGE = { ok: false, message: "This model is too large to draw"
 
 // The status line: the parser's error, and that the screens shown are older when there are any; else what a pressed button would record.
 // ModelNotice says that a model is too large.
-export const say = (error: string, kept: boolean, said: string) => (error === TOO_LARGE.message ? kept && "The screens are from the last version that was drawn." : error && kept ? `${error}. The screens are from the last version that parsed.` : error || said);
+/** `copied` comes first: a model with an error can be copied too. */
+export const say = (error: string, kept: boolean, said: string, copied = "") => copied || (error === TOO_LARGE.message ? kept && "The screens are from the last version that was drawn." : error && kept ? `${error}. The screens are from the last version that parsed.` : error || said);
 
 /**
  * Runs the engine on the text, at once for an example and 300 ms after typing stops, and keeps the last result that parsed.

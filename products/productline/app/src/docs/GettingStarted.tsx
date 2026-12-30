@@ -97,6 +97,7 @@ export default function GettingStarted() {
       <List>
         <li><strong>Saved automatically</strong> in this browser. Undo and redo with Ctrl+Z and Ctrl+Shift+Z.</li>
         <li><strong>Share link</strong> copies a URL that carries the whole design, model included. The timeline comes along when there is room. Very large designs may not fit; export them instead.</li>
+        <li><strong>Copy for your AI</strong> copies the model and the architecture text with a task and a short guide, for you to paste into the AI you use. Nothing is sent anywhere.</li>
         <li><strong>Export JSON</strong> and <strong>Import JSON…</strong> in the document menu (⋯) move a design between browsers.</li>
         <li><strong>Focus mode</strong> hides the panels for presenting. Press Esc to leave it.</li>
       </List>
