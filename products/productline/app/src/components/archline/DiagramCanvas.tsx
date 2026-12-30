@@ -106,7 +106,7 @@ export function DiagramCanvas({
   // On a phone the drawing goes from the top down, unless boxes have been moved: their places are for the other direction.
   const down = container.w < DOWN_BELOW && Object.keys(positions).length === 0;
   const moveNode = down ? undefined : onMoveNode;
-  const autoPos = useMemo(() => layoutNodes(view.nodes, positions, down ? 2 : 0), [view.nodes, positions, down]);
+  const autoPos = useMemo(() => layoutNodes(view.nodes, positions, down ? 2 : 0, view.edges), [view.nodes, view.edges, positions, down]);
   const pos = useMemo(() => {
     if (!drag) return autoPos;
     const m = new Map(autoPos);
