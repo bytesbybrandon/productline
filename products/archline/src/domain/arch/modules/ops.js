@@ -4,6 +4,7 @@ import { defaultRuntime } from '../../compute.js';
 import { failureOf } from '../../failure.js';
 import { CONSISTENCIES, DEFAULT_LOAD, INSTANCE_RPS, INSTANCE_CONNECTIONS, READ_NODE_RPS, SCALE_HINT, TIMEOUT_HINT, LIMIT_HINT, RESPONSE_TIME_HINT, parseScale, parseTimeout, parseLimit, parseResponseTime, afterCdn, sumLoad, nodesFor, formatLoad, hasLoad, isStrict, mayLag, isQueued, hasOption } from '../../load.js';
 import { runFor, targetKey, repeated } from './deploy.js';
+import { tenantShard } from '../../tenancy.js';
 import { serviceKey } from '../groupings.js';
 
 /**
@@ -221,6 +222,28 @@ const linesOf = (own, kind) => own.lines.filter((l) => l.kind === kind).map((l) 
  */
 const failures = (own) => own.lines.filter((l) => l.kind !== 'S').map((l) => ({ l: { ...l, slo: l.slo ?? own.fallback?.slo ?? null }, ...failureOf(l) }));
 
+/**
+ * What a read that needs more than one node still lacks, else null. A shard helps only a read that names its field; any
+ * other goes to every shard (spec 015 C6).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(p) where p = the read model's parameters
+ * - Cyclomatic Complexity (CC): 12 measured (npm run measure); target <= 8, over target
+ * - Branch Coverage: 100% measured (npm run measure, from lcov); target >= 90%
+ * - CRAP Score: 12.0 measured (npm run measure); threshold <= 10, over threshold
+ * - Caching: none
+ */
+function capacityProblem(l, { rm, store, ceiling, tenancy }) {
+  const shard = store && store.shard !== 'none' ? store.shard ?? tenantShard(tenancy) : null;
+  if (shard && rm.params.includes(shard)) return null;
+  const problem = `${l.name} needs about ${ceiling} nodes for its reads`;
+  if (isStrict(l) && shard) return `${problem}, and ${store.label} is sharded by ${shard}, which ${l.name} is not looked up by, so each read goes to every shard`;
+  if (isStrict(l)) return `${problem}, and replicas can't serve the latest data. Shard its store`;
+  if (!mayLag(l)) return `${problem}. Add | PA/EL if its reads may lag, so it can have replicas`;
+  return store && store.replicas + 1 < ceiling ? `${problem}, and ${store.label} has ${store.replicas + 1}. Set replicas: ${ceiling - 1} on the store` : null;
+}
+
 export default {
   name: 'ops',
   requires: ['style', 'deploy', 'data'],
@@ -391,10 +414,8 @@ export default {
         const cached = !isStrict(l) && (hasOption(l, 'cache') || (line ? line.engine !== 'none' : Boolean(rm.cache)));
         const store = required.data.stores.find((s) => s.readModels.some((n) => same(n, l.name)));
         if (ceiling < 2 || cached) return [];
-        const problem = `${l.name} needs about ${ceiling} nodes for its reads`;
-        if (isStrict(l)) return store?.shard ? [] : [{ at: l, message: `${problem}, and replicas can't serve the latest data. Shard its store` }];
-        if (!mayLag(l)) return [{ at: l, message: `${problem}. Add | PA/EL if its reads may lag, so it can have replicas` }];
-        return store && store.replicas + 1 < ceiling ? [{ at: l, message: `${problem}, and ${store.label} has ${store.replicas + 1}. Set replicas: ${ceiling - 1} on the store` }] : [];
+        const message = capacityProblem(l, { rm, store, ceiling, tenancy: required.data.tenancy });
+        return message ? [{ at: l, message }] : [];
       }),
     },
     {

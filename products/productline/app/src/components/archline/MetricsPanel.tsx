@@ -10,6 +10,7 @@ export function MetricsPanel({ stats }: { stats: Metrics }) {
     { label: "Zones", value: String(stats.zones) },
     { label: "Services (API instances)", value: String(stats.services) },
     { label: "Database replicas", value: String(stats.replicas) },
+    ...(stats.shards ? [{ label: "Shards for reads", value: `about ${stats.shards}` }] : []),
     { label: "Components", value: String(stats.components) },
     { label: "Cache", value: stats.hasCache ? "yes" : "no", on: stats.hasCache },
     { label: "Queue", value: stats.hasQueue ? "yes" : "no", on: stats.hasQueue },

@@ -14,6 +14,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -50,6 +51,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -86,6 +88,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -145,6 +148,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -181,6 +185,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -264,6 +269,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -347,6 +353,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -425,6 +432,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -548,6 +556,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -671,6 +680,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -730,6 +740,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -829,6 +840,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -928,6 +940,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -1015,6 +1028,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -1142,6 +1156,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -1609,6 +1624,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -2008,6 +2024,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -2428,6 +2445,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -2854,6 +2872,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -3116,6 +3135,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -3353,6 +3373,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -3596,6 +3617,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -3841,6 +3863,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -4130,6 +4153,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -4420,6 +4444,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 2,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -4723,6 +4748,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 2,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -5030,6 +5056,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 2,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -5315,6 +5342,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -5586,6 +5614,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 3,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -5873,6 +5902,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 3,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -6166,6 +6196,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 3,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -6329,6 +6360,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -6472,6 +6504,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -6619,6 +6652,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -6768,6 +6802,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -6941,6 +6976,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -7115,6 +7151,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -7294,6 +7331,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -7475,6 +7513,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -7863,6 +7902,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -8285,6 +8325,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -8732,6 +8773,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -9179,6 +9221,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -9623,6 +9666,7 @@
       "replicas": 4,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -10142,6 +10186,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "6.4k rps",
       "zones": 0
     },
@@ -10619,6 +10664,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "32.1k rps",
       "zones": 0
     },
@@ -11104,6 +11150,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "2.1k rps",
       "zones": 0
     },
@@ -11601,6 +11648,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "5.1k rps",
       "zones": 0
     },
@@ -12078,6 +12126,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "160 rps",
       "zones": 0
     },
@@ -12569,6 +12618,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "16k rps",
       "zones": 0
     },
@@ -13079,6 +13129,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "16k rps",
       "zones": 0
     },
@@ -13275,6 +13326,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 2,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -13350,6 +13402,7 @@
       "replicas": 1,
       "responseTime": null,
       "services": 2,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 2
     },
@@ -13437,6 +13490,7 @@
       "replicas": 1,
       "responseTime": null,
       "services": 3,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 3
     },
@@ -13861,6 +13915,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -14340,6 +14395,7 @@
       "replicas": 6,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 2
     },
@@ -14860,6 +14916,7 @@
       "replicas": 6,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 3
     },
@@ -15377,6 +15434,7 @@
       "replicas": 2,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -15889,6 +15947,7 @@
       "replicas": 2,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -16344,6 +16403,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -16802,6 +16862,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -17260,6 +17321,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -17707,6 +17769,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -18154,6 +18217,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -18595,6 +18659,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -19042,6 +19107,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -19482,6 +19548,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -19930,6 +19997,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -20371,6 +20439,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -20837,6 +20906,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -21196,6 +21266,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 3,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -21483,6 +21554,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 3,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -21798,6 +21870,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 3,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -22106,6 +22179,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 3,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -22414,6 +22488,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 3,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -22730,6 +22805,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 3,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -23183,6 +23259,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -23649,6 +23726,7 @@
       "replicas": 1,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "1.1k rps",
       "zones": 0
     },
@@ -24165,6 +24243,7 @@
       "replicas": 1,
       "responseTime": null,
       "services": 4,
+      "shards": null,
       "traffic": "1.1k rps",
       "zones": 0
     },
@@ -24576,6 +24655,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 3,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -24810,6 +24890,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 2,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -25081,6 +25162,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 2,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -25351,6 +25433,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 2,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -25687,6 +25770,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 3,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -26065,6 +26149,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 3,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -26167,6 +26252,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -26467,6 +26553,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 3,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -26795,6 +26882,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 2,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -27069,6 +27157,7 @@
       "replicas": 0,
       "responseTime": null,
       "services": 1,
+      "shards": null,
       "traffic": "20 rps",
       "zones": 0
     },
@@ -27339,6 +27428,7 @@
       "replicas": 4,
       "responseTime": "<200ms p99",
       "services": 3,
+      "shards": null,
       "traffic": "2.5k rps",
       "zones": 2
     },

@@ -41,6 +41,11 @@ interface DragState {
 const MIN_ZOOM = 0.3;
 // Characters of a node's bottom line that fit beside its ◆ count.
 const KIND_MAX = 21;
+/** A box's bottom line. A number of shards is what a reader looks for there, and the whole detail does not fit beside it. */
+const bottomLine = ({ shards }: View["nodes"][number], kind: string) => {
+  const text = shards && shards.count > 1 ? `about ${shards.count} shards` : kind;
+  return text.length > KIND_MAX ? `${text.slice(0, KIND_MAX - 1)}…` : text;
+};
 const MAX_ZOOM = 2;
 const FIT_MIN_ZOOM = 0.6;
 // A canvas narrower than this is a phone's: its drawing goes from the top down (spec 097).
@@ -307,7 +312,7 @@ export function DiagramCanvas({
                     </text>
                   ))}
                   <text x={p.x + 16} y={p.y + NODE_H - 11} className="al-node-kind">
-                    {kind.length > KIND_MAX ? `${kind.slice(0, KIND_MAX - 1)}…` : kind}
+                    {bottomLine(n, kind)}
                   </text>
                   {refs > 0 && (
                     <text x={p.x + NODE_W - 12} y={p.y + NODE_H - 11} textAnchor="end" className="al-node-refs">

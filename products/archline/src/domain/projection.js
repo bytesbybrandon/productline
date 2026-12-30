@@ -48,9 +48,9 @@ export function project(doc) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(N + P + Z) with a view, P = operations, Z = groups, the cost of project when it projects the document itself
- * - Cyclomatic Complexity (CC): 12 measured, its callbacks at most 2; target <= 8, over target
- * - Branch Coverage: 92.9% measured; target >= 90%
- * - CRAP Score: 12.1 measured; threshold <= 10, over threshold
+ * - Cyclomatic Complexity (CC): 12 measured (npm run measure), its callbacks at most 3; target <= 8, over target
+ * - Branch Coverage: 93.3% measured (npm run measure, from lcov); target >= 90%
+ * - CRAP Score: 12.0 measured (npm run measure); threshold <= 10, over threshold
  * - Caching: none
  */
 export function metrics(doc, view = project(doc)) {
@@ -65,6 +65,8 @@ export function metrics(doc, view = project(doc)) {
     // Monolith: the API's instances. Otherwise: distinct services behind the gateway, whatever they run on.
     services: view.topology === 'monolith' ? Math.max(backends(view).length, view.compute[0]?.instances ?? 1) : view.compute.filter((c) => c.type === 'service').length,
     replicas: ['db-replica', 'read-store-replica'].flatMap((r) => byRole(view, r)).reduce((n, r) => n + (r.instances ?? 1), 0),
+    // The shards all read stores need for their reads, or null where no number is known (spec 015 C3).
+    shards: byRole(view, 'read-store').reduce((n, s) => (s.shards ? (n ?? 0) + s.shards.count : n), null),
     hasCache: ['read-cache', 'cdn'].some((r) => one(view, r)),
     hasQueue: Boolean(one(view, 'queue')),
     components: view.nodes.length,

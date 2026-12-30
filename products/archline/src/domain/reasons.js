@@ -1,7 +1,7 @@
 // Why each box that no name of the model stands behind is there (spec 015 B): a sentence, and the .arch statement with its
 // line when there is one. The lines come from the overlay the document keeps beside its text, so nothing is parsed again.
 import { apis, isMicro, nodeOf } from './graph.js';
-import { sumLoad } from './load.js';
+import { READ_NODE_RPS, mayLag, sumLoad } from './load.js';
 import { primaryTarget } from './arch/modules/data.js';
 
 /**
@@ -133,7 +133,40 @@ const REASONS = {
 };
 
 /**
- * Gives every box without names its reasons (spec 015 B1). A dedicated copy is there for the tenancy, whatever it copies.
+ * The role a box without names is explained by. A dedicated copy is there for the tenancy, whatever it copies.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 3 measured (npm run measure); target <= 8
+ * - Branch Coverage: 100% measured (npm run measure, from lcov); target >= 90%
+ * - CRAP Score: 3.0 measured (npm run measure); threshold <= 10
+ * - Caching: none
+ */
+const roleOf = (node) => (node.role === 'tenant-catalog' || node.id.endsWith('/dedicated') ? 'tenancy' : node.role);
+
+/**
+ * How many shards a read store needs, for which loads, and what the number counts on (spec 015 C4).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(o · l) where o = the store's reads, l = load lines
+ * - Cyclomatic Complexity (CC): 4 measured (npm run measure); target <= 8
+ * - Branch Coverage: 100% measured (npm run measure, from lcov); target >= 90%
+ * - CRAP Score: 4.0 measured (npm run measure); threshold <= 10
+ * - Caching: none
+ */
+function shardsOf(doc, store, { operations, nodes }) {
+  const each = store.replicas && operations.some(mayLag) ? 'each shard and each of its replicas' : 'each shard';
+  return {
+    count: nodes,
+    reason: byLoad(doc, `About ${nodes} ${nodes === 1 ? 'shard' : 'shards'}, for`, operations),
+    assumes: `This counts on reads that spread evenly over ${store.shard}, and on ${READ_NODE_RPS.toLocaleString('en-US')} reads a second for ${each}. Writes are not in the number.`,
+  };
+}
+
+/**
+ * Gives every box without names its reasons (spec 015 B1), and each sharded read store its number of shards (C4). A dedicated copy is there for the tenancy, whatever it copies.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
@@ -147,8 +180,8 @@ export function applyReasons(g, doc) {
   const source = new Map();
   for (const e of g.edges) if (!source.has(e.to)) source.set(e.to, e.from);
   for (const node of g.nodes) {
-    if (node.sourceRefs.length) continue;
-    const role = node.role === 'tenant-catalog' || node.id.endsWith('/dedicated') ? 'tenancy' : node.role;
-    node.reasons = REASONS[role]({ doc, g, node, from: nodeOf(g, source.get(node.id)), causes: g.causes?.get(node.id) ?? [] });
+    const causes = g.causes?.get(node.id) ?? [];
+    if (node.role === 'read-store' && causes.length) node.shards = shardsOf(doc, node, causes[0]);
+    if (!node.sourceRefs.length) node.reasons = REASONS[roleOf(node)]({ doc, g, node, from: nodeOf(g, source.get(node.id)), causes });
   }
 }

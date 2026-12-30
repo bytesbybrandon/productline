@@ -1,5 +1,5 @@
 // Spec 015: every box says where it comes from. Part A (#514): a command that only policies name. Part B (#513): the
-// reason of a box without names.
+// reason of a box without names. Part C (#515): how many shards.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { api, app, must, serviceKey, view } from './support/archline.js';
@@ -228,4 +228,59 @@ test('B: a line that moves changes no entry of the timeline, and the reason foll
   assert.deepEqual([lineOf(doc), lineOf(moved)], [4, 5]);
   const { nodesAdded, nodesRemoved, nodesChanged } = moved.history.at(-1).changes;
   assert.deepEqual([nodesAdded, nodesRemoved, nodesChanged], [[], [], []]);
+});
+
+
+const MAP = 'store Map { readmodels: OrderMap; shard: orderId; kind: key-value }';
+const mapOf = (doc) => { const v = view(doc); return { ...v.nodes.find((n) => n.role === 'read-store'), metric: engine.metrics(doc, v).shards }; };
+
+test('C1 to C4: the box, Trace and the metrics say about how many shards the reads need', () => {
+  const map = mapOf(shop(EDA, 'Q: OrderMap (50k rps) | PC/EC', MAP));
+  assert.equal(map.detail, 'key-value · by orderId, about 5 shards');
+  assert.equal(map.metric, 5);
+  assert.equal(sentence(map.shards.reason), 'About 5 shards, for `OrderMap (50k rps)`, line 4');
+  assert.equal(map.shards.assumes, 'This counts on reads that spread evenly over orderId, and on 10,000 reads a second for each shard. Writes are not in the number.');
+  // One shard is not on the box.
+  const one = mapOf(shop(EDA, 'Q: OrderMap (2k rps)', MAP));
+  assert.deepEqual([one.detail, one.metric, one.shards.reason.why], ['key-value · by orderId', 1, 'About 1 shard, for']);
+});
+
+test('C1: reads that may lag use the replicas, a cache or a CDN takes its share, and stores add up', () => {
+  const lag = mapOf(shop(EDA, 'Q: OrderMap (50k rps) | PA/EL', 'store Map { readmodels: OrderMap; shard: orderId; replicas: 1 }'));
+  assert.equal(lag.metric, 3);
+  assert.match(lag.shards.assumes, /for each shard and each of its replicas/);
+  // Strict reads stay on the shards themselves.
+  assert.equal(mapOf(shop(EDA, 'Q: OrderMap (50k rps) | PC/EC', 'store Map { readmodels: OrderMap; shard: orderId; replicas: 1 }')).metric, 5);
+  assert.equal(mapOf(shop(EDA, 'Q: OrderMap (50k rps) | PA/EL', MAP, 'cache OrderMap redis')).metric, null);
+  assert.equal(mapOf(shop(EDA, 'Q: OrderMap (500k rps) | PA/EL', MAP, 'cdn OrderMap')).metric, 5);
+  assert.equal(mapOf(shop(EDA, 'Q: OrderMap (50k rps)', 'Q: Totals (30k rps)', MAP, 'store Sums { readmodels: Totals; shard: day }')).metric, 8);
+});
+
+test('C5: no number where it would be wrong, and none without a load, a shard or a store', () => {
+  const load = 'Q: OrderMap (50k rps)';
+  for (const [name, doc] of Object.entries({
+    'a read by another field': shop(EDA, load, 'store Map { readmodels: OrderMap, Totals; shard: orderId }'),
+    'a store for each tenant': shop(EDA, load, MAP, 'tenancy per-tenant by orderId'),
+    'no load': shop(EDA, MAP),
+    'no shard': shop(EDA, load, 'store Map { readmodels: OrderMap }'),
+    'shard none under a tenancy': shop(EDA, load, 'store Map { readmodels: OrderMap; shard: none }', 'tenancy shared by orderId'),
+  })) assert.deepEqual([mapOf(doc).shards, mapOf(doc).metric], [undefined, null], name);
+  // The tenant key shards the store when no line does; a dedicated copy has no number of its own.
+  const hybrid = shop(EDA, load, 'store Map { readmodels: OrderMap }', 'tenancy hybrid by orderId { dedicated: acme }');
+  assert.equal(mapOf(hybrid).metric, 5);
+  assert.equal(view(hybrid).nodes.find((n) => n.label === 'Dedicated Map').shards, undefined);
+});
+
+test('C6: the read check counts a shard only when it helps', () => {
+  const capacity = (...lines) => said(shop(EDA, ...lines), 'read-capacity');
+  const strict = 'Q: OrderMap (50k rps) | PC/EC';
+  const shard = "OrderMap needs about 5 nodes for its reads, and replicas can't serve the latest data. Shard its store";
+  assert.deepEqual(capacity(strict), [shard]);
+  assert.deepEqual(capacity(strict, MAP), []);
+  assert.deepEqual(capacity(strict, 'store Map { readmodels: OrderMap; shard: none }'), [shard]);
+  assert.deepEqual(capacity(strict, 'store Map { readmodels: OrderMap }', 'tenancy shared by orderId'), []);
+  assert.deepEqual(capacity('Q: Totals (50k rps) | PC/EC', 'store Map { readmodels: Totals; shard: orderId }'),
+    ['Totals needs about 5 nodes for its reads, and Map is sharded by orderId, which Totals is not looked up by, so each read goes to every shard']);
+  assert.deepEqual(capacity('Q: OrderMap (50k rps) | PA/EL', MAP), []);
+  assert.deepEqual(capacity('Q: OrderMap (50k rps) | PA/EL', 'store Map { readmodels: OrderMap }'), ['OrderMap needs about 5 nodes for its reads, and Map has 1. Set replicas: 4 on the store']);
 });

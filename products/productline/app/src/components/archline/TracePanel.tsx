@@ -175,6 +175,13 @@ function StandsFor({ node, selectedRef, onSelectRef, onSelectLine, linked }: { n
           <span className="font-mono text-foreground">{name}</span> is only named by a policy. The model does not write it out, so nothing is recorded for it.
         </p>
       ))}
+      {node.shards && (
+        <div className="space-y-1.5 pt-1.5" data-testid="shards">
+          <h3 className={HEADING}>Shards</h3>
+          <Because reason={node.shards.reason} onSelectLine={onSelectLine} linked={linked} />
+          <p className="text-xs text-muted-foreground">{node.shards.assumes}</p>
+        </div>
+      )}
     </div>
   );
 }

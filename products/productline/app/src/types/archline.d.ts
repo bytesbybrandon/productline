@@ -225,6 +225,8 @@ declare module "archline-axi" {
     unwritten?: string[];
     /** Only a box without sourceRefs has them. */
     reasons?: Reason[];
+    /** Sharded read stores of a design with loads only: how many shards the reads need, for which line, and what that counts on. */
+    shards?: { count: number; reason: Reason; assumes: string };
     storeKind?: StoreKind | null;
     /** Stores services write to only: the key of its settings, and what the model says about sharding. */
     primary?: string;
@@ -296,6 +298,8 @@ declare module "archline-axi" {
     zones: number;
     services: number;
     replicas: number;
+    /** About how many shards the read stores need for their reads. */
+    shards: number | null;
     hasCache: boolean;
     hasQueue: boolean;
     components: number;

@@ -1,6 +1,6 @@
 // Sizes the design from its operations. Commands size the service that handles them, queries size the read model that
 // answers them, and the entry tier carries everything. Consistency decides where queues, caches and replicas may go.
-import { addEdge, addScaled, apis, apiLabel, NOT_MODELED, backends, bufferWrites, isMicro, one, setInstances, storeOwners, PULL, nodeOf, noteCause } from './graph.js';
+import { addEdge, addScaled, apis, apiLabel, byRole, NOT_MODELED, backends, bufferWrites, isMicro, one, setInstances, storeOwners, PULL, nodeOf, noteCause } from './graph.js';
 import { readModelsOf } from './data.js';
 import { ensureLoadBalancer, managedEntry } from './entry.js';
 import { cdnFor } from './cdn.js';
@@ -106,6 +106,35 @@ function addStreams(g, streams) {
 }
 
 /**
+ * How many shards each sharded read store needs for the reads that reach it, as the read check counts nodes (spec 015
+ * C1). Reads that may lag use the store's replicas too. There is no number where one would be wrong (C5): with a store
+ * for each tenant, or when a read is not looked up by the shard field and so goes to every shard.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(E + N + D · q) where D = sharded read stores, q = queries
+ * - Cyclomatic Complexity (CC): 8 measured (npm run measure), its callbacks at most 2; target <= 8
+ * - Branch Coverage: 100% measured (npm run measure, from lcov); target >= 90%
+ * - CRAP Score: 8.0 measured (npm run measure); threshold <= 10
+ * - Caching: none
+ */
+function sizeShards(g, queries, { draft, tenancy }) {
+  const sharded = byRole(g, 'read-store').filter((s) => s.shard);
+  if (!sharded.length || tenancy?.model === 'per-tenant') return;
+  const fields = new Map(readModelsOf(draft).map((r) => [r.key, r.params]));
+  const cached = new Set(g.edges.filter((e) => e.label.startsWith('fill')).map((e) => e.from));
+  const placed = new Map(g.edges.filter((e) => e.label === 'stored in').map((e) => [e.from, e.to]));
+  for (const store of sharded) {
+    const reads = queries.filter((q) => placed.get(q.key) === store.id && !cached.has(q.key));
+    if (!reads.length || !reads.every((q) => fields.get(q.key).includes(store.shard))) continue;
+    const nodes = (operations, each) => nodesFor(sumLoad(operations), each, each).ceiling;
+    const shards = Math.max(nodes(reads.filter((q) => !mayLag(q)), READ_NODE_RPS), nodes(reads, READ_NODE_RPS * (1 + store.replicas)));
+    if (shards > 1) store.detail += `, about ${shards} shards`;
+    noteCause(g, store.id, { operations: reads, nodes: shards });
+  }
+}
+
+/**
  * Sizes the design from its loads: services, the entry tier and its load balancer, burst queues, read replicas and stream fan-outs.
  *
  * # Performance & Risk Budget
@@ -158,5 +187,6 @@ export function applyOps(g, doc) {
     }
   }
   sizeReads(g, of('Q'));
+  sizeShards(g, of('Q'), doc);
   addStreams(g, of('S'));
 }
