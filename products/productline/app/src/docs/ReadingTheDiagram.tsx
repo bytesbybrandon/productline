@@ -137,7 +137,7 @@ export default function ReadingTheDiagram() {
         </li>
         <li>
           On a phone the diagram goes from the top down, and its nodes can't be moved there. If you have moved nodes on a larger
-          screen, it keeps their places, and you can still move them.
+          screen, their places are kept for that screen.
         </li>
         <li>
           When part of the diagram is off screen, a <strong>minimap</strong> shows all of it, with a frame around the part you
