@@ -778,9 +778,9 @@ function callOwners(g, from, label, { split, api }) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(k + v·r + S) where k = commands in its label, v = its events, r = recorders per event, S = services
- * - Cyclomatic Complexity (CC): 24 measured; target <= 8, over target
- * - Branch Coverage: 93.9% measured; target >= 90%
- * - CRAP Score: 24.1 measured; threshold <= 10, over threshold
+ * - Cyclomatic Complexity (CC): 26 measured; target <= 8, over target
+ * - Branch Coverage: 94.4% measured; target >= 90%
+ * - CRAP Score: 26.1 measured; threshold <= 10, over threshold
  * - Caching: the graph index
  */
 function drawMicroEdge(g, e, m) {
@@ -805,7 +805,13 @@ function drawMicroEdge(g, e, m) {
     // Queries go gateway, owner, read model (spec 002 Q5); a read model with no owner is queried by the gateway.
     const rm = at(queried(e));
     const owner = m.readOwner.get(rm);
-    if (owner) { addEdge(g, api, owner, 'query'); addEdge(g, owner, rm, 'query'); } else addEdge(g, api, rm, 'query');
+    if (!owner) return addEdge(g, api, rm, 'query');
+    addEdge(g, api, owner, 'query');
+    addEdge(g, owner, rm, 'query');
+    // Which read models a service answers for: on functions, one of them does that (#543).
+    g.answers ??= new Map();
+    if (g.answers.has(owner)) g.answers.get(owner).keys.push(rm);
+    else g.answers.set(owner, { keys: [rm] });
   } else if (e.rel === 'append') {
     // Each service writes only its own store; the gateway never touches a store. A policy's runner writes the events it
     // records to its owner's store.

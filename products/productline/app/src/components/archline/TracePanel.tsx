@@ -170,6 +170,7 @@ function StandsFor({ node, selectedRef, onSelectRef, onSelectLine, linked }: { n
           </li>
         ))}
       </ul>
+      {node.answers && <p className="text-xs text-muted-foreground">It answers the queries of its service.</p>}
       {node.unwritten?.map((name) => (
         <p key={name} className="text-xs text-muted-foreground" data-testid="unwritten">
           <span className="font-mono text-foreground">{name}</span> is only named by a policy. The model does not write it out, so nothing is recorded for it.

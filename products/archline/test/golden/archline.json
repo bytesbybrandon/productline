@@ -7896,7 +7896,7 @@
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 20,
+      "components": 22,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -7919,20 +7919,21 @@
         "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
         "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
+        "function:Core queries -[query]-> cache:Bergcache",
+        "function:UserTimeline queries -[query]-> cache:Bergcache",
         "function:deleteTweet -[query, append]-> event-store:TweetFeed Event Store",
         "function:followUser -[query, append]-> event-store:UserFollows Event Store",
         "function:likeTweet -[query, append]-> event-store:TweetFeed Event Store",
         "function:notification-worker -[sendLikeNotification]-> function:sendLikeNotification",
         "function:postTweet -[query, append]-> event-store:UserTimeline Event Store",
-        "function:postTweet -[query]-> cache:Bergcache",
         "function:retweet -[query, append]-> event-store:TweetFeed Event Store",
-        "function:sendLikeNotification -[query]-> cache:Bergcache",
         "function:trending-analyzer -[append]-> event-store:UserTimeline Event Store",
         "gateway:API Gateway -[deleteTweet]-> function:deleteTweet",
         "gateway:API Gateway -[followUser]-> function:followUser",
         "gateway:API Gateway -[likeTweet]-> function:likeTweet",
         "gateway:API Gateway -[postTweet]-> function:postTweet",
-        "gateway:API Gateway -[query]-> function:sendLikeNotification",
+        "gateway:API Gateway -[query]-> function:Core queries",
+        "gateway:API Gateway -[query]-> function:UserTimeline queries",
         "gateway:API Gateway -[retweet]-> function:retweet",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
@@ -7945,10 +7946,12 @@
       ],
       "mode": "eda",
       "nodes": [
+        "{\"detail\":\"Core function\",\"kind\":\"function\",\"label\":\"Core queries\",\"role\":\"function\"}",
         "{\"detail\":\"TweetFeed function\",\"kind\":\"function\",\"label\":\"deleteTweet\",\"role\":\"function\"}",
         "{\"detail\":\"TweetFeed function\",\"kind\":\"function\",\"label\":\"likeTweet\",\"role\":\"function\"}",
         "{\"detail\":\"TweetFeed function\",\"kind\":\"function\",\"label\":\"retweet\",\"role\":\"function\"}",
         "{\"detail\":\"UserFollows function\",\"kind\":\"function\",\"label\":\"followUser\",\"role\":\"function\"}",
+        "{\"detail\":\"UserTimeline function\",\"kind\":\"function\",\"label\":\"UserTimeline queries\",\"role\":\"function\"}",
         "{\"detail\":\"UserTimeline function\",\"kind\":\"function\",\"label\":\"postTweet\",\"role\":\"function\"}",
         "{\"detail\":\"event store · by tweetId\",\"kind\":\"event-store\",\"label\":\"TweetFeed Event Store\",\"role\":\"store\"}",
         "{\"detail\":\"event store · by userId\",\"kind\":\"event-store\",\"label\":\"UserFollows Event Store\",\"role\":\"store\"}",
@@ -8319,7 +8322,7 @@
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 18,
+      "components": 20,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -8372,16 +8375,17 @@
         "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
         "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
+        "function:Core queries -[query]-> cache:Bergcache",
+        "function:UserTimeline queries -[query]-> cache:Bergcache",
         "function:followUser -[query, append]-> event-store:UserFollows Event Store",
         "function:notification-worker -[sendLikeNotification]-> function:sendLikeNotification",
         "function:postTweet -[query, append]-> event-store:UserTimeline Event Store",
-        "function:postTweet -[query]-> cache:Bergcache",
-        "function:sendLikeNotification -[query]-> cache:Bergcache",
         "function:trending-analyzer -[append]-> event-store:UserTimeline Event Store",
         "gateway:API Gateway -[followUser]-> function:followUser",
         "gateway:API Gateway -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service",
         "gateway:API Gateway -[postTweet]-> function:postTweet",
-        "gateway:API Gateway -[query]-> function:sendLikeNotification",
+        "gateway:API Gateway -[query]-> function:Core queries",
+        "gateway:API Gateway -[query]-> function:UserTimeline queries",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
@@ -8396,7 +8400,9 @@
       "mode": "eda",
       "nodes": [
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"TweetFeed Service\",\"role\":\"microservice\"}",
+        "{\"detail\":\"Core function\",\"kind\":\"function\",\"label\":\"Core queries\",\"role\":\"function\"}",
         "{\"detail\":\"UserFollows function\",\"kind\":\"function\",\"label\":\"followUser\",\"role\":\"function\"}",
+        "{\"detail\":\"UserTimeline function\",\"kind\":\"function\",\"label\":\"UserTimeline queries\",\"role\":\"function\"}",
         "{\"detail\":\"UserTimeline function\",\"kind\":\"function\",\"label\":\"postTweet\",\"role\":\"function\"}",
         "{\"detail\":\"event store · by tweetId\",\"kind\":\"event-store\",\"label\":\"TweetFeed Event Store\",\"role\":\"store\"}",
         "{\"detail\":\"event store · by userId\",\"kind\":\"event-store\",\"label\":\"UserFollows Event Store\",\"role\":\"store\"}",
@@ -27422,7 +27428,7 @@
     "metrics": {
       "availability": 99.99,
       "burst": null,
-      "components": 18,
+      "components": 19,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 4,
@@ -27554,7 +27560,7 @@
       },
       {
         "changes": {
-          "edgesAdded": 9,
+          "edgesAdded": 10,
           "edgesChanged": 0,
           "edgesRemoved": 13,
           "groupsAdded": [],
@@ -27563,6 +27569,10 @@
             {
               "id": "el:microservice:orders/fn/placeOrder",
               "label": "placeOrder"
+            },
+            {
+              "id": "el:microservice:orders/fn/@queries",
+              "label": "Orders queries"
             },
             {
               "id": "el:microservice:payments/fn/capturePayment",
@@ -27606,7 +27616,7 @@
         "changes": {
           "edgesAdded": 13,
           "edgesChanged": 0,
-          "edgesRemoved": 9,
+          "edgesRemoved": 10,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -27637,6 +27647,7 @@
           ],
           "nodesRemoved": [
             "placeOrder",
+            "Orders queries",
             "capturePayment",
             "shipParcel"
           ]
@@ -27760,7 +27771,7 @@
       },
       {
         "changes": {
-          "edgesAdded": 4,
+          "edgesAdded": 5,
           "edgesChanged": 0,
           "edgesRemoved": 6,
           "groupsAdded": [],
@@ -27769,6 +27780,10 @@
             {
               "id": "el:microservice:orders/fn/placeOrder",
               "label": "placeOrder"
+            },
+            {
+              "id": "el:microservice:orders/fn/@queries",
+              "label": "Orders queries"
             }
           ],
           "nodesChanged": [],
@@ -27967,6 +27982,11 @@
               "from": "placeOrder (Orders function)",
               "id": "el:microservice:orders/fn/placeOrder",
               "to": "placeOrder (Orders function · 500 rps)"
+            },
+            {
+              "from": "Orders queries (Orders function)",
+              "id": "el:microservice:orders/fn/@queries",
+              "to": "Orders queries (Orders function · 50 rps)"
             },
             {
               "from": "Payments Service",
@@ -28248,10 +28268,11 @@
         "database:Payments Database -[replicate]-> database:Payments DB Replica",
         "database:Shipping Database -[project]~> read-model:OrderStatus",
         "database:Shipping Database -[replicate]-> database:Shipping DB Replica",
+        "function:Orders queries -[query]-> cache:Redis",
         "function:placeOrder -[order-placed]-> worker:placeOrder Orchestrator",
         "function:placeOrder -[query, write]-> database:Orders Database",
-        "function:placeOrder -[query]-> cache:Redis",
         "gateway:API Gateway ×2 -[placeOrder]-> function:placeOrder",
+        "gateway:API Gateway ×2 -[query]-> function:Orders queries",
         "lb:Load Balancer -[route]-> gateway:API Gateway ×2",
         "read-model:OrderStatus -[fill, ttl 30s]-> cache:Redis",
         "read-model:OrderStatus -[replicate]-> database:OrderStatus Replica",
@@ -28281,6 +28302,7 @@
         "{\"ceiling\":2,\"detail\":\"service · 500 rps\",\"instances\":2,\"kind\":\"service\",\"label\":\"Shipping Service ×2\",\"load\":\"500 rps\",\"role\":\"microservice\"}",
         "{\"detail\":\"CDN · ttl 60s\",\"kind\":\"cdn\",\"label\":\"CDN\",\"role\":\"cdn\"}",
         "{\"detail\":\"Orders function · 1k rps\",\"kind\":\"function\",\"label\":\"placeOrder\",\"role\":\"function\"}",
+        "{\"detail\":\"Orders function · 50 rps\",\"kind\":\"function\",\"label\":\"Orders queries\",\"role\":\"function\"}",
         "{\"detail\":\"database · by orderId\",\"kind\":\"database\",\"label\":\"Orders Database\",\"role\":\"store\"}",
         "{\"detail\":\"database · by orderId\",\"kind\":\"database\",\"label\":\"Shipping Database\",\"role\":\"store\"}",
         "{\"detail\":\"orchestrator\",\"kind\":\"worker\",\"label\":\"placeOrder Orchestrator\",\"role\":\"orchestrator\"}",
