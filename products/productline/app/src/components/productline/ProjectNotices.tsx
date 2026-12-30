@@ -13,12 +13,12 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { ProjectFiles } from "@/hooks/use-project-files";
 import type { ProjectTab, Refusal } from "@/hooks/use-project";
-import { FILE, THING } from "@/lib/words";
+import { ATTEMPTS, FILE, NOT_HERE, THING } from "@/lib/words";
 
 const PART_NAMES = { model: "the model", architecture: "the architecture text", screens: "the tokens file", positions: "the positions" };
 const box = "rounded-xl border px-3 py-2 text-sm";
 const errorBox = `${box} border-destructive/30 bg-[var(--al-error-bg)] text-destructive`;
-const infoBox = `${box} border-primary/30 bg-accent/50 text-accent-foreground`;
+export const infoBox = `${box} border-primary/30 bg-accent/50 text-accent-foreground`;
 
 /**
  * What the diagram says about the text: behind the model while the text does not draw, and the positions that
@@ -131,13 +131,13 @@ export function ProjectNotices({ p, files, children }: { p: ProjectTab; files: P
       )}
       {n?.kind === "practice" && (
         <div role="status" className={infoBox} data-testid="notice-practice">
-          <p>That {THING} could not be opened here: it is a practice attempt, or it is not saved in this browser. This is a new {THING}.</p>
+          <p>That {THING} could not be opened here: {NOT_HERE}. This is a new {THING}.</p>
           <Button size="sm" variant="outline" className="mt-2 rounded-xl" onClick={p.dismiss}>
             OK
           </Button>
         </div>
       )}
-      {p.readOnly && (
+      {p.readOnly && !ATTEMPTS && (
         <p role="status" className={infoBox} data-testid="notice-read-only">
           This is a finished practice attempt, which eventline's app owns. It is shown read-only, and nothing here is saved.
         </p>

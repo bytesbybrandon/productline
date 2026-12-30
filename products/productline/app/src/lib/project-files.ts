@@ -14,6 +14,8 @@ export type { BroughtIn };
 // The code for files and zips, which the page loads when a file is asked for or dropped (spec 084 FR-043), or archline's design is brought in.
 export { projectFile, cliFiles, readFiles, exportFiles, isJson, MAX_PROJECT_FILE } from "productline-project/files";
 export const { acceptImport } = session;
+/** Practice's prompts, whose words an export needs only when there is a finished attempt. */
+export const loadPrompts = () => import("eventline-app/prompts").then((m) => m.default);
 export const { zip } = zipper;
 
 /**

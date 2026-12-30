@@ -123,3 +123,47 @@ declare module "eventline-app/comments" {
 declare module "eventline-axi/format" {
   export function format(input: string): { text: string; error: (Error & { line?: number }) | null };
 }
+
+declare module "eventline-app/practice" {
+  export interface Practice {
+    promptId: string;
+    status: "running" | "paused" | "finished";
+    startedAt: number;
+    elapsedSeconds: number;
+    lastTickAt: number | null;
+    covered: string[];
+    notes: string;
+  }
+  export interface Prompt {
+    id: string;
+    title: string;
+    minutes: number;
+    scenario: string;
+    requirements: { id: string; text: string }[];
+    reference: string;
+  }
+  type Step = (p: Practice, now: number) => Practice;
+  const practice: {
+    TICK_MS: number;
+    startAttempt(promptId: string, now: number): Practice;
+    tick: Step;
+    pause: Step;
+    resume: Step;
+    finish: Step;
+    reopen(p: Practice): Practice;
+    remaining(p: Practice, minutes: number): { seconds: number; overtime: boolean };
+    historyFor<S extends { practice?: Practice }>(summaries: S[], promptId: string): (S & { practice: Practice })[];
+  };
+  export default practice;
+}
+
+declare module "eventline-app/prompts" {
+  const prompts: import("eventline-app/practice").Prompt[];
+  export default prompts;
+}
+
+// The reference models, as text.
+declare module "eventline-app/examples/*" {
+  const text: string;
+  export default text;
+}

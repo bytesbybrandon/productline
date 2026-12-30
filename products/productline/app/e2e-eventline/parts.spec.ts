@@ -69,7 +69,7 @@ test("no word of the page is about the other two sides, and nothing adds one", a
   await expect(board(page)).toBeVisible();
   await openProjects(page);
   await expect(page.getByRole("menuitem")).toHaveText([
-    "New model", "Open files", "Copy link", "Download model", /^Export all/, "Docs", "Privacy", /^Open BillingPlatform/, "", "", "",
+    "New model", "Open files", "Practice", "Copy link", "Download model", /^Export all/, "Docs", "Privacy", /^Open BillingPlatform/, "", "", "",
   ]);
   expect(await said(page)).not.toMatch(OTHERS);
 });

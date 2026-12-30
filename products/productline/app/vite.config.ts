@@ -57,6 +57,8 @@ const EVENTLINE_ONLY = [
   src("pages/Eventline.tsx"),
   src("lib/eventline-words.ts"),
   src("components/eventline"),
+  src("hooks/use-attempt.ts"),
+  src("lib/practice.ts"),
   src("styles/eventline.css"),
   src("icons/eventline.svg"),
 ];
@@ -74,7 +76,10 @@ const KEPT = {
   "eventline-app/store": eventline("site/app/store.js"),
   "eventline-app/session": eventline("site/app/session.js"),
   "eventline-app/zip": eventline("site/app/zip.js"),
+  "eventline-app/practice": eventline("site/app/practice.js"),
 };
+// Practice's prompts and the models they are compared with, used where they are (spec 099, practice PR-013).
+const KEPT_DATA = { "eventline-app/prompts": eventline("site/app/prompts.json"), "eventline-app/examples": eventline("examples") };
 
 // What each build must not contain (spec 071 FR-004, research R3): a module id equal to, or below, one of these paths.
 export const FORBIDDEN: Record<string, string[]> = {
@@ -395,7 +400,7 @@ export default defineConfig(({ mode }) => {
         { find: "@", replacement: path.resolve(import.meta.dirname, "./src") },
         // One file of each font: the tool library's, on frontline's landing page, is the one eventline's site serves (spec 076 FR-029).
         { find: "eventline-fonts", replacement: eventline("site/assets/fonts") },
-        ...Object.entries(KEPT).map(([find, replacement]) => ({ find, replacement })),
+        ...Object.entries({ ...KEPT, ...KEPT_DATA }).map(([find, replacement]) => ({ find, replacement })),
       ],
     },
   };

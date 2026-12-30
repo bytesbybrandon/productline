@@ -8,7 +8,7 @@ const origin = `http://localhost:${PORT}`;
 const SPECS = {
   productline: /\/(undo|project-files|store-results|layout|tokens)\.spec\.ts$/,
   frontline: /\/(fixes|panes|play|models)\.spec\.ts$/,
-  eventline: /\/(addresses|parts)\.spec\.ts$/,
+  eventline: /\/(addresses|parts|practice)\.spec\.ts$/,
 };
 
 export default defineConfig({
