@@ -115,6 +115,14 @@ function bundles() {
   };
 }
 
+/* The text of each bundle as main() writes it; test/site.test.js compares it with the committed files (#553). */
+async function bundleTexts(minify) {
+  const banners = { main: BANNER, format: FORMAT_BANNER, diagrams: DIAGRAMS_BANNER };
+  const texts = {};
+  for (const [name, { code }] of Object.entries(bundles())) texts[name] = `${(await minify(code, { ...MINIFY, format: { ...MINIFY.format, preamble: banners[name] } })).code}\n`;
+  return texts;
+}
+
 async function main() {
   let minify;
   try {
@@ -132,19 +140,17 @@ async function main() {
   fs.writeFileSync(out(OUT.board), render(model, 'eventmodel', 'svg', 'dark', { profile: 'eventmodeling', showUnused: false })); // as the playground on the same page draws it
   fs.mkdirSync(path.dirname(out(example(EXAMPLES[0]))), { recursive: true });
   for (const f of EXAMPLES) fs.copyFileSync(path.join(root, 'examples', `${f}.dsl`), out(example(f)));
-  const b = bundles();
-  const withBanner = (preamble) => ({ ...MINIFY, format: { ...MINIFY.format, preamble } });
-  for (const [name, preamble] of [['main', BANNER], ['format', FORMAT_BANNER], ['diagrams', DIAGRAMS_BANNER]]) b[name].min = (await minify(b[name].code, withBanner(preamble))).code;
-  fs.writeFileSync(out(OUT.main), `${b.main.min}\n`);
-  fs.writeFileSync(out(OUT.format), `${b.format.min}\n`);
-  fs.writeFileSync(out(OUT.diagrams), `${b.diagrams.min}\n`);
+  const texts = await bundleTexts(minify);
+  fs.writeFileSync(out(OUT.main), texts.main);
+  fs.writeFileSync(out(OUT.format), texts.format);
+  fs.writeFileSync(out(OUT.diagrams), texts.diagrams);
   // RegExp's own source already escapes '/' and line terminators, so it is safe inside a regex literal.
   const head = `const HEAD = /${new RegExp(declarationPattern()).source}/;`;
   fs.writeFileSync(out(OUT.playground), fs.readFileSync(out(OUT.playground), 'utf8').replace(/const HEAD = \/.*\/;/, () => head));
   console.log('site: twitter-pure.dsl, assets/eventmodel.svg, eventline.js, format.js and diagrams.js rebuilt');
 }
 
-module.exports = { bundles, SHARED, SPLIT, OUTPUTS };
+module.exports = { bundles, bundleTexts, SHARED, SPLIT, OUTPUTS };
 
 if (require.main === module) {
   main().catch((err) => {
