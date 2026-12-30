@@ -1,37 +1,23 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "2c376d284948e2f114a305d94f9306387eb01412a942a240a5f57d9030cd38e4",
-  "source_fingerprint": "8ca4711ffe793932d2ef57113e87c2c2af7de614578f95f53e4292fb1b76e6b0",
-  "checkpoint_hash": "80eba8b91f6d07f1434b74dc8c507d2839d081aa016c64200ece9fc36db492e0",
+  "plan_hash": "d2fb2d575801c38ca3b59b7973cbb9665284bece6b720e51b908aa58f4510418",
+  "source_fingerprint": "67d0bf95ab5df78a0b5ecc3a138bf784891a775b605f2f6bbc2a00fbec76d5f8",
+  "checkpoint_hash": "d4bfa082c68b2be51a1703ae8254fb7aacb96551a579302dd861cb1a3acc2c61",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
-      "type": "delete",
-      "path": "products/eventline/docs/superpowers/plans/2026-11-18-modeling-app.md",
+      "type": "edit",
+      "path": "products/eventline/docs/LANGUAGE.md",
       "status": "completed",
-      "output_hash": null
+      "output_hash": "39734cba2aaf6a82485b949be285d0d37519d78ff1ed1d5e8596b77dc42b58b8"
     },
     {
       "id": "OP-002",
-      "type": "delete",
-      "path": "products/eventline/docs/superpowers/plans/2026-11-19-classic-board.md",
+      "type": "edit",
+      "path": "products/eventline/docs/TWITTER-TRANSLATION.md",
       "status": "completed",
-      "output_hash": null
-    },
-    {
-      "id": "OP-003",
-      "type": "delete",
-      "path": "products/eventline/docs/superpowers/plans/2026-11-19-language-additions.md",
-      "status": "completed",
-      "output_hash": null
-    },
-    {
-      "id": "OP-004",
-      "type": "delete",
-      "path": "products/eventline/docs/superpowers/plans/2026-11-20-cc-ceiling-and-check-bigo.md",
-      "status": "completed",
-      "output_hash": null
+      "output_hash": "12636fa67d8c69e54305ccd3b7905e85ade8d1146ba22cc08ce04bf8ef64d4bc"
     }
   ]
 }
