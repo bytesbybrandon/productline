@@ -44,7 +44,7 @@ const MOVES = /^(Arrow(Left|Right)|Home|End|PageUp|PageDown)$/;
 const OPENERS = "{[(\"}])";
 type Key = React.KeyboardEvent<HTMLTextAreaElement>;
 const modified = (ev: Key) => ev.ctrlKey || ev.altKey || ev.metaKey;
-const lineTop = (n: number) => `calc(var(--me-pad) + ${n - 1} * var(--me-line))`;
+const lineTop = (n: number) => `calc(var(--me-pad) + ${n - 1} * 1lh)`;
 const ctrlOnly = (ev: Key) => ev.ctrlKey && !ev.altKey && !ev.metaKey;
 
 /**
