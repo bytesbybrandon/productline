@@ -39,10 +39,12 @@ This repository is an npm workspace monorepo, not a single React app.
 
 These paths are inside `products/productline/app/`.
 
-- Keep each build's routes in `src/route-tables/` (`archline.tsx` and `productline.tsx`), and add every new route to `src/routes.ts` too.
+- Keep each build's routes in `src/route-tables/` (`archline.tsx`, `productline.tsx` and `eventline.tsx`), and add every new route to `src/routes.ts` too.
 - Put pages in `src/pages/`, components in `src/components/`, hooks in `src/hooks/` and helpers in `src/lib/`.
 - In archline's build the landing page is `src/pages/Landing.tsx` (`/`), and the workspace is `src/pages/Index.tsx` (`/app`).
 - productline's build (`vite build --mode productline`) has one page, `src/pages/Project.tsx` (`/`).
+- The build of eventline's own app (`vite build --mode eventline`) has one page, `src/pages/Eventline.tsx` (`/`): productline's Model side alone.
+  Words that differ between these two are in `src/lib/words.ts` and `src/lib/eventline-words.ts`, never in the component.
 - Do not edit the generated files in `src/components/ui/`; wrap them in a new component instead.
 - Only the shadcn/ui components present in that folder are installed, so check before importing one.
 - Read `DESIGN.md` before changing how the app looks.

@@ -145,6 +145,24 @@ test('#562: deps names the policies that send a command, each once, and says whe
   assert.equal(json('deps', f, 'sendReciept').kind, 'unknown', 'a name the model does not have');
 });
 
+test('#562: deps shows a policy by its own name wherever it lists one, and takes each name again', () => {
+  const f = path.join(dir, 'named.dsl');
+  fs.writeFileSync(f, [
+    'actor buyer',
+    'buyer -> pay(txId)',
+    '  --[default]--> [payment-made { txId }]',
+    'policy ShipOrder = payment-made { txId } -> shipper -> ship(txId)',
+    'payment-made { txId } -> mailer -> sendReceipt(txId)',
+    'policy Audit = payment-made { txId } -> auditor -> [payment-audited { txId }]',
+  ].join('\n') + '\n');
+  const lists = (entity) => { const d = json('deps', f, entity); return [d.kind, d.dependsOn, d.dependedBy]; };
+  assert.deepEqual(lists('payment-made'), ['event', ['command:pay'], ['policy:ShipOrder', 'policy:payment-made', 'policy:Audit']]);
+  assert.deepEqual(lists('payment-audited'), ['event', ['policy:Audit'], []]);
+  assert.deepEqual(lists('ship')[1], ['policy:ShipOrder']);
+  assert.deepEqual(lists('ShipOrder'), ['policy', ['event:payment-made'], ['command:ship']]);
+  assert.deepEqual(lists('Audit'), ['policy', ['event:payment-made'], ['event:payment-audited']]);
+});
+
 test('deps traces what an event, read model, command, worker or policy reads and what reads it', () => {
   const deps = (entity) => { const d = json('deps', file, entity); delete d.entity; assert.equal(d.context, '', 'no contexts, no context (#072)'); delete d.context; return d; };
   assert.deepEqual(deps('item-added'), { kind: 'event', dependsOn: ['command:addItem'], dependedBy: ['command:checkout', 'view:CartSummary', 'view:OpenCarts'] });

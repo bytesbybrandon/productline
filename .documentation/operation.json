@@ -1,16 +1,37 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "d295dea08f9d42b4e7ccd40ebd82a7801b964b160de8a0da0fb6ad18ea7ebd3a",
-  "source_fingerprint": "720a910cc8da98194867c7107c150f368212112c6f8b0268ebaa2ff4096cdc0f",
-  "checkpoint_hash": "8cbb79fa51b71032088bfc35d91613d3804c2dd18d19f5cecdce9d7485dc2940",
+  "plan_hash": "6d283e6f1ad8d3bc86f8c1fb670e895aaeff61a7666591993f1000211acc33cc",
+  "source_fingerprint": "9d10aa731d3bc83befa9b456c5310d6f71cec9879a697231b6da926a1b2eff50",
+  "checkpoint_hash": "ef5a364ba0e24cd43dd85e1f1c56a6fb63a5bbf42a23bf6cf99e7e8590c02dff",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
+      "path": "AGENTS.md",
+      "status": "completed",
+      "output_hash": "946de16a1b276f78fbe1ef6286c86adaa4d35cb9c2ad291efcc339f2edc840ff"
+    },
+    {
+      "id": "OP-002",
+      "type": "edit",
+      "path": "AI_RULES.md",
+      "status": "completed",
+      "output_hash": "85e496bbff3229ac97144a6579c9841f3a890feba728d55c310a2511c34e6e44"
+    },
+    {
+      "id": "OP-003",
+      "type": "edit",
+      "path": "products/productline/README.md",
+      "status": "completed",
+      "output_hash": "564c756b54848e756fcbc772c4062ca2bce83cedd8082608b0676257a97b9d84"
+    },
+    {
+      "id": "OP-004",
+      "type": "edit",
       "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
       "status": "completed",
-      "output_hash": "0472899d9aa506098f552761a216114f6cc6dfef1ee9d79a0b2b3cfea2ae67a0"
+      "output_hash": "5b70d4099dcc25a8ef71cc0e2cb484416514837987cd5bfad86db522f1e763ea"
     }
   ]
 }
