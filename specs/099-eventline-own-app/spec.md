@@ -29,7 +29,8 @@ The [plan](plan.md) has the build, the tests, what is deleted and the order of p
   The switch between the sides, the panel "What each side says", "Bring in from archline", and opening `.arch` and design tokens files are left out.
   The title above the drawing, "Model" with "What does it do?", is not shown either, because the app has one side.
   It stays as a heading for screen readers.
-- **FR-004**: The address MUST hold what it holds in productline: the model, the diagram, the box, links between diagrams, the context and the checks.
+- **FR-004**: The address MUST hold what it holds in productline: the model, the diagram, links between diagrams, the context and the checks.
+  A link that names a box opens with it, and the address of a saved model then leaves it out, because the box follows the caret.
   It never holds a side.
 - **FR-005**: The browser tab says "*name* - eventline", the logo leads to eventline's landing page, and Docs leads to eventline's docs.
 
@@ -65,9 +66,9 @@ All of them are after `/productline/eventline/app/`.
 | `#play=<text>` | An unsaved model with that text | Same, with "came from a link and is not saved" and Save |
 | `#play=<text>` that is saved here | Opens the saved model | Same, if its name is the one in the text. A model that was given another name stays saved, and the link opens beside it as unsaved |
 | `#play=` that is damaged | An empty model and a message | The last model and a message |
-| `&d=`, `&n=`, `&links=1`, `&p=` | Diagram, box, links between diagrams, checks | Same, after `#m=` too; `&c=` for a context is new. A set of checks that no longer exists opens as the start set. The address of a saved model then keeps only the context and the checks, so a reload opens the first diagram |
+| `&d=`, `&n=`, `&links=1`, `&p=` | Diagram, box, links between diagrams, checks | Same, after `#m=` too; `&c=` for a context is new. A set of checks that no longer exists opens as the start set. The address of a saved model then keeps all of them but the box |
 | `#play=` with more than 1 MiB | Opens | **Refused, with a message** (FR-012) |
-| `#draft` with `&c=` or `&p=` | Not known: as with nothing | In a browser where no model was open before, the first example with that context and those checks. Else the last model, as with nothing. It holds no text, so a copied `#draft` address carries no work |
+| `#draft` with `&c=`, `&p=`, `&d=` or `&links=1` | Not known: as with nothing | In a browser where no model was open before, the first example, looked at in that way. Else the last model, as with nothing. It holds no text, so a copied `#draft` address carries no work |
 | `#project=<id>`, made by either app | Not known: as with nothing | Opens the model; its other parts are kept |
 | `#share=`, which productline makes for a project with more sides or a name of its own, and the new app for the latter | Not known: as with nothing | The same, unsaved until the person saves it |
 

@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
-import { MODEL_KEY, billing, board, box, modelText, openProjects, record, seed } from "./helpers";
+import { MODEL_KEY, billing, board, box, expectOption, modelText, openProjects, pressOption, record, seed, selected } from "./helpers";
 
 // Issue 372: the part of the model that is shown stands in the address and in links, and belongs to its project.
 const large = fs.readFileSync(new URL("./fixtures/model-large.dsl", import.meta.url), "utf8");
@@ -117,4 +117,25 @@ test("a first draft that is saved keeps its context, and a new project starts af
   await modelText(page).fill(billing);
   await expect(list(page)).toHaveValue("in:");
   await expect(page).not.toHaveURL(/c=/);
+});
+
+test("the address of a saved project keeps the diagram and Links over a reload, not the box, and gives Back no stop for them", async ({ page }) => {
+  await seed(page, [record("a", billing), record("b", "system Other {}\n")], "#project=a&c=*everything");
+  await expect(board(page)).toBeVisible();
+  const stops = await page.evaluate(() => history.length);
+  const tab = page.getByRole("tab", { selected: true });
+  await page.getByRole("tab", { name: "Context", exact: true }).click();
+  await expect(page).toHaveURL(/#project=a&d=context(&c=\*everything)?$/);
+  await pressOption(page, "Links");
+  await box(page, "actor:customer").click();
+  await expect(page).toHaveURL(/#project=a&d=context&links=1(&c=\*everything)?$/);
+  await page.reload();
+  await expect(tab).toHaveText("Context");
+  await expectOption(page, "Links", true);
+  await expect(selected(page)).resolves.toEqual([]);
+  expect(await page.evaluate(() => history.length)).toBe(stops);
+  // Another project starts at its first diagram.
+  await (await openProjects(page)).getByRole("group", { name: "b", exact: true }).getByRole("menuitem", { name: /^Open / }).click();
+  await expect(page).toHaveURL(/#project=b$/);
+  await expect(tab).not.toHaveText("Context");
 });

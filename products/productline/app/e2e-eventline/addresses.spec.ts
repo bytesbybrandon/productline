@@ -123,7 +123,7 @@ test("an address and the choices that today's app itself made: diagram, box, lin
   await expect(modelText(page)).toHaveValue(billing);
   await expect(page.getByRole("tab", { selected: true })).toHaveText("Context");
   await expect.poll(() => selected(page)).toEqual(["actor:customer"]);
-  await expect(page).toHaveURL(/#project=[^&]+&p=opinionated$/);
+  await expect(page).toHaveURL(/#project=[^&]+&d=context&links=1(&c=[^&]+)?&p=opinionated$/);
   for (const name of ["Links", "Light drawing", "Show loose ends"]) await expectOption(page, name, true);
 
   // What is chosen here counts from then on, also after a switch of the mode puts "Light drawing" away.
@@ -131,6 +131,8 @@ test("an address and the choices that today's app itself made: diagram, box, lin
   await page.getByRole("button", { name: "Switch to light mode" }).click();
   await page.getByRole("button", { name: "Switch to dark mode" }).click();
   await page.reload();
+  await expect(page.getByRole("tab", { selected: true })).toHaveText("Context");
+  await expectOption(page, "Links", true);
   await expectOption(page, "Light drawing", false);
   await expectOption(page, "Show loose ends", false);
 });
