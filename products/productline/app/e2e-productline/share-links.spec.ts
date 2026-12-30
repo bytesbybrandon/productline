@@ -187,6 +187,11 @@ test("FR-005: a link shows the same diagram, box and checks", async ({ page }) =
   await visit(page, link.hash);
   await expect.poll(() => selected(page)).toEqual(["cmd:refundInvoice"]);
   await expectOption(page, "Links", true);
+  // The box belongs to the diagram that the link named.
+  await expect(page).toHaveURL(/&n=cmd%3ArefundInvoice/);
+  await page.getByRole("tab", { name: "Context", exact: true }).click();
+  await expect(page).toHaveURL(/&d=context&links=1/);
+  await expect(page).not.toHaveURL(/&n=/);
   await visit(page, play(billing, "&d=contextmap&p=opinionated"));
   await expect(page.getByRole("tab", { name: "Context map" })).toHaveAttribute("aria-selected", "true");
 });
@@ -287,7 +292,7 @@ test("2.8: archline's link opens with its timeline, and eventline's address of a
   const id = "01900000-0000-4000-8000-000000000001";
   await seed(page, [record(id, "system Old {}\n")], `#m=${id}&d=context`);
   await expect(modelText(page)).toHaveValue("system Old {}\n");
-  await expect(page).toHaveURL(new RegExp(`#project=${id}$`));
+  await expect(page).toHaveURL(new RegExp(`#project=${id}&d=context$`));
   await expect(page.getByRole("tab", { selected: true })).toHaveText("Context");
 });
 
