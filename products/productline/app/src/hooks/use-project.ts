@@ -418,10 +418,10 @@ export function useProject() {
 
   // FR-020: the project #project= names, else the last one opened here, else a new one.
   const open = useCallback(
-    (id: string | null, fromHash: boolean) => {
+    (id: string | null, fromHash: boolean, link?: string) => {
       const r = id ? store.open(id) : null;
       if (r?.ok) {
-        show(r.record, { readOnly: r.readOnly, unreadable: r.project && !r.project.ok ? r.project.reason : null });
+        show(r.record, { readOnly: r.readOnly, unreadable: r.project && !r.project.ok ? r.project.reason : null, link });
         return true;
       }
       if (fromHash && id) {
@@ -440,7 +440,7 @@ export function useProject() {
       const link = readLink(hash, { parse: cachedParse });
       if (link.kind === "none") return false;
       if (link.kind === "invalid") return link.reason === "too-large" ? "too-large" : "damaged";
-      if (link.kind === "project") return open(link.id, true);
+      if (link.kind === "project") return open(link.id, true, hash);
       show(store.findSame(link.record) ?? link.record, { link: hash });
       return true;
     },
