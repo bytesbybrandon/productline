@@ -178,6 +178,7 @@ When the site builds, `docs-site/scripts/sync-docs.mjs` turns each file into a S
 The build fails on a broken link between pages.
 A new file in `docs/` needs an entry in `PAGES` in the sync script and in the sidebar in `docs-site/astro.config.mjs`; `test/docs-site.test.js` fails if either is missing.
 
+`scripts/build-pages.js` puts a few lines into every page that count a visit, when `visits` in `pages.json` has a website id; no model is in what they send.
 `.github/workflows/pages.yml` runs `scripts/build-pages.js` and deploys the result as one Pages artifact:
 
 | Under `/productline/` | What |
