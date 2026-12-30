@@ -5,7 +5,7 @@ import { linkedBox, safeHref, type Diagram } from "@/lib/model/board-view";
 import { limit, scaleFor, STEP, wheelAxis, type Zoom } from "@/lib/model/board-zoom";
 import "./board.css";
 
-const IDLE = "Point at a box to trace its lineage. Press it to find its lines.";
+const IDLE = matchMedia("(any-hover: hover)").matches ? "Point at a box to trace its lineage. Press it to find its lines." : "Press a box to find its lines.";
 const KEYS = "Drawing. Ctrl and scroll zoom, plus and minus zoom, zero fits width, 9 fits height, arrow keys scroll.";
 // A wheel's turns closer together than this are one gesture, which keeps to one axis.
 const GESTURE_MS = 150;
@@ -129,7 +129,7 @@ interface Props {
   onScale: (scale: number) => void;
   onDrawn: (boxes: Box[]) => void;
   onPress: (id: string | null) => void;
-  /** What stands over the bottom of the drawing. */
+  /** The zoom bar: over the bottom of the drawing, or beside the line under it. */
   bar?: React.ReactNode;
   /** A link to a box of another diagram was followed. */
   onLink: (diagram: Diagram, node: string | null) => void;
@@ -385,7 +385,7 @@ export function BoardCanvas(props: Props) {
       />
       {props.bar}
       </div>
-      <p className="board-trace text-xs text-muted-foreground" data-testid="trace">
+      <p key={traced?.id} className="board-trace text-xs text-muted-foreground" data-testid="trace" tabIndex={traced ? 0 : undefined /* a long one scrolls */}>
         {traced ? (
           <>
             <b className="text-foreground">{traced.label}</b>

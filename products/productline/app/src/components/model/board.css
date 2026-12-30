@@ -1,5 +1,5 @@
 /* eventline's drawing (spec 078): the engine draws it in its own colours; the marks on it are tokens. */
-/* The zoom bar lies over the bottom of the drawing, whose last lines scroll clear of it. */
+/* Beside the text the zoom bar lies over the bottom of the drawing, whose last lines scroll clear of it. */
 .board-frame { container-type: size; position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .board-tools { position: absolute; inset: auto 0 1.25rem; /* clear of a scrollbar */ display: flex; justify-content: center; padding-inline: 0.5rem; pointer-events: none; }
 .board-tools > * { pointer-events: auto; }
@@ -12,7 +12,6 @@
   .board-tools { display: none; }
   .board-frame > .board { padding-bottom: 0; }
 }
-@media (max-width: 639.98px) { .board-tools { justify-content: flex-end; } }
 .board {
   padding-bottom: 66px;
   --board-mark: var(--al-pencil);
@@ -45,6 +44,16 @@
 .board .gp.is-flash { animation: board-flash 1.4s ease-out; }
 @keyframes board-flash { from { filter: drop-shadow(0 0 8px var(--board-mark)) drop-shadow(0 0 2px var(--board-mark)); } to { filter: drop-shadow(0 0 0 transparent); } }
 .board-trace { min-height: 1.25rem; padding-top: 0.375rem; line-height: 1.25rem; overflow-wrap: anywhere; }
+.board-trace:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: -2px; }
+/* Above the text the drawing is low, so nothing lies over it: the zoom bar stands at the right of the line, in a row of a fixed height. A longer text scrolls. */
+@media (max-width: 899.98px) {
+  .mb-panel:has(> .board-frame) { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto; gap: 0 0.5rem; align-items: center; }
+  .board-frame { display: contents; }
+  .board-frame > .board { grid-column: 1 / -1; align-self: stretch; contain: size; padding-bottom: 0; }
+  .board-tools { position: static; grid-area: 2 / 2; align-items: center; height: 2.875rem; padding: 0; }
+  .board-tools > .canvas-tools { padding: 0; border: 0; background: none; box-shadow: none; backdrop-filter: none; }
+  .board-trace { grid-area: 2 / 1; max-height: 2.5rem; padding-top: 0; overflow: auto; }
+}
 /* Beside the text it has a fixed number of lines, so the drawing keeps its size while you point; a longer text scrolls. */
 @media (min-width: 900px) { .board-trace { --lines: 3; flex: none; height: calc(0.375rem + var(--lines) * 1.25rem); overflow: auto; } }
 @media (min-width: 1200px) { .board-trace { --lines: 2; } }
