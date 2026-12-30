@@ -10,7 +10,7 @@ This repository is an npm workspace monorepo, not a single React app.
 - **archline engine** (`products/archline`): plain JavaScript ES modules on Node 22.13 or later, with a pure domain core.
 - **archline app** (`products/productline/app`): React 19 and TypeScript, built with Vite.
 - **App UI**: Tailwind CSS 3, shadcn/ui on Radix UI primitives, and lucide-react icons.
-- **App routing**: React Router 6, served below a base path on GitHub Pages.
+- **App routing**: React Router 7, served below a base path on GitHub Pages.
 - **Shared kernel** (`packages/kernel`): `@productline/kernel`, pure CommonJS code that also runs in the browser.
 - **Docs site** (`docs-site`): Astro with Starlight, outside the npm workspaces.
 - **Tests**: Node's built-in test runner for the packages, Playwright with axe for the app.
