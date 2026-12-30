@@ -122,10 +122,10 @@ const Landing = () => {
             <Link to="/docs" className="al-link text-lg">Read the docs</Link>
           </div>
           <p className="mt-10 max-w-md leading-relaxed text-muted-foreground">
-            Free, with no account. Already have a model? The MIT-licensed command line reads the same file, with Node 22.13 or later:
+            Free, with no account. The MIT-licensed command line reads the same kind of file. This command downloads the billing example into the folder you are in and reads it. You need Node 22.13 or later.
           </p>
-          <code className="mt-4 inline-block max-w-full break-words rounded-xl border border-foreground/40 px-4 py-3 font-mono text-sm">
-            npx -y archline-axi shop.dsl
+          <code className="mt-4 inline-block max-w-full select-all break-words rounded-xl border border-foreground/40 px-4 py-3 font-mono text-sm">
+            curl -sO https://bytesbybrandon.github.io/<wbr />productline/eventline/examples/billing.dsl && npx -y archline-axi billing.dsl
           </code>
         </section>
         <SiteFooter />

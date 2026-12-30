@@ -40,8 +40,12 @@ code, pre, kbd { font-family: var(--sc-font-mono); font-variant-ligatures: none;
   border-bottom: 1px solid rgba(243, 245, 250, 0.12);
 }
 .bar__mark { display: inline-flex; align-items: center; gap: var(--sc-2); text-decoration: none; font-weight: 700; letter-spacing: var(--sc-track-snug); min-height: 44px; }
-.bar__nav { display: flex; gap: var(--sc-5); margin-left: var(--sc-5); }
-.bar__nav a {
+.bar__mark, .bar__nav, .bar__products { flex: none; white-space: nowrap; }
+.bar__nav, .bar__products { display: flex; gap: var(--sc-5); }
+.bar__nav { margin-left: var(--sc-5); }
+/* The other products stand apart from the sections of this page. */
+.bar__products { padding-left: var(--sc-5); border-left: 1px solid rgba(243, 245, 250, 0.28); }
+.bar__nav a, .bar__products a {
   position: relative; text-decoration: none; color: #c2cadd;
   display: inline-flex; align-items: center; min-height: 44px;
   font-size: var(--sc-t-sm);
@@ -366,6 +370,10 @@ code, pre, kbd { font-family: var(--sc-font-mono); font-variant-ligatures: none;
 .pf-log__list li code { grid-column: 3; color: #c2cadd; overflow-wrap: anywhere; }
 
 /* ------------------------------------------------------------- responsive -- */
+/* The bar holds both groups of links from 1240 px on, and the other products alone between 740 and 1000 px. There the event's name has room only on a wide screen. */
+@media (max-width: 1500px) { .bar, .bar__nav, .bar__products { gap: var(--sc-4); } .bar__nav { margin-left: var(--sc-3); } .bar__products { padding-left: var(--sc-4); } }
+@media (min-width: 1001px) and (max-width: 1239px), (max-width: 739px) { .bar__products { display: none; } }
+@media (min-width: 1240px) and (max-width: 1500px), (min-width: 740px) and (max-width: 1000px) { .bar__ev { display: none; } .bar__log { margin-left: auto; } }
 @media (max-width: 1000px) {
   .bar__nav { display: none; }
   .pf-hero__top { grid-template-columns: minmax(0, 1fr); align-content: start; padding-top: var(--sc-4); }
