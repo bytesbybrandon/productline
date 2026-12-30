@@ -42,6 +42,7 @@
         </div>
         <div class="stand"></div>
         {{room}}
+        <p class="part">Part of the billing example: {{shown}} of its {{names}} names.</p>
         <button class="pause needs-js" type="button"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path class="is-play" d="M3 1l11 7-11 7z" /><path class="is-pause" d="M2 1h4v14H2zM10 1h4v14h-4z" /></svg></button>
         <div class="name needs-js">
           <label for="rename">Rename this command</label>
@@ -70,7 +71,7 @@
       <section class="side f-arch">
         <div class="say">
           <h2 class="big">See what has to run.</h2>
-          <p>One service takes both commands, and two workers run behind it. Add a cache or split the service, and the drawing follows.</p>
+          <p>One service takes every command, and two workers run behind it. Add a cache or split the service, and the drawing follows.</p>
           <p>The choices are plain text too, read by <a href="{{archline}}">archline</a>.</p>
         </div>
         <div class="scroll" tabindex="0" role="group" aria-label="The architecture, which scrolls sideways">{{arch-whole}}</div>

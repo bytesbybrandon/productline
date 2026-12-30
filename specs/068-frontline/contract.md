@@ -133,7 +133,7 @@ It shows the success measure "adjust, not redraw": the elements are the same, on
 
 `likeTweet` has two triggers; frontline reads the `triggers[]` array from `parse -f json`, which holds both, and draws the button on both screens.
 
-How screens connect: `flow PostATweet { postTweet, TweetDetails }` (:91) makes the prototype go from HomeScreen's Compose box to TweetScreen.
+How screens connect: `flow PostATweet { postTweet, TweetDetails }` (:96) makes the prototype go from HomeScreen's Compose box to TweetScreen.
 `validate` finds no `flow-gap`, because postTweet records tweet-created, which TweetDetails folds (:47, :30).
 
 Gaps frontline still lists:
@@ -149,7 +149,7 @@ Gaps frontline still lists:
 
 ### 1.5 billing.dsl, as it is
 
-`eventline-axi triggers billing.dsl` lists one trigger: `InvoicesPage, Open button, ui, POST /invoices, Customer, openInvoice()`.
+`eventline-axi triggers billing.dsl` lists two triggers: `InvoicesPage, Open button, ui, POST /invoices, Customer, openInvoice()`, and `StripeWebhook`, an endpoint that Stripe calls for `recordPayment`, which is not a screen.
 
 **InvoicesPage** (actor Customer, billing.dsl:9), stated
 
@@ -159,19 +159,19 @@ Gaps frontline still lists:
 
 Suggested screens, by the rule in 1.2:
 
-- **InvoiceStatusScreen**: InvoiceStatus as a field list with state (text) (:29).
-  It offers `refundInvoice` for Admin, keyed by invoiceId, with input amount (number), drawn with a "planned" tag from `@planned` (:24).
-  Its error state is `ALREADY_REFUNDED`, reason "the invoice was refunded before", no message written (:26).
-- **OverdueInvoicesScreen**: OverdueInvoices as a field list with invoiceId (id), daysLate (number) (:31).
+- **InvoiceStatusScreen**: InvoiceStatus as a field list with state (text) (:35).
+  It offers `refundInvoice` for Admin, keyed by invoiceId, with input amount (number), drawn with a "planned" tag from `@planned` (:30).
+  Its error state is `ALREADY_REFUNDED`, reason "the invoice was refunded before", no message written (:32).
+- **OverdueInvoicesScreen**: OverdueInvoices as a field list with invoiceId (id), daysLate (number), remindedAt (time) (:38).
 
-No screen for `sendReminder` (reminder-sender, timer policy, :33-35) or `sendInvoiceEmail` (mailer, :43-44).
+No screen for `recordPayment` (endpoint, :24-28), `sendReminder` (reminder-sender, timer policy, :40-42) or `sendInvoiceEmail` (mailer, :55-56).
 
 Coverage report frontline must print for billing.dsl, in this order:
 
-1. A command a person starts that no screen offers: `refundInvoice` (Admin, planned), billing.dsl:24.
-2. A read model meant for people that no screen shows: cannot tell for InvoiceStatus (:29) and OverdueInvoices (:31), since neither has a trigger, `@query` or `@projection`; OverdueInvoices is also read by a timer policy (:34).
+1. A command a person starts that no screen offers: `refundInvoice` (Admin, planned), billing.dsl:30.
+2. A read model meant for people that no screen shows: cannot tell for InvoiceStatus (:35) and OverdueInvoices (:38), since neither has a trigger, `@query` or `@projection`; OverdueInvoices is also read by a timer policy (:41).
 3. A refusal code with no message: `AMOUNT_INVALID` on InvoicesPage (:21).
-   `ALREADY_REFUNDED` (:26) is reported under item 1, since no screen can cause it yet.
+   `ALREADY_REFUNDED` (:32) is reported under item 1, since no screen can cause it yet.
 4. A list with no empty state: nothing to check, since no read model says `returns=list` or `page`.
 5. A screen element that names something the model no longer has: none.
 

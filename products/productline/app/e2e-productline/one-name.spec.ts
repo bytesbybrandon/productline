@@ -11,6 +11,8 @@ const archLit = (page: Page) => page.getByTestId("arch-lit").evaluateAll((els) =
 const chosenPart = (page: Page) => page.locator(".board .one [data-chosen]");
 const file = (page: Page, name: string | RegExp) => page.getByRole("group", { name: "Text", exact: true }).getByRole("button", { name });
 const lineOf = (text: string, part: string) => text.split("\n").findIndex((l) => l.includes(part)) + 1;
+/** The billing example's drawing has this read model twice, and a box drawn twice is chosen as one. */
+const OVERDUE = ["view:OverdueInvoices", "rep:0:view:OverdueInvoices"];
 /** The caret goes to a word of a text box by a click, as a reader's would. */
 async function clickWord(page: Page, text: ReturnType<typeof modelText>, word: string) {
   await text.evaluate((el: HTMLTextAreaElement, w) => {
@@ -38,7 +40,7 @@ test("a name pressed in the Model's drawing is marked on Architecture and on Scr
   await expect(chosenPart(page)).toHaveCount(1);
   await expect(page).toHaveURL(/screen=/);
   await side(page, "Model");
-  await expect.poll(() => selected(page)).toEqual(["view:OverdueInvoices"]);
+  await expect.poll(() => selected(page)).toEqual(OVERDUE);
 });
 
 test("each press on a part goes to its next name, and Escape puts the name away", async ({ page }) => {
@@ -75,7 +77,7 @@ test("a name in the .arch text lights its lines there and is chosen by a click, 
   await clickWord(page, arch(page), "OverdueInvoices");
   await expect.poll(() => archLit(page)).toEqual(["cache OverdueInvoices redis"]);
   await side(page, "Model");
-  await expect.poll(() => selected(page)).toEqual(["view:OverdueInvoices"]);
+  await expect.poll(() => selected(page)).toEqual(OVERDUE);
   await expect(file(page, "BillingPlatform.dsl")).toHaveAttribute("aria-pressed", "true");
   await file(page, /^BillingPlatform\.arch\s*1 to check$/).click();
   await expect(page.getByRole("tab", { name: "Arch" })).toBeFocused();
@@ -126,7 +128,7 @@ for (const look of ["Wireframe", "Full design"]) {
     await expect(name).toHaveAttribute("aria-pressed", "true");
     await expect(name).toBeFocused();
     await side(page, "Model");
-    await expect.poll(() => selected(page)).toEqual(["view:OverdueInvoices"]);
+    await expect.poll(() => selected(page)).toEqual(OVERDUE);
   });
 }
 
@@ -148,13 +150,16 @@ test("a press on a screen's part chooses its name, and an address keeps its own 
 });
 
 test("a name retyped on Architecture stays chosen, and one with no part there marks nothing", async ({ page }) => {
-  await withArchitecture(page);
+  // Only the policy names sendReminder in this text, so Architecture has no part for it.
+  const text = billing.replace(/\n {2}reminder-sender -> sendReminder\([\s\S]*?\n(?=\})/, "");
+  expect(text).not.toBe(billing);
+  await withArchitecture(page, text);
   await page.getByTestId("node-list").getByRole("button", { name: "mailer" }).click(); // the minimap lies over the part
   await expect(page.getByTestId("node-details")).toContainText("mailer");
   await clickWord(page, modelText(page), "OverdueInvoices");
   await expect(traced(page)).toHaveText("OverdueInvoices");
   await expect(page.getByTestId("node-details")).toHaveCount(0);
-  await modelText(page).fill(billing.replaceAll("OverdueInvoices", "LateInvoices"));
+  await modelText(page).fill(text.replaceAll("OverdueInvoices", "LateInvoices"));
   await expect(traced(page)).toHaveText("LateInvoices");
   await side(page, "Model");
   await expect.poll(() => selected(page)).toEqual(["view:LateInvoices"]);
@@ -163,7 +168,7 @@ test("a name retyped on Architecture stays chosen, and one with no part there ma
   await expect(nodeNamed(page, "API Server")).toBeVisible();
   await expect(traced(page)).toHaveCount(0);
   // A name that only archline has is traced, and the chosen one stays.
-  await nodeNamed(page, "reminder-sender").click();
+  await page.getByTestId("node-list").getByRole("button", { name: "reminder-sender" }).click(); // the minimap lies over this part too
   await page.getByRole("list", { name: "eventline names" }).getByRole("button", { name: "policy" }).click();
   await expect(traced(page)).toHaveText("policy");
   await side(page, "Model");
@@ -178,7 +183,7 @@ test("a name chosen elsewhere is shown in its own context when the Model side dr
   await side(page, "Architecture");
   await clickWord(page, modelText(page), "OverdueInvoices");
   await side(page, "Model");
-  await expect.poll(() => selected(page)).toEqual(["view:OverdueInvoices"]);
+  await expect.poll(() => selected(page)).toEqual(OVERDUE);
   await expect(page.getByRole("combobox", { name: "Context" })).toHaveValue("in:Billing");
   expect(await litLines(page)).toContain(lineOf(billing, "readmodel OverdueInvoices"));
 });

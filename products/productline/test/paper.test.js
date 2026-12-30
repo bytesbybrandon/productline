@@ -100,7 +100,7 @@ test('paper test: a document saved in archline', async (t) => {
   });
 
   await t.test('the same, when it had @id(overdue-invoices) from the start: nothing is lost', () => {
-    const withId = billing.replace('daysLate: number }', 'daysLate: number } @id(overdue-invoices)');
+    const withId = billing.replace('remindedAt: time }', 'remindedAt: time } @id(overdue-invoices)');
     const before = open(withId, {});
     const key = before.doc.draft.nodes.find((n) => n.label === 'OverdueInvoices').key;
     const idText = `${DEFAULT_ARCH}cache #overdue-invoices redis ttl 5m\n`;
@@ -111,7 +111,7 @@ test('paper test: a document saved in archline', async (t) => {
   });
 
   await t.test('add that @id later: the key changes from the name to the id, so the box moves once; the old position is kept', () => {
-    const withId = billing.replace('daysLate: number }', 'daysLate: number } @id(overdue-invoices)');
+    const withId = billing.replace('remindedAt: time }', 'remindedAt: time } @id(overdue-invoices)');
     const opened = open(withId, { [BY_NAME]: MOVED });
     assert.equal(opened.ok, true);
     assert.deepStrictEqual(opened.unplaced, [BY_NAME]);

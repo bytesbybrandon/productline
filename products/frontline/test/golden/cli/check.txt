@@ -2,9 +2,9 @@ check: 7 finding(s) in billing.dsl
 coverage: "1 of 5 checks pass, 4 fail; 3 other gaps"
 
 findings[7]{kind,severity,rule,message,line}:
-  coverage,info,unoffered-command,"refundInvoice (Admin, planned) is started by a person and no screen offers it",24
-  coverage,info,unshown-read-model,"cannot tell whether InvoiceStatus is meant for people: it has no trigger, @query or @projection",29
-  coverage,info,unshown-read-model,"cannot tell whether OverdueInvoices is meant for people: it has no trigger, @query or @projection; also read by a timer policy (billing.dsl:33-35)",31
+  coverage,info,unoffered-command,"refundInvoice (Admin, planned) is started by a person and no screen offers it",30
+  coverage,info,unshown-read-model,"cannot tell whether InvoiceStatus is meant for people: it has no trigger, @query or @projection",35
+  coverage,info,unshown-read-model,"cannot tell whether OverdueInvoices is meant for people: it has no trigger, @query or @projection; also read by a timer policy (billing.dsl:40-42)",38
   coverage,info,unmessaged-refusal,AMOUNT_INVALID on InvoicesPage has no message,21
   gap,info,typed-input,"accountId is typed in by the person, since nothing on the screen supplies it",19
   gap,info,actor-without-screen,Admin has no screen,10

@@ -9,4 +9,4 @@ metrics:
   shards: null
   hasCache: false
   hasQueue: false
-  components: 8
+  components: 9
