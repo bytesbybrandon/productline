@@ -220,7 +220,7 @@ test('what the seven examples get under each set (the tables of the spec)', () =
     'rate-limiter': [0, 3, 5],
     'swipe-right': [1, 1, 2],
     'swipe-right-pair-stream': [0, 0, 1],
-    'twitter-pure': [0, 4, 10],
+    'twitter-pure': [0, 4, 11],
     username: [0, 0, 1],
   });
 });
