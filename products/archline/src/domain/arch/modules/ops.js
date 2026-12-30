@@ -4,7 +4,7 @@ import { defaultRuntime } from '../../compute.js';
 import { failureOf } from '../../failure.js';
 import { CONSISTENCIES, DEFAULT_LOAD, INSTANCE_RPS, INSTANCE_CONNECTIONS, READ_NODE_RPS, SCALE_HINT, TIMEOUT_HINT, LIMIT_HINT, RESPONSE_TIME_HINT, parseScale, parseTimeout, parseLimit, parseResponseTime, afterCdn, sumLoad, nodesFor, formatLoad, hasLoad, isStrict, mayLag, isQueued, hasOption } from '../../load.js';
 import { runFor, targetKey, repeated } from './deploy.js';
-import { tenantShard } from '../../tenancy.js';
+import { shardOf } from '../../tenancy.js';
 import { serviceKey } from '../groupings.js';
 
 /**
@@ -229,13 +229,13 @@ const failures = (own) => own.lines.filter((l) => l.kind !== 'S').map((l) => ({ 
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(p) where p = the read model's parameters
- * - Cyclomatic Complexity (CC): 12 measured (npm run measure); target <= 8, over target
+ * - Cyclomatic Complexity (CC): 10 measured (npm run measure); target <= 8, over target
  * - Branch Coverage: 100% measured (npm run measure, from lcov); target >= 90%
- * - CRAP Score: 12.0 measured (npm run measure); threshold <= 10, over threshold
+ * - CRAP Score: 10.0 measured (npm run measure); threshold <= 10
  * - Caching: none
  */
 function capacityProblem(l, { rm, store, ceiling, tenancy }) {
-  const shard = store && store.shard !== 'none' ? store.shard ?? tenantShard(tenancy) : null;
+  const shard = store && shardOf(store, tenancy);
   if (shard && rm.params.includes(shard)) return null;
   const problem = `${l.name} needs about ${ceiling} nodes for its reads`;
   if (isStrict(l) && shard) return `${problem}, and ${store.label} is sharded by ${shard}, which ${l.name} is not looked up by, so each read goes to every shard`;

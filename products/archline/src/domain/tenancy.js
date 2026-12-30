@@ -17,6 +17,19 @@ export const TENANCIES = ['shared', 'per-tenant', 'hybrid'];
  */
 export const tenantShard = (tenancy) => (tenancy && tenancy.model !== 'per-tenant' ? tenancy.field : null);
 
+/**
+ * The field a read store is sharded by: its own, else the tenant field; null for `shard: none`.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 3 measured (npm run measure); target <= 8
+ * - Branch Coverage: 100% measured (npm run measure, from lcov); target >= 90%
+ * - CRAP Score: 3.0 measured (npm run measure); threshold <= 10
+ * - Caching: none
+ */
+export const shardOf = (store, tenancy) => (store.shard === 'none' ? null : store.shard ?? tenantShard(tenancy));
+
 const KIND_WORDS = { 'event-store': 'event store', database: 'database' };
 
 /**
