@@ -164,5 +164,5 @@ declare module "productline-project/files" {
     | (import("productline-project").Failure & { text?: undefined })
     | { ok: false; reason: "archline-refused"; message: string; text: string | null };
   export function bringIn(store: import("productline-project").ProjectStore, deps: { parse: (text: string) => unknown }): BroughtIn;
-  export function exportFiles(records: Shared[]): { files: TextFile[]; unreadable: string[] };
+  export function exportFiles(records: Shared[], folder?: string): { files: TextFile[]; unreadable: string[] };
 }

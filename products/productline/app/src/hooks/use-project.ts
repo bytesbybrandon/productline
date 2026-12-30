@@ -37,7 +37,7 @@ import { START, type Profile } from "@/lib/model/findings";
 import type { Shown } from "@/lib/model/contexts-view";
 import { headOf, readLinkView, withSide, writeLinkView, type LinkView } from "@/lib/model/link-view";
 import { STARTER } from "@/lib/model/starter";
-import { BIG_LINKS, LAST_NOTED, MODEL_ONLY, THING } from "@/lib/words";
+import { BIG_LINKS, LAST_NOTED, MODEL_ONLY, NEWER, THING } from "@/lib/words";
 
 // One parse per text for the status line, the diagram and its error (spec 074 FR-053, research R2); callers only read the model.
 const cachedParse = createParseCache(parse);
@@ -142,7 +142,7 @@ const REASONS: Record<string, string> = {
   deleted: "it was deleted in another tab",
   conflict: "another tab changed it",
   practice: "it is a practice attempt",
-  newer: "a newer productline saved it",
+  newer: `${NEWER} saved it`,
   damaged: "its saved data is damaged",
 };
 const FIRST = `the open ${THING} could not be saved first`;

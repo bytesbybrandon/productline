@@ -59,6 +59,8 @@
   .board-trace { grid-area: 2 / 1; max-height: 2.5rem; padding-top: 0; overflow: auto; }
 }
 /* Beside the text it has a fixed number of lines, so the drawing keeps its size while you point; a longer text scrolls. */
+/* The sentence that nothing is chosen has three lines on the narrowest page, and nothing in it takes the focus to scroll. */
+@media (max-width: 359.98px) { .board-trace { max-height: 3.75rem; } }
 @media (min-width: 900px) { .board-trace { --lines: 3; flex: none; height: calc(0.375rem + var(--lines) * 1.25rem); overflow: auto; } }
 @media (min-width: 1200px) { .board-trace { --lines: 2; } }
 /* In a low window it gives its other lines to the drawing. */

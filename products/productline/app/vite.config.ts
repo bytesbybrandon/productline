@@ -114,6 +114,7 @@ export const FORBIDDEN: Record<string, string[]> = {
   archline: [
     src("route-tables/productline.tsx"),
     src("pages/Project.tsx"),
+    src("lib/words.ts"),
     src("hooks/use-project.ts"),
     src("hooks/use-model-view.ts"),
     src("hooks/use-mode.ts"),
@@ -137,6 +138,7 @@ export const FORBIDDEN: Record<string, string[]> = {
     src("pages/Index.tsx"),
     src("pages/Project.tsx"),
     src("main.tsx"),
+    src("lib/words.ts"),
     src("lib/engine.ts"),
     src("lib/archline.ts"),
     src("lib/project.ts"),

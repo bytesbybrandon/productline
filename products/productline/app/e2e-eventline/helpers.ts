@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import type { Page } from "@playwright/test";
 import store from "../../../eventline/site/app/store.js";
 
@@ -30,3 +31,5 @@ export async function visit(page: Page, kept: Record<string, string>, address = 
   await page.goto(`./${address}`);
 }
 export const enc = (text: string) => Buffer.from(text).toString("base64url");
+/** The address of eventline's own page. */
+export const { root } = JSON.parse(fs.readFileSync(new URL("../../../../pages.json", import.meta.url), "utf8")) as { root: string };

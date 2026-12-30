@@ -8,6 +8,7 @@ const origin = `http://localhost:${PORT}`;
 const SPECS = {
   productline: /\/(undo|project-files|store-results|layout|tokens)\.spec\.ts$/,
   frontline: /\/(fixes|panes|play|models)\.spec\.ts$/,
+  eventline: /\/(addresses|parts)\.spec\.ts$/,
 };
 
 export default defineConfig({
@@ -16,12 +17,12 @@ export default defineConfig({
   forbidOnly: true,
   reporter: [["list"], ["html", { open: "never", outputFolder: "playwright-report-firefox-webkit" }]],
   use: { screenshot: "only-on-failure", trace: "retain-on-failure" },
-  projects: (["productline", "frontline"] as const).flatMap((app) =>
+  projects: (["productline", "frontline", "eventline"] as const).flatMap((app) =>
     (["firefox", "webkit"] as const).map((browserName) => ({
       name: `${app}-${browserName}`,
       testDir: `./e2e-${app}`,
       testMatch: SPECS[app],
-      use: { browserName, baseURL: `${origin}${pages[app]}` },
+      use: { browserName, baseURL: `${origin}${pages[app === "eventline" ? "eventlineApp" : app]}` },
     })),
   ),
   webServer: { command: `node e2e/serve.mjs ${PORT}`, url: `${origin}${pages.productline}` },

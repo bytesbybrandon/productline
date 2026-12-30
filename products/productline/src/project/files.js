@@ -78,10 +78,10 @@ export function readFiles(files, { parse }) {
   };
 }
 
-// "Export all" (spec 084 FR-031 to FR-033): each project's file in projects/ and its text files in text/, under one base name
+// "Export all" (spec 084 FR-031 to FR-033): each project's file in `folder` and its text files in text/, under one base name
 // that no other project has, compared as a file system without case does. `unreadable` names those whose project part
 // this version cannot read: their file holds it as it is stored.
-export function exportFiles(records) {
+export function exportFiles(records, folder = 'projects') {
   const used = new Set();
   const key = (base) => base.normalize('NFC').toLowerCase();
   const unreadable = [];
@@ -94,7 +94,7 @@ export function exportFiles(records) {
     const readable = !whole.project || checkProject(whole.project).ok;
     if (!readable) unreadable.push(r.name);
     const texts = cliFiles(readable ? whole : { ...whole, project: undefined });
-    return [{ name: `projects/${base}.productline.json`, text: projectFile(whole).text }, ...texts.map((f) => ({ name: `text/${base}${f.name.slice(stem.length)}`, text: f.text }))];
+    return [{ name: `${folder}/${base}.productline.json`, text: projectFile(whole).text }, ...texts.map((f) => ({ name: `text/${base}${f.name.slice(stem.length)}`, text: f.text }))];
   });
   return { files, unreadable };
 }

@@ -1,13 +1,13 @@
 import { test, expect, type Page } from "@playwright/test";
 import { MODEL_KEY, billing, modelText, openProjects, savedState, box, board } from "../e2e-productline/helpers";
-import { enc, keptByToday, visit } from "./helpers";
+import { enc, keptByToday, root, visit } from "./helpers";
 
 // Spec 099's table of addresses, with records written by today's store.js (FR-010). Practice attempts come with practice.
 const OTHER = "system Shop\n\nactor Buyer\n";
 const name = (page: Page) => page.getByTestId("project-name");
 const add = (s: Parameters<Parameters<typeof keptByToday>[0]>[0], text: string, more = {}) => {
   const r = s.create({ text, ...more });
-  if (!r.ok) throw new Error(r.reason);
+  if (!("model" in r)) throw new Error("not kept");
   return r.model;
 };
 
@@ -71,14 +71,15 @@ test("#play= opens unsaved with its diagram, or as the saved model with that tex
   await expect(savedState(page)).toHaveAttribute("data-state", "Draft");
 });
 
-test("a damaged link says so, and one over 1 MB leads to the page that opens it", async ({ page }) => {
+test("a damaged link says so, and one over 1 MB leads to the page that opens it", async ({ page, browserName }) => {
+  test.skip(browserName === "firefox", "Firefox opens no address over 1 MB, so the link never gets here");
   await visit(page, {}, "#play=%%%");
   await expect(page.getByTestId("link-refused")).toContainText("damaged");
   const big = `#play=${enc(`${billing}\n// ${"x".repeat(900_000)}\n`)}`;
   await visit(page, {}, big);
   await expect(page.getByTestId("link-refused")).toContainText("over 1 MB");
   const to = await page.getByRole("link", { name: /editor on eventline's page/ }).getAttribute("href");
-  expect(to === `/productline/eventline/${big}`).toBe(true);
+  expect(to === root + big).toBe(true);
 });
 
 test("#project= opens the model and never another side, and keeps its other parts", async ({ page }) => {

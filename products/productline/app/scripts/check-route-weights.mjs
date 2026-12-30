@@ -1,5 +1,5 @@
 // Spec 010 SC-007, spec 071 FR-005 and spec 075 FR-017: the compressed JavaScript each route loads, read from the production builds (#276).
-// It runs after the four builds and fails when a route is over its ceiling: the shared frontend guide's for a public page,
+// It runs after the builds and fails when a route is over its ceiling: the shared frontend guide's for a public page,
 // its own for archline's /app, and the same for productline's / and frontline's /app, which are workspaces too.
 import fs from "node:fs";
 import { gzipSync } from "node:zlib";
@@ -7,6 +7,8 @@ import { gzipSync } from "node:zlib";
 // 200 kB for a public page; /app, the workspace, has its own 285 kB, about 10% over what it loads today (260 kB).
 const CEILING = 200_000;
 const APP_CEILING = 285_000;
+// eventline's app: productline's Model side alone (spec 099).
+const EVENTLINE_CEILING = 245_000;
 // What productline's page loads after itself for the drawing: the drawing pane and eventline's engine (spec 078 FR-004).
 const DRAWING_CEILING = 80_000;
 // Completion with its sentences, which the editor asks for at its first focus and the drawing for its search (spec 079 FR-014).
@@ -40,7 +42,8 @@ const BUILDS = [
       { route: "/app", pages: ["src/pages/Index.tsx"], ceiling: APP_CEILING },
     ],
   },
-  { name: "productline", dist: "../dist-productline/", routes: [{ route: "/", pages: [], ceiling: APP_CEILING }], later: { name: "the drawing", ceiling: DRAWING_CEILING } },
+  { name: "productline", dist: "../dist-productline/", routes: [{ route: "/", pages: [], ceiling: APP_CEILING }], later: { name: "the drawing", ceiling: DRAWING_CEILING, sides: true } },
+  { name: "eventline's app", dist: "../dist-eventline/", routes: [{ route: "/", pages: [], ceiling: EVENTLINE_CEILING }], later: { name: "the drawing", ceiling: DRAWING_CEILING } },
   { name: "the landing page", dist: "../dist-landing/", entry: "index.html", routes: [{ route: "/", pages: [], ceiling: LANDING_CEILING }], room: "room.ts" },
   { name: "productline's docs", dist: "../dist-landing/", entry: "docs/index.html", routes: [{ route: "/docs/", pages: [], ceiling: LANDING_CEILING }], room: "room.ts" },
   { name: "the privacy page", dist: "../dist-landing/", entry: "privacy/index.html", routes: [{ route: "/privacy/", pages: [], ceiling: LANDING_CEILING }] },
@@ -102,17 +105,16 @@ for (const { name, dist: folder, entry: page, routes, later, room } of BUILDS) {
     const asked = [...first].flatMap((key) => manifest[key].dynamicImports ?? []).filter((key) => ![SCREENS, ARCHITECTURE, FILES].includes(key));
     if (!asked.length) throw new Error(`${name} loads nothing later; ${later.name} is in the page's own script`);
     const completion = [...chunksOf(manifest, [COMPLETION])].filter((key) => !first.has(key));
-    const drawing = [...chunksOf(manifest, [...asked, WHERE])].filter((key) => !first.has(key) && !completion.includes(key));
-    const screens = [...chunksOf(manifest, [SCREENS])].filter((key) => ![...first, ...completion, ...drawing].includes(key));
-    const architecture = [...chunksOf(manifest, [ARCHITECTURE])].filter((key) => ![...first, ...completion, ...drawing].includes(key));
-    const files = [...chunksOf(manifest, [FILES])].filter((key) => ![...first, ...completion, ...drawing].includes(key));
+    const drawing = [...chunksOf(manifest, later.sides ? [...asked, WHERE] : asked)].filter((key) => !first.has(key) && !completion.includes(key));
+    const after = (key) => weigh([...chunksOf(manifest, [key])].filter((k) => ![...first, ...completion, ...drawing].includes(k)));
     report(`${name}, completion`, weigh(completion), COMPLETION_CEILING);
     report(`${name}, ${later.name}`, weigh(drawing), later.ceiling);
-    report(`${name}, Screens`, weigh(screens), SCREENS_CEILING);
-    report(`${name}, Architecture`, weigh(architecture), ARCHITECTURE_CEILING);
-    const onScreens = [...chunksOf(manifest, [ON_SCREENS])].filter((key) => ![...first, ...completion, ...drawing].includes(key));
-    report(`${name}, a name's screen`, weigh(onScreens), ON_SCREENS_CEILING);
-    report(`${name}, project files`, weigh(files), FILES_CEILING);
+    if (later.sides) {
+      report(`${name}, Screens`, after(SCREENS), SCREENS_CEILING);
+      report(`${name}, Architecture`, after(ARCHITECTURE), ARCHITECTURE_CEILING);
+      report(`${name}, a name's screen`, after(ON_SCREENS), ON_SCREENS_CEILING);
+    }
+    report(`${name}, project files`, after(FILES), FILES_CEILING);
   }
 }
 if (over) {

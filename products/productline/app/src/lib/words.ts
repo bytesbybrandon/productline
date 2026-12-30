@@ -21,10 +21,13 @@ export const FILE = "project file";
 export const FILE_BUTTON = "Project file";
 export const ZIP = "productline-projects.zip";
 export const DROP = "Drop project files, or .dsl and .arch files, to open them as new projects";
+/** What saved or made something that this version cannot read. */
+export const NEWER = "a newer productline";
 /** Why a file does not open, where that depends on what the app opens. */
 export const WRONG_FILE = {
   "arch-alone": "a .arch file opens with the .dsl file of the same name",
   unreadable: "it is not a project file, a .dsl or .arch file, or archline's file",
+  "archline-refused": "archline cannot open it",
 };
 // Spec 086 FR-020: a tokens file is for the screens in sight, and never changes a side that is not.
 export const TOKENS = {
