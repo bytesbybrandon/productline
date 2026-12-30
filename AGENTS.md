@@ -19,7 +19,7 @@ Follow the owner's global agent instructions; this file adds only what is specif
 - archline's specs, ADRs and specflow runs live inside the package: `products/archline/specs/` and `products/archline/docs/adr/`, not the repository's `specs/`.
 - Behavior is pinned by recorded scenarios in `products/archline/test/golden/`; a change to a recording lists each difference in its pull request.
 - archline's app, productline's app, frontline's pages, and productline's landing page with its docs, are four builds of `products/productline/app/`, published with eventline: `scripts/build-pages.js` copies the first three to the `archline`, `app` and `frontline` folders from `pages.json` and the last, built by `vite.landing.config.ts` into `dist-landing/`, to the top of the site, and `pages.yml` and `ci.yml` build them first.
-  eventline's own app is a fifth build of it, `dist-eventline/`, which CI tests and nothing publishes yet (spec 099).
+  eventline's own app is a fifth build of it, `dist-eventline/`, copied to `eventline/app` (spec 099); the page it replaced, in `products/eventline/site/app/`, is no longer published.
   A new route goes in `products/productline/app/src/routes.ts`, in `ROUTES` for archline's build, `PRODUCTLINE_ROUTES` for productline's, `EVENTLINE_ROUTES` for eventline's or `FRONTLINE_ROUTES` for frontline's, so the build writes its copy of `index.html` and the route returns 200 on GitHub Pages.
 - Products share code only through package names; `test/product-boundaries.test.js` fails if a package imports another package's files by path, or the kernel imports a product.
 
