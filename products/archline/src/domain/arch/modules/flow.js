@@ -185,7 +185,7 @@ export default {
         if (!open.length) return [];
         return [{
           at: view.own.workflows.find((w) => same(w.name, f.name)) ?? null,
-          message: `The workflow ${f.steps.map((s) => s.command).join(' → ')} crosses services, and nothing takes back ${open.join(' or ')} when a later step fails. Add undo ${open[0]} with <command>, or undo ${open[0]} none if it should stand`,
+          message: `The workflow ${f.steps.map((s) => s.command).join(' → ')} crosses services, and nothing takes back ${open.join(' or ')} when a later step fails. Add undo ${open[0]} with <command>, or undo ${open[0]} none if it should stand, or if there is nothing to take back`,
         }];
       }),
     },
