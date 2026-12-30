@@ -29,6 +29,10 @@ test('one system with two roles is found and the last role counts; a line withou
   }
 });
 
+test('an external that is not one plain name is kept as written, once', () => {
+  assert.deepEqual(parse('system S {\n  external: acme corp, acme corp\n}\n').system.externals, [{ name: 'acme corp', role: '' }]);
+});
+
 test('publishes adds up over the lines of a block and over the blocks of a context', () => {
   const text = 'context A {\n  publishes: one-made, two-made\n  publishes: two-made, three-made\n  user -> go(id)\n    --> [one-made { id }, three-made { id }, four-made { id }]\n}\ncontext A {\n  publishes: four-made\n}\ncontext B {\n  view V(id) = [one-made*(id), three-made*(id), four-made*(id)] => { id }\n}\n';
   assert.deepEqual(parse(text).contexts[0].publishes, ['one-made', 'two-made', 'three-made']);

@@ -320,8 +320,8 @@ function policyIssues(model) {
 /* unpublished-event: a context reads an event that another context emits and leaves out of its publishes list; a context without that list is only a lane. */
 function contextIssues(model) {
   const out = [];
-  const published = new Map(); // by context, over all its blocks
-  for (const c of model.contexts) published.set(c.name, [...(published.get(c.name) || []), ...c.publishes]);
+  const published = new Map(model.contexts.map((c) => [c.name, []])); // by context, over all its blocks
+  model.contexts.forEach((c) => published.get(c.name).push(...c.publishes));
   for (const ev of model.events.values()) {
     const emitters = new Set(ev.emittedBy.map((x) => x.context).filter(Boolean));
     for (const use of ev.consumedBy) {
