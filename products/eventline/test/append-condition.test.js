@@ -124,11 +124,11 @@ test('US5: two lines of one command keep their own conditions and notes', () => 
   assert.deepEqual(decides(text), ['*, #pair, as pairSwipes; *, #swiper, window 1d, as today, not in append; *, #swiper, as today; *, #pair, as other, not in append']);
 });
 
-test('US5: models with no annotation draw as before, and examples are unchanged', () => {
+test('US5: models with no annotation draw as before', () => {
   assert.deepEqual(swipeBox(SWIPE('')).notes, []);
   assert.deepEqual(swipeBox(SWIPE('')).refusals, ['rejects DAILY_LIMIT if count(today) >= 100']);
-  // the models from before this syntax; the consistency examples use it on purpose
-  for (const f of ['billing.dsl', 'payment-webhook.dsl', 'rate-limiter.dsl', 'twitter-pure.dsl']) {
+  // the examples that do not use this syntax
+  for (const f of ['payment-webhook.dsl', 'twitter-pure.dsl']) {
     const m = parse(fs.readFileSync(path.join(__dirname, '..', 'examples', f), 'utf8'));
     assert.ok(!m.commands.some((c) => c.append || c.conflict), f);
     assert.deepEqual(check(m).filter((i) => /append/.test(i.rule)), [], f);

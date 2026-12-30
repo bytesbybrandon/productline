@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight, Crosshair, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { KIND_LABELS, type View } from "@/lib/archline";
+import { KIND_LABELS, type Reason, type View } from "@/lib/archline";
 import { kindIcon } from "./KindIcon";
 import { cn } from "@/lib/utils";
 
@@ -13,9 +13,12 @@ interface Props {
   onSelectNode: (id: string | null) => void;
   onSelectRef: (ref: string | null) => void;
   onClear: () => void;
+  /** Opens the architecture text at a line, while the lines are those of the text shown, which they are not with an error in it. */
+  onSelectLine: (line: number) => void;
+  linked: boolean;
 }
 
-export function TracePanel({ view, selectedNodeId, selectedRef, tracedIds, addedIds, onSelectNode, onSelectRef, onClear }: Props) {
+export function TracePanel({ view, selectedNodeId, selectedRef, tracedIds, addedIds, onSelectNode, onSelectRef, onClear, onSelectLine, linked }: Props) {
   const node = view.nodes.find((n) => n.id === selectedNodeId) ?? null;
   const labelOf = (id: string) => view.nodes.find((n) => n.id === id)?.label ?? id;
   const outgoing = node ? view.edges.filter((e) => e.from === node.id) : [];
@@ -54,34 +57,7 @@ export function TracePanel({ view, selectedNodeId, selectedRef, tracedIds, added
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Stands for</h3>
-              {node.sourceRefs.length ? (
-                <ul className="flex flex-wrap gap-1.5" aria-label="eventline names">
-                  {node.sourceRefs.map((ref) => (
-                    <li key={ref}>
-                      <button
-                        type="button"
-                        aria-pressed={selectedRef === ref}
-                        onClick={() => onSelectRef(selectedRef === ref ? null : ref)}
-                        className={cn(
-                          "rounded-full border px-2.5 py-1 font-mono text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                          selectedRef === ref
-                            ? "border-trace bg-trace-bg text-trace"
-                            : "bg-background hover:border-trace/60 hover:text-trace",
-                        )}
-                      >
-                        {ref}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-xs text-muted-foreground">
-                  No eventline names. This node comes from the baseline or the architecture text.
-                </p>
-              )}
-            </div>
+            <StandsFor node={node} selectedRef={selectedRef} onSelectRef={onSelectRef} onSelectLine={onSelectLine} linked={linked} />
 
             {(outgoing.length > 0 || incoming.length > 0) && (
               <div className="space-y-1.5">
@@ -158,6 +134,83 @@ export function TracePanel({ view, selectedNodeId, selectedRef, tracedIds, added
         </ul>
       </section>
     </div>
+  );
+}
+
+const HEADING = "text-xs font-semibold uppercase tracking-wide text-muted-foreground";
+
+/** The names of the model a box stands for, or why a box without names is there. */
+function StandsFor({ node, selectedRef, onSelectRef, onSelectLine, linked }: { node: View["nodes"][number] } & Pick<Props, "selectedRef" | "onSelectRef" | "onSelectLine" | "linked">) {
+  if (node.reasons)
+    return (
+      <div className="space-y-1.5" data-testid="reasons">
+        <h3 className={HEADING}>Why it is here</h3>
+        {node.reasons.map((r) => (
+          <Because key={`${r.why}${r.statement}`} reason={r} onSelectLine={onSelectLine} linked={linked} />
+        ))}
+      </div>
+    );
+  return (
+    <div className="space-y-1.5">
+      <h3 className={HEADING}>Stands for</h3>
+      <ul className="flex flex-wrap gap-1.5" aria-label="eventline names">
+        {node.sourceRefs.map((ref) => (
+          <li key={ref}>
+            <button
+              type="button"
+              aria-pressed={selectedRef === ref}
+              onClick={() => onSelectRef(selectedRef === ref ? null : ref)}
+              className={cn(
+                "rounded-full border px-2.5 py-1 font-mono text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                selectedRef === ref ? "border-trace bg-trace-bg text-trace" : "bg-background hover:border-trace/60 hover:text-trace",
+              )}
+            >
+              {ref}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {node.unwritten?.map((name) => (
+        <p key={name} className="text-xs text-muted-foreground" data-testid="unwritten">
+          <span className="font-mono text-foreground">{name}</span> is only named by a policy. The model does not write it out, so nothing is recorded for it.
+        </p>
+      ))}
+      {node.shards && (
+        <div className="space-y-1.5 pt-1.5" data-testid="shards">
+          <h3 className={HEADING}>Shards</h3>
+          <Because reason={node.shards.reason} onSelectLine={onSelectLine} linked={linked} />
+          <p className="text-xs text-muted-foreground">{node.shards.assumes}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** One reason in a sentence. Its statement opens the architecture text at its line. */
+function Because({ reason: { why, statement, line, more, note }, onSelectLine, linked }: { reason: Reason } & Pick<Props, "onSelectLine" | "linked">) {
+  const code = <span className="break-words font-mono text-foreground">{statement}</span>;
+  return (
+    <p className="text-xs text-muted-foreground">
+      {why}
+      {statement && " "}
+      {statement &&
+        (line && linked ? (
+          <button
+            type="button"
+            title="Show it in the architecture text"
+            onClick={() => onSelectLine(line)}
+            className="rounded text-left underline decoration-dotted underline-offset-2 hover:decoration-solid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {code}
+          </button>
+        ) : (
+          code
+        ))}
+      {line && `, line ${line}`}
+      {more && `, and ${more} more ${more === 1 ? "line" : "lines"}`}
+      {note && `: ${note}`}
+      {!why.endsWith(".") && "."}
+    </p>
   );
 }
 

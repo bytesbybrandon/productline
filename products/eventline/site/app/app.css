@@ -45,8 +45,8 @@
 /* A hidden pane keeps its size: the board measures its boxes while drawing, even when it is not showing. */
 .ap .pg__grid[data-layout="editor"] .pg__bd, .ap .pg__grid[data-layout="board"] .pg__ed { position: absolute; inset: 0; visibility: hidden; }
 .ap .pg__grid[data-board="light"] .pg__bd { background: #ffffff; }
-/* Zoom sits in the board's tab bar here, not floating over the board as a second card. */
-.ap .pg__zoom { position: static; flex-wrap: wrap; padding: 0; background: none; border: 0; box-shadow: none; }
+/* Zoom sits in the board's tab bar here, not in a row of its own. */
+.ap .pg__zoom { flex-wrap: wrap; justify-content: flex-start; padding: 0; border: 0; }
 .ap .pg__zv { min-width: 15ch; } /* the longest label: its width must not decide where the bar wraps, which sizes the board */
 
 .ap-foot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: var(--sc-2) var(--sc-4); align-items: start; padding: var(--sc-2) var(--sc-4); border-top: 1px solid var(--sc-hairline); }

@@ -132,7 +132,7 @@ The engineer drags the edge between the two, hides the text, and switches to Arc
 **Acceptance Scenarios**:
 
 1. **Given** a window at least 900 px wide, **Then** text and drawing are side by side and each scrolls on its own; the edge moves by dragging, by arrow keys, and by Home and End, a double click resets it, and its place survives a reload.
-2. **Given** a narrower window, **Then** the drawing is above the text at 46% of the window's height and stays there while the text scrolls, the text is in view without scrolling, and there is no edge to drag. On a touch screen it scrolls away while the text has the focus, so at least four lines stay above the phone's keyboard.
+2. **Given** a narrower window, **Then** the drawing is above the text and there is no edge to drag. From 640 px of height its part takes 46% of the window, or more where the drawing would otherwise be lower than 160 px, and stays there while the text scrolls, with the text in view without scrolling. In a lower window it scrolls away with the page. On a touch screen it scrolls away while the text has the focus, so at least four lines stay above the phone's keyboard.
 3. **Given** the text shown, **When** "Hide text" is pressed, **Then** the drawing has the whole width and the button is named "Show text" and stands where it stood; showing it again brings back its width and scrolls to the selected lines; a reload keeps it hidden or shown.
 4. **Given** a project with Architecture, **Then** a "Model" and "Architecture" switch is above the drawing, at the right, and does not move when the side changes; Model is the page above, Architecture is archline's workspace as it is today, and the text, every saved choice and the saved state are the same in both.
 5. **Given** "Add Architecture" is pressed, **Then** Architecture is shown; **When** it is hidden, **Then** the Model page is shown and there is no switch.
@@ -230,7 +230,7 @@ The engineer reads what eventline's checks say about the model, beside the lines
 - **FR-013**: Fit height, Fit width, zoom out, zoom in, the percent, wheel, keys and drag MUST act as `playground.js` does, apart from Fit, which shows the whole drawing and never enlarges it beyond 125%.
   Zoom out, the percent, zoom in and the three fits MUST stand in one bar over the bottom of the drawing, as on Architecture, and what is under the bar MUST scroll clear of it.
   Below 900 px, where the drawing stands above the text, the bar MUST stand beside the line under the drawing, in a row of a fixed height, and cover nothing.
-  Below 640 px the fits, and over a drawing at most 140 px high the whole bar, MUST be in the "Options" menu at the end of the diagrams' row, which always holds loose ends, links, the light drawing and the SVG download.
+  Below 640 px the fits, and from 900 px, in a window lower than 480 px or over a drawing at most 140 px high, the whole bar, MUST be in the "Options" menu at the end of the diagrams' row, which always holds loose ends, links, the light drawing and the SVG download.
   Fit width and Fit height MUST start at the drawing's top left corner and MUST NOT draw smaller than 55%, the minimum of eventline's Fit width; a drawing larger than its pane scrolls inside it.
   Every diagram of a new, opened or switched project MUST open at Fit height, and so MUST another context or everything; when the pane or the text changes the size of a fitted drawing, what is at the pane's corner MUST stay there.
   Fit, minus and the wheel MAY go smaller.

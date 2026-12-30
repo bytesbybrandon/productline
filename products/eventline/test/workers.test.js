@@ -262,3 +262,21 @@ test('the id rules count workers', () => {
   const cov = idFindings('worker a @id(one)\nworker b\nx-done { id } -> a -> go(id)\nx-done { id } -> b -> go(id)', 'opinionated');
   assert.deepEqual(cov, [['id-coverage', 2, '1 of 2 workers has no id, starting with worker b (line 2)']]);
 });
+
+/* ---- unwritten-command (#507) ---- */
+
+test('unwritten-command: once per command, at the first policy that sends it, under opinionated only', () => {
+  const text = 'order-placed { id } -> packer -> pack(id)\npolicy Again = order-placed { id } -> packer -> pack(id)\norder-placed { id } -> mailer -> thank(id)\n';
+  const found = (t, profile) => check(parse(t), { profile }).filter((i) => i.rule === 'unwritten-command').map((i) => [i.severity, i.line, /sends "([^"]+)"/.exec(i.message)[1]]);
+  assert.deepEqual(found(text, 'opinionated'), [['info', 1, 'pack'], ['info', 3, 'thank']]);
+  assert.deepEqual(found(text, 'eventmodeling'), []);
+  assert.deepEqual(found(`${text}packer -> pack(id)\n  --[default]--> [packed { id }]\n`, 'opinionated'), [['info', 3, 'thank']]);
+});
+
+test('unwritten-command is quiet for an outside system, a @planned policy and a name another rule reports', () => {
+  const quiet = (text) => assert.ok(!check(parse(text), { profile: 'opinionated' }).some((i) => i.rule === 'unwritten-command'), text);
+  quiet('system S { external: carrier (shipping) }\norder-placed { id } -> carrier -> collect(id)');
+  quiet('order-placed { id } @planned -> packer -> pack(id)');
+  quiet('order-placed { id } -> packer -> Nowhere.pack(id)');
+  quiet('context A {\n  packer -> pack(id)\n    --[default]--> [packed { id }]\n}\norder-placed { id } -> packer -> pack(id)');
+});

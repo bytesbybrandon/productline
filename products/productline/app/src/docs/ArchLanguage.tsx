@@ -131,7 +131,8 @@ run notification-worker on functions { max: 100 }`}</Code>
 primary TweetFeed { kind: document; shard: tweetId; replicas: 2 }`}</Code>
       <P>
         Settings of a store that services write to. Leave the name out for a monolith's one store; otherwise name the service,
-        group or unit. A service inside a group or unit uses that grouping's store, so name the grouping.
+        group or unit. A service inside a group or unit uses that grouping's store, so name the grouping. A service that records no events has no store, so a line for it isn't used, and a warning says
+        why.
       </P>
 
       <H3>Store settings</H3>

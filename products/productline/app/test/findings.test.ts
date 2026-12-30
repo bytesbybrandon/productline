@@ -1,7 +1,7 @@
 // Spec 078 User Story 7: eventline's findings in its playground's order and words, on the engine the app ships.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { countsIn, foundIn, inOrder, marksOf, PROFILES, type Finding, type Severity } from "../src/lib/model/findings.ts";
+import { countsIn, foundIn, inOrder, marksOf, PROFILES, withoutFront, type Finding, type Severity } from "../src/lib/model/findings.ts";
 import eventline from "eventline-axi";
 
 const ev = eventline as unknown as { parse: (t: string) => unknown; check: (m: unknown, o: { profile: string }) => Finding[]; RULES: { id: string; fix: string }[] };
@@ -35,4 +35,14 @@ test("every profile is one the engine has, and every rule says how to fix it", (
   const model = ev.parse("User -> open(id)\n  --[default]--> [opened { id }]\n");
   for (const { id } of PROFILES) assert.ok(Array.isArray(ev.check(model, { profile: id })));
   assert.ok(ev.RULES.every((r) => r.fix));
+});
+
+test("the note on a namespace nothing checks goes for front only, and stays for a misspelled name (#537)", () => {
+  const notes = (...lines: string[]) => {
+    const model = ev.parse(`User -> open(id)\n${lines.map((l) => `  ${l}\n`).join("")}  --[default]--> [opened { id }]\n`) as Parameters<typeof withoutFront>[1];
+    return withoutFront(ev.check(model, { profile: "core" }), model).filter((x) => x.rule === "unchecked-namespace").map((x) => x.message.split(" (")[0]);
+  };
+  assert.deepEqual(notes('@front.message(NO="No.")', "@front.aside"), []);
+  assert.deepEqual(notes("@front.aside", "@fornt.aside", "@frontier.x"), ["not checked: fornt", "not checked: frontier"]);
+  assert.deepEqual(notes("@front.aside", '@front.mesage(NO="No.")'), ["not checked: front"]);
 });

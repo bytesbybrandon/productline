@@ -184,7 +184,7 @@ test('a given step of a command may name the read model that the command reads',
 /* The sets (spec 098): the method as hints, eventline's opinions on top, and the stricter set for tools. */
 const SETS = {
   eventmodeling: ['no-events', 'view-sources', 'assumed-events', 'unsourced-event-field', 'unsourced-view-field', 'automation-reads-event', 'slice-multiple-commands', 'slice-multiple-views', 'translation-many-systems'],
-  opinionated: ['command-inputs', 'command-boundary', 'boundaries', 'freshness', 'command-trigger', 'rejection-as-event', 'event-declared-unused', 'hotspot-open', 'translation-no-dedupe', 'many-events', 'view-many-sources', 'cross-context-read', 'worker-undeclared', 'slice-no-scenario', 'id-coverage'],
+  opinionated: ['command-inputs', 'command-boundary', 'boundaries', 'freshness', 'command-trigger', 'rejection-as-event', 'event-declared-unused', 'hotspot-open', 'translation-no-dedupe', 'many-events', 'view-many-sources', 'cross-context-read', 'worker-undeclared', 'unwritten-command', 'slice-no-scenario', 'id-coverage'],
   slicerm: ['rejection-uncovered', 'route-duplicate'],
 };
 const EXAMPLES = Object.fromEntries(fs.readdirSync(path.join(__dirname, '..', 'examples')).filter((f) => f.endsWith('.dsl')).map((f) => [f.slice(0, -4), fs.readFileSync(path.join(__dirname, '..', 'examples', f), 'utf8')]));

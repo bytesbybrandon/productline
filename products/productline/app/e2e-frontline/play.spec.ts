@@ -195,11 +195,11 @@ test("played to the end, the model is edited and played again, and Undo takes ba
   await button(page, "Exit").click();
   // The panel's own Undo, after playing.
   await page.locator(".cover").getByRole("button", { name: /^Put it on ReportDamageScreen/ }).first().click();
-  await expect(page.locator(".score")).toHaveText("19 of 23 checks pass, and 1 other gap.");
+  await expect(page.locator(".score")).toHaveText("19 of 23 checks pass, 4 fail; 1 other gap.");
   await play(page).click();
   await button(page, "Exit").click();
   await page.locator(".did").getByRole("button", { name: "Undo" }).click();
-  await expect(page.locator(".score")).toHaveText("18 of 23 checks pass.");
+  await expect(page.locator(".score")).toHaveText("18 of 23 checks pass, 5 fail.");
 });
 
 test("Undo after Exit does not take back words typed into a drawn field", async ({ page, browserName }) => {
@@ -245,7 +245,7 @@ test("another model, or another tab's text, ends the playing", async ({ page, co
 
 test("the bar has a cell for each check, a failed one also taller, and an answer turns one blue", async ({ page }) => {
   await page.goto("./app/?model=tool-library");
-  await expect(page.locator(".score")).toHaveText("18 of 23 checks pass.");
+  await expect(page.locator(".score")).toHaveText("18 of 23 checks pass, 5 fail.");
   await expect(page.locator(".cells i")).toHaveCount(23);
   await expect(page.locator(".cells i.is-gap")).toHaveCount(5);
   const tall = (cell: string) => page.locator(cell).first().evaluate((el) => el.getBoundingClientRect().height);
@@ -253,10 +253,10 @@ test("the bar has a cell for each check, a failed one also taller, and an answer
   const words = page.getByLabel("Message people see").first();
   await words.fill("Words for people.");
   await words.press("Enter");
-  await expect(page.locator(".score")).toHaveText("19 of 23 checks pass.");
+  await expect(page.locator(".score")).toHaveText("19 of 23 checks pass, 4 fail.");
   await expect(page.locator(".cells i.is-gap")).toHaveCount(4);
   await pick(page, "billing");
-  await expect(page.locator(".score")).toHaveText("1 of 5 checks pass, and 3 other gaps.");
+  await expect(page.locator(".score")).toHaveText("1 of 5 checks pass, 4 fail; 3 other gaps.");
   await expect(page.locator(".cells i")).toHaveCount(5);
   await model(page).fill("system Empty {\n}\n");
   await expect(page.locator(".cells, .score")).toHaveCount(0);

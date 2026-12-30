@@ -7,6 +7,7 @@ import { DOWN_PAD, GRID, NODE_H, NODE_W, bounds, layoutNodes, routeEdges, snapPo
 import { dotsBetween, partOf, type Traffic } from "@/lib/traffic";
 import { useCanvasGestures } from "@/hooks/use-canvas-gestures";
 import { kindIcon } from "./KindIcon";
+import { EdgeSigns } from "./EdgeSigns";
 import { Minimap } from "./Minimap";
 import { cn } from "@/lib/utils";
 
@@ -41,6 +42,11 @@ interface DragState {
 const MIN_ZOOM = 0.3;
 // Characters of a node's bottom line that fit beside its ◆ count.
 const KIND_MAX = 21;
+/** A box's bottom line. A number of shards is what a reader looks for there, and the whole detail does not fit beside it. */
+const bottomLine = ({ shards }: View["nodes"][number], kind: string) => {
+  const text = shards && shards.count > 1 ? `about ${shards.count} shards` : kind;
+  return text.length > KIND_MAX ? `${text.slice(0, KIND_MAX - 1)}…` : text;
+};
 const MAX_ZOOM = 2;
 const FIT_MIN_ZOOM = 0.6;
 // A canvas narrower than this is a phone's: its drawing goes from the top down (spec 097).
@@ -100,7 +106,7 @@ export function DiagramCanvas({
   // On a phone the drawing goes from the top down, unless boxes have been moved: their places are for the other direction.
   const down = container.w < DOWN_BELOW && Object.keys(positions).length === 0;
   const moveNode = down ? undefined : onMoveNode;
-  const autoPos = useMemo(() => layoutNodes(view.nodes, positions, down ? 2 : 0), [view.nodes, positions, down]);
+  const autoPos = useMemo(() => layoutNodes(view.nodes, positions, down ? 2 : 0, view.edges), [view.nodes, view.edges, positions, down]);
   const pos = useMemo(() => {
     if (!drag) return autoPos;
     const m = new Map(autoPos);
@@ -307,7 +313,7 @@ export function DiagramCanvas({
                     </text>
                   ))}
                   <text x={p.x + 16} y={p.y + NODE_H - 11} className="al-node-kind">
-                    {kind.length > KIND_MAX ? `${kind.slice(0, KIND_MAX - 1)}…` : kind}
+                    {bottomLine(n, kind)}
                   </text>
                   {refs > 0 && (
                     <text x={p.x + NODE_W - 12} y={p.y + NODE_H - 11} textAnchor="end" className="al-node-refs">
@@ -339,8 +345,14 @@ export function DiagramCanvas({
 
       <EdgeLegend row={down} />
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-3 flex flex-col items-center gap-2 px-3">
-        <div className="pointer-events-auto self-end">
+      <EdgeSigns
+        positions={autoPos}
+        box={box}
+        down={down}
+        containerRef={containerRef}
+        svgRef={svgRef}
+        onNavigate={stopGlide}
+        map={
           <Minimap
             visible={canPan && container.w >= MAP_MIN_CANVAS.w && container.h >= MAP_MIN_CANVAS.h}
             nodes={view.nodes}
@@ -357,7 +369,8 @@ export function DiagramCanvas({
             }
             onNavigate={stopGlide}
           />
-        </div>
+        }
+      >
         <div className={cn("canvas-tools pointer-events-auto flex flex-wrap items-center gap-1 rounded-2xl border bg-card/95 p-1.5 shadow-lg shadow-primary/5 backdrop-blur", down && "max-xs:flex-nowrap max-xs:gap-0")} data-down={down || undefined}>
           <ZoomButton label="Zoom out" onClick={() => zoomTo(scale - 0.15)}>
             <Minus className="h-4 w-4" />
@@ -378,7 +391,7 @@ export function DiagramCanvas({
           {controls && <div className="mx-1 h-6 w-px bg-border" aria-hidden="true" />}
           {controls}
         </div>
-      </div>
+      </EdgeSigns>
     </div>
   );
 }

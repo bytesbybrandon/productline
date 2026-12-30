@@ -832,6 +832,25 @@
    },
    {
     "severity": "info",
+    "rule": "unwritten-command",
+    "category": "references",
+    "profile": "opinionated",
+    "message": "policy on \"charged\" sends \"receipt\", which no statement writes out, so the model does not say what it records. Write it: mailer -> receipt(...) with its --[default]--> [event] branch",
+    "line": 10,
+    "endLine": 10,
+    "subject": {
+     "kind": "policy",
+     "name": "charged",
+     "line": 10,
+     "endLine": 10
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unwritten-command",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
     "rule": "cross-context-read",
     "category": "references",
     "profile": "opinionated",
@@ -1052,6 +1071,25 @@
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "unwritten-command",
+    "category": "references",
+    "profile": "opinionated",
+    "message": "policy on \"charged\" sends \"receipt\", which no statement writes out, so the model does not say what it records. Write it: mailer -> receipt(...) with its --[default]--> [event] branch",
+    "line": 10,
+    "endLine": 10,
+    "subject": {
+     "kind": "policy",
+     "name": "charged",
+     "line": 10,
+     "endLine": 10
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unwritten-command",
     "namespace": "eventline",
     "tier": "core"
    },

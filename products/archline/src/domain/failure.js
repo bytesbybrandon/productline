@@ -68,14 +68,15 @@ function describe(op, { onFailure, degradesTo, timeout }) {
 
 /**
  * The calls an operation makes from the entry tier: to the service or function of a command (a monolith writes itself),
- * and to whatever answers a query, or the read model's owner that asks it (spec 002 Q5).
+ * and to whatever answers a query, or the read model's owner that asks it (spec 002 Q5). A command the gateway does not
+ * route is called by the workers and services that send it, so those calls are its own (spec 015 A14).
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(N + E), plus an includes over a cache's refs or a service's commands per edge
- * - Cyclomatic Complexity (CC): 2 measured, its callbacks at most 9; target <= 8
- * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 2.0 measured; threshold <= 10
+ * - Cyclomatic Complexity (CC): 4 measured (npm run measure), its callbacks at most 3; target <= 8
+ * - Branch Coverage: 100% measured (npm run measure, from lcov); target >= 90%
+ * - CRAP Score: 4.0 measured (npm run measure); threshold <= 10
  * - Caching: none
  */
 function callsOf(g, op) {
@@ -89,7 +90,9 @@ function callsOf(g, op) {
     if (isMicro(g)) return to.role === 'function' ? to.label === op.name : to.role === 'microservice' && to.commands.includes(op.name);
     return to.role === 'queue' || (to.role === 'store' && e.label !== 'query');
   };
-  return g.edges.filter((e) => entry.has(e.from) && serves(e));
+  const sends = (e) => op.kind === 'C' && e.label.split(', ').includes(op.name) && ['microservice', 'function'].includes(node.get(e.to).role);
+  const routed = !isMicro(g) || op.kind === 'Q' || g.edges.some((e) => entry.has(e.from) && (e.label === 'route' || sends(e)));
+  return g.edges.filter((e) => (routed ? entry.has(e.from) && serves(e) : sends(e)));
 }
 
 /**
