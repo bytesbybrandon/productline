@@ -23,6 +23,15 @@ async function download(page: Page, item: RegExp | string) {
   return { name: file.suggestedFilename(), bytes: fs.readFileSync(await file.path()) };
 }
 
+/** Words about what only productline shows. */
+const OTHERS = /architecture|screens|productline|archline|frontline|\.arch\b|tokens|\bprojects?\b/i;
+/** All that the page says, the names of its controls included; the model's own words are in a field, which innerText leaves out. */
+const said = (page: Page) =>
+  page.evaluate(() => {
+    const names = [...document.querySelectorAll("[aria-label], [title], [placeholder]")].flatMap((e) => ["aria-label", "title", "placeholder"].map((a) => e.getAttribute(a) ?? ""));
+    return `${document.body.innerText}\n${names.join("\n")}`;
+  });
+
 test("the text, the drawing, undo and the checks work on one model", async ({ page }) => {
   const kept = saved(billing);
   await visit(page, kept, `#m=${idOf(kept)}`);
@@ -62,22 +71,56 @@ test("no word of the page is about the other two sides, and nothing adds one", a
   await expect(page.getByRole("menuitem")).toHaveText([
     "New model", "Open files", "Copy link", "Download model", /^Export all/, "Docs", "Privacy", /^Open BillingPlatform/, "", "", "",
   ]);
-  const said = await page.evaluate(() => {
-    const names = [...document.querySelectorAll("[aria-label], [title], [placeholder]")].flatMap((e) => ["aria-label", "title", "placeholder"].map((a) => e.getAttribute(a) ?? ""));
-    return `${document.body.innerText}\n${names.join("\n")}`;
-  });
-  // The model's own words are in a field, which innerText leaves out.
-  expect(said).not.toMatch(/architecture|screens|productline|archline|frontline|\.arch\b|tokens|\bprojects?\b/i);
+  expect(await said(page)).not.toMatch(OTHERS);
 });
 
-test("FR-007: Copy link and Download model hold the model alone", async ({ page, context, browserName }) => {
-  test.skip(browserName !== "chromium", "only Chromium lets a test read the clipboard");
+// archline's engine checks a kept Architecture and writes its history; what it says is for the page that shows one.
+for (const [name, architecture] of Object.entries({
+  "has a line with an error": { on: true, rev: 1, text: "arch 1\nnonsense here\n", positions: { "el:gone": { x: 1, y: 2 } } },
+  "is damaged": { on: "yes", rev: 0, text: 5 },
+  "is of a newer version": null,
+}))
+  test(`a kept Architecture that ${name} shows no word of itself, and an edit of the model leaves it as it was`, async ({ page }) => {
+    const { id, kept } = withParts(billing);
+    const record = JSON.parse(kept[MODEL_KEY + id]);
+    record.project = architecture ? { v: 1, architecture } : { v: 2, more: "of it" };
+    await visit(page, { ...kept, [MODEL_KEY + id]: JSON.stringify(record) }, `#m=${id}`);
+    await expect(board(page)).toBeVisible();
+    expect(await said(page)).not.toMatch(OTHERS);
+    await modelText(page).fill(`${billing}\nnot a statement\n`);
+    await expect(page.getByTestId("model-status")).toHaveAttribute("data-kind", "error");
+    expect(await said(page)).not.toMatch(OTHERS);
+    await modelText(page).fill(`// more\n${billing}`);
+    await expect.poll(async () => (await stored(page, id)).text).toBe(`// more\n${billing}`);
+    expect(await said(page)).not.toMatch(OTHERS);
+    const { project } = await stored(page, id);
+    // Its history may gain the edit of the model, as in productline; nothing else changes.
+    if (project.architecture) delete project.architecture.timeline;
+    expect(project).toEqual(record.project);
+  });
+
+test("FR-007: Copy link holds the model alone", async ({ page, context, browserName }) => {
+  test.skip(browserName !== "chromium", "only Chromium lets a test read the clipboard; the next test covers the others");
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const { id, kept } = withParts(billing);
   await visit(page, kept, `#project=${id}`);
   await pick(page, "Copy link");
   await expect(page.locator("[data-sonner-toast]").first()).toContainText("Anyone with the link can read this model.");
   expect(new URL(await page.evaluate(() => navigator.clipboard.readText())).hash).toBe(`#play=${enc(billing)}`);
+});
+
+test("FR-007: where the page may not copy, the same link stands there to copy by hand, and Download model holds the model alone", async ({ page }) => {
+  await page.addInitScript(() => { navigator.clipboard.writeText = () => Promise.reject(new DOMException("denied", "NotAllowedError")); });
+  const { id, kept } = withParts(billing);
+  await visit(page, kept, `#project=${id}`);
+  await pick(page, "Copy link");
+  const dialog = page.getByTestId("link-dialog");
+  await expect(dialog).toContainText("Anyone with the link can read this model.");
+  const field = dialog.getByRole("textbox", { name: "Link" });
+  expect(new URL(await field.inputValue()).hash).toBe(`#play=${enc(billing)}`);
+  await expect(field).toBeFocused();
+  expect(await field.evaluate((f: HTMLInputElement) => f.selectionEnd! - f.selectionStart!)).toBe((await field.inputValue()).length);
+  await dialog.getByRole("button", { name: "Close" }).first().click();
   const file = await download(page, "Download model");
   expect([file.name, file.bytes.toString()]).toEqual(["BillingPlatform.dsl", billing]);
 });
