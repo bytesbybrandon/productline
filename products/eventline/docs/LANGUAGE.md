@@ -336,6 +336,7 @@ A boundary with no keys, `boundary Global()`, is bound as `in Global()`.
 
 There are no fixed streams: a decision's boundary is the query it reads, and its [append condition](#append-conditions) checks the write against that read.
 So a [tag query](#tag-queries) states a boundary too, and a command may state both.
+The board then notes the tags it reads by another value than the boundary's keys, such as `also decides on #payee` (see [Something in several boundaries](./CONSISTENCY.md#something-in-several-boundaries)).
 
 The board brackets a boundary's commands and labels the bracket with their binding, such as `Order(id)`.
 An event that others record too stands inside as well.

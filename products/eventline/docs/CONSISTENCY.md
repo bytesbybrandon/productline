@@ -113,6 +113,50 @@ readmodel Matches(swiperId) = [pair-matched*(swiperId)] => { targetId } @query(r
 The decision reads two queries: the pair's swipes as `pairSwipes`, and the swiper's swipes in the last day as `today`.
 The tag queries are the boundary, so one decision reads across what would be many streams.
 
+### Something in several boundaries
+
+**Several contexts use one boundary.**
+Declare the boundary outside the contexts, and each of them can decide in it:
+
+```eventline
+actor admin
+boundary Payee(payeeId)
+
+context Payees {
+  admin -> addPayee(payeeId) in Payee(payeeId)
+    --[default]--> [payee-added { payeeId }]
+}
+
+context Payroll {
+  admin -> configurePayroll(payeeId, schedule) in Payee(payeeId)
+    --[default]--> [payroll-configured { payeeId, schedule }]
+}
+```
+
+**Several decisions need one event.**
+Give the event a tag for each id, and let each decision query the tag it needs.
+
+**One command decides on two things.**
+A command has one `in Name(key)`.
+Read the other id by its tag:
+
+```eventline
+actor admin
+boundary Payment(txId)
+event payment-queued { payeeId, txId } @tags(payee: payeeId, tx: txId)
+event payment-disbursed { payeeId, txId } @tags(payee: payeeId, tx: txId)
+
+admin -> pay(payeeId, txId) in Payment(txId)
+  on [payment-queued(txId), payment-disbursed*(txId) as done, payment-disbursed*(#payee: payeeId, window: 1d) as paid]
+  --[count(done) > 0]--> reject ALREADY_PAID
+  --[count(paid) >= 3]--> reject PAYEE_LIMIT
+  --[default]--> [payment-disbursed { payeeId, txId }]
+```
+
+`pay` decides on the payment, which is paid once, and on the payee, who gets at most three payments in 24 hours.
+Its [append condition](#append-conditions) covers both, so the write fails if either changed.
+The board draws `pay` inside `Payment(txId)` and writes `also decides on #payee` under it.
+
 ## Guarantee
 
 ### Append conditions

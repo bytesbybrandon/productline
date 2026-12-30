@@ -74,6 +74,15 @@ for (const mode of ["dark", "light"]) {
       expect(await violations(page, "light and behind")).toEqual([]);
     });
 
+    test("on a phone the line under the drawing, which scrolls, and the buttons beside it have no axe violation", async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 844 });
+      await page.goto("./");
+      await box(page, "cmd:addItem").click();
+      expect(await page.getByTestId("trace").evaluate((p) => p.scrollHeight - p.clientHeight)).toBeGreaterThan(0);
+      await page.waitForTimeout(300);
+      expect(await violations(page, "a pressed box at 320")).toEqual([]);
+    });
+
     test("an empty project's start has no axe violation", async ({ page }) => {
       for (const width of [1280, 320]) {
         await page.setViewportSize({ width, height: 640 });

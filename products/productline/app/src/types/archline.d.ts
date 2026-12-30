@@ -451,6 +451,8 @@ declare module "eventline-axi/parser" {
     parse(text: string): unknown;
     /** The id of the box that the event model board draws for `policy.rules[i]`. */
     ruleBoxId(model: unknown, policy: unknown, i: number): string;
+    /** The id of the box of the actor that sends an entry of `model.commands`. */
+    senderBoxId(model: unknown, command: unknown): string;
   };
   export default eventline;
 }

@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { test, expect, type Locator, type Page } from "@playwright/test";
-import { billing, board, modelText, openProjects, projectId, record, savedState, seed } from "./helpers";
+import { billing, board, box, modelText, openProjects, projectId, record, savedState, seed } from "./helpers";
 
 // Spec 098 number 9: a chosen set of checks belongs to its project and survives a reload. The sets come from the page, not from here.
 // A project that opens has its checks folded, so hidden buttons count too.
@@ -18,7 +18,7 @@ async function chooseAnother(all: Locator) {
   await expectSet(all, other);
   return { start, other };
 }
-const openRow = async (page: Page, name: string) => (await openProjects(page)).getByTestId("project-row").filter({ hasText: name }).first().click();
+const openRow = async (page: Page, name: string) => (await openProjects(page)).getByRole("group", { name, exact: true }).getByRole("menuitem", { name: /^Open / }).click();
 const two = [record("a", billing), record("b", "system Other {}\nactor Someone {}\n")];
 
 test("a saved project keeps the chosen set over a reload, and a second project does not take it over", async ({ page }) => {
@@ -100,6 +100,63 @@ test("a draft from a link keeps the set chosen on it", async ({ page }) => {
   await page.reload();
   await unfold(page);
   await expectSet(sets(page), start);
+});
+
+// Spec 098 number 10: everything without a stated set opens with Event Modeling, and Language is stated.
+const expectName = (page: Page, name: string) => expect(sets(page).and(page.locator("[aria-pressed=true]"))).toHaveText([name]);
+const link = (view = "") => `#play=${Buffer.from(billing).toString("base64url")}${view}`;
+const implied = (page: Page) => box(page, "implied:invoice-opened");
+
+test("a new model, a model from the list and an old link open with Event Modeling", async ({ page }) => {
+  await page.goto("./");
+  await expectName(page, "Event Modeling");
+  await seed(page, two, "#project=b");
+  await expectName(page, "Event Modeling");
+  await openRow(page, "a");
+  await expect(implied(page)).toBeAttached();
+  await expectName(page, "Event Modeling");
+  await (await openProjects(page)).getByRole("menuitem", { name: /^New/ }).click();
+  await expect(modelText(page)).toHaveValue("");
+  await expectName(page, "Event Modeling");
+  await page.goto("about:blank");
+  await page.goto(`./${link("&d=eventmodel&links=1")}`);
+  await expect(implied(page)).toBeAttached();
+  await expectName(page, "Event Modeling");
+});
+
+test("Language is in the address and stays over a reload, and Event Modeling is not in it", async ({ page }) => {
+  await seed(page, two, "#project=a");
+  await unfold(page);
+  await sets(page).filter({ hasText: /^Language$/ }).click();
+  await expect(page).toHaveURL(/#project=a&p=core$/);
+  await page.reload();
+  await expect(box(page, "cmd:openInvoice")).toBeVisible();
+  await expectName(page, "Language");
+  await expect(implied(page)).toHaveCount(0);
+  await unfold(page);
+  await sets(page).filter({ hasText: /^Event Modeling$/ }).click();
+  await expect(page).toHaveURL(/#project=a$/);
+  await page.goto("about:blank");
+  await page.goto(`./${link("&p=core")}`);
+  await expect(box(page, "cmd:openInvoice")).toBeVisible();
+  await expectName(page, "Language");
+  await expect(implied(page)).toHaveCount(0);
+});
+
+test("Architecture and Screens are the same with every set", async ({ page }) => {
+  const both = record("a", billing, { project: { v: 1, architecture: { on: true, rev: 1, text: "" }, screens: { on: true } } });
+  const drawn = async (name: "architecture" | "screens", p: string) => {
+    await page.goto("about:blank");
+    await seed(page, [both], `#project=a${p}&side=${name}`);
+    const side = name === "architecture" ? page.getByTestId("diagram") : page.locator("#stage");
+    await expect(side).toContainText(/openInvoice|Open invoice/);
+    // An address on it can name the set.
+    return side.evaluate((el) => el.innerHTML.replace(/&amp;p=\w+/g, ""));
+  };
+  for (const name of ["architecture", "screens"] as const) {
+    const start = await drawn(name, "");
+    for (const p of ["core", "opinionated", "slicerm"]) expect(await drawn(name, `&p=${p}`), `${name}, ${p}`).toBe(start);
+  }
 });
 
 test.describe("eventline's app", () => {
