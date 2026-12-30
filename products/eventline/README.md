@@ -86,5 +86,5 @@ See [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 MIT. See [LICENSE](./LICENSE).
 
-Exception: the modeling app served at `/productline/eventline/app/` ([`site/app/`](./site/app/)) is FSL-1.1-MIT. See [its LICENSE](./site/app/LICENSE).
+Exception: the modeling app served at `/productline/eventline/app/` ([`products/productline/app/`](../productline/app/)) and the files in [`site/app/`](./site/app/) are FSL-1.1-MIT. See [the app's LICENSE](../productline/app/LICENSE) and [the files' LICENSE](./site/app/LICENSE).
 FSL-1.1-MIT lets anyone read, use and change the code for any purpose except a competing commercial product or service, and each version also becomes MIT two years after it is made available.
