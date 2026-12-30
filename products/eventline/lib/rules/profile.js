@@ -344,11 +344,20 @@ function knownPayload(model) {
 const letters = (name) => { let bits = 0; for (let i = 0; i < name.length; i++) bits |= 1 << (name.charCodeAt(i) & 31); return bits; };
 const alike = (a, b) => { let n = 0; for (let d = a ^ b; d; d &= d - 1) n++; return n <= 4; };
 
+/* post-liked and post-unliked, invoice-sent and invoice-resent: the same words, but one has un, re, de or dis before it. An honest pair, not a typo. */
+const wordsOf = (name) => name.replace(/([a-z\d])([A-Z])/g, '$1-$2').toLowerCase().split(/[-_]/);
+const plain = (word) => word.replace(/^(un|re|de|dis)/, '');
+const opposite = (a, b) => { const other = wordsOf(b), mine = wordsOf(a); return mine.length === other.length && mine.every((w, i) => w === other[i] || plain(w) === other[i] || w === plain(other[i])); };
+
 /* An event that is read, that nothing records or declares, and whose name is close to one the model has: { typed: meant }. A short name is close to almost any other. */
 function eventTypos(model) {
   const views = new Set(model.views.map((v) => v.name));
   const known = [...model.events.values()].filter((e) => e.emittedBy.length || e.declared).map((e) => [e.name, letters(e.name)]);
-  const meant = (n) => { const bits = letters(n); return nearest(n, known.filter(([k, b]) => Math.abs(k.length - n.length) < 3 && alike(bits, b)).map(([k]) => k)); };
+  const meant = (n) => {
+    const bits = letters(n);
+    const near = known.filter(([k, b]) => Math.abs(k.length - n.length) < 3 && alike(bits, b)).map(([k]) => k);
+    return near.some((k) => opposite(k, n)) ? null : nearest(n, near);
+  };
   return new Map(model.assumedEvents().filter((n) => n.length > 3 && !views.has(n)).map((n) => [n, meant(n)]).filter(([, near]) => near));
 }
 
