@@ -45,6 +45,7 @@ declare module "frontline-axi" {
   export const RULES: [string, string, string, string][];
   export function frontline(text: string, o: { parse: (text: string) => unknown; check: (model: unknown, o: unknown) => unknown[]; file?: string }): Result;
   export function countsOf(r: Result): Counts;
+  export function checkWords(counts: Counts): string;
   export function screenRows(r: Result): { screens: ScreenRow[]; copy: CopyRow[]; noScreen: NoScreenRow[] };
   export function findingRows(r: Result): FindingRow[];
   export function checkRows(r: Result): CheckRow[];

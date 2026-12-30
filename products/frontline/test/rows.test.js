@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { countsOf, screenRows, findingRows, checkRows } from '../src/index.js';
+import { countsOf, checkWords, screenRows, findingRows, checkRows } from '../src/index.js';
 import { open } from '../bin/cli.mjs';
 import Formatter from '../bin/output.mjs';
 import { here } from './helpers.js';
@@ -21,9 +21,16 @@ for (const file of ['billing.dsl', 'twitter-pure.dsl', 'twitter-ui.dsl']) {
     const tables = [fmt.formatOutput('screens', screens, ['name', 'kind', 'used_by', 'parts']), fmt.formatOutput('copy', copy, ['screen', 'trigger']), fmt.formatOutput('no_screen', noScreen, ['name', 'by', 'line'])];
     assert.equal(tables.join('\n'), cli('screens', file));
     const rows = findingRows(r);
-    const { checks, checks_passed: passed } = countsOf(r);
-    const printed = `check: ${rows.length} finding(s) in ${file}\ncoverage: ${passed} of ${checks} checks pass\n\n${fmt.formatOutput('findings', rows, ['kind', 'severity', 'rule', 'message', 'line'])}`;
+    const printed = `check: ${rows.length} finding(s) in ${file}\ncoverage: "${checkWords(countsOf(r))}"\n\n${fmt.formatOutput('findings', rows, ['kind', 'severity', 'rule', 'message', 'line'])}`;
     assert.equal(printed, cli('check', file));
     assert.equal(`${printed}\n${fmt.formatOutput('passing', checkRows(r), ['rule', 'message', 'counted', 'line'])}`, cli('check', file, '--all'));
   });
 }
+
+test('the words for the counts name every gap, and nothing there is none of (#538)', () => {
+  const words = (checks, checks_passed, gaps) => checkWords({ checks, checks_passed, coverage: checks - checks_passed, gaps });
+  assert.equal(words(7, 3, 1), '3 of 7 checks pass, 4 fail; 1 other gap');
+  assert.equal(words(7, 3, 0), '3 of 7 checks pass, 4 fail');
+  assert.equal(words(7, 7, 2), '7 of 7 checks pass; 2 other gaps');
+  assert.equal(words(7, 7, 0), '7 of 7 checks pass');
+});

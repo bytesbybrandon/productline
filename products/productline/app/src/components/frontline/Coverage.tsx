@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from "react";
-import { checksOf, type Shown } from "@/lib/frontline";
+import { checksOf, checkWords, type Shown } from "@/lib/frontline";
 import { openGaps, wordsFor, type Gap } from "@/lib/frontline-gaps";
 import { placeOf } from "@/lib/frontline-fix";
 import type { Fixes } from "@/hooks/use-fixes";
@@ -94,9 +94,8 @@ export function Coverage({ shown, fixes, off, error, errorLine, onFind, only }: 
       {!only && c.checks > 0 && <div className="cells" aria-hidden="true">{checksOf(shown).map((ok, i) => <i key={i} className={ok ? "" : "is-gap"} />)}</div>}
       <p>
         {only && "The whole project: "}
-        {c.checks > 0 && <b className="score">{c.checks_passed} of {c.checks} checks pass{gaps.length > 0 && `, and ${gaps.length} other ${gaps.length === 1 ? "gap" : "gaps"}`}.</b>}{" "}
-        {c.stated_screens} stated and {c.suggested_screens} suggested screens; {c.coverage} coverage findings and {c.gaps} other gaps;
-        {" "}{c.errors} errors, {c.warnings} warnings and {c.infos} notes from eventline.
+        {c.checks > 0 && <b className="score">{checkWords(c)}.</b>}{" "}
+        {c.stated_screens} stated and {c.suggested_screens} suggested screens; {c.errors} errors, {c.warnings} warnings and {c.infos} notes from eventline.
       </p>
       <ul>
         {items.map((it, n) => (
