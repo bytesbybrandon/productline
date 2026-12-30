@@ -185,12 +185,9 @@
 .pg__tools { display: flex; flex-wrap: wrap; min-width: 0; align-items: center; gap: var(--sc-2); }
 .pg__flow { min-height: 36px; max-width: 12em; padding: 0 0.5em; font-family: var(--sc-font-text); font-size: var(--sc-t-xs); color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 999px; }
 .pg__flow option { color: #0a0e1a; background: #ffffff; }
-/* zoom floats over the board's corner, like a map's controls, so the tab strip keeps the bar */
 .pg__bd { position: relative; }
-.pg__zoom {
-  position: absolute; right: var(--sc-3); bottom: var(--sc-3); display: flex; align-items: center; gap: 2px; padding: 3px;
-  background: color-mix(in oklab, #0a0e1a 88%, transparent); border: 1px solid var(--sc-hairline-strong); border-radius: 10px; box-shadow: var(--sc-e2);
-}
+/* zoom has its own row below the board: over the board it hid the drawing's legend (#545) */
+.pg__zoom { display: flex; align-items: center; justify-content: flex-end; gap: 2px; padding: 3px; border-top: 1px solid var(--sc-hairline); }
 .pg__z {
   min-width: 40px; min-height: 40px; padding: 0 0.6em; background: transparent; color: var(--sc-ink); border: 0; border-radius: 7px; cursor: pointer;
   font-size: var(--sc-t-sm); font-weight: 600; transition: background-color var(--sc-d-fast) var(--sc-ease-out);
@@ -207,5 +204,5 @@
 @media (max-width: 1000px) {
   .pg__head, .pg__foot { grid-template-columns: minmax(0, 1fr); }
   .pg__presets, .pg__out { justify-content: flex-start; }
-  .pg__grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(16rem, 22rem) minmax(18rem, 26rem); height: auto; }
+  .pg__grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(16rem, 22rem) minmax(21rem, 29rem); height: auto; }
 }

@@ -34,3 +34,24 @@ for (const page of ['/', '/app/']) for (const width of [1280, 390]) {
     await tab.close();
   });
 }
+
+for (const [width, height] of [[1280, 900], [768, 1024], [390, 844]]) {
+  test(`the zoom bar leaves the drawing's legend free at the fit the page opens with, at ${width} px (#545)`, async () => {
+    const tab = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' });
+    await tab.goto(`http://127.0.0.1:${server.address().port}/`);
+    await tab.locator('#pg-board').scrollIntoViewIfNeeded();
+    // The legend is one line of text; a wide drawing scrolls sideways.
+    await tab.locator('#pg-board svg text', { hasText: /^processor$/ }).waitFor();
+    await tab.evaluate(() => document.fonts.ready);
+    const covered = await tab.evaluate(() => {
+      const board = document.querySelector('#pg-board');
+      const texts = [...board.querySelectorAll('svg text')].filter((t) => t.textContent);
+      const y = texts.find((t) => t.textContent === 'processor').getAttribute('y');
+      const bar = document.querySelector('.pg__zoom').getBoundingClientRect();
+      const end = Math.min(board.getBoundingClientRect().top + board.clientHeight, bar.top);
+      return texts.filter((t) => t.getAttribute('y') === y && t.getBoundingClientRect().bottom > end).map((t) => t.textContent);
+    });
+    assert.deepEqual(covered, []);
+    await tab.close();
+  });
+}
