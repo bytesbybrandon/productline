@@ -5,6 +5,7 @@ import type { ProjectTab } from "@/hooks/use-project";
 import { storeDeps } from "@/lib/project-store";
 import { reportError } from "@/lib/report-error";
 import { saveFile } from "@/lib/save-file";
+import { APP, FILE, THING, TOKENS, WRONG_FILE, ZIP } from "@/lib/words";
 
 const READ_MS = 10_000;
 // acceptImport's own limit, for all but project files.
@@ -12,18 +13,11 @@ const MOST = 1_000_000;
 const WHY: Record<string, string> = {
   empty: "it is empty",
   binary: "it is not text",
-  "arch-alone": "a .arch file opens with the .dsl file of the same name",
-  unreadable: "it is not a project file, a .dsl or .arch file, or archline's file",
+  ...WRONG_FILE,
   "archline-refused": "archline cannot open it",
   newer: "a newer productline made it",
   damaged: "its saved data is damaged",
   storage: "browser storage is full or blocked",
-};
-// Spec 086 FR-020: a tokens file is for the screens in sight, and never changes a side that is not.
-const TOKENS = {
-  away: "it is a design tokens file. Open Screens in a project you can change, and drop it there",
-  many: "a project has one tokens file. Drop one of them alone",
-  mixed: "it is a design tokens file. Drop it alone, once the project it is for is open",
 };
 const load = () => import("@/lib/project-files");
 
@@ -65,7 +59,7 @@ export function useProjectFiles(p: ProjectTab) {
       toast.error(`${what} Check the connection and try again.`, { duration: READ_MS });
     });
 
-  const projectFile = attempt("The project file could not be made.", async () => {
+  const projectFile = attempt(`The ${FILE} could not be made.`, async () => {
     const { projectFile: make } = await load();
     const { record } = p.onScreen();
     const { name, text } = make(record);
@@ -76,7 +70,7 @@ export function useProjectFiles(p: ProjectTab) {
   // Every press that nothing came of is answered, also the second one, when the page's own notice is there already.
   const { stopped } = p;
   useEffect(() => {
-    if (stopped) toast.error(`${stopped.what}: ${stopped.why}.`, { description: "Download the project file to keep your work.", duration: READ_MS, action: { label: "Download", onClick: projectFile } });
+    if (stopped) toast.error(`${stopped.what}: ${stopped.why}.`, { description: `Download the ${FILE} to keep your work.`, duration: READ_MS, action: { label: "Download", onClick: projectFile } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stopped]);
 
@@ -91,12 +85,12 @@ export function useProjectFiles(p: ProjectTab) {
   const exportAll = attempt("Nothing was exported.", async () => {
     const { exportFiles, zip } = await load();
     const { files, unreadable } = exportFiles(p.everyProject());
-    saveFile("productline-projects.zip", zip(files), "application/zip");
+    saveFile(ZIP, zip(files), "application/zip");
     p.exported();
-    if (!unreadable.length) return void toast.success("Every project is in productline-projects.zip.", { description: "To bring them back, unpack it and open the files in its projects folder.", duration: READ_MS });
+    if (!unreadable.length) return void toast.success(`Every ${THING} is in ${ZIP}.`, { description: "To bring them back, unpack it and open the files in its projects folder.", duration: READ_MS });
     setReport({
       title: "Exported, with something to know",
-      about: "Every project is in productline-projects.zip. This productline cannot read all of these, so their project files hold the data as it is stored, and their models are in the text folder.",
+      about: `Every ${THING} is in ${ZIP}. This ${APP} cannot read all of these, so their project files hold the data as it is stored, and their models are in the text folder.`,
       lines: unreadable,
     });
   });
@@ -121,12 +115,12 @@ export function useProjectFiles(p: ProjectTab) {
       if (!kept) return setReport({ title: "The files were not opened", about: "What is on screen is not saved, and it would be lost. Download it first, then open them again.", lines: [], download: projectFile });
       const added = opened.filter((_, i) => kept[i]);
       const lost = opened.filter((_, i) => !kept[i]).map(({ file }) => ({ file, reason: "storage" }));
-      if (added.length) toast.success(added.length === 1 ? `${added[0].record.name || "The project"} opened as a new project.` : `${added.length} projects opened.`);
+      if (added.length) toast.success(added.length === 1 ? `${added[0].record.name || `The ${THING}`} opened as a new ${THING}.` : `${added.length} ${THING}s opened.`);
       const wrong: { file: string; reason: string; message?: string }[] = [...read.flatMap((r) => (r.ok ? [] : [r])), ...refused, ...lost, ...giveTokens(chosen.filter((f) => tokens.includes(f.name)), opened.length > 0, takeTokens.current)];
       if (wrong.length)
         setReport({
           title: wrong.length === 1 ? "A file was not opened" : `${wrong.length} files were not opened`,
-          about: added.length ? `${added.length === 1 ? "One project was" : `${added.length} projects were`} opened.` : "No project was opened.",
+          about: added.length ? `${added.length === 1 ? `One ${THING} was` : `${added.length} ${THING}s were`} opened.` : `No ${THING} was opened.`,
           lines: wrong.map((w) => `${w.file}: ${w.message ?? why(w)}`),
         });
     })();
