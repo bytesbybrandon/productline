@@ -6,7 +6,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const fs = require('node:fs');
 const os = require('node:os');
-const { packageOf, tierOf, crap, joinMessages, attribute, parseArgs, fileOf, rowsOf, table, listFiles, report, nameOf } = require('../scripts/measure');
+const { packageOf, tierOf, crap, joinMessages, attribute, parseArgs, fileOf, rowsOf, table, listFiles, report, nameOf, failedTests } = require('../scripts/measure');
 
 const repo = path.join(__dirname, '..');
 const eventline = packageOf(path.join(repo, 'products/eventline'));
@@ -187,4 +187,9 @@ test('measure: --max-crap compares the exact score, not the rounded one', () => 
   const rows = rowsOf([decide], new Map([[decide, 41 / 42]]), archline.tiers);
   assert.equal(rows[0].crap, 30); // shown rounded
   assert.deepEqual(report(rows, parseArgs(['products/archline', '--max-crap', '30']), {}).errors, ['src/domain/decider.js:93 decide has CRAP 30, over 30']);
+});
+
+test('measure: a failed npm test is told by the names of its failed tests, subtests too (#312)', () => {
+  assert.equal(failedTests('# Subtest: a\n    not ok 7 - one build\n      ---\nnot ok 3 - the dev server\nok 4 - it is not ok here\n# fail 2\n'), '    not ok 7 - one build\nnot ok 3 - the dev server');
+  assert.equal(failedTests('✔ a (1ms)\n  ✖ b (2ms)\n'), '  ✖ b (2ms)');
 });
