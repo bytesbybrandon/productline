@@ -194,7 +194,7 @@ const Frontline = () => {
   };
   return (
     <>
-      <Top play={play} off={off} onSay={setSaid} models={models} full={full} pane={pane} level={ui.level} look={look} onLevel={setLevel} onLeave={(e) => { if (!sure()) e.preventDefault(); }} onPick={pick} onFiles={onFiles} onDelete={remove} onEdit={edit.show} onRemove={() => { if (!edit.sure()) return; edit.unapplied.current = false; models.setTokens(null); }} />
+      <Top play={play} off={off} onSay={setSaid} models={models} full={full} pane={pane} level={ui.level} look={look} onLevel={setLevel} onLeave={(e) => { if (!sure()) e.preventDefault(); }} onPick={pick} onFiles={onFiles} onDelete={remove} onEdit={() => { play.exit(); edit.show(); }} onRemove={() => { if (!edit.sure()) return; edit.unapplied.current = false; models.setTokens(null); }} />
       {!full && <DropFile onFiles={onFiles}>Drop a .dsl file to open it as a new model, or a tokens .json file to draw this one in its look</DropFile>}
       <main
         className={`work${full ? " is-full" : ""}${pane.hidden ? " no-model" : ""}${playing ? " is-playing" : ""}`}

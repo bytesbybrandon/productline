@@ -35,7 +35,7 @@ export const TokensFile = ({ shown }: { shown: Shown }) => (
       <Drawn shown={shown} file={null} label="Without a file" />
       <Drawn shown={shown} file={SMALLEST} label="With this file" />
     </div>
-    <p>To try it, open <strong>Tokens file</strong> in the app's full design, press <strong>Write one here</strong>, and put this text in place of what is there.</p>
+    <p>To try it, press <strong>Edit look</strong> in the app, and put this text in place of what is there.</p>
 
     <h3 id="tokens-entry">How to write an entry</h3>
     <p>Every name has two parts with a dot between them. In <code>color.accent</code>, <code>color</code> is the group and <code>accent</code> is the name inside it, and the file nests them the same way. The value goes after <code>$value</code>. Set as many names as you like; a name you leave out keeps its plain value.</p>
@@ -72,7 +72,7 @@ export const TokensFile = ({ shown }: { shown: Shown }) => (
     ))}
 
     <h3 id="tokens-start">A file with every name</h3>
-    <p>In the app, <strong>Write one here</strong> starts with all {NAMES.length} names and their plain values, ready to change. In a terminal, the first command writes the same file, the second checks it after you change it, and the third draws your model in its look.</p>
+    <p>In the app, <strong>Edit look</strong> on a model without a tokens file starts with all {NAMES.length} names and their plain values, ready to change. In a terminal, the first command writes the same file, the second checks it after you change it, and the third draws your model in its look.</p>
     <Shell label="Commands for a tokens file">{TOKEN_COMMANDS.join("\n")}</Shell>
   </>
 );
