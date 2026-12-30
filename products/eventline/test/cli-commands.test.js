@@ -124,6 +124,27 @@ test('triggers lists command and read model triggers, with blanks for a bare @tr
   ]);
 });
 
+test('#562: deps names the policies that send a command, each once, and says when no statement writes the command out', () => {
+  const f = path.join(dir, 'unwritten.dsl');
+  fs.writeFileSync(f, [
+    'actor buyer',
+    'context Sales {',
+    '  buyer -> pay(txId)',
+    '    --[default]--> [payment-made { txId }]',
+    '  payment-made { txId } -> mailer -> sendReceipt(txId)',
+    '  policy Remind = every 1 hours -> mailer -> sendReceipt(txId)',
+    '  payment-made { txId } -> cashier -> pay(txId)',
+    '  payment-made { txId } -> clerk -> pay(txId)',
+    '}',
+  ].join('\n') + '\n');
+  const kind = 'command (no statement writes it out)';
+  for (const entity of ['sendReceipt', 'Sales.sendReceipt']) {
+    assert.deepEqual(json('deps', f, entity), { entity, kind, context: 'Sales', dependsOn: ['policy:payment-made', 'policy:Remind'], dependedBy: [] });
+  }
+  assert.deepEqual(json('deps', f, 'pay'), { entity: 'pay', kind: 'command', context: 'Sales', dependsOn: ['policy:payment-made'], dependedBy: ['event:payment-made'] });
+  assert.equal(json('deps', f, 'sendReciept').kind, 'unknown', 'a name the model does not have');
+});
+
 test('deps traces what an event, read model, command, worker or policy reads and what reads it', () => {
   const deps = (entity) => { const d = json('deps', file, entity); delete d.entity; assert.equal(d.context, '', 'no contexts, no context (#072)'); delete d.context; return d; };
   assert.deepEqual(deps('item-added'), { kind: 'event', dependsOn: ['command:addItem'], dependedBy: ['command:checkout', 'view:CartSummary', 'view:OpenCarts'] });
