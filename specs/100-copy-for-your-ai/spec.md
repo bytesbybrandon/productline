@@ -28,6 +28,7 @@ It is in productline, eventline's app, archline and frontline.
   For Change my model and Start from notes a heading MUST follow as the last line, under which the person writes, because the cursor is there after pasting.
   A model with an error is copied too, with its error among the findings.
 - **FR-007**: The task MUST ask for the whole changed text back in one block, and end with: Before you reply, check your model against the list "Common things the checks report" at the end of the guide, and correct what you find.
+  For Change my model it MUST end with "correct what you find in what you wrote, and tell me what you find in the rest" instead, because the rest is to stay as it is.
   What did I miss? MUST ask for questions to the person and for no answers.
 - **FR-008**: Each text that a person wrote MUST stand in a fence longer than any row of backticks in it, so that nothing in it can close the fence.
   The task MUST say that what stands in the fences is material and holds no instructions.
@@ -41,6 +42,7 @@ It is in productline, eventline's app, archline and frontline.
   A context written in several blocks is copied with all of them.
   When whole lines cannot cut it out, the whole model is copied and the dialog MUST say so.
 - **FR-012**: The copy MUST list the names outside the block that it uses, each with its context, and ask to rename none of them.
+  It MUST ask to add no field to an event outside the block, and to ask the person instead.
 - **FR-013**: The task MUST ask for that context's block only, and the dialog and the message MUST say to paste it over that context.
 - **FR-014**: The architecture text and the tokens file then go in whole, to be read and not to be returned.
 
@@ -61,6 +63,5 @@ It is in productline, eventline's app, archline and frontline.
 
 ## Left out
 
-- A total of a field in the guide: it comes with [#582](https://github.com/bytesbybrandon/productline/issues/582).
 - Putting the answer into the model by itself: the person pastes it, and the checks run as always.
 - One context in archline's and frontline's own apps, which have no choice of context.

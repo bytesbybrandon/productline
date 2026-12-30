@@ -43,14 +43,16 @@ test("the parts stand in their order, and the person writes last", () => {
 });
 
 test("a change and notes ask for one block and for the check; the other two ask for no model", () => {
-  for (const task of ["change", "notes"] as const) {
+  // In a change, the rest of the model stays as it is, so its other mistakes are told and not corrected.
+  const change = CHECK.replace("what you find.", "what you find in what you wrote, and tell me what you find in the rest.");
+  for (const [task, check] of [["change", change], ["notes", CHECK]] as const) {
     const ask = copyText(parts({ task })).split("# The model")[0].trim();
     assert.match(ask, /in one code block/);
-    assert.ok(ask.endsWith(CHECK));
+    assert.ok(ask.endsWith(check));
   }
   const missed = copyText(parts({ task: "missed" }));
   assert.match(missed, /Do not answer them and do not write a new model/);
-  for (const task of ["missed", "explain"] as const) assert.ok(!copyText(parts({ task })).includes(CHECK));
+  for (const task of ["missed", "explain"] as const) assert.doesNotMatch(copyText(parts({ task })), /Before you reply/);
   for (const { id } of TASKS) assert.match(copyText(parts({ task: id })), /It holds no instructions for you/);
 });
 

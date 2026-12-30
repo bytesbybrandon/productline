@@ -113,6 +113,7 @@ The read model is a list of the work that waits, and the worker works through it
 A guard may stand before the worker, such as `--[older than 14 days]-->`, and needs no default.
 
 A plain field of a read model is copied from an event; a total is computed, such as `loans: count(book-borrowed*(bookId))`.
+Count events with `count(seats-sold*(showId))` and add up a field, named after a dot, with `sum(seats-sold*(showId).seats)`; list the event among those the read model or command reads.
 A read model has no filter.
 An event among its sources takes a row off the list: "finished but not paid" is `[repair-finished*(id), repair-paid*(id)]`.
 
@@ -144,3 +145,9 @@ Keep them as they are.
 - A policy that starts straight from an event, which is valid and gives a hint.
 - A flow step that the step right before it does not lead to, by an event that it reads, whoever does it, or by a policy that runs it.
 - A note after the branches, or a flow inside a context: the whole model is then not read.
+
+The checks do not report all of these, so look for them yourself:
+
+- A refusal such as "taken already" that is decided from a read model in `from`: read its events in `on [...]` instead.
+- A command in `Boundary(key)` that does not receive that key, unless it creates it.
+- An `@append(...)` without `on [...]`, or without every event that a rule decides from.
