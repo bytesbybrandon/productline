@@ -1,37 +1,16 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "6d283e6f1ad8d3bc86f8c1fb670e895aaeff61a7666591993f1000211acc33cc",
-  "source_fingerprint": "9d10aa731d3bc83befa9b456c5310d6f71cec9879a697231b6da926a1b2eff50",
-  "checkpoint_hash": "ef5a364ba0e24cd43dd85e1f1c56a6fb63a5bbf42a23bf6cf99e7e8590c02dff",
+  "plan_hash": "ec1eef61ec8a6f31befa938bf97d4cdf909bcf17d8549ad3a6d901b0cb9789e1",
+  "source_fingerprint": "ce44299f1614d40734a5f37ba21a7dbcc5cf7b064c78144db7dd2d2361de1834",
+  "checkpoint_hash": "ae7a5979607a27c63050cccbdce011f1b66b8f6dab10e3d900f2d5c8f0ac1c7c",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "AGENTS.md",
+      "path": "products/archline/docs/design/archline-extension.md",
       "status": "completed",
-      "output_hash": "946de16a1b276f78fbe1ef6286c86adaa4d35cb9c2ad291efcc339f2edc840ff"
-    },
-    {
-      "id": "OP-002",
-      "type": "edit",
-      "path": "AI_RULES.md",
-      "status": "completed",
-      "output_hash": "85e496bbff3229ac97144a6579c9841f3a890feba728d55c310a2511c34e6e44"
-    },
-    {
-      "id": "OP-003",
-      "type": "edit",
-      "path": "products/productline/README.md",
-      "status": "completed",
-      "output_hash": "564c756b54848e756fcbc772c4062ca2bce83cedd8082608b0676257a97b9d84"
-    },
-    {
-      "id": "OP-004",
-      "type": "edit",
-      "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
-      "status": "completed",
-      "output_hash": "5b70d4099dcc25a8ef71cc0e2cb484416514837987cd5bfad86db522f1e763ea"
+      "output_hash": "978d8e7cdf6f354b68495d67040e3cae4dc5b916d9f219abaa90add169806b1b"
     }
   ]
 }

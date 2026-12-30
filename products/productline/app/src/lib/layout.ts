@@ -78,6 +78,23 @@ function layoutDown(steps: ArchNode[][], across: number, edges: ArchEdge[]): Map
   return pos;
 }
 
+const covers = (a: Point, b: Point, gap = 0) => Math.abs(a.x - b.x) < NODE_W && Math.abs(a.y - b.y) < NODE_H + gap;
+
+/** A box with an automatic place that a moved box would cover goes down to the first free place; every other box stays. */
+function clearOfMoved(nodes: ArchNode[], manual: Record<string, Point>, pos: Map<string, Point>): Map<string, Point> {
+  const moved = nodes.filter((n) => manual[n.id]).map((n) => manual[n.id]);
+  if (!moved.length) return pos;
+  const covered = nodes.filter((n) => !manual[n.id] && moved.some((m) => covers(m, pos.get(n.id)!)));
+  const taken = nodes.filter((n) => !covered.includes(n)).map((n) => pos.get(n.id)!);
+  for (const n of covered) {
+    const at = { ...pos.get(n.id)! };
+    while (taken.some((t) => covers(t, at, GRID))) at.y += GRID;
+    taken.push(at);
+    pos.set(n.id, at);
+  }
+  return pos;
+}
+
 /** Automatic positions (top-left corners) for every node, overridden by manual positions. `across` lays them out from the top down. */
 export function layoutNodes(nodes: ArchNode[], manual: Record<string, Point>, across = 0, edges: ArchEdge[] = []): Map<string, Point> {
   const columns = new Map<number, ArchNode[]>();
@@ -103,7 +120,7 @@ export function layoutNodes(nodes: ArchNode[], manual: Record<string, Point>, ac
     });
   });
   for (const n of nodes) if (manual[n.id]) pos.set(n.id, manual[n.id]);
-  return pos;
+  return clearOfMoved(nodes, manual, pos);
 }
 
 export function bounds(pos: Map<string, Point>, side = PAD): Rect {
