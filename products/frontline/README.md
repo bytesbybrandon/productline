@@ -38,7 +38,6 @@ Each model has a tokens file of its own: open or drop a `.json` file, or start f
 Edit look opens that file beside the screens, or a new one when the model has none, with a picker for each color; the screens follow as you type, and a text with a problem is not applied until it is fixed.
 The tokens file changes only the drawn screens, never the app around them, and a file with a problem is refused with every problem named.
 Models and their tokens files are kept only in the browser that made them, apart from the models of eventline, archline and productline.
-"Copy for your AI" copies the model, its tokens file and the gaps with a task and a short guide, to paste into the AI you use; nothing is sent anywhere.
 The first change to an example makes a copy, and Download saves a model as a `.dsl` file, which is how it moves to another app or browser; the tokens file has a Download of its own.
 The address keeps the model, the wireframe or the full design, the screen size, the open screen and its state, so a link to an example opens the same view anywhere, and a link to a model of your own opens it only in the browser that has it.
 Until you pick a size, the app opens at the largest one your window can show at about half its size or more, so a phone opens at phone size.
@@ -134,6 +133,8 @@ The library exports the same stops as `flowsOf(result)`, which takes what `front
   When several contexts record an event of one name, a read model shows only the examples from scenarios of its own context.
 - Outside a flow the buttons do nothing, and what is typed in a field goes nowhere.
 - A list's key with a type other than `id`, such as `category: text`, is a filter above the list.
+  So is a parameter with `?`, such as `status?`, which takes the type of the field it names; one that names no field needs a type of its own.
+  A range, such as `amount?: range`, is two fields, from and to.
 - A command is a button on each row of a list on its screen when the parameter that names its boundary is an `id`, or has no type, and is a field of that list.
   When several lists have the field, it goes on the one the command reads with `from`; without exactly one such list it stays a form, and so does a command whose key a record on the screen has, since it acts on that record.
   A command that records an event the list is built from, and reads nothing first with `on` or `from`, also stays a form: it adds a row and does not act on one.

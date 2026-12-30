@@ -248,6 +248,10 @@ test('FR-028: a side column only where some parts are in it and some are not', (
 test('FR-031 and FR-032: filters above a list, and a command on each row with what the person types', () => {
   const r = tools();
   assert.match(draw(r, 'CataloguePage'), /<h3>Tool catalogue<\/h3><label class="g-field"><span>Category<\/span>/);
+  const ranged = draw(tools((t) => t.replace('ToolCatalogue(category: text)', 'ToolCatalogue(category?, deposit?: range)')), 'CataloguePage');
+  const must = draw(tools((t) => t.replace('ToolCatalogue(category: text)', 'ToolCatalogue(deposit: range)')), 'CataloguePage');
+  assert.match(must, /<span>Deposit from<\/span>.*<span>Deposit to<\/span>/, 'without ? it has to be given');
+  assert.match(ranged, /<span>Category <i>\(optional\)<\/i><\/span>.*<span>Deposit from <i>\(optional\)<\/i><\/span><input type="text" inputmode="decimal".*<span>Deposit to <i>\(optional\)<\/i><\/span><input type="text" inputmode="decimal"/, 'a range is asked for from and to (#370)');
   const desk = draw(r, 'FrontDeskPage');
   assert.equal(all(desk, /(>Hand over tool<\/button>)/g).length, 3);
   assert.equal(all(desk, /(<span>Deposit taken<\/span>)/g).length, 3);

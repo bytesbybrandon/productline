@@ -1096,6 +1096,27 @@ readmodel OrderTotals(customerId) = [order-placed*(customerId)] => {
 } @query(returns=one)
 ```
 
+A parameter says which list is read, and a filter lets the reader narrow it:
+
+```eventline
+actor clerk
+
+clerk -> queuePayment(paymentId, payeeId, status, amount: number)
+  --[default]--> [payment-queued { paymentId, payeeId, status, amount }]
+
+readmodel Payments(payeeId, status?, amount?: range) = [payment-queued*(payeeId)] => { paymentId, status, amount } @query(returns=page)
+```
+
+| Written | Means |
+|---|---|
+| `payeeId` | The key, which the reader always gives |
+| `status?` | A filter on one value; left out, every row comes back |
+| `amount?: range` | A filter from one value to another, either of which may be left out |
+| `period: range` | The same, but the reader has to give it |
+
+A filter is not repeated between the brackets after `=`, which say what the read model holds.
+Its name may also be no field, such as `search?` or `limit?`; a name that is close to a field is reported as a typo ([`read-unknown-field`](./RULES.md#read-unknown-field)).
+
 `@projection` marks a read model that other parts of the model read and no screen shows ([`projection-trigger`](./RULES.md#projection-trigger)).
 A command guard should not read a field of a `list` or `page` read, because one key finds a set of rows ([`list-read-guard`](./RULES.md#list-read-guard)).
 
