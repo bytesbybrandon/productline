@@ -163,7 +163,7 @@ user -> place(id) @arch.op(1) @accept(rule="arch.a", reason="x") @accept(rule="a
 extension arch {
 }
 `;
-  assert.deepEqual(messages(check(parse(mixed)), 'unchecked-namespace'), ['not checked: arch (1 annotation, 1 block, 2 accepts); load the arch extension to check them']);
+  assert.deepEqual(messages(check(parse(mixed)), 'unchecked-namespace'), ['not checked: arch (1 annotation, 1 block, 2 accepts); run archline-axi check to check them']);
 });
 
 test('@accept that cannot be: unknown rule of a loaded namespace, kernel, an invariant, bad text, no reason', () => {

@@ -128,28 +128,27 @@ test('an unclosed block is reported at the opening line', () => {
 const unchecked = (src, extensions) => check(parse(src), { extensions }).filter((f) => f.rule === 'unchecked-namespace').map((f) => [f.message, f.line]);
 
 test('a block of a namespace that is not loaded is counted', () => {
-  assert.deepEqual(unchecked(`${CMD}\nextension arch { unit X }`), [['not checked: arch (1 block); load the arch extension to check them', 2]]);
-  assert.deepEqual(unchecked('extension arch {}\nextension arch {}'), [['not checked: arch (2 blocks); load the arch extension to check them', 1]]);
+  assert.deepEqual(unchecked(`${CMD}\nextension arch { unit X }`), [['not checked: arch (1 block); run archline-axi check to check them', 2]]);
+  assert.deepEqual(unchecked('extension arch {}\nextension arch {}'), [['not checked: arch (2 blocks); run archline-axi check to check them', 1]]);
 });
 
 test('annotations and blocks of one namespace share one note, at the earliest line', () => {
   const src = `extension arch { a }\nuser -> go() @arch.x @arch.y\n  --[default]--> [x-done { id }]`;
-  assert.deepEqual(unchecked(src), [['not checked: arch (2 annotations, 1 block); load the arch extension to check them', 1]]);
+  assert.deepEqual(unchecked(src), [['not checked: arch (2 annotations, 1 block); run archline-axi check to check them', 1]]);
 });
 
-test('annotations alone name the check that reads them', () => {
-  assert.deepEqual(unchecked('user -> go() @arch.x\n  --[default]--> [x-done { id }]'), [['not checked: arch (1 annotation); run archline-axi check to check them', 1]]);
-});
-
-test('a note names the check of front for everything, of arch for annotations alone, and no other', () => {
-  const said = (src) => unchecked(`${src}\n${CMD}`).map(([message]) => message.split('; ')[1]);
-  assert.deepEqual(said('extension front { x }'), ['run frontline-axi check to check them']);
-  assert.deepEqual(said('extension arch { x }'), ['load the arch extension to check them']);
-  assert.deepEqual(said('extension fornt { x }'), ['load the fornt extension to check them']);
+test('a note names the check of front and of arch for annotations, blocks and @accepts alike, and of no other', () => {
+  const said = (src) => unchecked(src).map(([message]) => message.split('; ')[1]);
+  for (const ns of ['front', 'arch']) {
+    for (const src of [CMD.replace(' --', ` @${ns}.x --`), CMD.replace(' --', ` @accept(rule="${ns}.x", reason="y") --`), `${CMD}\nextension ${ns} { x }`]) {
+      assert.deepEqual(said(src), [`run ${ns}line-axi check to check them`], src);
+    }
+  }
+  assert.deepEqual(said(`${CMD}\nextension fornt { x }`), ['load the fornt extension to check them']);
 });
 
 test('a loaded namespace is not reported', () => {
-  assert.deepEqual(unchecked('user -> go()\n  --[default]--> [x-done { id }]\nextension example { note hi }\nextension arch {}', [example]), [['not checked: arch (1 block); load the arch extension to check them', 4]]);
+  assert.deepEqual(unchecked('user -> go()\n  --[default]--> [x-done { id }]\nextension example { note hi }\nextension arch {}', [example]), [['not checked: arch (1 block); run archline-axi check to check them', 4]]);
 });
 
 /* ------------------------------------------------------------------ extensions -- */
