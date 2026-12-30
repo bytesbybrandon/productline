@@ -14,14 +14,14 @@ The compressed JavaScript each route loads, counted by `scripts/check-route-weig
 | Build | Route | Kind | Ceiling | Measured 2026-12-30 |
 |---|---|---|---|---|
 | archline | `/` | public page | 200 kB | 172.19 kB |
-| archline | `/docs/<slug>` | public page | 200 kB | 185.91 kB |
-| archline | `/app` | tool page | 285 kB | 281.15 kB |
+| archline | `/docs/<slug>` | public page | 200 kB | 185.92 kB |
+| archline | `/app` | tool page | 285 kB | 281.19 kB |
 | productline | `/` | tool page | 285 kB | 242.66 kB |
 | productline | completion, loaded after `/` with the drawing | chunk | 14 kB | 10.72 kB |
-| productline | the drawing with the Context row, loaded after `/` | chunk | 80 kB | 78.41 kB |
-| productline | Screens, loaded when that side opens | chunk | 55 kB | 51.76 kB |
-| productline | Architecture, loaded after `/` | chunk | 65 kB | 64.38 kB |
-| productline | frontline's engine for a name's screen, loaded at the first chosen name that can be on one, while Screens is on | chunk | 25 kB | 20.74 kB |
+| productline | the drawing with the Context row, loaded after `/` | chunk | 80 kB | 78.42 kB |
+| productline | Screens, loaded when that side opens | chunk | 55 kB | 51.77 kB |
+| productline | Architecture, loaded after `/` | chunk | 65 kB | 64.42 kB |
+| productline | frontline's engine for a name's screen, loaded at the first chosen name that can be on one, while Screens is on | chunk | 25 kB | 20.75 kB |
 | productline | the code for files, loaded when one is opened, dropped or downloaded | chunk | 5 kB | 4.35 kB |
 | eventline's own app | `/` | tool page | 245 kB | 236.01 kB |
 | eventline's own app | completion, loaded after `/` with the drawing | chunk | 14 kB | 10.72 kB |

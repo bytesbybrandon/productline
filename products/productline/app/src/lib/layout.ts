@@ -213,6 +213,8 @@ function around(a: Point, b: Point, boxes: Rect[], spread: number): [XY, XY, XY,
 export function routeEdges(edges: ArchEdge[], pos: Map<string, Point>, down = false): RoutedEdge[] {
   const boxes: Rect[] = [...pos.values()].map((p) => ({ x: p.x, y: p.y, w: NODE_W, h: NODE_H }));
   const placed: Rect[] = [];
+  // From the top down a line goes around at the side, where a long label would leave the frame.
+  const frame = down ? bounds(pos, DOWN_PAD) : null;
 
   // Fan out parallel edges between the same pair of nodes.
   const pairCount = new Map<string, number>();
@@ -238,8 +240,9 @@ export function routeEdges(edges: ArchEdge[], pos: Map<string, Point>, down = fa
       const w = text.length * CHAR_W + 12;
       for (const t of [0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78]) {
         const [cx, cy] = cubic(p0, p1, p2, p3, t);
+        const x = frame ? Math.max(frame.x, Math.min(frame.x + frame.w - w, cx - w / 2)) : cx - w / 2;
         for (const nudge of [0, -LABEL_H, LABEL_H]) {
-          const rect = { x: cx - w / 2, y: cy - LABEL_H / 2 + nudge, w, h: LABEL_H };
+          const rect = { x, y: cy - LABEL_H / 2 + nudge, w, h: LABEL_H };
           if (boxes.some((r) => overlaps(rect, r, 4)) || placed.some((r) => overlaps(rect, r, 2))) continue;
           label = { text, full: edge.label, rect };
           break;

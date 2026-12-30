@@ -5,7 +5,7 @@ import fs from "node:fs";
 import { createArchline, importEventlineDsl, project } from "archline-axi";
 import eventline from "eventline-axi";
 import type { ArchDocument, View } from "../src/lib/archline.ts";
-import { NODE_H, NODE_W, layoutNodes, routeEdges } from "../src/lib/layout.ts";
+import { DOWN_PAD, NODE_H, NODE_W, bounds, layoutNodes, routeEdges } from "../src/lib/layout.ts";
 
 const parse = (eventline as unknown as { parse: (text: string) => unknown }).parse;
 let n = 0;
@@ -52,6 +52,15 @@ for (const [name, view] of VIEWS) {
     assert.ok(lines.length < behind(view, false).length, `${lines.length} lines`);
   });
 }
+
+test("from the top down, every label is drawn inside the frame", () => {
+  for (const [name, view] of VIEWS) {
+    const pos = layoutNodes(view.nodes, {}, 2, view.edges), frame = bounds(pos, DOWN_PAD);
+    for (const { label } of routeEdges(view.edges, pos, true)) {
+      if (label) assert.ok(label.rect.x >= frame.x && label.rect.x + label.rect.w <= frame.x + frame.w, `${name}: ${label.text}`);
+    }
+  }
+});
 
 test("from the top down, the same design always gives the same drawing, and a box goes to the side of what it is connected to", () => {
   const view = VIEWS[1][1];
