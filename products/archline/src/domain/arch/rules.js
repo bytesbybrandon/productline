@@ -119,7 +119,7 @@ export const RULES = {
     severity: 'warn', category: 'workflows',
     title: 'A workflow across services cannot be taken back',
     why: 'No transaction covers several stores. When a later step fails, the earlier ones have already happened.',
-    fix: 'Name the command that takes the step back: undo reserveStock with releaseStock. Write none if it should stand.',
+    fix: 'Name the command that takes the step back: undo reserveStock with releaseStock. Write none if it should stand, or if there is nothing to take back.',
   },
   'workflow-ignored': {
     severity: 'warn', category: 'workflows',
