@@ -10,11 +10,12 @@ const vm = require('node:vm');
 const { layout, copy, counter } = require('../scripts/build-pages.js');
 const pages = require('../pages.json');
 
-test('the artifact puts the landing page on top, eventline, archline, productline and frontline below site, and the docs under eventline', () => {
+test('the artifact puts the landing page on top, eventline, archline, productline and frontline below site, and the docs and its app under eventline', () => {
   assert.deepEqual(layout(pages), [
     ['products/productline/app/dist-landing', '.'],
-    ['products/eventline/site', 'eventline'],
+    ['products/eventline/site', 'eventline', 'app'],
     ['docs-site/dist', 'eventline/docs'],
+    ['products/productline/app/dist-eventline', 'eventline/app'],
     ['products/productline/app/dist', 'archline'],
     ['products/productline/app/dist-productline', 'app'],
     ['products/productline/app/dist-frontline', 'frontline'],
@@ -35,6 +36,7 @@ test('the layout refuses a root, archline, productline or frontline that is not 
   for (const other of [root, archline, productline]) {
     assert.throws(() => layout({ ...pages, frontline: other }), /json frontline .* same folder as root, archline or productline/);
   }
+  assert.throws(() => layout({ ...pages, eventlineApp: `${root}model/` }), /eventlineApp .* folder app\/ in root/);
 });
 
 test('the copy leaves out the .vite folder, so the Vite manifest stays in the build and out of the published tree (#232)', () => {
@@ -56,10 +58,13 @@ const script = path.join(__dirname, '..', 'scripts', 'build-pages.js');
 function tree(json = { ...pages, visits: { ...pages.visits, website: '' } }) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'build-pages-main-'));
   fs.writeFileSync(path.join(tmp, 'pages.json'), JSON.stringify(json));
-  for (const src of ['products/productline/app/dist-landing', 'products/eventline/site', 'docs-site/dist', 'products/productline/app/dist', 'products/productline/app/dist-productline', 'products/productline/app/dist-frontline']) {
+  for (const src of ['products/productline/app/dist-landing', 'products/eventline/site', 'docs-site/dist', 'products/productline/app/dist', 'products/productline/app/dist-productline', 'products/productline/app/dist-frontline', 'products/productline/app/dist-eventline']) {
     fs.mkdirSync(path.join(tmp, src), { recursive: true });
     fs.writeFileSync(path.join(tmp, src, 'index.html'), src);
   }
+  // The app before this one: its files stay in the repository, because other code uses some, and are not published (spec 099).
+  fs.mkdirSync(path.join(tmp, 'products/eventline/site/app'));
+  fs.writeFileSync(path.join(tmp, 'products/eventline/site/app/store.js'), '');
   return tmp;
 }
 
@@ -72,9 +77,10 @@ test('main writes every source to its folder under <out> and says so', () => {
     const r = run(tmp, 'out');
     assert.equal(r.status, 0, r.stderr);
     assert.equal(r.stdout, 'build-pages: wrote out\n');
-    for (const [src, to] of [['products/productline/app/dist-landing', '.'], ['products/eventline/site', 'eventline'], ['docs-site/dist', 'eventline/docs'], ['products/productline/app/dist', 'archline'], ['products/productline/app/dist-productline', 'app'], ['products/productline/app/dist-frontline', 'frontline']]) {
+    for (const [src, to] of [['products/productline/app/dist-landing', '.'], ['products/eventline/site', 'eventline'], ['docs-site/dist', 'eventline/docs'], ['products/productline/app/dist', 'archline'], ['products/productline/app/dist-productline', 'app'], ['products/productline/app/dist-frontline', 'frontline'], ['products/productline/app/dist-eventline', 'eventline/app']]) {
       assert.equal(fs.readFileSync(path.join(tmp, 'out', to, 'index.html'), 'utf8'), src);
     }
+    assert.deepEqual(fs.readdirSync(path.join(tmp, 'out/eventline/app')), ['index.html']);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
@@ -164,14 +170,14 @@ test('main puts the script once into every page, and leaves the verification fil
     const site = path.join(tmp, 'products/eventline/site');
     try {
       const page = '<html><head><title>$& x</title></head><body>&lt;/head></body></html>';
-      const all = ['products/productline/app/dist-landing', 'products/eventline/site', 'docs-site/dist', 'products/productline/app/dist', 'products/productline/app/dist-productline', 'products/productline/app/dist-frontline'];
+      const all = ['products/productline/app/dist-landing', 'products/eventline/site', 'docs-site/dist', 'products/productline/app/dist', 'products/productline/app/dist-productline', 'products/productline/app/dist-frontline', 'products/productline/app/dist-eventline'];
       for (const src of all) fs.writeFileSync(path.join(tmp, src, 'index.html'), page);
       fs.writeFileSync(path.join(site, 'google070934db83690f67.html'), 'google-site-verification');
       fs.writeFileSync(path.join(site, 'site.js'), '"</head>"');
       const r = run(tmp, 'out');
       assert.equal(r.status, 0, r.stderr);
       const script = counter({ ...visits, website });
-      for (const to of ['', 'eventline', 'eventline/docs', 'archline', 'app', 'frontline']) {
+      for (const to of ['', 'eventline', 'eventline/docs', 'eventline/app', 'archline', 'app', 'frontline']) {
         assert.equal(fs.readFileSync(path.join(tmp, 'out', to, 'index.html'), 'utf8'), page.replace('</head>', () => `${script}</head>`), to);
       }
       assert.equal(fs.readFileSync(path.join(tmp, 'out/eventline/google070934db83690f67.html'), 'utf8'), 'google-site-verification');
