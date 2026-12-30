@@ -36,7 +36,7 @@ const rising = (at: number[]) => assert.deepEqual(at, [...at].sort((a, b) => a -
 
 test("the parts stand in their order, and the person writes last", () => {
   const text = copyText(parts({ architecture: "arch 1\nuses style\n", tokens: '{"color":{}}', findings: { model: [{ message: "no one starts go", severity: "info", line: 3 }], architecture: [], screens: [] }, guide }));
-  rising(placesOf(text, "# What I ask", "# The model", MODEL.trim(), "# The architecture text", "arch 1", "# The tokens file", '{"color":{}}', "# What the checks found", "- hint, line 3: no one starts go", "# eventline in short", "Common things the checks report\n", "# What should change"));
+  rising(placesOf(text, "# What I ask", "# The model", MODEL.trim(), "# The architecture text", "arch 1", "# The tokens file", '{"color":{}}', "# What the checks found", "A line is counted from the first line of the text that it is about.", "- hint, line 3: no one starts go", "# eventline in short", "Common things the checks report\n", "# What should change"));
   assert.ok(text.endsWith("# What should change\n"));
   assert.match(text, /About the architecture: nothing\./);
   rising(placesOf(text, guide.architecture.trim(), guide.screens.trim(), guide.tokens.trim(), guide.model.trim()));

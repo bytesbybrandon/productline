@@ -96,7 +96,7 @@ export function copyText(p: Parts): string {
     ...(hasModel ? [["The model", modelPart(p)] as [string, string[]]] : []),
     ...(architecture ? [["The architecture text", [fenced(architecture, "arch")]] as [string, string[]]] : []),
     ...(tokens ? [["The tokens file", [fenced(tokens, "json")]] as [string, string[]]] : []),
-    ...(hasModel ? [["What the checks found", findingsPart(p)] as [string, string[]]] : []),
+    ...(hasModel ? [["What the checks found", ["A line is counted from the first line of the text that it is about.", ...findingsPart(p)]] as [string, string[]]] : []),
   ];
   const last = LAST[p.task];
   // The list that the task names stands at the end of the model's guide, so that guide comes last.
