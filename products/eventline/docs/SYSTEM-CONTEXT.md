@@ -20,8 +20,11 @@ system SystemName {
 | Attribute | Values | Meaning |
 |---|---|---|
 | `external` | `name (role)` | External services this system depends on |
-| `data-classification` | `pii`, `pci`, `phi`, `public`, `internal` | Data sensitivity level |
+| `data-classification` | one or more of `pii`, `pci`, `phi`, `public`, `internal`, with commas between them | Data sensitivity level |
 | `constraint` | free text | Hard constraints (e.g., "must run on-prem", "GDPR compliant") |
+
+`external`, `data-classification` and `constraint` may take several lines, which add up; an external system named twice counts once.
+When a line of your own is written twice, or one external system has two roles, the last one counts and [`repeated-attribute`](./RULES.md#repeated-attribute) says so.
 
 ---
 
