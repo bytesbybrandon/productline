@@ -140,10 +140,10 @@
       <div class="pf-board__rail" data-sc-pan="0.04">
         <div class="pf-board__lead sc-stack">
           <h2 id="model-h" class="sc-display sc-display--md">One model, one timeline.</h2>
-          <p class="sc-body">Commands, events and read models, in the order one leads to the next. Nobody drew this board, and it is not a picture: point at a box and the board traces its lineage. <code>eventline-axi diagram eventmodel</code> derived it from the 75 lines you are about to read.</p>
+          <p class="sc-body">Commands, events and read models, in the order one leads to the next. Nobody drew this board, and it is not a picture: point at a box and the board traces its lineage. All of it comes from the 75 lines you are about to read.</p>
         </div>
         <figure class="pf-board__fig">
-          <img src="assets/eventmodel.svg" width="2747" height="510" alt="Event model board derived from twitter-pure.dsl, in three rows: actors and processors on top, commands and read models in the middle, events at the bottom. Five commands each have their actor above and their events beneath, grouped into three consistency boundaries: UserTimeline, UserFollows and TweetFeed. The read models UserTimeline, TweetDetails and UserProfile sit right of the events that feed them. The trending-analyzer and notification-worker processors sit in the top row, each started by an arrow straight from the event that starts it, and notification-worker sends sendLikeNotification.">
+          <img src="assets/eventmodel.svg" width="3216" height="544" alt="Event model board derived from twitter-pure.dsl, in three rows: actors and processors on top, commands and read models in the middle, events at the bottom. Five commands each have their actor above and their events beneath, grouped into three consistency boundaries: UserTimeline, UserFollows and TweetFeed. The read models UserTimeline and TweetDetails sit right of the events that feed them. The trending-analyzer and notification-worker processors sit in the top row, each started from an implied read model that the event before it feeds, and notification-worker sends sendLikeNotification.">
         </figure>
       </div>
       <p class="pf-trace" id="trace" role="status" aria-live="polite">Point at any box to trace what feeds it and what reads it.</p>
@@ -200,7 +200,7 @@
       <div class="pg__title sc-stack">
         <p class="sc-label">The same code the CLI runs</p>
         <h2 id="play-h" class="sc-display sc-display--lg">Now you write one.</h2>
-        <p class="sc-lede">Edit the model. eventline's own parser and renderer, bundled into this page, redraw the board on every keystroke. Nothing leaves your browser.</p>
+        <p class="sc-lede">Edit the model. eventline's own parser and renderer, bundled into this page, redraw the board on every keystroke. Your model never leaves your browser.</p>
       </div>
       <div class="pg__presets" role="group" aria-label="Start from a model">
         <button type="button" class="pg__tab" data-preset="start" aria-pressed="true">Start small</button>
@@ -251,9 +251,9 @@
         <p class="pg__trace" id="pg-trace" aria-live="polite">Point at a box on the board to trace its lineage.</p>
         <div class="pg__checks" role="group" aria-label="Which checks to run">
           <span class="pg__checks-label">Checks</span>
-          <button type="button" class="pg__check" data-profile="core" aria-pressed="true" title="The language itself: what cannot mean what it says">Language</button>
-          <button type="button" class="pg__check" data-profile="workshop" aria-pressed="false" title="The guidelines, every one as a hint: for exploring">Workshop</button>
-          <button type="button" class="pg__check" data-profile="eventmodeling" aria-pressed="false" title="eventline's guidelines, some drawn from Event Modeling: information completeness, loops, slices">Guidelines</button>
+          <button type="button" class="pg__check" data-profile="core" aria-pressed="false" title="The language itself: what cannot mean what it says">Language</button>
+          <button type="button" class="pg__check" data-profile="eventmodeling" aria-pressed="true" title="Drawn from Event Modeling, every one a hint: where information comes from, to-do lists, slices">Event Modeling</button>
+          <button type="button" class="pg__check" data-profile="opinionated" aria-pressed="false" title="eventline's own opinions on top: consistency, freshness, loops, scenarios">Opinionated</button>
           <button type="button" class="pg__check" data-profile="slicerm" aria-pressed="false" title="Stricter: a slice is one unit of delivery">Stricter</button>
           <a class="pg__checks-more" href="docs/rules/">What each one checks</a>
         </div>
@@ -344,7 +344,7 @@ system:
     <footer class="pf-foot">
       <p>eventline is MIT licensed. The live demos on this page run sample data in your browser.</p>
       <p>Event Modeling was developed by Adam Dymitruk, and <a href="https://eventmodeling.org">eventmodeling.org</a> is the place to learn it. eventline borrows from it with thanks, and is not affiliated with it or endorsed by it.</p>
-      <p><a href="docs/">Read the docs</a> · <a href="#play">Write one</a> · <a href="app/">App</a> · <a href="https://www.npmjs.com/package/eventline-axi">npm</a> · <a href="https://github.com/bytesbybrandon/productline">Source on GitHub</a> · <a href="https://github.com/bytesbybrandon/productline/tree/main/products/eventline#license">License</a></p>
+      <p><a href="docs/">Read the docs</a> · <a href="#play">Write one</a> · <a href="app/">App</a> · <a href="https://www.npmjs.com/package/eventline-axi">npm</a> · <a href="https://github.com/bytesbybrandon/productline">Source on GitHub</a> · <a href="https://github.com/bytesbybrandon/productline/tree/main/products/eventline#license">License</a> · <a href="../privacy/">Privacy</a></p>
       <nav class="pf-family" aria-label="Products">
         <ul>
           <li><a href="../">productline</a><p>All three sides in one project</p></li>

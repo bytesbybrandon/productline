@@ -598,7 +598,7 @@ test('decides exports: dotted in the graph, DOT and Mermaid; reads stay dashed w
 });
 
 /* The playground's traceBoard over a rendered board, with just enough DOM to point at boxes and read the readout. */
-function traceHarness(svgText) {
+function traceHarness(svgText, kind) {
   const mk = (attrs) => {
     const cls = new Set(); const at = {};
     return { dataset: attrs, attrs: at, classList: { toggle: (c, on) => (on ? cls.add(c) : cls.delete(c)), add: (c) => cls.add(c), remove: (c) => cls.delete(c), contains: (c) => cls.has(c) }, addEventListener(t, f) { (this.on = this.on || {})[t] = f; }, setAttribute(k, v) { at[k] = v; }, querySelectorAll: () => [] };
@@ -611,7 +611,7 @@ function traceHarness(svgText) {
   const readout = { replaceChildren() { out.text = ''; }, append(...xs) { out.text += xs.map((x) => (typeof x === 'string' ? x : x.textContent)).join(''); }, set textContent(v) { out.text = v; } };
   const sandbox = { window: {}, requestAnimationFrame() {}, document: { createElement: () => ({ textContent: '' }) } };
   require('node:vm').runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'site', 'playground.js'), 'utf8'), sandbox);
-  const tracer = sandbox.window.EventlinePlayground.traceBoard(svg, readout, 'idle', { focusable: true, onSelect: (id) => { out.selected = id; } });
+  const tracer = sandbox.window.EventlinePlayground.traceBoard(svg, readout, 'idle', { kind, focusable: true, onSelect: (id) => { out.selected = id; } });
   const box = (id) => nodes.find((n) => n.dataset.id === id);
   return {
     out, tracer, nodes, box,
@@ -621,12 +621,52 @@ function traceHarness(svgText) {
   };
 }
 
-test('decides: playground tracing follows the arrows and lists the event under Fed by', () => {
+test('decides: playground tracing follows the arrows and lists the event under Checks', () => {
   const h = traceHarness(render(parse(CART), 'eventmodel', 'svg', 'dark'));
   h.point('cmd:closeCart');
   assert.ok(h.lit('evt:item-added'), 'the event it decides from lights');
   assert.ok(h.lit('cmd:addItem'), 'the command that recorded it lights');
-  assert.match(h.out.text, /Fed by [^.]*item-added/);
+  assert.match(h.out.text, /Checks [^.]*item-added/);
+});
+
+test('the line under the board has words that fit each kind of box (#500)', () => {
+  const text = `system Shop {\n  external: stripe (payments)\n}
+buyer -> order
+  --> [ordered]
+ordered -> shipper -> ship
+shipper -> ship
+on [ordered]
+from [Stock]
+  --> [shipped]
+stripe -> settle
+  --> [settled]
+readmodel Stock = [stock-counted, shipped] => { left }
+from [Stock] -> counter -> [recount-asked]
+every 5 minutes -> sweeper -> order`;
+  const h = traceHarness(render(parse(text), 'eventmodel', 'svg'));
+  const say = (label) => { h.point(h.nodes.find((n) => n.dataset.label === label).dataset.id); return h.out.text; };
+  assert.equal(say('shipper'), 'shipper is a policy. Starts on ordered. Sends ship().');
+  assert.equal(say('buyer'), 'buyer is an actor. Sends order().');
+  assert.equal(say('stripe'), 'stripe is an external. Sends settle().');
+  assert.equal(say('ship()'), 'ship() is a command. Reads Stock(). Sent by shipper. Checks ordered. Records shipped.');
+  assert.equal(say('ordered'), 'ordered is an event. Recorded by order(). Starts shipper. Checked by ship().');
+  assert.equal(say('stock-counted'), 'stock-counted is an event. Feeds Stock().');
+  assert.equal(say('Stock()'), 'Stock() is a read model. Fed by stock-counted, shipped. Read by ship(), counter.');
+  assert.equal(say('counter'), 'counter is a policy. Reads Stock(). Records recount-asked.');
+  const timer = h.nodes.find((n) => n.dataset.kind === 'timer').dataset.label;
+  assert.match(say(timer), / is a timer\. Starts sweeper\.$/);
+  assert.equal(say('sweeper'), `sweeper is a policy. Starts on ${timer}. Sends order().`);
+});
+
+test('every arrow on the board of every example has its own words, and the other diagrams have neutral ones (#500)', () => {
+  const dir = path.join(__dirname, '..', 'examples');
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.dsl'))) for (const profile of ['core', 'eventmodeling']) {
+    const h = traceHarness(render(parse(fs.readFileSync(path.join(dir, f), 'utf8')), 'eventmodel', 'svg', 'light', { profile }));
+    for (const n of h.nodes) { h.point(n.dataset.id); assert.doesNotMatch(h.out.text, /Link(s to|ed from)/, `${f} ${n.dataset.id}`); }
+  }
+  const h = traceHarness(render(parse('system Shop {}\nactor buyer\nbuyer -> order\n  --> [ordered]'), 'context', 'svg'), 'context');
+  h.point('actor:buyer');
+  assert.equal(h.out.text, 'buyer is an actor. Links to Shop.');
 });
 
 test('repeats: in the playground every copy acts as the element', () => {
@@ -697,11 +737,11 @@ test('a fed read model, a timer and a from-only policy draw the same under every
     'every 5 minutes -> sweeper -> sweep()',
   ];
   const shape = (b) => JSON.stringify([b.nodes.map((n) => [n.id, n.col]), b.edges.map((e) => [e.from, e.to, e.kind, e.label])]);
-  for (const t of texts) for (const profile of ['eventmodeling', 'slicerm', 'workshop']) assert.equal(shape(buildBoard(parse(t), { profile })), shape(buildBoard(parse(t))), `${profile}: ${t}`);
+  for (const t of texts) for (const profile of ['eventmodeling', 'opinionated', 'slicerm']) assert.equal(shape(buildBoard(parse(t), { profile })), shape(buildBoard(parse(t))), `${profile}: ${t}`);
 });
 
-test('eventmodeling, slicerm and workshop draw the implied read model between the event and the processor', () => {
-  for (const profile of ['eventmodeling', 'slicerm', 'workshop']) {
+test('eventmodeling, opinionated and slicerm draw the implied read model between the event and the processor', () => {
+  for (const profile of ['eventmodeling', 'opinionated', 'slicerm']) {
     const b = buildBoard(load('twitter-pure.dsl'), { profile });
     const imp = byId(b, 'implied:tweet-liked');
     assert.ok(imp && imp.implied && imp.sub === 'implied read model', profile);
@@ -754,7 +794,7 @@ const PROBES = {
   readBeforeWritten: READ_BEFORE_WRITTEN,
   sharedWorker: 'user -> a(x)\n  --[default]--> [ e1 { x } ]\ne1 { x }\n--[go]--> w -> b(x)\nuser -> b(x)\n  --[default]--> [ e2 { x } ]\ne2 { x }\n--[go]--> w -> c(x)',
 };
-const RULE_SETS = ['core', 'workshop', 'eventmodeling', 'slicerm'];
+const RULE_SETS = ['core', 'eventmodeling', 'opinionated', 'slicerm'];
 const backward = (b) => { const col = new Map(b.nodes.map((n) => [n.id, n.col])); return b.edges.filter((e) => col.get(e.from) > col.get(e.to)); };
 const repeatOf = (b, id) => b.nodes.filter((n) => n.repeatOf === id);
 const PAYROLL = fs.readFileSync(path.join(__dirname, 'fixtures', 'payroll.dsl'), 'utf8'); // the model of #369
@@ -830,7 +870,7 @@ test('order (#369): no loop and one recorder per event means no repeat; a second
 });
 
 test('repeats: rate-limiter draws TierLimit once left of makeRequest, repeats request-logged right of the automation, and keeps the return arrow', () => {
-  for (const profile of ['core', 'workshop']) {
+  for (const profile of ['core', 'eventmodeling']) {
     const b = buildBoard(load('rate-limiter.dsl'), { profile });
     const col = (id) => byId(b, id).col;
     assert.deepEqual(repeatOf(b, 'view:TierLimit'), [], 'nothing records its events, so it sits before its reader (#205)');
@@ -850,7 +890,7 @@ test('repeats: rate-limiter draws TierLimit once left of makeRequest, repeats re
 
 test('repeats: each probe repeats its shared end, one for one', () => {
   const edges = (src, profile) => buildBoard(parse(src), { profile }).edges.length;
-  for (const profile of ['core', 'workshop']) {
+  for (const profile of ['core', 'eventmodeling']) {
     const inv = buildBoard(parse(PROBES.invokesEarlier), { profile });
     assert.equal(inv.nodes.some((n) => n.repeatOf), false, 'charge waits for the processor that runs it (#369)');
     assert.ok(inv.edges.some((e) => e.from === 'pol:billing' && e.to === 'cmd:charge' && e.kind === 'invokes' && e.label === 'x'));
@@ -975,7 +1015,7 @@ test('read models (#205): unfed read models with the same first reader stack in 
 });
 
 test('repeats: counts, Mermaid and DOT see one element each', () => {
-  for (const model of guaranteeModels()) for (const profile of ['core', 'workshop']) {
+  for (const model of guaranteeModels()) for (const profile of ['core', 'eventmodeling']) {
     const b = buildBoard(model, { profile });
     const svg = render(model, 'eventmodel', 'svg', 'dark', { profile });
     const n = (k) => b.nodes.filter((x) => x.kind === k && !x.repeatOf).length;

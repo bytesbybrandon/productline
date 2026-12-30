@@ -21,12 +21,12 @@ A short map of the code, for people changing it.
 | Renderers | `lib/diagram/svg.js`, `export.js` | SVG with no dependencies. Mermaid and DOT from the same graph. |
 | Folder models | `lib/folder.js` | Reads a file or a folder of `.dsl` files as one model, with the sidecars of loaded extensions and a source map back to each file. Node only. |
 | Node entry | `lib/node.js` | `eventline-axi/node`: exports `load`, so file reading stays out of the pure entry. |
-| Parser entry | `lib/parse.js` | `eventline-axi/parser`: exports `parse` only, so a parse-only bundle leaves out the rules and the diagram (#282). |
+| Parser entry | `lib/parse.js` | `eventline-axi/parser`: exports `parse`, `ruleBoxId` and `senderBoxId`, so a parse-only bundle leaves out the rules and the diagram (#282). |
 | Check entry | `lib/check.js` | `eventline-axi/check`: exports `parse` and `check` without the SVG drawing and the Mermaid and DOT exports, so a bundle that shows no diagram stays smaller (#420). |
 | Flows | `lib/flows.js` | What each step of a `flow` names, model-wide, and what connects one step to the next; the model, the check, the flow diagram, its links and the playground highlight all read it. |
 | Flow checks | `lib/rules/flows.js` | `flow-step` and `flow-gap`. |
 | Flow diagram | `lib/diagram/flow.js` | Draws each flow as a row of its steps, with an arrow only where two steps connect. |
-| Rules | `lib/rules/` | The validation rules. `core.js` is the language, `profile.js` the Event Modeling and stricter rules, `catalogue.js` says what each rule means. |
+| Rules | `lib/rules/` | The validation rules. `core.js` is the language, `profile.js` the rule sets on top of it, `catalogue.js` says what each rule means. |
 | Comments | `lib/comments.js` | Finds the block comments of a model text. The parser reads through them, and the playground and the app editor paint and skip the same ones. |
 | Library entry | `lib/index.js`, `lib/diagram/index.js` | The public API: `parse`, `check`, `render`. Nothing in this path touches the file system. |
 
@@ -34,86 +34,86 @@ A short map of the code, for people changing it.
 
 A diagram draws only what the model states.
 
-- A command's `on [...]` fact that nobody emits shows as `(assumed)`, or `(declared)` when the model declares it, in the command's `checks` note, not as a node, unless a policy starts on that event or a read model is fed by it, which gives it a box.
+- A command's `on [...]` fact that nobody emits is named in the command's `checks` note, as `(assumed)`, or as `(declared)` when the model declares it.
+  It gets a box only when a policy starts on that event or a read model is fed by it.
 - The board draws an unnamed `automation` processor for a rule with no worker, which the model does not write.
-- Under the `workshop`, `eventmodeling` and `slicerm` rule sets the board also draws an implied read model, drawn dashed, because those rule sets teach the to-do read model.
-  An event that nothing in the model records comes from outside and gets none.
-  Under `core` it does not, because the model states no read model, and the event's arrow runs straight into the processor.
+- Under `eventmodeling`, `opinionated` and `slicerm` the board also draws an implied read model, dashed, because those rule sets teach the to-do read model.
+  An event from outside gets none, and under `core` no event does.
 - A command that a policy calls but nobody declared is drawn dashed and marked "not modeled".
 - A repeat draws an element the model states again where it is used, so arrows run forward in time; it is not a new element and is not counted.
-- A board of one context (`--context`) draws an element another context states, dashed and marked with that context, such as `recorded in Catalog`, rather than as assumed or not declared, because the model states it.
+- A board of one context (`--context`) draws an element another context states dashed and marked with that context, such as `recorded in Catalog`, not as assumed or not declared.
 
 If a diagram needs something the model cannot say, change the language, not the diagram.
 That is how `in Boundary(key)` came to exist.
 
 ## Rules
 
-Every rule is listed once in `lib/rules/catalogue.js`, with its namespace (`eventline`), tier (`core`), profile, severity, category, why and how to fix it.
-eventline's four profiles are written there too, as kernel profile definitions (`PROFILE_DEFS`): `includes`, a `severity` map and `demote`.
-`lib/rules/profiles.js` turns `profile` or `profiles` into the kernel's resolved profiles with `resolveProfiles`: against the catalogue as a fixed host, cached per list, or against the registry when extensions are loaded.
-`check(model, { profile })` or `check(model, { profiles })` runs the core rules, then the rule sets the resolved list turns on, takes each finding's severity from it, and gives each finding its category, namespace, tier, the statement it is about and where that statement ends.
-`@accept` rule text is read with the kernel's `acceptRule`, so `rule`, `eventline.rule` and `ns.rule` all work.
-`docs/RULES.md` is generated from the catalogue: run `node scripts/build-rules-doc.js` after changing it.
-`lib/keywords.js` holds the keywords and the annotation table: what each annotation goes on, its shortest form and its fixed words, which the parser, the rules and completion read.
-`lib/explanations.js` holds one sentence for each; run `node scripts/build-words-doc.js` after changing either, and it writes the two tables in `docs/LANGUAGE.md`.
-Tests fail if a rule reports an id that is not in the catalogue, if a catalogue example does not behave as it says, or if the page is stale.
-The editor shows the findings as marks beside the lines, badges on the boxes and a list; the profile is part of the shared address as `&p=`.
+| File | What it holds |
+| :--- | :--- |
+| `lib/rules/catalogue.js` | Every rule: its set, severity, category, why and fix. Also the four profiles. |
+| `lib/rules/profiles.js` | Which rules a list of profiles runs, and at what severity. |
+| `lib/keywords.js` | The keywords and annotations. |
+| `lib/explanations.js` | One sentence for each keyword and annotation. |
+
+After changing the catalogue, run `node scripts/build-rules-doc.js` to write `docs/RULES.md`.
+After changing the keywords or explanations, run `node scripts/build-words-doc.js` to write the two tables in `docs/LANGUAGE.md`.
+Tests fail when a page is stale, a rule is not in the catalogue, or an example does not behave as it says.
+
+The editor shows findings beside the lines, on the boxes and in a list, opens with the `eventmodeling` profile, and keeps any other in the address as `&p=`.
 
 ## The board
 
-The event model board has three rows: `ACTOR` (actors, timers and processors; a screen or other trigger names the actor's arrow), `COMMAND · READ MODEL`, and `EVENT`.
+The board has three rows: `ACTOR` (actors, timers and processors; a screen or other trigger names the actor's arrow), `COMMAND · READ MODEL`, and `EVENT`.
 Columns come from causality, as in [EVENTLINE-AXI.md](../EVENTLINE-AXI.md#derived-diagrams).
-The board graph is internal and is not public API; the library API and the output keys keep the word `views`.
+The board graph is internal, not public API; the library API and the output keys keep the word `views`.
 
-- A policy's worker is a processor in the actor row, with the id `pol:<worker>`, so links to the other diagrams keep working.
-- A named policy (`policy NotifyLiker = ...`) is one processor with the id `policy:<Name>`, labelled with its name and listing its workers.
-  Every rule hangs off that box, and each result edge carries its rule's guard.
-- A policy rule with no worker gets an unnamed processor labelled `automation`, with the id `auto:<policy line>:<rule index>`: one per rule, with the policy's source lines and no links.
-- `buildBoard(model, { profile, profiles, extensions })` and `render(..., { profile, profiles, extensions })` take the rule set as `check` does, `core` by default, and throw on an unknown profile.
-  The board draws the to-do read model when the resolved list includes `eventline:eventmodeling`, and its cache keys on the resolved list and `showUnused`.
-- `buildBoard(model, { showUnused: false })`, which the playground uses while its "Show loose ends" box is off, leaves out the loose ends: each read model that no command or policy reads with `from [...]`, that no `@trigger` reaches and that no live event feeds, and each declared worker no policy runs.
-  An event from outside that only such a read model uses goes with it.
-  An event is live when a command can record it, a policy rule records it, or it starts a policy.
-  A refusing branch records nothing, and neither does an `always` edge that can never run because every outcome refuses; an `on [...]` check or an `event` declaration alone does not make an event live.
-  By default, and in every CLI output, the board draws every element.
-- When an event starts a policy and no `from [...]` read model it reads is fed by that event, the board under `core` draws a solid `triggers` arrow from the event to the processor, which sits in the column after the event.
+The processors and the derived boxes have these ids:
+
+| Box | Id | How often |
+| :--- | :--- | :--- |
+| A worker that sends a command the model also gives to it, as in `shipper -> ship` | `actor:<command>`; when several actors send the command, `actor:<command>@<name>` from the second on | Once above each such command |
+| Any other worker of a policy | `pol:<worker>` | Once |
+| A named policy (`policy NotifyLiker = ...`), with its name and its workers | `policy:<Name>` | Once; every rule hangs off it, and each result edge carries its rule's guard |
+| A policy rule with no worker, labelled `automation` | `auto:<policy line>:<rule index>` | Once per rule, with the policy's source lines and no links |
+| An implied read model | `implied:<event>` | Once per triggering event, with the source lines of every policy it triggers and no links |
+| A repeat, marked `↻` and `repeat` | `rep:<n>:<original id>` | Where a loop is cut |
+
+What the rule set changes:
+
+- `buildBoard` and `render` take `profile`, `profiles` and `extensions` as `check` does: `core` by default, and an unknown profile throws.
+- When an event starts a policy and feeds no `from [...]` read model of it, `core` draws a solid `triggers` arrow to the processor, in the next column.
   The arrow carries the rule's guard for an unnamed policy and no label for a named one.
-- Under `workshop`, `eventmodeling` and `slicerm` the board instead draws an implied read model with the id `implied:<event>` between the event and the processor, unless nothing in the model records the event.
-  There is one per triggering event, shared by every policy that event triggers.
-  It takes the source lines of those policies and has no links.
-- A policy that starts on `from [...]` has no event and no implied read model.
-  Its processor sits right of the latest read model it reads.
-- A declared event (`event item-added { ... }`) is drawn only when something uses it.
-  When nothing records it and it starts a policy or feeds a read model, its box is filled with a dashed outline and has the sub-label `declared` instead of `assumed`.
-- A dotted "decides from" arrow runs from each event box a command reads in `on [...]` to the command; the only other edge from an event into the actor row is the solid arrow into a processor that is drawn where no read model stands between them.
-  The command's `checks ...` note keeps only the facts that have no box.
-  Command ordering still uses them.
-- Before a box is drawn, what it uses is drawn: what records an event comes before what reads it, whether a command or a policy records it.
-  An event waits for its first recorder only.
-  A command, its actors and the events under it move as one.
-- A boundary's next cards move up to the ones before them when nothing between comes from those, and when the boundary is then drawn in fewer parts.
-  The move never puts an effect further from its cause.
-- A loop is cut at the arrow that comes back to a box already being placed.
-  That arrow is drawn to a repeat of its target instead, just right of its source, or under the second command that records an event, so a repeat is never left of its original; a command's own event keeps its short return arrow.
-  A repeat has the id `rep:<n>:<original id>`, keeps its original's look, is marked `↻` and `repeat`, leads where its original leads, and is left out of the counts, the slices, the boundary brackets and the Mermaid and DOT exports.
-- `boardGeometry(board)` in `lib/diagram/geometry.js` lays the board out, and `renderBoard` only draws what it returns.
-  A boundary gets one bracket for each run of columns with its cards, and a run ends where a box that is not the boundary's would be inside.
-  The parts share the boundary's `data-id`, and the `id` and the link badges are on the first.
-  An arrow touches only its two ends: it never passes through another box, a note under a box, or a bracket label.
-  It crosses a bracket's outline once when exactly one of its ends is inside the bracket, and otherwise not at all.
-  When the outlines leave no route that keeps that rule, the arrow takes the first route that breaks it least.
-- Arrows are routed on a grid first and placed in pixels after.
-  An arrow leaves its source on the right, runs down the gap after the source's column, along a channel between two rows, and down the gap before its target's column into the target's left side.
-  An arrow to the next column on the same row is one straight line, and an arrow to the row below in the same column drops straight down.
-  Each run gets its own track, 8 px from its neighbours, and a gap or channel grows to fit its tracks.
-- An arrow label sits 6 px above its horizontal run, at the first place along it where it meets no line, box, note, bracket or other label.
-  A bracket's label sits above its top edge and slides right past any line it would meet.
-  When a label finds no room, the column or gap it needs grows and the layout is worked out again.
-- `test/board-crossings.test.js` checks this on the geometry for every example, the guarantee models and the model in issue #102, under every rule set, with loose ends shown and hidden.
+- With `eventline:eventmodeling` among the resolved profiles, an implied read model stands between the two instead, unless nothing in the model records the event.
+
+What is drawn:
+
+- A policy that starts on `from [...]` has no event; its processor sits right of the latest read model it reads.
+- A declared event is drawn only when something uses it.
+  When nothing records it and it starts a policy or feeds a read model, its box is filled, has a dashed outline and says `declared` instead of `assumed`.
+- A dotted "decides from" arrow runs from each event box a command reads in `on [...]` to the command.
+  Facts with no box stay in the command's `checks ...` note and still count for its place.
+- A repeat looks like its original and leads where it leads, and is left out of the counts, the slices, the boundary brackets and the Mermaid and DOT exports.
+- `showUnused: false`, which the playground uses while "Show loose ends" is off, leaves out the read models and declared workers that nothing uses.
+  The comments of `unusedIds` and `liveEvents` in `lib/diagram/board.js` say what counts as used.
+
+Order and geometry:
+
+- A command, its actors and the events under it move as one, and an event waits for its first recorder only.
+- A boundary's next cards move up to the ones before them only when it is then drawn in fewer parts and no effect gets further from its cause.
+- A loop is cut at the arrow that comes back: it goes to a repeat of its target just right of its source, or under the second command that records an event.
+  A command's own event keeps its short return arrow.
+- A boundary gets one bracket for each run of columns with its cards.
+  The parts share its `data-id`, and the `id` and the link badges are on the first.
+- An arrow never passes through another box, a note or a bracket label.
+  It crosses a bracket's outline once when exactly one of its ends is inside, and otherwise not at all; when no route keeps that rule, it takes the first that breaks it least.
+- `boardGeometry(board)` in `lib/diagram/geometry.js` lays all of this out, and `renderBoard` only draws what it returns.
+  Its header explains the grid, the tracks and the labels.
+
+`test/board-crossings.test.js` checks the geometry for every example, the guarantee models and the model in issue #102, under every rule set, with loose ends shown and hidden.
 
 ## The site
 
-Links between diagrams are in `lib/diagram/links.js`: one place that knows how the six diagrams name the same box, with `@link` annotations overriding what it derives.
+Links between diagrams are in `lib/diagram/links.js`: one place that knows how the diagrams name the same box, with `@link` annotations overriding what it derives.
 `render(..., { links: true })` hands the result to the SVG, Mermaid and DOT writers.
 
 `site/` is eventline's part of the GitHub Pages site, served at `/productline/eventline/`, and is published by `.github/workflows/pages.yml`.
@@ -123,16 +123,21 @@ Its example file, its board image and the browser bundle come from the model, so
 node scripts/build-site.js
 ```
 
-The Write one section on the landing page runs `site/eventline.js`, which is `lib/index.js` bundled for the browser, so it uses the same parser, checks and board renderer as the CLI.
-The build minifies the bundle with terser, a dev dependency, and `test/site.test.js` fails when the bundle is over its gzip limit in `bundle-limits.json`.
-The bundle's rule catalogue leaves out each rule's `why`, `fix` and `example`, which only `docs/RULES.md` and the CLI show, so `window.eventline.RULES` holds every other field (#213); each finding's "why" in the playground links to the rule's section of the docs site.
-Every diagram but the board is in a second file, `site/diagrams.js`, which the page loads the first time it opens another tab, turns links on, or checks a model whose `@link` names another diagram (#196).
-In `site/eventline.js`, `lib/diagram/system.js`, `lib/diagram/graph.js` and `lib/diagram/export.js` are stubs that throw an Error with code `NOT_LOADED` until that file has loaded, and the page then loads it and draws again.
-`site/diagrams.js` takes the modules it shares with the board from `window.eventline.modules`, so nothing is bundled twice; `test/site.test.js` fails when it is over its gzip limit in `bundle-limits.json` or draws anything differently from `lib/`.
-The board SVG tags every node and edge with `data-id`, `data-from` and `data-to`, which the page uses to light a box's lineage.
-Command, read model and policy nodes also carry `data-lines`, the source lines the parser recorded (`line` to `endLine`), so a click on a box finds its text in the editor and the caret finds its box.
-`test/site.test.js` fails when the page's counts, DSL listing, board, bundle or example copies drift from `examples/`.
-A model can be shared as `/productline/eventline/#play=<base64url of the text>`; the docs link to the app with the same hash, `/productline/eventline/app/#play=...`.
+| File | What it holds |
+| :--- | :--- |
+| `site/eventline.js` | `lib/index.js` bundled for the browser and minified with terser, so the Write one section uses the same parser, checks and board renderer as the CLI. |
+| `site/diagrams.js` | Every diagram but the board (#196). The page loads it the first time it opens another tab, turns links on, or checks a model whose `@link` names another diagram. |
+
+- Until the second file has loaded, `site/eventline.js` has stubs for its modules that throw an Error with code `NOT_LOADED`; the page then loads it and draws again.
+  The modules both need are bundled once and shared on `window.eventline.modules`.
+- `window.eventline.RULES` leaves out each rule's `why`, `fix` and `example` (#213); each finding's "why" links to the rule's section of the docs site.
+- `test/site.test.js` fails when a bundle is over its gzip limit in `bundle-limits.json`, when `site/diagrams.js` draws anything differently from `lib/`, or when the page's counts, DSL listing, board, bundle or example copies drift from `examples/`.
+
+The board SVG tags every node and edge with `data-id`, `data-from` and `data-to`, which light a box's lineage.
+Command, read model and policy nodes also carry `data-lines`, their source lines, so a click on a box finds its text and the caret finds its box.
+A processor's box carries the lines of its policies and not those of the command below it, so the caret on `shipper -> ship` finds the command.
+
+A model is shared as `/productline/eventline/#play=<base64url of the text>`, or with the same hash in the app, `/productline/eventline/app/#play=...`, which the docs link to.
 The link can also name a diagram and a box, `&d=context&n=actor%3Auser`, and turn on links between diagrams, `&links=1`.
 The editor's diagram tabs and Links button read and write those parts, and the back button walks the links you followed.
 
@@ -140,41 +145,57 @@ The editor's diagram tabs and Links button read and write those parts, and the b
 
 `site/app/` is a static page for writing and keeping models.
 It reuses `site/playground.js`, so it parses, checks and draws exactly as the homepage does.
-`index.html` is the page and `app.css` its styles.
-`app.js` wires the page together.
-A blank model's board offers an example to start from, except in a practice attempt.
-`store.js` keeps models in the browser's `localStorage`, and nowhere else.
-`session.js` holds the state of the open model, reads the page address and checks imported files.
-`editor.js` attaches the completion popup and the editing help to the editor.
-`complete.js` suggests completions as you type; an app can pass it the annotations of an extension.
-`editing.js` handles indentation, Tab, bracket pairs and bracket matching.
-`zip.js` writes the zip a set of models is exported as.
-`practice.js` holds the rules of a practice attempt: its timer, pausing, finishing and past attempts.
-`practice-ui.js` draws the practice screens and stores each attempt as a model.
-`prompts.json` holds the practice prompts and their requirements, and names each one's reference model in `site/examples/`.
-The pure modules (`store.js`, `session.js`, `complete.js`, `editing.js`, `zip.js`, `practice.js`) are tested under Node.
 Model text never leaves the browser.
-The Write one section's "Open in the app" button and the docs' Open in the app links open `app/#play=<base64url of the text>` as a draft.
+
+| File | Job |
+| :--- | :--- |
+| `index.html`, `app.css`, `app.js` | The page, its styles and its wiring |
+| `store.js` | Keeps models in the browser's `localStorage`, and nowhere else |
+| `session.js` | The open model's state, the page address, the check of imported files |
+| `editor.js` | Attaches the completion popup and the editing help |
+| `complete.js` | Completions; an app can pass it the annotations of an extension |
+| `editing.js` | Indentation, Tab, bracket pairs and matching |
+| `zip.js` | The zip a set of models is exported as |
+| `practice.js` | The rules of a practice attempt: timer, pausing, finishing, past attempts |
+| `practice-ui.js` | The practice screens; stores each attempt as a model |
+| `prompts.json` | The practice prompts, their requirements and reference models in `site/examples/` |
+
+`store.js`, `session.js`, `complete.js`, `editing.js`, `zip.js` and `practice.js` are pure and tested under Node.
+A blank model's board offers an example to start from, except in a practice attempt.
+"Open in the app", in the Write one section and in the docs, opens `app/#play=<base64url of the text>` as a draft.
 
 ## The docs site
 
 `docs-site/` at the repository root builds the documentation site at `/productline/eventline/docs/` with Astro Starlight.
-The Markdown in `docs/`, `EVENTLINE-AXI.md` and the repository's `CONTRIBUTING.md` stays the source.
-`docs-site/scripts/sync-docs.mjs` turns it into Starlight pages when the site builds:
-it takes the title from the first heading, turns links between docs into site routes, tags code blocks that hold eventline source so they are highlighted, renders the diagrams derived from `examples/billing.dsl`, and replaces each `<!-- board: NAME -->` line with the event model board of `examples/NAME.dsl`, as the consistency guide does.
-A block that parses as a model with a command, read model or policy also gets an Open in the app link.
-Nothing it writes is committed.
-The build fails on a broken link between pages.
-`.github/workflows/pages.yml` runs `scripts/build-pages.js`, which puts productline's landing page at `/productline/` and its docs at `/productline/docs/`, eventline's landing page and app under `eventline/`, the docs under `eventline/docs/`, archline's app under `archline/`, frontline's pages under `frontline/` and productline's app under `app/`, and deploys them as one Pages artifact.
+The Markdown in `docs/`, `EVENTLINE-AXI.md` and the repository's `CONTRIBUTING.md` stays the source, and nothing generated from it is committed.
 
-To preview locally, run `npm ci && npm run build` in `docs-site/` and `npm run build` in `products/productline/app/`, then `node scripts/build-pages.js <dir>/productline` at the repository root, and serve `<dir>` so the artifact appears at `/productline/`.
-A new file in `docs/` needs an entry in `PAGES` in the sync script and in the sidebar in `docs-site/astro.config.mjs`.
-`test/docs-site.test.js` fails if either is missing.
+When the site builds, `docs-site/scripts/sync-docs.mjs` turns each file into a Starlight page:
+
+- the first heading becomes the title, and links between docs become site routes;
+- code blocks that hold eventline source are highlighted, and one that parses as a model with a command, read model or policy gets an Open in the app link;
+- the diagrams derived from `examples/billing.dsl` are drawn, and each `<!-- board: NAME -->` line becomes the event model board of `examples/NAME.dsl`.
+
+The build fails on a broken link between pages.
+A new file in `docs/` needs an entry in `PAGES` in the sync script and in the sidebar in `docs-site/astro.config.mjs`; `test/docs-site.test.js` fails if either is missing.
+
+`scripts/build-pages.js` puts a few lines into every page that count a visit, when `visits` in `pages.json` has a website id; no model is in what they send.
+`.github/workflows/pages.yml` runs `scripts/build-pages.js` and deploys the result as one Pages artifact:
+
+| Under `/productline/` | What |
+| :--- | :--- |
+| the top, `docs/` | productline's landing page and its docs |
+| `eventline/`, `eventline/docs/` | eventline's landing page and app, and these docs |
+| `archline/` | archline's app |
+| `frontline/` | frontline's pages |
+| `app/` | productline's app |
+
+To preview locally, run `npm ci && npm run build` in `docs-site/` and `npm run build` in `products/productline/app/`.
+Then run `node scripts/build-pages.js <dir>/productline` at the repository root, and serve `<dir>` so the artifact appears at `/productline/`.
 
 ## The kernel
 
-`@productline/kernel`, at `packages/kernel` in this repository's workspace, is the contract that lets other tools add their own facts and rules to an event model.
-It has no dependencies, imports nothing from eventline, and stays pure: no file system, network or process, so it can run in the browser.
+`@productline/kernel`, at `packages/kernel` in this workspace, is the contract that lets other tools add their own facts and rules to an event model.
+It has no dependencies and stays pure (no file system, network or process), so it can run in the browser.
 eventline depends on it; an extension depends on the kernel and never on eventline's internals.
 
 | Part | Exports | Job |
@@ -197,28 +218,41 @@ The words every later issue uses:
 - A tier is `invariant` (the model cannot be read; no profile or `@accept` changes it), `core` or `extension`.
 - eventline is the host: its namespace reaches the registry only through the host definition, never through `defineExtension`.
 
-The package ships an example extension, `@productline/kernel/example`, which the kernel's tests and eventline's later tests load.
-Only `@productline/kernel/id-form`, which the parser reads, `@productline/kernel/nearest`, which suggests the nearest known annotation, `@productline/kernel/profiles`, which composes profiles, and `@productline/kernel/diagnostics`, which reads `@accept` rule text, are in `site/eventline.js`; `scripts/build-site.js` resolves them through the kernel's `exports`.
+The package ships an example extension, `@productline/kernel/example`, which the tests load.
+`site/eventline.js` holds only four of its modules, which `scripts/build-site.js` resolves through the kernel's `exports`:
+
+| Module | Used for |
+| :--- | :--- |
+| `@productline/kernel/id-form` | The id form the parser reads |
+| `@productline/kernel/nearest` | Suggesting the nearest known annotation |
+| `@productline/kernel/profiles` | Composing profiles |
+| `@productline/kernel/diagnostics` | Reading `@accept` rule text |
+
 `test/site.test.js` fails if registry, carrier or overlay code reaches the bundle.
 
-`check(model, { extensions })` loads extensions through `lib/rules/extensions.js`.
-That module takes eventline's host definition from `lib/rules/host.js` and adds the package version, builds one element per element of the model as `lib/rules/ids.js` identifies it, and runs every namespaced annotation and extension block of a loaded namespace through the kernel's `runCarrier`.
-A block whose parser is missing, returns no list or throws becomes one error at the block's line, so a block never stops `check`.
-Its `run()` also merges each loaded namespace's entries, inline annotations in written order, then blocks, then sidecars, into an overlay with the kernel's `buildOverlay`, and returns `overlays` and `factSources` beside the findings; `check()` returns only the findings, and `load()` returns the overlays.
-`load(target, { extensions })` in `lib/folder.js` reads the sidecars of the loaded namespaces, builds a source map with the kernel's `createSourceMap()` (origin `model` for the joined `.dsl` text, each sidecar's file name for its own lines), and records both against the model in a `WeakMap` inside `lib/rules/extensions.js`.
-For a model with that record, `run()` hands each sidecar to the kernel's `runCarrier`, maps inline and block sources to each file's own numbering, and reports `buildOverlay`'s `fact-twice` findings; a sidecar finding has no joined line and carries `source` instead.
-A model from `parse()` has no record, so `check()` reads no sidecar for it, and the bundle and `check()`'s signature stay unchanged.
-`load()` and `check()` each run the carriers, so each extension parser runs twice per `validate`.
-Known limit: a single-file model is read as written, and `parse()` turns a lone `\r` into a line break that the file's line count does not, so the `source` lines of a model with lone `\r` line endings can be off.
-`check()` requires it only when extensions are given, and `scripts/build-site.js` bundles a stub in its place that throws, so the browser runs no extension and the kernel's registry stays out of the bundle.
-It then resolves the profile list against the registry and runs the loaded extensions' rules with the kernel's `runRules`, which turns a rule that throws or reports outside its namespace into one `rule-failed` finding with a `cause`.
-eventline's host definition, in `lib/rules/host.js`, holds every catalogue rule, each `core`, and the four profiles (#161).
-The eventmodeling and slicerm rule sets are checks in an extension's shape: each is one `check(view)` on its set's first rule (`hotspot-open`, `rejection-uncovered`), reads only `view.model`, and reports only rules of its own profile; the core rules have no check and run built in.
-With extensions, `runRules` runs the sets beside the extensions' rules, skipping a rule the profiles leave off.
-Without them, `runSets` in the same module runs the active checks on the plain model, so the browser loads neither the registry nor the read-only view; `test/rulesets.test.js` pins the two paths to the same findings.
+`check(model, { extensions })` loads extensions through `lib/rules/extensions.js`, which:
+
+1. adds the package version to eventline's host definition and builds one element per element of the model, as `lib/rules/ids.js` identifies it;
+2. runs every annotation, extension block and sidecar of a loaded namespace through the kernel's `runCarrier`; a block whose parser is missing, returns no list or throws becomes one error at its line, so it never stops `check`;
+3. merges each namespace's entries into an overlay with `buildOverlay`: inline annotations in written order, then blocks, then sidecars;
+4. resolves the profiles against the registry and runs the rules with `runRules`, which turns a rule that throws or reports outside its namespace into one `rule-failed` finding with a `cause`.
+
+`check()` returns only the findings, and `load()` returns the overlays.
+The site bundles a stub in place of the module, so the browser runs no extension.
+
+`load(target, { extensions })` in `lib/folder.js` reads the sidecars and builds a source map with `createSourceMap()`: origin `model` for the joined `.dsl` text, each sidecar's file name for its own lines.
+It records both against the model in a `WeakMap`:
+
+- Only for a model with that record does `check()` read sidecars, map sources to each file's own numbering and report `fact-twice` findings; a model from `parse()` has none.
+- `load()` and `check()` each run the carriers, so each extension parser runs twice per `validate`.
+- Known limit: `parse()` turns a lone `\r` into a line break that the file's line count does not, so the `source` lines of a single-file model with lone `\r` line endings can be off.
+
+`lib/rules/host.js` holds eventline's own rules in an extension's shape (#161); its header says which run as a `check(view)` and which are built in.
+With extensions the kernel's `runRules` runs them, and without extensions `runSets` does, so the browser never loads the registry; `test/rulesets.test.js` pins the two to the same findings.
 The kernel's conformance suite runs on the host definition for every example.
-An extension rule's finding gets eventline's shape (category, its rule's profile, subject, slice) without a docs link, takes its severity from the resolved profiles, and can be accepted.
-The carrier and kernel findings keep the kernel's rule, namespace and tier, skip the catalogue and `@accept`, and carry no docs link.
+
+An extension rule's finding gets eventline's shape without a docs link, takes its severity from the resolved profiles, and can be accepted.
+A carrier or kernel finding keeps the kernel's rule, namespace and tier, skips the catalogue and `@accept`, and has no docs link either.
 
 ## Tests
 

@@ -176,19 +176,19 @@ test('US3: a model with a shared id draws exactly as it does without ids', () =>
   for (const kind of ['eventmodel', 'context']) for (const format of ['svg', 'mermaid']) assert.equal(render(parse(F1), kind, format), render(parse(plain), kind, format));
 });
 
-test('US4: id-coverage counts elements without an id under the guideline profiles only', () => {
+test('US4: id-coverage counts elements without an id under opinionated and slicerm only', () => {
   const msg = [['id-coverage', 'info', 3, '3 of 5 commands have no id, starting with command cancel (line 3)']];
   assert.deepEqual(found(F7), []);
-  for (const p of ['eventmodeling', 'slicerm', 'workshop']) assert.deepEqual(found(F7, p), msg, p);
+  for (const p of ['opinionated', 'slicerm']) assert.deepEqual(found(F7, p), msg, p);
   const four = F7.replace(/cancel\(id\)/, 'cancel(id) @id(c)').replace(/ship\(id\)/, 'ship(id) @id(s)');
-  assert.deepEqual(found(four, 'eventmodeling'), [['id-coverage', 'info', 5, '1 of 5 commands has no id, starting with command refund (line 5)']]);
-  assert.deepEqual(found(F7.replace(/ @id\([a-z-]+\)/g, ''), 'eventmodeling'), []);
-  assert.deepEqual(found('actor A @id(a)\nactor B @id(b)\nservice S\n', 'eventmodeling'), []);
+  assert.deepEqual(found(four, 'opinionated'), [['id-coverage', 'info', 5, '1 of 5 commands has no id, starting with command refund (line 5)']]);
+  assert.deepEqual(found(F7.replace(/ @id\([a-z-]+\)/g, ''), 'opinionated'), []);
+  assert.deepEqual(found('actor A @id(a)\nactor B @id(b)\nservice S\n', 'opinionated'), []);
 });
 
 test('US4: id-coverage counts declared events only and blocks of one element once', () => {
-  assert.deepEqual(found('event a-done { id } @id(a)\nuser -> go(id) @id(go) --[default]--> [a-done { id }, b-done { id }]\n', 'eventmodeling'), []);
-  assert.deepEqual(found(F4, 'eventmodeling'), []);
+  assert.deepEqual(found('event a-done { id } @id(a)\nuser -> go(id) @id(go) --[default]--> [a-done { id }, b-done { id }]\n', 'opinionated'), []);
+  assert.deepEqual(found(F4, 'opinionated'), []);
 });
 
 test('Edge: @confidence on a read-model start is now reported by confidence-placement', () => {

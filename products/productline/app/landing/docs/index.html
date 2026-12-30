@@ -38,16 +38,6 @@
         <p class="lede">A project has one model. Architecture and Screens are both built from it, and neither one needs the other.</p>
         <p>The model is to a project what the event log is to an event-sourced system. Architecture and Screens are projected from the model and your own choices, such as a line of .arch text or a tokens file.</p>
 
-        <section id="first" data-view="Model" tabindex="-1">
-          <h2 class="big">Your first project</h2>
-          <ol class="list">
-            <li><a href="{{billing}}">Open the billing example</a>, or start with an empty project.</li>
-            <li>Change a name in the text. The drawing follows when you pause.</li>
-            <li>Under the drawing, press <strong>Add Architecture</strong> or <strong>Add Screens</strong>, in any order.</li>
-          </ol>
-          <p>The project is saved in this browser as you type.</p>
-        </section>
-
         <section id="sides" data-view="Corner" tabindex="-1">
           <h2 class="big">Three sides, one model</h2>
             <div class="three">
@@ -56,7 +46,7 @@
               <div class="face f-screens"><h3>Screens</h3><p>What do people see?</p><div class="art">{{screen}}</div></div>
             </div>
           <ul class="list">
-            <li><b>Model</b>: you write it, in <code>billing.dsl</code>.</li>
+            <li><b>Model</b>: you write it. In the billing example it is <code>billing.dsl</code>.</li>
             <li><b>Architecture</b>: built from the model and your choices in <code>billing.arch</code>.</li>
             <li><b>Screens</b>: built from the model.</li>
           </ul>
@@ -66,6 +56,16 @@
             <li>A mistake in <code>billing.arch</code> never stops your screens from opening.</li>
             <li>Neither changes the model unless you ask, such as when you accept a suggested screen.</li>
           </ul>
+        </section>
+
+        <section id="first" data-view="Model" tabindex="-1">
+          <h2 class="big">Your first project</h2>
+          <ol class="list">
+            <li><a href="{{billing}}">Open the billing example</a>, or start with an empty project.</li>
+            <li>Change a name in the text. The drawing follows when you pause.</li>
+            <li>Under the drawing, press <strong>Add Architecture</strong> or <strong>Add Screens</strong>, in any order.</li>
+          </ol>
+          <p>The project is saved in this browser as you type.</p>
         </section>
 
         <section id="add" data-view="Corner" tabindex="-1">
@@ -135,12 +135,12 @@
       </main>
 
       <div class="toc">
-        <nav aria-labelledby="here"><h2 id="here">On this page</h2><ul><li><a href="#first">Your first project</a></li><li><a href="#sides">Three sides, one model</a></li><li><a href="#add">Add or hide a side</a></li><li><a href="#follow">When the model changes</a></li><li><a href="#names">Rename without losing a choice</a></li><li><a href="#files">Files and links</a></li><li><a href="#saved">Bring in saved work</a></li></ul></nav>
+        <nav aria-labelledby="here"><h2 id="here">On this page</h2><ul><li><a href="#sides">Three sides, one model</a></li><li><a href="#first">Your first project</a></li><li><a href="#add">Add or hide a side</a></li><li><a href="#follow">When the model changes</a></li><li><a href="#names">Rename without losing a choice</a></li><li><a href="#files">Files and links</a></li><li><a href="#saved">Bring in saved work</a></li></ul></nav>
         <nav aria-labelledby="languages"><h2 id="languages">Each language</h2><ul><li><a href="{{eventline}}docs/">eventline docs</a></li><li><a href="{{archline}}docs/">archline docs</a></li><li><a href="{{frontline}}docs/">frontline docs</a></li></ul></nav>
       </div>
     </div>
 
-    <footer class="foot"><p>The billing system is an example.</p><p><a href="{{app}}">App</a><a href="https://github.com/bytesbybrandon/productline">Source on GitHub</a><a href="https://github.com/bytesbybrandon/productline#license">License</a></p>{{family}}</footer>
+    <footer class="foot"><p>The billing system is an example.</p><p><a href="{{app}}">App</a><a href="https://github.com/bytesbybrandon/productline">Source on GitHub</a><a href="https://github.com/bytesbybrandon/productline#license">License</a><a href="{{site}}privacy/">Privacy</a></p>{{family}}</footer>
     <script type="module" src="./docs.ts"></script>
   </body>
 </html>

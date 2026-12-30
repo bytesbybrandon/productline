@@ -10,7 +10,7 @@ const { buildBoard } = require('../lib/diagram/board');
 const { BUILDERS } = require('../lib/diagram/system');
 const { render } = require('../lib/diagram');
 
-const rules = (src) => check(parse(src)).map((i) => `${i.severity}:${i.rule}`);
+const rules = (src) => check(parse(src), { profile: 'opinionated' }).map((i) => `${i.severity}:${i.rule}`);
 
 test('reject: a branch can refuse with a code and record no event', () => {
   const m = parse('user -> signUp(email: text)\n  --[the email is taken]--> reject EMAIL_TAKEN\n  --[default]--> [account-created { email }]\n');
@@ -150,7 +150,7 @@ test('triggers: validate rejects an unknown type, a missing name, and a route th
 
 test('triggers: once some are declared, a command with none gets an info, unless a policy runs it', () => {
   const src = `user -> a() ${T}\n  --[default]--> [a-b]\nuser -> b()\n  --[default]--> [b-c]\nuser -> c()\n  --[default]--> [c-d]\nevery 1 hours\n  -> job -> c()\n`;
-  const found = check(parse(src)).filter((i) => i.rule === 'command-trigger').map((i) => i.message);
+  const found = check(parse(src), { profile: 'opinionated' }).filter((i) => i.rule === 'command-trigger').map((i) => i.message);
   assert.equal(found.length, 1);
   assert.match(found[0], /user -> b/);
   assert.ok(!rules('user -> a()\n  --[default]--> [a-b]\n').includes('info:command-trigger'));

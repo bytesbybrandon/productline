@@ -29,7 +29,7 @@ const SHORTENER = SHORT();
 const PLAIN = SHORT('', '');
 
 const fails = (text, line) => assert.throws(() => parse(text), (e) => e instanceof ParseError && e.line === line && /inline/.test(e.message) && /async/.test(e.message), text);
-const found = (text, rule) => check(parse(text)).filter((f) => f.rule === rule);
+const found = (text, rule, profile = 'opinionated') => check(parse(text), { profile }).filter((f) => f.rule === rule);
 const node = (d, id) => d.nodes.find((n) => n.id === id);
 const into = (d, id) => d.edges.filter((e) => e.to === id);
 const bin = path.join(ROOT, 'bin', 'eventline-axi');

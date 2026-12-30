@@ -88,7 +88,7 @@ function connect(ix, a, b) {
   for (const { p, i, r } of ix.runners.get(b) || []) {
     if (a.kind === 'policy' && a.els.includes(p)) continue; // A runs B itself: counted above
     const via = reacts(ix, p, a, rec);
-    if (via.length) out.push(...via, { label: p.name || Model.policyLabel(p), boxes: [Model.ruleBoxId(ix.model, p, r, i)] });
+    if (via.length) out.push(...via, { label: p.name || Model.policyLabel(p), boxes: [Model.ruleBoxId(ix.model, p, i)] });
   }
   return out;
 }

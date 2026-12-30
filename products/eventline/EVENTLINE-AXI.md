@@ -35,9 +35,10 @@ npx eventline-axi contexts <file>    # one row per context: name,role,descriptio
 # Its context follows its kind: where it is defined, or for an event where it is first recorded; blank with no contexts
 npx eventline-axi deps <file> <entity>
 
-# Validate against checklist (core), or eventline's guidelines, or the stricter set
+# Validate the language (core), what Event Modeling asks for as hints, eventline's own opinions too, or the stricter set
 npx eventline-axi validate <file>
 npx eventline-axi validate <file> --profile eventmodeling
+npx eventline-axi validate <file> --profile opinionated
 npx eventline-axi validate <file> --profile slicerm
 
 # validate exits 1 when a finding is an unaccepted error and 0 otherwise, the same in every format (toon, text and json)
@@ -72,9 +73,9 @@ npx eventline-axi format <file|folder> --check
 
 ## Formatting a model
 
-`format` changes only the layout of a model: the indentation at the start of each line, trailing whitespace, blank lines and the final line break.
-It never moves a line break or the spacing inside a line, and it keeps comments, strings, extension blocks, scenario bodies and annotation arguments that span lines exactly as written.
-The layout it produces is in [LANGUAGE.md](./docs/LANGUAGE.md#layout).
+`format` changes only the layout: the indentation at the start of each line, trailing whitespace, blank lines and the final line break.
+Line breaks, the spacing inside a line, comments, strings, extension blocks, scenario bodies and annotation arguments that span lines stay as written.
+[LANGUAGE.md](./docs/LANGUAGE.md#layout) describes the layout.
 
 - With no flag it prints the formatted model and writes nothing.
   For a folder it prints every `.dsl` file in name order, each after a `// <file name>` line, with one blank line between them.
@@ -87,21 +88,28 @@ Only `.dsl` files are formatted; sidecars and extension modules are never read.
 
 ## What a command returns
 
-When some command in the model declares `@returns(...)` or `@position`, `commands` and `triggers` add a `returns` column, such as `Match | swiped-right + position`.
-When some read model declares `@awaits(...)`, `triggers` adds a last `awaits` column, which lists the awaited commands on that read model's rows.
-It is blank for read models and for commands with no response, and absent when no command declares one, so other models list as before.
+- `commands` and `triggers` add a `returns` column, such as `Match | swiped-right + position`, when some command declares `@returns(...)` or `@position`.
+  It is blank for read models and for commands with no response.
+- `triggers` adds a last `awaits` column when some read model declares `@awaits(...)`.
+  It lists the awaited commands on that read model's rows.
+
+Without those annotations the columns are absent.
 
 ## What a write does during a split
 
-When some boundary states [`@split(refuse)` or `@split(accept)`](docs/LANGUAGE.md#split-choice), `boundaries` adds a `split` column after `params`.
-When some command with no boundary states it, `commands` adds a last `split` column, after `returns` when that column is shown.
-Each is blank on rows that state nothing, and absent when nothing states `@split`, so other models list as before.
+[`@split(refuse)` and `@split(accept)`](docs/LANGUAGE.md#split-choice) add a `split` column:
+
+- to `boundaries`, after `params`, when some boundary states one;
+- to `commands`, last, when some command with no boundary states one.
+
+It is blank on rows that state nothing, and absent when nothing states `@split`.
 
 ## A model in several files
 
 Every command that takes a file also takes a folder.
-A folder model is every `.dsl` file directly in it, read as one model: references resolve across files, so you can split a model whenever it grows and move statements between files without rewriting anything.
-There is no `include`, subfolders and dot files are ignored, and findings and parse errors name the file and the line inside it.
+A folder model is every `.dsl` file directly in it, read as one model, so you can split a model or move statements between files without rewriting anything.
+There is no `include`, and subfolders and dot files are ignored.
+Findings and parse errors name the file and the line inside it.
 
 ```bash
 npx eventline-axi validate model/ --profile eventmodeling
@@ -123,26 +131,35 @@ A command stops with exit code 1 and a message on stderr when a module cannot be
 - `error: ./extensions/arch.js does not export an extension definition`
 - the kernel's own message when the set cannot load, such as a missing requirement or an eventline version out of range.
 
-Without `--extension`, no extension is loaded and every command behaves as before.
-Only `validate` reports what an extension finds; the other commands load the extensions and print as without them, except that `diagram`, `diagrams` and `rules` read their profiles and `rules` lists their rules.
+Without `--extension`, no extension is loaded.
+Only `validate` reports what an extension finds; `diagram`, `diagrams` and `rules` read its profiles, and `rules` lists its rules.
+The other commands print as without it.
 
 ## Profiles, namespaces and tiers
 
-A profile belongs to a namespace and is written `namespace:name`, such as `eventline:slicerm` or `arch:design`; a bare name means `eventline`.
-`--profile` can be given more than once on `validate`, `diagram` and `diagrams`, and the profiles apply in order, later ones winning.
-An unknown profile stops the command with `error: Unknown profile "arch:desgin". Loaded profiles: eventline:core, eventline:workshop, eventline:eventmodeling, eventline:slicerm, ...`, listing every loaded profile.
+A profile is written `namespace:name`, such as `eventline:slicerm` or `arch:design`; a bare name means `eventline`.
+`validate`, `diagram` and `diagrams` take `--profile` more than once; the profiles apply in order, later ones winning.
+An unknown profile stops the command and lists every loaded one: `error: Unknown profile "arch:desgin". Loaded profiles: eventline:core, eventline:eventmodeling, eventline:opinionated, eventline:slicerm, ...`.
 
-Every rule has a namespace, `eventline` for eventline's own, and a tier: `core` for eventline's rules, `extension` for an extension's, and `invariant` for errors that mean the model cannot be read.
-A loaded extension's rules run with `validate`, and its findings print as `namespace.rule`, such as `arch.unit-mixed-profile`; eventline's print as before.
+Every rule has a namespace and a tier:
+
+| Tier | Rules |
+| :--- | :--- |
+| `core` | eventline's own, in the namespace `eventline` |
+| `extension` | an extension's, printed as `namespace.rule`, such as `arch.unit-mixed-profile` |
+| `invariant` | errors that mean the model cannot be read |
+
 An extension rule that fails is one `error` finding, `kernel.rule-failed`, naming the rule and why, and every other rule still runs.
 
-`@accept(rule="many-events", reason="...")` and `@accept(rule="eventline.many-events", reason="...")` are the same, and `@accept(rule="arch.x", reason="...")` names an extension's rule.
-An `@accept` for a namespace that is not loaded is not invalid: `unchecked-namespace` counts it, as in `not checked: arch (1 accept)`.
-Nothing accepts an invariant or a `kernel` rule.
+`@accept(rule="many-events", reason="...")` and `@accept(rule="eventline.many-events", reason="...")` are the same; `rule="arch.x"` names an extension's rule.
 
-The `slicerm` field that `rules --format json` gives three rules repeats the `eventline:slicerm` profile's severity map, and is deprecated in favour of the profile.
+- An `@accept` for a rule that the profiles leave off is not reported as unused.
+- An `@accept` for a namespace that is not loaded is not invalid: `unchecked-namespace` counts it, as in `not checked: arch (1 accept)`.
+- Nothing accepts an invariant or a `kernel` rule.
 
-A sidecar holds one namespace's text for a model, in a file named after the namespace, so another team edits its own file instead of the model's:
+The `slicerm` field that `rules --format json` gives two rules repeats the severity in the `eventline:slicerm` profile, and is deprecated in favour of it.
+
+A sidecar holds one namespace's text for a model in a file of its own, so another team edits that file instead of the model's:
 
 - for `shop.dsl`, the sidecar of `arch` is `shop.arch` beside it: the model's file name with its last extension replaced by the namespace, or with `.arch` added when the file has no extension;
 - for a folder model, every `*.arch` file directly in the folder, in name order, with the rules of `*.dsl` files: no dot files, no subfolders;
@@ -160,15 +177,13 @@ shop/
   notes.txt       // ignored
 ```
 
-Every finding from `validate` on a file or folder model has `source: { file, line, endLine }` in that file's own numbering, for `.dsl` files and sidecars alike, and `source: null` when the finding has no line.
-`line`, `endLine` and `subject` keep their values, so `source` is the field to use for files.
-A finding in a sidecar has `line`, `endLine` and `subject` set to `null`, since a sidecar is not part of the joined model text.
-The text output prints `file:line` from `source` whenever the model was read from more than one file, sidecars counted.
+Every finding from `validate` on a file or folder model has `source: { file, line, endLine }` in that file's own numbering, or `source: null` when it has no line.
+Use `source` for files; `line`, `endLine` and `subject` count in the joined model text, and are `null` for a finding in a sidecar, which is not part of that text.
+The text output prints `file:line` whenever the model was read from more than one file, sidecars counted.
 
 ## Derived diagrams
 
-The notation is enough to draw the system.
-`eventline-axi` reads a model and derives the diagrams, so they never drift from the file.
+`eventline-axi` derives the diagrams from the model, so they never drift from the file.
 
 ```bash
 npx eventline-axi diagram eventmodel examples/twitter-pure.dsl -o board.svg
@@ -185,30 +200,31 @@ npx eventline-axi diagrams examples/twitter-pure.dsl -o diagrams
 Each diagram is available as `svg`, `mermaid` or `dot` (`-f`), and `-t dark` gives a dark theme.
 `-p, --profile <name>` draws the board under a rule set, `core` by default, as `validate` takes it, and can be given more than once.
 
-`--links` makes the diagrams navigable: each box that leads somewhere links to the same thing in another diagram, as `<diagram>.<ext>#<box>` beside the file.
-`diagrams <file> --links` writes the whole set so the links resolve, and `--link-base` puts a prefix in front of every link, such as a site path.
-SVG boxes carry an arrow badge per target, Mermaid gets `click` lines and DOT gets `URL` attributes (those two link once).
-The links come from the model; `@link` on a command, read model, policy or boundary overrides them (see the language reference).
-Links in an SVG work when it is opened directly or inlined in a page, not inside an `<img>` tag.
+`--links` makes each box that leads somewhere a link to the same thing in another diagram, as `<diagram>.<ext>#<box>` beside the file.
 
-Order on the board comes from causality, because a model has no clock.
-A command sits after the commands whose events or read models it reads.
-A read model sits right of the events that feed it, and a processor right of the read model it reads, or of the timer that starts it.
-A read model that no recorded event feeds sits just before the first command that reads it.
-When a policy starts on one of its events, that event's box sits just before the read model, with an arrow into it.
-When a policy starts on an event with no read model, the board draws the event's arrow straight into the processor.
-What a box uses is drawn before it.
-The commands of one boundary stay together when nothing between them comes from the earlier ones.
-Where something else stands between them, the boundary is drawn in parts, each with its name and number, such as `Order(id) · 1 of 2`.
-In a loop, the box an arrow comes back to is drawn again right of the arrow's source as a repeat marked `↻`, so no arrow runs back in time.
-A profile list that includes `eventline:eventmodeling`, directly or through another profile, such as `--profile eventmodeling`, `slicerm` or `workshop`, draws an implied to-do read model between them instead, as Event Modeling does.
+- `diagrams <file> --links` writes the whole set, so the links resolve.
+- `--link-base` puts a prefix, such as a site path, in front of every link.
+- SVG boxes carry an arrow badge per target; Mermaid gets `click` lines and DOT gets `URL` attributes, one link each.
+- `@link` on a command, read model, policy or boundary [overrides the derived links](./docs/LANGUAGE.md#linking-diagrams).
+- Links in an SVG work when it is opened directly or inlined in a page, not inside an `<img>` tag.
+- Each flow step opens its box on the board, and a board box that is a step opens the first flow row that holds it.
 
-The diagrams only draw what the model says.
-Facts nobody emits show as a note under the command.
-A command a policy calls but nobody declared is drawn dashed and marked "not modeled".
-The flow diagram needs a `flow` block; `diagrams` skips it, as it skips the context map, when the model has none.
-With `--links`, each flow step opens its box on the board, and a board box that is a step opens the first flow row that holds it.
-`parse` lists flows last, as `flows{name,steps,description}` with the steps joined by ` → `, and `parse -f json` gives each step its `kind` and `context`.
+A model has no clock, so order on the board comes from causality: what a box uses is drawn before it.
+
+- A command sits after the commands whose events or read models it reads.
+- A read model sits right of the events that feed it.
+  One that no recorded event feeds sits just before the first command that reads it; when a policy starts on one of its events, that event's box sits just before it, with an arrow into it.
+- A processor sits right of the read model it reads, or of the timer that starts it.
+- When a policy starts on an event with no read model, the event's arrow runs straight into the processor.
+  With `--profile eventmodeling`, `opinionated`, `slicerm`, or any list that includes `eventline:eventmodeling`, an implied to-do read model stands between them instead, as Event Modeling does.
+- The commands of one boundary stay together when nothing between them comes from the earlier ones.
+  Otherwise the boundary is drawn in parts, each with its name and number, such as `Order(id) · 1 of 2`.
+- In a loop, the box an arrow comes back to is drawn again right of the arrow's source as a repeat marked `↻`, so no arrow runs back in time.
+
+A fact nobody emits is a note under the command, and a command a policy calls but nobody declared is dashed and marked "not modeled".
+`diagrams` skips the flow diagram when the model has no `flow` block, and the context map when it has no contexts.
+
+`parse` lists flows last, as `flows{name,steps,description}` with the steps joined by ` → `; `parse -f json` gives each step its `kind` and `context`.
 
 ## One context at a time
 
@@ -220,23 +236,31 @@ npx eventline-axi diagram eventmodel shop.dsl --context Stock -o stock.svg
 npx eventline-axi diagrams shop.dsl --context Stock
 ```
 
-`contexts` lists one row per context, in the order the model first writes each: its `role` and `description`, how many commands, read models and events it holds, the contexts it `uses` events from, and the contexts `usedBy` it.
-A context written in several blocks is one row, with the first block's description, the first role other than `core`, and every block's statements.
+`contexts` lists one row per context, in the order the model first writes each.
+A context in several blocks is one row, with the first block's description and the first role other than `core`.
+`uses` names the contexts it takes events from, and `usedBy` the contexts that take events from it.
+
 Statements outside any context make a last row, `(outside any context)`.
 An event belongs to the context that first records it, or, while nothing records it, to the one that declares it.
 With no contexts `contexts` prints no rows, `[]` with `-f json`, and a hint on stderr.
 
-With `--context`, the board draws that context's commands, read models, policies and workers, and only what they reference from elsewhere.
-An event another context records is drawn dashed with `recorded in Catalog` under it, and a read model or command of another context with `in Catalog`, or `outside any context`.
-None of them is drawn as assumed, not declared or not modeled, because the model states them; the legend names them `stated in another context`.
-The title names the context, as `Shop · event model · Stock`.
-The context map keeps the context and the contexts an arrow joins to it, the system context keeps the actors, services and outside systems that issue its commands, and the flow diagram keeps the flows with a step in it.
-`diagrams --context Stock` writes into `diagrams/Stock/` unless `-o` names a folder, and skips a diagram with nothing to draw.
-A name the model lacks is an error that suggests the nearest one and lists the contexts, as `error: Stok is not a context of this model; did you mean Stock? Its contexts are Catalog, Stock`, and names match exactly.
-`--context` does not work with `--links` yet.
+| Diagram | What it keeps with `--context` |
+| :--- | :--- |
+| `eventmodel` | The context's commands, read models, policies and workers, and only what they reference from elsewhere |
+| `contextmap` | The context and the contexts an arrow joins to it |
+| `context` | The actors, services and outside systems that issue its commands |
+| `flow` | The flows with a step in it |
 
-A model of two contexts or more and more than 60 named elements is large.
-Its home view lists the contexts after the counts, with a hint to draw one, and `diagram eventmodel` or `diagrams` without `--context` prints `note: this model has 20 contexts; --context <name> draws one` on stderr and still draws the whole model.
+- On the board, an event another context records is dashed with `recorded in Catalog` under it, and another context's read model or command with `in Catalog`, or `outside any context`.
+  The legend names them `stated in another context`; none is drawn as assumed, not declared or not modeled.
+- The title names the context, as `Shop · event model · Stock`.
+- `diagrams --context Stock` writes into `diagrams/Stock/` unless `-o` names a folder, and skips a diagram with nothing to draw.
+- Names match exactly; an unknown one is an error, as `error: Stok is not a context of this model; did you mean Stock? Its contexts are Catalog, Stock`.
+- `--context` does not work with `--links` yet.
+
+A model with two contexts or more and more than 60 named elements is large.
+Its home view lists the contexts after the counts, with a hint to draw one.
+`diagram eventmodel` and `diagrams` without `--context` still draw the whole model, and print `note: this model has 20 contexts; --context <name> draws one` on stderr.
 
 ## Use as a library
 
@@ -244,7 +268,7 @@ Its home view lists the contexts after the counts, with a hint to draw one, and 
 import { parse, check, render, linkMap, flowPaths, contexts, ParseError, KINDS } from 'eventline-axi';
 
 const model = parse(text);              // throws ParseError with .line on bad input
-const issues = check(model);            // same rules as `validate`; check(model, { profile: 'eventmodeling' }) adds the guidelines
+const issues = check(model);            // same rules as `validate`; check(model, { profile: 'eventmodeling' }) adds what Event Modeling asks for
 check(model, { profiles: ['eventmodeling', 'arch:design'], extensions: [arch] }); // later profiles win; profile and profiles together throw
 const svg = render(model, 'contextmap'); // kinds: KINDS; formats: svg (default), mermaid, dot
 const linked = render(model, 'context', 'svg', 'dark', { links: true }); // linkBase, href(target) tune the addresses
@@ -254,13 +278,14 @@ const one = render(model, 'eventmodel', 'svg', 'light', { context: 'Stock' }); /
 const rows = contexts(model); // the rows `contexts` prints; contextOf(model, name) and contextTies(model) answer the parts
 ```
 
-Each finding from `check` has `severity`, `rule`, `category`, `profile`, `message`, `line`, `endLine`, `subject` (the command, read model, policy or boundary it is about, with its own `line` and `endLine`), `slice` (its `@slice` name), `docs`, `namespace` and `tier`.
-An extension rule's finding has the same fields but `docs`; `{ namespace, rule }` names a rule uniquely.
+Each finding from `check` has `severity`, `rule`, `category`, `profile`, `message`, `line`, `endLine`, `subject`, `slice`, `docs`, `namespace` and `tier`.
+`subject` is the command, read model, policy or boundary it is about, with its own `line` and `endLine`, and `slice` is its `@slice` name.
+`namespace` and `rule` together name a rule; an extension rule's finding has no `docs`.
+
 `render(model, 'eventmodel', format, theme, { profiles, extensions })` draws the board under a profile list, as `check` takes it.
-A tool can show a finding next to the right slice without mapping lines itself.
 The rules and profiles are in [RULES.md](./docs/RULES.md).
 
-These are pure functions with no I/O, no Node built-ins and no dependencies, so they bundle for a browser.
+These are pure functions with no I/O and no Node built-ins, so they bundle for a browser.
 
 Loading a file or folder model reads files, so it has its own Node-only entry:
 
@@ -274,12 +299,20 @@ sources.locate('model', 12, 15);  // { file, line, endLine } for lines of the jo
 sources.locate('ops.arch', 4);    // the same for a sidecar's own lines
 ```
 
-`overlays` holds one overlay per loaded namespace, from inline annotations, extension blocks and sidecars.
-`load()` throws the parse error naming the file, or the kernel's `KernelError` when the extensions cannot load, and returns no findings: `check(model, { extensions })` on the model it returned reports them.
-`check()` reads sidecars only for a model `load()` returned, and only for the namespaces `load()` was given.
-A model from `parse()` has no files, so `check()` on it reads no sidecar and names no file, and the same text can check differently from the same model loaded with `load()`; use `load()` for file and folder models.
-`render` throws an error with `code` `NO_REGIONS` or `NO_CONTEXTS` when there is nothing to draw.
-With `context`, it throws `UNKNOWN_CONTEXT` for a name the model lacks, `NO_CONTEXTS` for a model without contexts, `CONTEXT_LINKS` with `links`, and `NO_FLOWS` for a flow diagram with no step in the context.
+- `overlays` holds one overlay per loaded namespace, from inline annotations, extension blocks and sidecars.
+- `load()` throws the parse error naming the file, or the kernel's `KernelError` when the extensions cannot load.
+  It returns no findings: `check(model, { extensions })` on its model reports them.
+- `check()` reads sidecars only for a model `load()` returned, and only for the namespaces `load()` was given.
+  A model from `parse()` has no files, so the same text can check differently; use `load()` for file and folder models.
+
+When there is nothing to draw, or `context` cannot be used, `render` throws an error with a `code`:
+
+| `code` | When |
+| :--- | :--- |
+| `NO_CONTEXTS` | A context map, or `context`, for a model without contexts |
+| `NO_FLOWS` | A flow diagram for a model without flows, or with no step in the `context` |
+| `UNKNOWN_CONTEXT` | A `context` the model lacks |
+| `CONTEXT_LINKS` | `context` together with `links` |
 
 The formatter is its own pure entry, so the browser bundle of the main entry does not grow:
 
@@ -300,7 +333,12 @@ const { parse } = require('eventline-axi/parser');
 const model = parse(text); // the same parse as the main entry, and it throws the same ParseError
 ```
 
-`eventline-axi/parser` exports `parse` only; check a thrown error's numeric `line` to tell a `ParseError` from a bug.
+Check a thrown error's numeric `line` to tell a `ParseError` from a bug.
+
+The same entry exports `ruleBoxId(model, policy, i)`: the id of the box that the event model board draws for `policy.rules[i]`, known before anything is drawn.
+For `ordered -> shipper -> ship`, where the model also has `shipper -> ship`, it gives `actor:ship`.
+The section [The board](./docs/ARCHITECTURE.md#the-board) lists the other ids it can give.
+`senderBoxId(model, command)` gives the id of the box of the actor that sends an entry of `model.commands`: `actor:addRoom` for the first sender of `addRoom`, `actor:addRoom@manager` for a later one.
 
 A tool that also checks, but shows no diagram, can load the rules without the SVG drawing and the Mermaid and DOT exports:
 
@@ -320,27 +358,27 @@ const findings = check(parse(text)); // the same findings as the main entry
 npx eventline-axi actors examples/twitter-pure.dsl -f json
 ```
 
-In `toon` output a string is quoted when TOON would read it as something else: when it is empty, starts or ends with a space, reads as `true`, `false`, `null` or a number, starts with `-`, or holds `,`, `:`, `"`, `\`, `[`, `]`, `{`, `}` or a control character.
+In `toon` output a string is quoted when TOON would read it as something else: when it
+
+- is empty, or starts or ends with a space;
+- reads as `true`, `false`, `null` or a number, or starts with `-`;
+- holds `,`, `:`, `"`, `\`, `[`, `]`, `{`, `}` or a control character.
+
 Inside the quotes `\\`, `\"`, `\n`, `\r` and `\t` are escapes, as in `"Command \"Customer -> openInvoice\" lists no facts it needs"`.
 An empty table cell is left blank, and a decoder reads it as an empty string.
-`counts` and `system` are objects, `help` and a system's `constraints` are lists with one `- ` item per line, and the `deps` lists are inline lists such as `dependsOn[2]: "event:item-added","view:CartSummary"`.
+`counts` and `system` are objects, `help` and a system's `constraints` are lists with one `- ` item per line, and the `deps` lists are inline, such as `dependsOn[2]: "event:item-added","view:CartSummary"`.
 
-`actors` lists every actor, then every declared service, one row each.
-`kind` is `actor` or `service`.
-A service leaves `auth`, `tier`, `mfa` and `scope` blank, shows its team in `team`, its `kind` as written in `component`, and its other attributes in `attributes`, as `critical: true`.
-When the model declares a worker, a `workers` table with `name`, `attributes` and `notes` follows the actors table, one row per worker in written order; `attributes` is `key: value` pairs joined by `, `, and `notes` its `@note` texts joined by `; `.
-With `-f json`, `actors` then prints `{"actors": [...], "workers": [...]}` instead of the plain array it prints for a model with no worker.
-`parse` counts services after actors and prints a `services` table with `name`, `team`, `component` and `attributes` after the actors table.
-`counts` has `contexts`, the number of context names, after `actors`, in the home view and in `parse`.
-In `contexts` the `uses` and `usedBy` cells join names with `, `, and `-f json` gives them as arrays.
-The home view's `-f json` adds `contexts`, the same rows, for a large model.
+`actors` lists every actor, then every declared service, one row each, with `kind` as `actor` or `service`.
+A service leaves `auth`, `tier`, `mfa` and `scope` blank; it has its team in `team`, its `kind` as written in `component`, and its other attributes in `attributes`, as `critical: true`.
+
+When the model declares a worker, a `workers` table follows, one row per worker in written order: `name`, `attributes` (`key: value` pairs joined by `, `) and `notes` (its `@note` texts joined by `; `).
+With `-f json`, `actors` then prints `{"actors": [...], "workers": [...]}` instead of the plain array.
+
+- `parse` counts services after actors, and prints a `services` table with `name`, `team`, `component` and `attributes` after the actors table.
+- `counts` has `contexts`, the number of context names, after `actors`, in the home view and in `parse`.
+- In `contexts`, `uses` and `usedBy` join names with `, `; `-f json` gives them as arrays.
+- For a large model the home view's `-f json` adds `contexts`, the same rows.
 
 ## Design Principles
 
-Follows the [AXI](http://axi.md) 10 principles for agent-ergonomic CLI:
-- Token-efficient TOON output
-- Minimal default schemas (3-4 fields)
-- Pre-computed aggregates (counts)
-- Definitive empty states
-- Contextual disclosure (next-step hints)
-- Content-first home view
+Follows the [AXI](http://axi.md) principles for agent-ergonomic CLIs: token-efficient TOON output, 3 to 4 fields by default, counts worked out in advance, explicit empty states, next-step hints and a home view that leads with content.

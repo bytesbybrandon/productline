@@ -27,6 +27,7 @@ export function SiteFooter() {
           <a href="https://www.npmjs.com/package/archline-axi" className="hover:text-primary">npm</a>
           <a href={REPO} className="hover:text-primary">Source on GitHub</a>
           <a href={LICENSE} className="hover:text-primary">License</a>
+          <a href={`${PRODUCTLINE_SITE}privacy/`} className="hover:text-primary">Privacy</a>
         </nav>
       </div>
       <nav aria-label="Products" className="al-wrap border-t py-8">

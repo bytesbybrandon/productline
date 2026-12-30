@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import fs from "node:fs";
-import { billing, box, litLines, modelText, nodeNamed, record, seed, selected, withArchitecture } from "./helpers";
+import { billing, board, box, litLines, modelText, nodeNamed, record, seed, selected, withArchitecture } from "./helpers";
 
 // Spec 091 User Story 3: one chosen name on the Model's side, Architecture and Screens, and billing.dsl beside billing.arch, by the project's name.
 
@@ -223,4 +223,57 @@ test("the text on Screens goes to the chosen name's lines, also when it is shown
   await page.keyboard.type("\n");
   await page.waitForTimeout(500);
   expect(await top()).toBe(0);
+});
+
+test("a processor above the command that it sends is one box: found, chosen on Architecture, and left alone by the caret on its command", async ({ page }) => {
+  const text = `context Shipping {
+  readmodel ToShip = [ordered*, shipped*]
+  guest -> order
+    --> [ordered]
+  from [ToShip] -> shipper -> ship
+  shipper -> ship
+    --> [shipped]
+}
+`;
+  await withArchitecture(page, text);
+  await nodeNamed(page, "shipper").click();
+  await expect(traced(page)).toHaveText("shipper");
+  await side(page, "Model");
+  await expect(board(page).locator('.nd[data-label="shipper"]')).toHaveCount(1);
+  await expect.poll(() => selected(page)).toEqual(["actor:ship"]);
+  expect(await litLines(page)).toEqual([5]);
+  await clickWord(page, modelText(page), "shipper -> ship\n    -->");
+  await expect.poll(() => selected(page)).toEqual(["cmd:ship"]);
+  const finder = page.getByRole("combobox", { name: "Find a name" });
+  await finder.fill("shipper");
+  await finder.press("Enter");
+  await expect.poll(() => selected(page)).toEqual(["actor:ship"]);
+});
+
+test("each sender of one command is found, and chosen on Architecture, by its own box (#502)", async ({ page }) => {
+  const text = `actor clerk
+actor manager
+context Rooms {
+  clerk -> addRoom
+    --> [room-added]
+  manager -> addRoom
+    --> [room-added]
+  Manager -> addRoom
+    --> [room-added]
+}
+`;
+  await withArchitecture(page, text);
+  const finder = page.getByRole("combobox", { name: "Find a name" });
+  for (const [name, id] of [["manager", "actor:addRoom@manager"], ["clerk", "actor:addRoom"]]) {
+    await side(page, "Architecture");
+    await nodeNamed(page, name).click();
+    await expect(traced(page)).toHaveText(name);
+    await side(page, "Model");
+    await expect.poll(() => selected(page)).toEqual([id]);
+  }
+  for (const [name, id] of [["manager", "actor:addRoom@manager"], ["clerk", "actor:addRoom"], ["Manager", "actor:addRoom@manager"]]) {
+    await finder.fill(name);
+    await finder.press("Enter");
+    await expect.poll(() => selected(page)).toEqual([id]);
+  }
 });

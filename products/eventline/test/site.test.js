@@ -34,7 +34,9 @@ test('the DSL listing on the page matches the file line for line', () => {
 });
 
 test('the event model board on the page is the one eventline derives today', () => {
-  assert.equal(read('site/assets/eventmodel.svg'), render(parse(dsl), 'eventmodel', 'svg', 'dark'), 'run: node scripts/build-site.js');
+  assert.equal(read('site/assets/eventmodel.svg'), render(parse(dsl), 'eventmodel', 'svg', 'dark', { profile: 'eventmodeling', showUnused: false }), 'run: node scripts/build-site.js');
+  const [, w, h] = read('site/assets/eventmodel.svg').match(/width="(\d+)" height="(\d+)"/);
+  assert.ok(html.includes(`src="assets/eventmodel.svg" width="${w}" height="${h}"`), 'the page keeps the room the board needs');
 });
 
 test('the browser bundle the playground loads draws the same board as the library, so it is never stale', () => {
@@ -52,7 +54,7 @@ test('the browser bundle the playground loads draws the same board as the librar
   // check() reads no rule text, so it equals lib's for every example in every profile though the bundle has none (#213).
   for (const name of fs.readdirSync(path.join(root, 'examples')).filter((f) => f.endsWith('.dsl'))) {
     const text = read(`examples/${name}`);
-    for (const profile of ['core', 'workshop', 'eventmodeling', 'slicerm']) assert.equal(JSON.stringify(b.check(b.parse(text), { profile })), JSON.stringify(lib.check(lib.parse(text), { profile })), `${name} (${profile}): run node scripts/build-site.js`);
+    for (const profile of ['core', 'eventmodeling', 'opinionated', 'slicerm']) assert.equal(JSON.stringify(b.check(b.parse(text), { profile })), JSON.stringify(lib.check(lib.parse(text), { profile })), `${name} (${profile}): run node scripts/build-site.js`);
   }
   // RULES in the browser is lib's without the rule text, rule order and key order kept (#213).
   assert.equal(JSON.stringify(b.RULES), JSON.stringify(lib.RULES.map(withoutText)), 'RULES: run node scripts/build-site.js');

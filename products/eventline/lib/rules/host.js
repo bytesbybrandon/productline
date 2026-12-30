@@ -2,16 +2,17 @@
 
 /*
  * eventline's host definition for the kernel registry (#161): every catalogue rule, tier core, and the four profiles.
- * The eventmodeling and slicerm rule sets are checks, each carried by its set's first rule and reporting only rules of its set,
- * as an extension's rules are; core rules have no check and run built in. The version is added by lib/rules/extensions.js,
+ * Each rule set over core is one check, carried by one rule of its set and reporting only rules of its set, as an extension's rules are.
+ * Core rules, and the nine rules of the sets that core.js finds on its way through a command or read model, have no check and run built in. The version is added by lib/rules/extensions.js,
  * since the conformance suite loads this module where package.json cannot be read.
  * With extensions the kernel's runRules runs the checks; without, runSets does, so the browser never loads the registry.
  */
 const { RULES, PROFILE_DEFS } = require('./catalogue');
-const { hotspotOpen, eventmodelingIssues, slicermIssues } = require('./profile');
+const { eventmodelingIssues, opinionatedIssues, slicermIssues } = require('./profile');
 
 const CHECKS = {
-  'hotspot-open': (view) => [...hotspotOpen(view.model), ...eventmodelingIssues(view.model)],
+  'unsourced-event-field': (view) => eventmodelingIssues(view.model),
+  'hotspot-open': (view) => opinionatedIssues(view.model),
   'rejection-uncovered': (view) => slicermIssues(view.model),
 };
 

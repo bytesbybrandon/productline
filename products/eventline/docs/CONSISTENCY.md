@@ -10,7 +10,7 @@ This page follows three models from the read, to the guarantee the store gives, 
 Each of the three is a file in [`examples/`](../examples), and each checks with no errors or warnings under every profile:
 
 ```bash
-npx -y eventline-axi validate examples/swipe-right.dsl --profile eventmodeling
+npx -y eventline-axi validate examples/swipe-right.dsl --profile opinionated
 npx -y eventline-axi diagrams examples/swipe-right.dsl -o diagrams
 ```
 
@@ -52,11 +52,10 @@ It is tempting to look the name up in a read model instead, such as a `Usernames
 
 ```console
 $ npx -y eventline-axi validate usernames-from-view.dsl
-validate: 2 issue(s)
+validate: 1 issue(s)
 
-issues[2]{severity,rule,message,line}:
+issues[1]{severity,rule,message,line}:
   warn,lagging-guard,"Command \"user -> claimUsername\" decides \"taken.userId\" from read model \"Usernames\", which may lag its events, so two requests can both pass. Read the events with a * fact in on [...] and branch on count(...), or mark the read @strong if Usernames is updated in the same write",5
-  info,boundaries,"No boundary declared and no command queries events by tag or states an append condition; state a boundary, a tag query or an append condition to give commands a consistency scope",
 ```
 
 Two people can both claim the name before the projector writes the first claim.
@@ -113,6 +112,50 @@ readmodel Matches(swiperId) = [pair-matched*(swiperId)] => { targetId } @query(r
 `swiped-right` carries a `pair` tag, the two ids sorted so both directions share it, and a `swiper` tag.
 The decision reads two queries: the pair's swipes as `pairSwipes`, and the swiper's swipes in the last day as `today`.
 The tag queries are the boundary, so one decision reads across what would be many streams.
+
+### Something in several boundaries
+
+**Several contexts use one boundary.**
+Declare the boundary outside the contexts, and each of them can decide in it:
+
+```eventline
+actor admin
+boundary Payee(payeeId)
+
+context Payees {
+  admin -> addPayee(payeeId) in Payee(payeeId)
+    --[default]--> [payee-added { payeeId }]
+}
+
+context Payroll {
+  admin -> configurePayroll(payeeId, schedule) in Payee(payeeId)
+    --[default]--> [payroll-configured { payeeId, schedule }]
+}
+```
+
+**Several decisions need one event.**
+Give the event a tag for each id, and let each decision query the tag it needs.
+
+**One command decides on two things.**
+A command has one `in Name(key)`.
+Read the other id by its tag:
+
+```eventline
+actor admin
+boundary Payment(txId)
+event payment-queued { payeeId, txId } @tags(payee: payeeId, tx: txId)
+event payment-disbursed { payeeId, txId } @tags(payee: payeeId, tx: txId)
+
+admin -> pay(payeeId, txId) in Payment(txId)
+  on [payment-queued(txId), payment-disbursed*(txId) as done, payment-disbursed*(#payee: payeeId, window: 1d) as paid]
+  --[count(done) > 0]--> reject ALREADY_PAID
+  --[count(paid) >= 3]--> reject PAYEE_LIMIT
+  --[default]--> [payment-disbursed { payeeId, txId }]
+```
+
+`pay` decides on the payment, which is paid once, and on the payee, who gets at most three payments in 24 hours.
+Its [append condition](#append-conditions) covers both, so the write fails if either changed.
+The board draws `pay` inside `Payment(txId)` and writes `also decides on #payee` under it.
 
 ## Guarantee
 
@@ -202,11 +245,12 @@ A position wait makes the read current up to the caller's own write, not other c
 
 ### PACELC
 
-PACELC was defined by [Abadi, "Consistency Tradeoffs in Modern Distributed Database System Design: CAP is Only Part of the Story", IEEE Computer 45(2), 2012](https://doi.org/10.1109/MC.2012.33).
-It reads: if Partition then Availability or Consistency, Else Latency or Consistency ([Golab, "Proving PACELC", ACM SIGACT News 49(1), 2018](https://doi.org/10.1145/3197406.3197420)).
-It captures that the trade-off is often made even while the network is reliable, not only during a partition ([Golab, "Proving PACELC", ACM SIGACT News 49(1), 2018](https://doi.org/10.1145/3197406.3197420)).
-Golab gives PACELC a formal treatment, building on Gilbert and Lynch's formal proof of CAP ([Golab, "Proving PACELC", ACM SIGACT News 49(1), 2018](https://doi.org/10.1145/3197406.3197420)).
+PACELC reads: if Partition then Availability or Consistency, Else Latency or Consistency.
+So the trade-off is often made even while the network is reliable, not only during a partition.
 eventline states both choices in the model, per write scope and per read, not as one label for the whole system.
+
+- Defined by [Abadi, "Consistency Tradeoffs in Modern Distributed Database System Design: CAP is Only Part of the Story", IEEE Computer 45(2), 2012](https://doi.org/10.1109/MC.2012.33).
+- Treated formally by [Golab, "Proving PACELC", ACM SIGACT News 49(1), 2018](https://doi.org/10.1145/3197406.3197420), building on Gilbert and Lynch's formal proof of CAP.
 
 | Choice | When | What the model states |
 |---|---|---|

@@ -96,9 +96,11 @@ Declaring a service has four effects:
 A name that issues commands but is declared nowhere, such as `mailer` without `service Mailer`, is still reported as an unknown actor.
 Declare it.
 
-A worker a policy names can also be declared on its own, with `worker mailer { concurrency: 4 }`.
-Write `service Mailer { kind: worker }` when the worker is a component of its own, which the context diagram draws as a service.
-Write `worker mailer` when it is a processor name you want to say things about, such as notes or operational facts, without making it a component of its own.
+A worker a policy names can also be declared on its own:
+
+- `service Mailer { kind: worker }` when it is a component of its own, which the context diagram draws as a service;
+- `worker mailer { concurrency: 4 }` when it is a processor name you want to say things about, such as notes or operational facts.
+
 One name is not both: `worker mailer` with `service Mailer` or `actor mailer` is reported as `worker-kind-conflict`.
 See [Workers](./LANGUAGE.md#workers).
 

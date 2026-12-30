@@ -41,7 +41,7 @@
   var CLAUSE = /^\s*(?:on\s*\[|in\s+[A-Za-z_]|reject\s)/;
   var ARROWED = /^\s*[A-Za-z_][\w-]*\s*(?:->|\{|--?\[|@)/;
   // a command or policy that has an outcome: a list, a refusal, or a worker's command
-  var OUTCOME = /->\s*(?:\[[\s\S]*\]|reject\s+\w+|[\w-]+\s*->\s*[\w.-]+\s*\([\s\S]*\))\s*$/;
+  var OUTCOME = /->\s*(?:\[[\s\S]*\]|reject\s+\w+|[\w-]+\s*->\s*[\w.-]+(?:\s*\([\s\S]*\))?)\s*$/;
   var REACTS = /^(?:|policy|every|cron|from)$/;
   var BRACKET = /"(?:[^"\\]|\\.)*"?|\/\/|[([{\])}]/g;
 
@@ -304,11 +304,13 @@
 
   /* ---------------------------------------------------------------- the place of the caret */
 
-  var TOKEN = /"(?:[^"\\\n]|\\.)*"?|\/\/|@[A-Za-z][\w-]*(?:\.[\w-]+)?|--?\[|\]-?->|->|=>|[A-Za-z_]\w*(?:-\w+)*|\d[\w.]*|[^\s\w]/g;
+  var TOKEN = /"(?:[^"\\\n]|\\.)*"?|\/\/|@[A-Za-z][\w-]*(?:\.[\w-]+)?|--?\[|\]-?->|-?->|=>|[A-Za-z_]\w*(?:-\w+)*|\d[\w.]*|[^\s\w]/g;
   var isWord = function (t) { return /^[A-Za-z_]/.test(t); };
   var last = function (f, n) { return f.item[f.item.length - (n || 1)]; };
-  // actor -> name( ... ): a command, told from a policy by the bracket after its name
-  var isCommand = function (f) { return f.item[1] === '->' && f.item[3] === ')'; };
+  // actor -> name, with or without ( ... ): a command, told from a policy by the arrow after a worker's name
+  var isCommand = function (f) { return f.item[1] === '->' && isWord(f.item[2] || '') && f.item[3] !== '->'; };
+  // what the statement has after that name and its parameters
+  var afterName = function (f) { return f.item.slice(f.item[3] === ')' ? 4 : 3); };
   // a table looked up by a word of the text, so a name such as constructor finds nothing
   var table = function (o) { return Object.assign(Object.create(null), o); };
   var LISTS = table({ on: 'facts', '=': 'facts', from: 'reads', '-->': 'recorded', '->': 'recorded', given: 'recorded', then: 'recorded' });
@@ -327,7 +329,7 @@
    */
   function argsOf(f, word) {
     if (word) return /^(?:view|readmodel)$/.test(word) ? 'params' : undefined;
-    return f.item.length === 3 ? 'params' : f.item[4] === 'in' ? 'keys' : undefined;
+    return f.item.length === 3 ? 'params' : afterName(f)[0] === 'in' ? 'keys' : undefined;
   }
 
   /* Right after `key=` of an annotation. */
@@ -501,7 +503,7 @@
   var AFTER = table({
     '->': arrow, '-->': arrow,
     reject: function (f) { return last(f, 2) === '-->' && isCommand(f) ? 'refusal' : null; },
-    in: function (f, st) { return f.item.length === 5 && isCommand(f) && !st.noted ? 'boundary' : null; },
+    in: function (f, st) { return afterName(f).length === 1 && isCommand(f) && !st.noted ? 'boundary' : null; },
   });
   /* After these an annotation takes one more name: a tag's "#", the next response and the event of a shape. */
   var GOES_ON = table({ append: /^#$/, returns: /^(?:\||from)$/ });
@@ -601,12 +603,12 @@
   var has = function (f, t) { return f.item.indexOf(t) >= 0; };
   /* Where the parser takes an annotation on a statement: after a command's boundary and before its on, from or first branch, before a policy's own from and arrow, after the rest. */
   var READY = table({
-    command: function (f, word, after) { return last(f) === ')' && !/^\s*in\s/.test(after) && !has(f, 'on') && !has(f, 'from') && !has(f, '-->'); },
+    command: function (f, word, after) { return (last(f) === ')' || f.item.length === 3) && !/^\s*(?:in\s|->)/.test(after) && !has(f, 'on') && !has(f, 'from') && !has(f, '-->'); },
     policy: function (f, word, after) {
       if (has(f, '->') || has(f, '-->') || /^\s*\{/.test(after)) return false;
       return word === 'from' ? last(f) === ']' : !has(f, 'from');
     },
-    view: function (f) { return last(f) === '}' && has(f, '=>'); },
+    view: function (f, word, after) { return (last(f) === '}' && has(f, '=>')) || (last(f) === ']' && !/^\s*=>/.test(after)); },
     boundary: function (f) { return last(f) === ')'; },
   });
 
@@ -991,7 +993,7 @@
    * - Caching: none
    */
   function takesAlways(c) {
-    return isCommand({ item: c.frame.up.item }) && !/\[\s*always\s*\]/.test(c.own) && c.own.match(/-\[/g).length > 1
+    return isCommand({ item: c.frame.up.item }) && !/\[\s*always\s*\]/.test(c.own) && c.own.match(/-\[|(?:^|[^\]-])-->/g).length > 1
       && !/^[^\]]*\]-*>\s*(?:reject\b|\[\s*\])/.test(c.after);
   }
 
@@ -1008,7 +1010,7 @@
    */
   function guardWords(c) {
     if (c.frame.nested || c.frame.item.length || !/^[ \t]*(?:\]|\n|$)/.test(c.after)) return [];
-    var out = /\[\s*default\s*\]/.test(c.own) ? [] : [option('default', 'guard')];
+    var out = /\[\s*default\s*\]|(?:^|[^\]-])-->/.test(c.own) ? [] : [option('default', 'guard')];
     return takesAlways(c) ? out.concat(option('always', 'guard')) : out;
   }
 
@@ -1101,7 +1103,7 @@
   function templates(c) {
     if (c.after.split('\n')[0].trim()) return [];
     var s = c.statement, before = s.before;
-    var checks = before && (/^(?:view|readmodel|scenario)$/.test(before.word) || (!before.word && /^[\w-]+\s*->\s*[\w-]+\s*\(/.test(c.text.slice(before.start, before.end))));
+    var checks = before && (/^(?:view|readmodel|scenario)$/.test(before.word) || (!before.word && /^[\w-]+\s*->\s*\w+(?:-\w+)*(?![\w-]|\s*->)/.test(c.text.slice(before.start, before.end))));
     return SNIPPETS.filter(function (t) {
       if (t.label === 'scenario' || (s.next && s.next.word === 'scenario')) return checks && t.label === 'scenario';
       if (t.label === 'system' && /^\s*system\s+[A-Za-z_]/m.test(c.text)) return false;
@@ -1123,7 +1125,7 @@
    * - Caching: none
    */
   function refused(c, name) {
-    if (name === 'split') return c.on === 'command' && c.frame.item[4] === 'in';
+    if (name === 'split') return c.on === 'command' && afterName(c.frame)[0] === 'in';
     return name === 'tags' && c.frame.item.indexOf('}') < 0;
   }
 
@@ -1249,7 +1251,7 @@
    * - Caching: none
    */
   function appendable(c) {
-    var text = afterNote(c), st = frameAt(text), head = c.frame.up.item, times = table();
+    var text = afterNote(c), st = frameAt(text), head = afterName(c.frame.up), times = table();
     var facts = (st ? st.facts : []).filter(function (f) { return f.on; });
     var tag = c.text[c.from - 1] === '#';
     var out = (text.match(/#[A-Za-z_][\w-]*(?=\s*:)/g) || []).map(function (t) { return Object.assign(option(tag ? t.slice(1) : t, 'tag read here'), { name: t.slice(1) }); });
@@ -1257,7 +1259,7 @@
     facts.forEach(function (f) { times[f.alias] = (times[f.alias] || 0) + 1; });
     facts.forEach(function (f) { if (f.alias && times[f.alias] === 1) out.push(option(f.alias, 'alias of ' + f.name)); });
     facts.forEach(function (f) { if (!times[f.name]) out.push(option(f.name, 'read here')); });
-    return head[4] === 'in' ? out.concat(option(head[6] === '.' ? head[7] : head[5], 'boundary')) : out;
+    return head[0] === 'in' ? out.concat(option(head[2] === '.' ? head[3] : head[1], 'boundary')) : out;
   }
 
   /**
@@ -1273,7 +1275,7 @@
    */
   function returnable(c) {
     if (/^\s*\{/.test(c.after)) return []; // the name of a shape
-    return (afterNote(c).match(/\]-?->\s*\[[^\]]*/g) || []).reduce(function (out, list) {
+    return (afterNote(c).match(/(?:\]-?|-)->\s*\[[^\]]*/g) || []).reduce(function (out, list) {
       return out.concat(firstWords(list.replace(/^[^[]*\[/, '').replace(/\{[^}]*\}|\([^)]*\)/g, '')));
     }, []).map(function (e) { return option(e, 'recorded here'); });
   }

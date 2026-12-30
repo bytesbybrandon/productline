@@ -4,7 +4,7 @@ import path from "node:path";
 import { drawings } from "./landing/drawings.mjs";
 import { modelOf, playLink } from "./landing/sentence.ts";
 
-// productline's landing page at the top of the site and its docs (spec 094): plain HTML with the engines' drawings written into it, and one small script.
+// productline's landing page at the top of the site, its docs (spec 094) and the privacy page of all four products: plain HTML with the engines' drawings written into it, and one small script.
 const pages = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "../../../pages.json"), "utf8"));
 const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -24,7 +24,9 @@ function fill(): Plugin {
         const first = modelOf({ who: "customer", does: "open an invoice", fact: "invoice opened" });
         if (!("text" in first)) throw new Error(first.wrong);
         const places: Record<string, string> = {
-          ...parts, ...(await (drawn ??= drawings())), billing: playLink(pages.productline, billing),
+          ...parts, ...(await (drawn ??= drawings())),
+          // The page's drawing is made with the set Language, and the app starts with another one.
+          billing: `${playLink(pages.productline, billing)}&amp;p=core`,
           site: pages.site, eventline: pages.root, archline: pages.archline, frontline: pages.frontline, app: pages.productline,
           sentence: escape(first.text), play: playLink(pages.productline, first.text),
         };
@@ -43,6 +45,6 @@ export default defineConfig({
   base: pages.site,
   css: { postcss: {} }, // no Tailwind here
   // The manifest is for scripts/check-route-weights.mjs, as in the app's own builds.
-  build: { manifest: true, outDir: path.resolve(import.meta.dirname, "dist-landing"), emptyOutDir: true, rolldownOptions: { input: [`${landing}/index.html`, `${landing}/docs/index.html`] } },
+  build: { manifest: true, outDir: path.resolve(import.meta.dirname, "dist-landing"), emptyOutDir: true, rolldownOptions: { input: [`${landing}/index.html`, `${landing}/docs/index.html`, `${landing}/privacy/index.html`] } },
   plugins: [fill()],
 });

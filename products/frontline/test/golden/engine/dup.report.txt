@@ -13,7 +13,4 @@ Other gaps
 - The model has no flow, so the prototype has no path.
 
 eventline findings
-- command-inputs: Command "Customer -> openInvoice" lists no facts it needs (fine for a command that creates something) (dup.dsl:3)
-- command-inputs: Command "Customer -> openInvoice" lists no facts it needs (fine for a command that creates something) (dup.dsl:7)
-- boundaries: No boundary declared and no command queries events by tag or states an append condition; state a boundary, a tag query or an append condition to give commands a consistency scope
 - annotation-kind: @front.message goes on a command, not on a read model (dup.dsl:11)

@@ -449,14 +449,15 @@ test('a malformed link and a missing model open a blank draft with a notice', ()
 });
 
 test('parseAddress reads the view parts', () => {
-  assert.deepEqual(parseAddress('#m=abc&d=context&n=Order%20box&links=1&p=workshop', decode), {
-    type: 'model', id: 'abc', view: { kind: 'context', node: 'Order box', links: true, profile: 'workshop' },
+  assert.deepEqual(parseAddress('#m=abc&d=context&n=Order%20box&links=1&p=opinionated', decode), {
+    type: 'model', id: 'abc', view: { kind: 'context', node: 'Order box', links: true, profile: 'opinionated' },
   });
   assert.deepEqual(parseAddress('#play=' + encode('a') + '&p=slicerm', decode), {
     type: 'play', text: 'a', view: { links: false, profile: 'slicerm' },
   });
   assert.equal(parseAddress('#m=a&p=eventmodeling', decode).view.profile, 'eventmodeling');
-  assert.equal(parseAddress('#m=a&p=nope', decode).view.profile, 'core');
+  assert.equal(parseAddress('#m=a&p=core', decode).view.profile, 'core');
+  assert.equal(parseAddress('#m=a', decode).view.profile, null, 'none is stated, so the playground gives its start set');
   assert.equal(parseAddress('#m=a&links=0', decode).view.links, false);
 });
 

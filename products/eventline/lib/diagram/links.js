@@ -4,7 +4,7 @@
  * Links between the diagrams of one model.
  *
  * Each diagram names its boxes its own way, but they share a vocabulary: cmd:Name, view:Name,
- * worker:Name (pol:Name on the board, or policy:Name for a named policy; service:slug when the worker is a declared service), actor:slug. So a box can lead to the same thing seen from
+ * worker:Name (pol:Name on the board, policy:Name for a named policy, or actor:Command above the command it sends itself; service:slug when the worker is a declared service), actor:slug. So a box can lead to the same thing seen from
  * another level: a flow step opens its place on the event model board, and a board actor opens the system
  * context.
  *
@@ -68,8 +68,6 @@ function inventory(model) {
   }
   return out;
 }
-
-const workersOf = (p) => [...new Set(p.rules.map((r) => r.worker).filter(Boolean))];
 
 /**
  * What the default links of one model need, built once per linkMap: the flow boxes of each board box and back,
@@ -174,8 +172,8 @@ function elements(model) {
     out.push({ what: `read model ${v.name}`, line: v.line, ranges: [[v.line, v.endLine]], links: linksOf(v.annotations), boxes: { eventmodel: [id] } });
   }
   for (const p of model.policies) {
-    const names = workersOf(p);
-    out.push({ what: `policy ${p.name || Model.policyLabel(p)}`, line: p.line, ranges: [[p.line, p.endLine]], links: linksOf(p.annotations), boxes: { eventmodel: p.name ? [`policy:${box('policy', p)}`] : names.map((w) => `pol:${w}`) } });
+    const names = p.rules.map((r, i) => r.worker && Model.ruleBoxId(model, p, i)).filter(Boolean);
+    out.push({ what: `policy ${p.name || Model.policyLabel(p)}`, line: p.line, ranges: [[p.line, p.endLine]], links: linksOf(p.annotations), boxes: { eventmodel: p.name ? [`policy:${box('policy', p)}`] : [...new Set(names)] } });
   }
   for (const f of model.flows) f.steps.forEach((s, k) => out.push({ what: `flow ${f.name}`, line: s.line, ranges: [[s.line, s.line]], links: [], boxes: { flow: [`flow:${f.name}:${k + 1}`] } }));
   for (const b of model.boundaries) out.push({ what: `boundary ${b.name}`, line: b.line, ranges: [[b.line, b.line]], links: linksOf(b.annotations), boxes: { eventmodel: [`bnd:${box('boundary', b)}`] } });

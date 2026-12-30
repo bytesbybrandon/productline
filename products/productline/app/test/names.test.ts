@@ -70,6 +70,30 @@ test("two contexts with one name stay apart, and a policy stands for its workers
   assert.equal(idOfName(model, boxes, "policy"), null);
 });
 
+test("a processor above the command that it sends goes by its own name, with its policy's lines", () => {
+  const sent = `context A {
+  U -> order(id)
+    --[default]--> [ordered { id }]
+  ordered { id } -> shipper -> ship(id)
+  ordered { id } -> shipper -> print(id)
+  shipper -> ship(id)
+    --[default]--> [shipped { id }]
+  shipper -> print(id)
+    --[default]--> [printed { id }]
+}
+`;
+  const shared = sent.replace("  shipper -> ship(id)\n", "  clerk -> ship(id)\n    --[default]--> [shipped { id }]\n$&");
+  for (const [t, first] of [[sent, "actor:ship"], [shared, "actor:ship@shipper"]]) {
+    const m = ev.parse(t);
+    const all = boxesIn(m);
+    const drawn = [...ev.render(m, "eventmodel", "svg", "light", {}).matchAll(/data-id="(actor:[^"]+)" data-kind="([^"]+)" data-label="([^"]+)" data-lines="([^"]+)"/g)].map((x) => x.slice(1));
+    assert.deepEqual(all.filter((b) => b.id.startsWith("actor:")).map((b) => [b.id, b.kind, b.label, b.lines.map((r) => r.join("-")).join(",")]).sort(), drawn.sort());
+    assert.equal(drawn.length, first === "actor:ship" ? 3 : 4);
+    assert.equal(idOfName(m, all, "shipper"), first, "the first of two");
+    assert.deepEqual(all.filter((b) => b.label === "shipper").map((b) => namesOfBox(m, b)), [["shipper"], ["shipper"]]);
+  }
+});
+
 test("a part goes from one of its names to the next, and tells the others of that kind", () => {
   const ids = ["cmd:A.same", "cmd:b", "bnd:Bo"];
   assert.deepEqual(nextOf(boxes, ids, null), { id: "cmd:A.same", also: ["cmd:b"] });
@@ -87,4 +111,23 @@ test("the lines of a name in both texts", () => {
   assert.deepEqual(linesOfId(boxes, "cmd:b", text, []), [[14, 15]]);
   assert.deepEqual(linesOfId(boxes, "evt:b-done", text, []), [[15, 15]]);
   assert.deepEqual(linesOfId(boxes, "cmd:gone", text, []), []);
+});
+
+test("each sender of one command has its own box, and two spellings that differ only by case have one (#502)", () => {
+  const m = ev.parse(`actor clerk { auth: session }
+actor manager { auth: session }
+context A {
+  clerk -> addRoom(id)
+    --[default]--> [room-added { id }]
+  manager -> addRoom(id)
+    --[default]--> [room-added { id }]
+  Manager -> addRoom(id)
+    --[default]--> [room-added { id }]
+}
+`);
+  const all = boxesIn(m);
+  const drawn = [...ev.render(m, "eventmodel", "svg", "light", {}).matchAll(/data-id="(actor:[^"]+)" data-kind="([^"]+)" data-label="([^"]+)" data-lines="([^"]+)"/g)].map((x) => x.slice(1));
+  assert.deepEqual(all.filter((b) => b.id.startsWith("actor:")).map((b) => [b.id, b.kind, b.label, b.lines.map((r) => r.join("-")).join(",")]), drawn);
+  assert.deepEqual(["clerk", "manager", "Manager"].map((name) => idOfName(m, all, name)), ["actor:addRoom", "actor:addRoom@manager", "actor:addRoom@manager"]);
+  assert.deepEqual(namesOfBox(m, all.find((b) => b.id === "actor:addRoom@manager")!), ["manager"]);
 });

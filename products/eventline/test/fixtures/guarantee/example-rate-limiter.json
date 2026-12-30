@@ -682,66 +682,13 @@
   "declarations": []
  },
  "check": {
-  "core": [
-   {
-    "severity": "info",
-    "rule": "command-boundary",
-    "category": "boundary",
-    "profile": "core",
-    "message": "Command \"user -> authenticate\" does not state a boundary, a tag query or an append condition (add: in BoundaryName(key), a #tag: value query in on [...], or @append(...))",
-    "line": 16,
-    "endLine": 23,
-    "subject": {
-     "kind": "command",
-     "name": "authenticate",
-     "line": 16,
-     "endLine": 23
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#command-boundary",
-    "namespace": "eventline",
-    "tier": "core"
-   },
+  "core": [],
+  "eventmodeling": [
    {
     "severity": "info",
     "rule": "assumed-events",
     "category": "references",
-    "profile": "core",
-    "message": "No command or policy emits: user-created, tier-created, tier-limit-increased, tier-limit-decreased, unavailable-shard-request-received. The model assumes these facts.",
-    "line": "",
-    "endLine": null,
-    "subject": null,
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#assumed-events",
-    "namespace": "eventline",
-    "tier": "core"
-   }
-  ],
-  "workshop": [
-   {
-    "severity": "info",
-    "rule": "command-boundary",
-    "category": "boundary",
-    "profile": "core",
-    "message": "Command \"user -> authenticate\" does not state a boundary, a tag query or an append condition (add: in BoundaryName(key), a #tag: value query in on [...], or @append(...))",
-    "line": 16,
-    "endLine": 23,
-    "subject": {
-     "kind": "command",
-     "name": "authenticate",
-     "line": 16,
-     "endLine": 23
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#command-boundary",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "assumed-events",
-    "category": "references",
-    "profile": "core",
+    "profile": "eventmodeling",
     "message": "No command or policy emits: user-created, tier-created, tier-limit-increased, tier-limit-decreased, unavailable-shard-request-received. The model assumes these facts.",
     "line": "",
     "endLine": null,
@@ -772,25 +719,6 @@
    },
    {
     "severity": "info",
-    "rule": "slice-no-scenario",
-    "category": "scenarios",
-    "profile": "eventmodeling",
-    "message": "4 of 4 commands and read models have no scenario, starting with \"authenticate\"",
-    "line": 16,
-    "endLine": 23,
-    "subject": {
-     "kind": "command",
-     "name": "authenticate",
-     "line": 16,
-     "endLine": 23
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
@@ -809,12 +737,12 @@
     "tier": "core"
    }
   ],
-  "eventmodeling": [
+  "opinionated": [
    {
     "severity": "info",
     "rule": "command-boundary",
     "category": "boundary",
-    "profile": "core",
+    "profile": "opinionated",
     "message": "Command \"user -> authenticate\" does not state a boundary, a tag query or an append condition (add: in BoundaryName(key), a #tag: value query in on [...], or @append(...))",
     "line": 16,
     "endLine": 23,
@@ -833,7 +761,7 @@
     "severity": "info",
     "rule": "assumed-events",
     "category": "references",
-    "profile": "core",
+    "profile": "eventmodeling",
     "message": "No command or policy emits: user-created, tier-created, tier-limit-increased, tier-limit-decreased, unavailable-shard-request-received. The model assumes these facts.",
     "line": "",
     "endLine": null,
@@ -864,25 +792,6 @@
    },
    {
     "severity": "info",
-    "rule": "slice-no-scenario",
-    "category": "scenarios",
-    "profile": "eventmodeling",
-    "message": "4 of 4 commands and read models have no scenario, starting with \"authenticate\"",
-    "line": 16,
-    "endLine": 23,
-    "subject": {
-     "kind": "command",
-     "name": "authenticate",
-     "line": 16,
-     "endLine": 23
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
@@ -897,6 +806,25 @@
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "slice-no-scenario",
+    "category": "scenarios",
+    "profile": "opinionated",
+    "message": "4 of 4 commands and read models have no scenario, starting with \"authenticate\"",
+    "line": 16,
+    "endLine": 23,
+    "subject": {
+     "kind": "command",
+     "name": "authenticate",
+     "line": 16,
+     "endLine": 23
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
     "namespace": "eventline",
     "tier": "core"
    }
@@ -906,7 +834,7 @@
     "severity": "info",
     "rule": "command-boundary",
     "category": "boundary",
-    "profile": "core",
+    "profile": "opinionated",
     "message": "Command \"user -> authenticate\" does not state a boundary, a tag query or an append condition (add: in BoundaryName(key), a #tag: value query in on [...], or @append(...))",
     "line": 16,
     "endLine": 23,
@@ -925,7 +853,7 @@
     "severity": "info",
     "rule": "assumed-events",
     "category": "references",
-    "profile": "core",
+    "profile": "eventmodeling",
     "message": "No command or policy emits: user-created, tier-created, tier-limit-increased, tier-limit-decreased, unavailable-shard-request-received. The model assumes these facts.",
     "line": "",
     "endLine": null,
@@ -955,25 +883,6 @@
     "tier": "core"
    },
    {
-    "severity": "info",
-    "rule": "slice-no-scenario",
-    "category": "scenarios",
-    "profile": "eventmodeling",
-    "message": "4 of 4 commands and read models have no scenario, starting with \"authenticate\"",
-    "line": 16,
-    "endLine": 23,
-    "subject": {
-     "kind": "command",
-     "name": "authenticate",
-     "line": 16,
-     "endLine": 23
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
     "severity": "warn",
     "rule": "automation-reads-event",
     "category": "slices",
@@ -989,6 +898,25 @@
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#automation-reads-event",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "slice-no-scenario",
+    "category": "scenarios",
+    "profile": "opinionated",
+    "message": "4 of 4 commands and read models have no scenario, starting with \"authenticate\"",
+    "line": 16,
+    "endLine": 23,
+    "subject": {
+     "kind": "command",
+     "name": "authenticate",
+     "line": 16,
+     "endLine": 23
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
     "namespace": "eventline",
     "tier": "core"
    }

@@ -58,13 +58,13 @@ test('US1: a model whose names are unique draws exactly as before, with bare ids
   assert.deepEqual(reads(b), ['view:Orders>cmd:place']);
 });
 
-test('US2: Context.Name reaches another context, and cross-context-read notes it under eventmodeling only', () => {
+test('US2: Context.Name reaches another context, and cross-context-read notes it under opinionated only', () => {
   const text = SHORT('Management.ShortUrls');
   assert.deepEqual(reads(board(text)), ['view:Management.ShortUrls>cmd:navigateTo']);
   const msg = 'Command "ShortUrlUser -> navigateTo" in Navigation reads read model "Management.ShortUrls" of Management; contexts usually share published events, not read models';
-  assert.deepEqual(findings(text, 'cross-context-read', 'eventmodeling'), [msg]);
+  assert.deepEqual(findings(text, 'cross-context-read', 'opinionated'), [msg]);
   assert.deepEqual(findings(text, 'cross-context-read', 'core'), []);
-  assert.deepEqual(findings(SHORT(), 'cross-context-read', 'eventmodeling'), []);
+  assert.deepEqual(findings(SHORT(), 'cross-context-read', 'opinionated'), []);
 });
 
 test('US2: a bare name resolves in its own scope, then the top level, then the one other context that defines it', () => {

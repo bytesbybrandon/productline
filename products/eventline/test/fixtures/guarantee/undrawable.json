@@ -87,25 +87,6 @@
   "core": [
    {
     "severity": "info",
-    "rule": "command-inputs",
-    "category": "structure",
-    "profile": "core",
-    "message": "Command \"user -> go\" lists no facts it needs (fine for a command that creates something)",
-    "line": 1,
-    "endLine": 2,
-    "subject": {
-     "kind": "command",
-     "name": "go",
-     "line": 1,
-     "endLine": 2
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#command-inputs",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
     "rule": "unknown-actor",
     "category": "references",
     "profile": "core",
@@ -120,20 +101,6 @@
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unknown-actor",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "boundaries",
-    "category": "boundary",
-    "profile": "core",
-    "message": "No boundary declared and no command queries events by tag or states an append condition; state a boundary, a tag query or an append condition to give commands a consistency scope",
-    "line": "",
-    "endLine": null,
-    "subject": null,
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#boundaries",
     "namespace": "eventline",
     "tier": "core"
    },
@@ -172,117 +139,6 @@
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#link-target",
-    "namespace": "eventline",
-    "tier": "core"
-   }
-  ],
-  "workshop": [
-   {
-    "severity": "info",
-    "rule": "command-inputs",
-    "category": "structure",
-    "profile": "core",
-    "message": "Command \"user -> go\" lists no facts it needs (fine for a command that creates something)",
-    "line": 1,
-    "endLine": 2,
-    "subject": {
-     "kind": "command",
-     "name": "go",
-     "line": 1,
-     "endLine": 2
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#command-inputs",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "unknown-actor",
-    "category": "references",
-    "profile": "core",
-    "message": "\"user\" in \"go\" is neither a declared actor nor a system external",
-    "line": 1,
-    "endLine": 2,
-    "subject": {
-     "kind": "command",
-     "name": "go",
-     "line": 1,
-     "endLine": 2
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unknown-actor",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "boundaries",
-    "category": "boundary",
-    "profile": "core",
-    "message": "No boundary declared and no command queries events by tag or states an append condition; state a boundary, a tag query or an append condition to give commands a consistency scope",
-    "line": "",
-    "endLine": null,
-    "subject": null,
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#boundaries",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "warn",
-    "rule": "link-target",
-    "category": "links",
-    "profile": "core",
-    "message": "command go has an @link to \"deployment\", which is not a diagram. Choose one of: eventmodel, context, contextmap, flow.",
-    "line": 1,
-    "endLine": 2,
-    "subject": {
-     "kind": "command",
-     "name": "go",
-     "line": 1,
-     "endLine": 2
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#link-target",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "warn",
-    "rule": "link-target",
-    "category": "links",
-    "profile": "core",
-    "message": "command go has an @link to the context map, which this model cannot draw yet.",
-    "line": 1,
-    "endLine": 2,
-    "subject": {
-     "kind": "command",
-     "name": "go",
-     "line": 1,
-     "endLine": 2
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#link-target",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "slice-no-scenario",
-    "category": "scenarios",
-    "profile": "eventmodeling",
-    "message": "1 of 1 commands and read models have no scenario, starting with \"go\"",
-    "line": 1,
-    "endLine": 2,
-    "subject": {
-     "kind": "command",
-     "name": "go",
-     "line": 1,
-     "endLine": 2
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
     "namespace": "eventline",
     "tier": "core"
    }
@@ -290,9 +146,68 @@
   "eventmodeling": [
    {
     "severity": "info",
+    "rule": "unknown-actor",
+    "category": "references",
+    "profile": "core",
+    "message": "\"user\" in \"go\" is neither a declared actor nor a system external",
+    "line": 1,
+    "endLine": 2,
+    "subject": {
+     "kind": "command",
+     "name": "go",
+     "line": 1,
+     "endLine": 2
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unknown-actor",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "warn",
+    "rule": "link-target",
+    "category": "links",
+    "profile": "core",
+    "message": "command go has an @link to \"deployment\", which is not a diagram. Choose one of: eventmodel, context, contextmap, flow.",
+    "line": 1,
+    "endLine": 2,
+    "subject": {
+     "kind": "command",
+     "name": "go",
+     "line": 1,
+     "endLine": 2
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#link-target",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "warn",
+    "rule": "link-target",
+    "category": "links",
+    "profile": "core",
+    "message": "command go has an @link to the context map, which this model cannot draw yet.",
+    "line": 1,
+    "endLine": 2,
+    "subject": {
+     "kind": "command",
+     "name": "go",
+     "line": 1,
+     "endLine": 2
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#link-target",
+    "namespace": "eventline",
+    "tier": "core"
+   }
+  ],
+  "opinionated": [
+   {
+    "severity": "info",
     "rule": "command-inputs",
     "category": "structure",
-    "profile": "core",
+    "profile": "opinionated",
     "message": "Command \"user -> go\" lists no facts it needs (fine for a command that creates something)",
     "line": 1,
     "endLine": 2,
@@ -330,7 +245,7 @@
     "severity": "info",
     "rule": "boundaries",
     "category": "boundary",
-    "profile": "core",
+    "profile": "opinionated",
     "message": "No boundary declared and no command queries events by tag or states an append condition; state a boundary, a tag query or an append condition to give commands a consistency scope",
     "line": "",
     "endLine": null,
@@ -382,7 +297,7 @@
     "severity": "info",
     "rule": "slice-no-scenario",
     "category": "scenarios",
-    "profile": "eventmodeling",
+    "profile": "opinionated",
     "message": "1 of 1 commands and read models have no scenario, starting with \"go\"",
     "line": 1,
     "endLine": 2,
@@ -403,7 +318,7 @@
     "severity": "info",
     "rule": "command-inputs",
     "category": "structure",
-    "profile": "core",
+    "profile": "opinionated",
     "message": "Command \"user -> go\" lists no facts it needs (fine for a command that creates something)",
     "line": 1,
     "endLine": 2,
@@ -441,7 +356,7 @@
     "severity": "info",
     "rule": "boundaries",
     "category": "boundary",
-    "profile": "core",
+    "profile": "opinionated",
     "message": "No boundary declared and no command queries events by tag or states an append condition; state a boundary, a tag query or an append condition to give commands a consistency scope",
     "line": "",
     "endLine": null,
@@ -493,7 +408,7 @@
     "severity": "info",
     "rule": "slice-no-scenario",
     "category": "scenarios",
-    "profile": "eventmodeling",
+    "profile": "opinionated",
     "message": "1 of 1 commands and read models have no scenario, starting with \"go\"",
     "line": 1,
     "endLine": 2,

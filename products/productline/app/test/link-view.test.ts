@@ -3,11 +3,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import eventline from "eventline-axi/parser";
 import { EVERYTHING, OVERVIEW } from "../src/lib/model/contexts-view.ts";
-import { PROFILES } from "../src/lib/model/findings.ts";
+import { PROFILES, START } from "../src/lib/model/findings.ts";
 import { readLinkView, withSide, writeLinkView } from "../src/lib/model/link-view.ts";
 
 test("a view is written in eventline's form, without what every project opens with, and reads back", () => {
-  assert.equal(writeLinkView({ diagram: "eventmodel", selected: null, links: false, profile: "core" }, null), "");
+  assert.equal(writeLinkView({ diagram: "eventmodel", selected: null, links: false, profile: START }, null), "");
+  assert.equal(START, "eventmodeling");
+  assert.equal(writeLinkView({ profile: "core" }, null), "&p=core");
   const view = { diagram: "flow", selected: "cmd:a&b=c", links: true, profile: "slicerm" } as const;
   const said = writeLinkView(view, "architecture");
   assert.equal(said, "&d=flow&n=cmd%3Aa%26b%3Dc&links=1&p=slicerm&side=architecture");

@@ -15,10 +15,11 @@
  *   - the events it emits hang beneath it as a small tree
  *   - a read model sits right of the latest event that feeds it, or just before its first reader when no event box feeds it
  *   - an event wakes a processor through a read model the policy reads with from [...]
- *     when one is fed by it; otherwise, under core, straight, and under workshop,
- *     eventmodeling and slicerm through an implied to-do read model
+ *     when one is fed by it; otherwise, under core, straight, and under
+ *     eventmodeling, opinionated and slicerm through an implied to-do read model
  *   - a processor sits right of what it reads, and the command or events it
  *     produces sit right of the processor
+ *   - a processor that is itself the actor of the command it sends stands above that command, once (spec 098)
  *   - a command decides from the events in its on [...] with dotted arrows; facts with no box are a note
  *   - before a box is drawn, what it uses is drawn; in a loop, the box an arrow comes back to is repeated
  *     right of the arrow's source, so an arrow never runs back in time and a repeat follows its original
@@ -30,6 +31,7 @@
 const Model = require('../model');
 const { listOf, resolve, todo } = require('../rules/profiles');
 const { OUTSIDE, checkContext } = require('../summary');
+const { splitTop } = require('../parser');
 
 const LANES = ['actor', 'command', 'event'];
 const LANE_LABELS = { actor: 'ACTOR', command: 'COMMAND · READ MODEL', event: 'EVENT' };
@@ -39,7 +41,7 @@ const clip = (s, n = 34) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 const triggerLabel = (t) => `${t.name || 'unnamed'}${t.part ? ` > ${t.part}` : ''}`;
 
 /* Whether a policy needs an implied read model: Model.needsImpliedReadModel, shared with the automation-reads-event rule (#161). */
-const { needsImpliedReadModel } = Model;
+const { needsImpliedReadModel, ruleBoxId } = Model;
 
 /**
  * One entry per command name; a second block with the same name is a variant (for example a fallback path, or another
@@ -140,7 +142,7 @@ function orderCommands(model, part, cmds) {
  * - Caching: none
  */
 function grid() {
-  const g = { nodes: new Map(), edges: [], slices: [], occupied: new Map(), colOf: new Map(), end: 0 }; // occupied: lane -> rows used per column; end: first column past everything placed
+  const g = { nodes: new Map(), edges: [], slices: [], occupied: new Map(), colOf: new Map(), asked: new Map(), end: 0 }; // occupied: lane -> rows used per column; asked: what the arrow of a processor above its own command says; end: first column past everything placed
   const edgeKeys = new Set();
   g.addEdge = (from, to, kind, label = '') => {
     const key = `${from}\u0000${to}\u0000${kind}\u0000${label}`;
@@ -226,10 +228,20 @@ const factMark = (assumed, declared, elsewhere) => {
 /* A box for an element the drawn context references from another scope: dashed, saying where it is. */
 const foreignLook = (kind, context) => ({ kind, elsewhere: true, sub: context ? `in ${context}` : 'outside any context' });
 
+/* The tags a command in a boundary queries by a value that is none of the boundary's keys: its decision reaches past its bracket (371). */
+const outsideTags = (cmd) => {
+  if (!cmd.boundary) return [];
+  const tight = (s) => s.replace(/\s/g, '');
+  const keys = new Set(cmd.bindings.flatMap((b) => splitTop(b.args).map(tight)));
+  const names = [...new Set(cmd.on.flatMap((f) => (f.tags || []).filter((t) => !keys.has(tight(t.expr))).map((t) => `#${t.name}`)))];
+  return names.length ? [`also decides on ${names.join(', ')}`] : [];
+};
+
 /* A command box's notes: where it translates from, the facts it checks, its append conditions and its responses (refusals live in their own field, #64). */
 const commandNotes = (cmd, checks) => [
   ...(cmd.source && cmd.source.system ? [`translates from ${clip(`${cmd.source.system} ${cmd.source.version || ''}`.trim(), 30)}`] : []),
   ...(checks.length ? [`checks ${checks.join(', ')}`] : []),
+  ...outsideTags(cmd),
   ...cmd.appendNotes,
   ...cmd.returnsNotes,
 ];
@@ -292,34 +304,6 @@ const triggerArrow = (caller, box) => {
   return clip([t, own].filter(Boolean).join(' · '), 32);
 };
 
-/* The same slug as lib/diagram/links.js, which requires this file. */
-const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-
-/**
- * Actor box ids: the first caller is actor:<name>, each later one actor:<name>@<slug>, with the next free -2, -3 on its own slug when taken.
- *
- * # Performance & Risk Budget
- * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(a²) in the callers a of one command, only when slugs collide; O(a) otherwise (derived by reading the code)
- * - Cyclomatic Complexity (CC): 1 measured; target <= 8
- * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 1.0 measured; threshold <= 10
- * - Caching: none
- */
-function callerIds(cmd) {
-  const taken = new Set();
-  return [...cmd.callers.values()].map((c, i) => {
-    let id = `actor:${cmd.name}`;
-    if (i) {
-      const base = `${id}@${slug(c.actor)}`;
-      id = base;
-      for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
-    }
-    taken.add(id);
-    return id;
-  });
-}
-
 /**
  * Phase 1: each command owns a column, with its callers' actor boxes stacked above it (#62).
  *
@@ -331,20 +315,25 @@ function callerIds(cmd) {
  * - CRAP Score: 1.0 measured; threshold <= 10
  * - Caching: none
  */
-function placeCommands(model, g, h, cmds) {
+function placeCommands(model, g, h, cmds, part) {
+  const senders = new Set(part.policies.flatMap((p) => p.rules.map((_, i) => ruleBoxId(model, p, i))));
   cmds.forEach((cmd, col) => {
     const kind = model.actorKind(cmd.actor);
     const planned = !!cmd.annotations.planned;
     const slice = kind === 'external' ? 'translation' : 'state change';
     const box = Model.paramKey(cmd);
-    cmd.actorIds = callerIds(cmd);
+    cmd.actorIds = Model.callerIds(cmd.name, [...cmd.callers.values()].map((c) => c.actor));
     const actors = [...cmd.callers.values()].map((caller, i) => {
       const declared = h.actors.get(caller.actor.toLowerCase());
       const ck = model.actorKind(caller.actor);
       return g.put(cmd.actorIds[i], 'actor', declared ? declared.name : caller.actor, col, { kind: ck === 'external' ? 'external' : 'actor', ranges: caller.lines.map((l) => [l, l]) });
     });
     const c = g.put(`cmd:${cmd.name}`, 'command', `${cmd.name}(${cmd.params.join(', ')})`, col, { kind: 'command', sub: planned ? 'planned' : slice, slice, planned, ranges: cmd.ranges, notes: commandNotes(cmd, []), ...refusalsField(cmd), fullNotes: cmd.notes, checks: [] }); // placeDecides sets checks once every event box is placed
-    [...cmd.callers.values()].forEach((caller, i) => g.addEdge(actors[i].id, c.id, 'triggers', triggerArrow(caller, box)));
+    [...cmd.callers.values()].forEach((caller, i) => {
+      const { id } = actors[i];
+      if (senders.has(id)) g.asked.set(id, triggerArrow(caller, box)); // the processor's own arrow says it
+      else g.addEdge(id, c.id, 'triggers', triggerArrow(caller, box));
+    });
     g.bump(col);
   });
 }
@@ -612,8 +601,6 @@ function gateOf(model, g, h, pol, reads, ranges, todo) {
   return gate;
 }
 
-const ruleBoxId = Model.ruleBoxId;
-
 /* What a processor box says under its name. */
 function processorSub(pol, rule) {
   if (pol.annotations.planned) return 'planned';
@@ -638,11 +625,14 @@ const processorName = (pol, rule) => rule.worker || 'automation';
  */
 function placeProcessor(model, g, r) {
   const { pol, rule, i, gate, reads, placed, ranges } = r;
-  const wid = ruleBoxId(model, pol, rule, i);
+  const wid = ruleBoxId(model, pol, i);
   const after = Math.max(-1, ...[gate, ...reads.map((x) => x.node), ...placed.map((id) => g.nodes.get(id))].filter(Boolean).map((n) => n.col)); // live: inserts shift columns
-  if (!g.nodes.has(wid)) placed.push(wid);
-  const sub = processorSub(pol, rule);
-  const w = g.nodes.get(wid) || g.put(wid, 'actor', pol.name ? wid.slice(7) : processorName(pol, rule), g.next('actor', after), { kind: 'policy', sub, slice: 'automation', planned: !!pol.annotations.planned, fullNotes: pol.notes, notes: [] });
+  const look = { kind: 'policy', sub: processorSub(pol, rule), slice: 'automation', planned: !!pol.annotations.planned, fullNotes: pol.notes, notes: [] };
+  let w = g.nodes.get(wid);
+  if (!w) {
+    placed.push(wid);
+    w = g.put(wid, 'actor', pol.name ? wid.slice(7) : processorName(pol, rule), g.next('actor', after), look);
+  } else if (w.kind !== 'policy') Object.assign(w, look, { ranges: [] }); // the actor above the command it sends is this processor; the command's own lines stay with the command
   if (!pol.name || i === 0) (w.ranges = w.ranges || []).push(...ranges); // a named policy's box stands for its lines once
   g.bump(w.col);
   return w;
@@ -658,7 +648,7 @@ function wireInputs(g, w, reads, gate, guard) {
 function placeRuleCommand(g, r, w, at, ruleGuard) {
   const { pol, rule, placed, members } = r;
   if (!rule.command) return;
-  const label = pol.name ? ruleGuard : clip(rule.command.args, 24);
+  const label = pol.name ? ruleGuard : [clip(rule.command.args, 24), g.asked.get(w.id)].filter(Boolean).join(' · ');
   const cid = `cmd:${Model.refBox(rule.command) || rule.command.name}`;
   if (!g.nodes.has(cid)) { const col = g.next('command', at); g.put(cid, 'command', `${rule.command.name}()`, col, missingCommand(rule.command)); g.bump(col); placed.push(cid); }
   g.addEdge(w.id, cid, 'invokes', label);
@@ -1117,7 +1107,7 @@ function layoutBoard(model, todo, part = model) {
   const g = grid();
   const h = lookups(model, part);
   const cmds = orderCommands(model, part, commandGroups(model, part));
-  placeCommands(model, g, h, cmds);
+  placeCommands(model, g, h, cmds, part);
   const membersOf = hangEvents(g, cmds);
   placeViews(model, g, h, part);
   placeReads(g, h, cmds);
@@ -1130,7 +1120,7 @@ function layoutBoard(model, todo, part = model) {
   placeUnusedWorkers(model, g, part);
   for (const cmd of cmds) g.slices.push({ type: model.actorKind(cmd.actor) === 'external' ? 'translation' : 'state change', name: cmd.name, nodes: [...new Set(membersOf.get(cmd))] });
   const list = [...g.nodes.values()];
-  const cols = Math.max(...list.map((n) => n.col)) + 1;
+  const cols = Math.max(-1, ...list.map((n) => n.col)) + 1;
   return { title: model.system ? model.system.name : 'eventline model', ...(part.context ? { context: part.context } : {}), lanes: LANES, nodes: list, edges: g.edges, slices: g.slices, groups: boundaryGroups(g, cmds, membersOf), cols };
 }
 

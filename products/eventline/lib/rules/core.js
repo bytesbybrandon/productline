@@ -76,7 +76,7 @@ function namingIssues(model) {
 function inputIssues(cmd, id) {
   const out = [];
   if (!cmd.on.length && !cmd.from.length) out.push(finding('info', 'command-inputs', `Command "${id}" lists no facts it needs (fine for a command that creates something)`, cmd.line));
-  if (!Model.recordedEvents(cmd).size) out.push(finding('warn', 'no-events', cmd.always ? `Command "${id}" never records an event: every outcome refuses, so its always events are never recorded` : `Command "${id}" never records an event; every command records at least one on its happy path`, cmd.line));
+  if (!Model.recordedEvents(cmd).size) out.push(finding('info', 'no-events', cmd.always ? `Command "${id}" never records an event: every outcome refuses, so its always events are never recorded` : `Command "${id}" never records an event; every command records at least one on its happy path`, cmd.line));
   return out;
 }
 
@@ -214,20 +214,27 @@ function arityIssue(cmd, id, keys) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(a) per command where a = length of the binding's argument text, split once; the boundary comes resolved from lib/scopes.js (derived by reading the code)
- * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 9 measured; target <= 8, over budget
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 6.0 measured; threshold <= 10
+ * - CRAP Score: 9.0 measured; threshold <= 10
  * - Caching: the resolved boundary, set once per parse by Model.finalize
  */
 function placementIssues(model, cmd, id, f) {
   const out = [];
-  if (model.actorKind(cmd.actor) === 'unknown' && !f.workers.has(cmd.actor)) out.push(finding('info', 'unknown-actor', `"${cmd.actor}" in "${cmd.name}" is neither a declared actor nor a system external`, cmd.line));
+  if (model.actorKind(cmd.actor) === 'unknown' && !f.workers.has(cmd.actor)) out.push(finding('info', 'unknown-actor', unknownActor(model, cmd), cmd.line));
   if (cmd.boundary) {
     const b = cmd.boundary.target;
     if (b) out.push(...arityIssue(cmd, id, b.els[0].params.length));
     else if (!cmd.boundary.matches.length && !cmd.boundary.lost) out.push(finding('error', 'unknown-boundary', `Command "${id}" is in boundary "${cmd.boundary.name}", which is not declared`, cmd.line));
   } else if (model.boundaries.length && !statesScope(cmd)) out.push(finding('info', 'command-boundary', `Command "${id}" does not state a boundary, a tag query or an append condition (add: in BoundaryName(key), a #tag: value query in on [...], or @append(...))`, cmd.line));
   return out;
+}
+
+/* An event before the arrow was probably meant to start a processor: `room-added -> mailer`, then the event it records. */
+function unknownActor(model, cmd) {
+  const emits = (cmd.branches.find((b) => b.emits.length) || { emits: [] }).emits.map((e) => e.event);
+  if (!emits.length || !model.events.has(cmd.actor)) return `"${cmd.actor}" in "${cmd.name}" is neither a declared actor nor a system external`;
+  return `"${cmd.actor}" is an event. To let it start the processor "${cmd.name}", write ${cmd.actor} -> ${cmd.name} -> [${emits.join(', ')}]. As written, "${cmd.name}" is a command that an actor called "${cmd.actor}" sends`;
 }
 
 /* An @optional on fact: a plain fact must have happened, so point to its * form; a * fact can already be empty. */
@@ -271,7 +278,7 @@ function queryIssues(view) {
 /* Every read model rule, in order. */
 function viewIssues(model, f) {
   return model.views.flatMap((view) => [
-    ...(view.sources.length ? [] : [finding('warn', 'view-sources', `Read model "${view.name}" has no source events`, view.line)]),
+    ...(view.sources.length ? [] : [finding('info', 'view-sources', `Read model "${view.name}" has no source events`, view.line)]),
     ...triggerIssues(view.triggers, `Read model "${view.name}"`, view.line),
     ...queryIssues(view),
     ...scenarioIssues(view.scenarios, `Read model "${view.name}"`),
@@ -304,15 +311,10 @@ function inlineIssues(model, view, f) {
 
 /* How a policy's findings name it. */
 
-/* from-facts and policy-guard for every policy. */
-function policyIssues(model, f) {
-  return model.policies.flatMap((pol) => {
-    const who = policyWho(pol);
-    return [
-      ...pol.from.filter((x) => !x.target && !x.matches.length && !x.lost).map((x) => finding('warn', 'from-facts', `Policy ${who} reads "${x.name}" in from [...], but no such read model is declared`, pol.line)),
-      ...(pol.trigger.event ? pol.rules.filter((r) => !r.guard).map((r) => finding('info', 'policy-guard', `Policy ${who} has an unguarded rule`, r.line)) : []),
-    ];
-  });
+/* from-facts for every policy. */
+function policyIssues(model) {
+  return model.policies.flatMap((pol) => pol.from.filter((x) => !x.target && !x.matches.length && !x.lost)
+    .map((x) => finding('warn', 'from-facts', `Policy ${policyWho(pol)} reads "${x.name}" in from [...], but no such read model is declared`, pol.line)));
 }
 
 /* unpublished-event: a context reads an event that another context emits and leaves out of its publishes list; a context without that list is only a lane. */
@@ -628,6 +630,7 @@ function unsourcedReturns(model, cmd) {
   const track = (r, who) => {
     if (!r || !r.alternative || !r.alternative.shape) return;
     const carried = carriedFields(model, r.emission);
+    if (!carried) return;
     for (const field of r.alternative.fields) {
       const key = `${r.alternative.shape}\u0000${field}`;
       if (!carried.has(field) && !missing.has(key)) missing.set(key, { shape: r.alternative.shape, event: r.alternative.event, field, who });
@@ -641,12 +644,12 @@ function unsourcedReturns(model, cmd) {
   return [...missing.values()].map((m) => finding('warn', 'unsourced-return-field', `Command "${cmd.name}" returns field "${m.field}" of shape "${m.shape}" from "${m.event}", and ${m.who} records "${m.event}" without it. Record the field, or drop it from the shape.`, cmd.line));
 }
 
-/* The fields a recording carries: its own plain and computed names, else, with no field list, its event declaration's fields. */
+/* The fields a recording carries: its own plain and computed names, else, with no field list, its event declaration's fields. Null when the model states neither: such an event may carry anything. */
 function carriedFields(model, emission) {
   if (emission.payload !== undefined) return new Set(emission.fields.map((f) => f.name));
   const ev = model.events.get(emission.event);
   const declared = ev && ev.declared && ev.declared.fields;
-  return new Set(declared || []);
+  return declared ? new Set(declared) : null;
 }
 
 /**
@@ -775,7 +778,7 @@ function signatureIssues(model) {
 
 function check(model) {
   const f = facts(model);
-  return [...namingIssues(model), ...nameIssues(model), ...commandIssues(model, f), ...signatureIssues(model), ...viewIssues(model, f), ...policyIssues(model, f), ...contextIssues(model), ...modelIssues(model), ...tagIssues(model), ...confidenceIssues(model), ...tagQueryIssues(model), ...appendIssues(model), ...returnIssues(model), ...awaitIssues(model), ...serviceIssues(model), ...workerIssues(model), ...splitIssues(model), ...idIssues(model)];
+  return [...namingIssues(model), ...nameIssues(model), ...commandIssues(model, f), ...signatureIssues(model), ...viewIssues(model, f), ...policyIssues(model), ...contextIssues(model), ...modelIssues(model), ...tagIssues(model), ...confidenceIssues(model), ...tagQueryIssues(model), ...appendIssues(model), ...returnIssues(model), ...awaitIssues(model), ...serviceIssues(model), ...workerIssues(model), ...splitIssues(model), ...idIssues(model)];
 }
 
 module.exports = { coreIssues: check };

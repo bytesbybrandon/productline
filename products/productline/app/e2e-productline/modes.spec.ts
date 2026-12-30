@@ -1,5 +1,5 @@
-import { test, expect, type Page } from "@playwright/test";
-import { addArchitecture, board, nodes, openProjects, withArchitecture, pressOption, expectOption } from "./helpers";
+import { test, expect, type Locator, type Page } from "@playwright/test";
+import { addArchitecture, board, modelText, nodes, openProjects, options, withArchitecture, pressOption, expectOption } from "./helpers";
 
 // The dark and light mode (spec 078 FR-066).
 const paper = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
@@ -156,5 +156,23 @@ for (const [width, model, architecture] of [[320, "menu", "menu"], [390, "menu",
     await at(model);
     await withArchitecture(page);
     await at(architecture);
+  });
+}
+
+for (const [mode, name, color] of [["dark", "navy", NAVY], ["light", "white", "rgb(255, 255, 255)"]]) {
+  test(`what drops down is ${name} in the ${mode} mode`, async ({ page }) => {
+    const back = (el: Locator) => el.evaluate((e) => getComputedStyle(e).backgroundColor);
+    await page.addInitScript((m) => localStorage.setItem("productline.v1.ui.mode", m), mode);
+    await page.goto("./");
+    for (const menu of [openProjects, options]) {
+      expect(await back(await menu(page))).toBe(color);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("menu")).toHaveCount(0);
+    }
+    await page.getByRole("combobox", { name: "Find a name" }).fill("a");
+    expect(await back(page.locator(".mb-names"))).toBe(color);
+    await modelText(page).press("Control+End");
+    await modelText(page).pressSequentially("\ncon");
+    expect(await back(page.locator(".me-list"))).toBe(color);
   });
 }

@@ -98,7 +98,7 @@ readmodel UserTierCache(userId) = [
 
 An Event Modeling convention: an automation starts from a read model that lists the work still pending, so the work is visible and the automation can resume it after a failure or a restart.
 It is not needed for consistency, because the command the automation calls checks against events.
-The `eventmodeling` and `slicerm` rule sets suggest one (rule `automation-reads-event`), and the board draws an implied one under those rule sets and `workshop`.
+The `eventmodeling`, `opinionated` and `slicerm` rule sets suggest one (rule `automation-reads-event`), and the board draws an implied one under those rule sets.
 An event from outside needs none: a translator may start straight from it.
 
 ---
@@ -329,7 +329,7 @@ It is prose, or `given`, `when` and `then` steps that `validate` checks against 
 See [Scenarios](./LANGUAGE.md#scenarios).
 ### Profile
 
-A named set of validation rules: `core` (always on), `workshop` (the guidelines, all as hints), `eventmodeling` (eventline's guidelines, some drawn from Event Modeling) and `slicerm` (stricter, for tools where a slice is one unit of delivery).
+A named set of validation rules: `core` (always on), `eventmodeling` (drawn from Event Modeling, all as hints), `opinionated` (eventline's own opinions on top) and `slicerm` (stricter, for tools where a slice is one unit of delivery).
 Each includes the one before it.
 See [the rules reference](./RULES.md).
 
@@ -367,8 +367,6 @@ The **Consistency Model** describes when Facts become visible to subsequent comm
 
 - **on [...]** (event facts): Evaluated at command time; visible within the boundary's isolation scope.
 - **from [...]** (read model facts): Subject to freshness policy; may be stale.
-
-**Default:** Read models are eventual-consistent (stale is acceptable unless otherwise specified).
 
 ---
 
@@ -448,7 +446,6 @@ A **Projection** is the process of deriving a Read model from events.
 
 Projections:
 - Transform events into readable state (e.g., sum requests per minute → count).
-- Run asynchronously after events commit.
 - Can be replayed if state is lost.
 
 Projections are the implementation of Read models; the DSL models projections as Read models.
@@ -640,8 +637,7 @@ actor Admin { auth: oauth, mfa: required }
 actor Visitor { auth: none }
 ```
 
-Actors make the "who can do what" question impossible to ignore.
-Without explicit actors, commands like `user -> makeRequest()` hide authentication, authorization, and abuse patterns.
+See [Actors](./ACTORS.md).
 
 ---
 
@@ -665,7 +661,6 @@ System context makes external dependencies and failure modes visible.
 
 - **System Design DSL:** README.md
 - **Interview Simulation:** INTERVIEW_SIMULATION.md
-- **ADR (Events vs Views):** ADR-EVENTS-VS-VIEWS.md
 - **Actors:** ACTORS.md
 - **System Context:** SYSTEM-CONTEXT.md
 - **Thinking Guide:** THINKING-GUIDE.md

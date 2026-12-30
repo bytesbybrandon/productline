@@ -115,7 +115,7 @@ export const DESCRIPTIONS = {
   'system-context': 'Describe a system\u2019s context in eventline: its external dependencies, data classification and constraints, and how diagrams show them.',
   'twitter-translation': 'Design Twitter with an event model: how an eventline description of tweets, likes and timelines translates into an architecture.',
   consistency: 'How an eventline decision stays consistent: what it reads, how tags and append conditions guard the write, and what the caller sees.',
-  rules: 'Every eventline validation rule: what it checks, why it matters and how to fix it, in the core, guideline and stricter profiles.',
+  rules: 'Every eventline validation rule: what it checks, why it matters and how to fix it, in the core, Event Modeling, opinionated and stricter sets.',
   'eventline-axi': 'The eventline-axi command line tool: parse, validate and trace a model, and draw event model boards and system diagrams.',
   'interview-simulation': 'A system design interview walkthrough for a rate limiter, using an event model with Dynamic Consistency Boundaries.',
   architecture: 'How eventline is built: the parser, the model, the diagram builders and the public library API for parsing, checking and drawing.',
@@ -174,6 +174,8 @@ export function convert(source, from, titles = {}) {
   return `${lines.join('\n')}\n${body}`;
 }
 
+const DRAWN = { profile: 'eventmodeling' }; // as the app draws a model that a page's link opens
+
 function diagrams() {
   const { parse, render } = require(path.join(product, 'lib', 'index.js'));
   const model = parse(fs.readFileSync(path.join(product, 'examples', 'billing.dsl'), 'utf8'));
@@ -183,7 +185,7 @@ function diagrams() {
   for (const kind of ['eventmodel', 'contextmap']) {
     for (const theme of ['light', 'dark']) {
       const name = `billing-${kind}-${theme}.svg`;
-      fs.writeFileSync(path.join(dir, name), render(model, kind, 'svg', theme));
+      fs.writeFileSync(path.join(dir, name), render(model, kind, 'svg', theme, DRAWN));
       written.push(name);
     }
   }
@@ -237,7 +239,7 @@ function boards(names) {
   fs.mkdirSync(dir, { recursive: true });
   for (const name of names) {
     const model = parse(fs.readFileSync(path.join(product, 'examples', `${name}.dsl`), 'utf8'));
-    for (const theme of ['light', 'dark']) fs.writeFileSync(path.join(dir, `${name}-eventmodel-${theme}.svg`), render(model, 'eventmodel', 'svg', theme));
+    for (const theme of ['light', 'dark']) fs.writeFileSync(path.join(dir, `${name}-eventmodel-${theme}.svg`), render(model, 'eventmodel', 'svg', theme, DRAWN));
   }
   return names.length * 2;
 }

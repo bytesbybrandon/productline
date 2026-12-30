@@ -35,16 +35,16 @@ function golden(name, text) {
 }
 const withoutWireframe = (text) => text.split('\n').filter((l) => !l.startsWith('wireframe: ')).join('\n');
 
-test('FR-001 to FR-003: one package, frontline-axi 0.5.1, publishable, with the CLI and the library', () => {
+test('FR-001 to FR-003: one package, frontline-axi 0.6.0, publishable, with the CLI and the library', () => {
   assert.equal(pkg.name, 'frontline-axi');
-  assert.equal(pkg.version, '0.5.1');
+  assert.equal(pkg.version, '0.6.0');
   assert.equal(pkg.private, undefined);
   assert.equal(pkg.main, 'src/index.js');
   assert.equal(pkg.exports['.'], './src/index.js');
   assert.deepEqual(pkg.bin, { 'frontline-axi': 'bin/frontline-axi.mjs' });
   assert.deepEqual(pkg.files, ['bin', 'src']);
-  assert.match(pkg.dependencies['eventline-axi'], /eventline-axi-1\.33\.0\.tgz$/);
-  assert.match(pkg.dependencies['@productline/kernel'], /kernel-0\.1\.2\.tgz$/);
+  assert.match(pkg.dependencies['eventline-axi'], /eventline-axi-2\.1\.0\.tgz$/);
+  assert.match(pkg.dependencies['@productline/kernel'], /kernel-0\.1\.3\.tgz$/);
   assert.equal(fs.existsSync(path.join(root, 'bin', 'frontline.mjs')), false);
 });
 
@@ -57,7 +57,7 @@ test('FR-004: no reference to the old package or command is left outside specs/,
   const lock = JSON.parse(fs.readFileSync(path.join(repo, 'package-lock.json'), 'utf8')).packages;
   assert.equal(lock['node_modules/frontline-axi'].resolved, 'products/frontline');
   const entry = lock['products/frontline'];
-  assert.deepEqual([entry.name, entry.version, entry.bin], ['frontline-axi', '0.5.1', { 'frontline-axi': 'bin/frontline-axi.mjs' }]);
+  assert.deepEqual([entry.name, entry.version, entry.bin], ['frontline-axi', '0.6.0', { 'frontline-axi': 'bin/frontline-axi.mjs' }]);
 });
 
 test('SC-002 and FR-007: --version and -v print the version and resolve nothing but the entry', () => {
@@ -86,7 +86,7 @@ test('SC-001 and FR-017: the home view, its JSON and text', () => {
   golden('home', ok(run(['billing.dsl'])));
   const json = JSON.parse(ok(run(['billing.dsl', '-f', 'json'])));
   assert.deepEqual(Object.keys(json), ['model', 'counts', 'next_step']);
-  assert.deepEqual(json.counts, { stated_screens: 1, suggested_screens: 2, checks: 5, checks_passed: 1, coverage: 4, gaps: 3, errors: 0, warnings: 0, infos: 3 });
+  assert.deepEqual(json.counts, { stated_screens: 1, suggested_screens: 2, checks: 5, checks_passed: 1, coverage: 4, gaps: 3, errors: 0, warnings: 0, infos: 0 });
   assert.equal(ok(run(['billing.dsl', '-f', 'text'])), ok(run(['billing.dsl'])));
   // twitter-ui suggests no screen, so the screens hint names no @trigger lines.
   assert.match(ok(run(['twitter-ui.dsl'])), /- Run `frontline-axi screens twitter-ui\.dsl` to list the screens\n/);
@@ -137,7 +137,7 @@ test('SC-001 and FR-019: check prints the findings in the report\'s order, with 
   assert.deepEqual(json.coverage.map((c) => c.id), ['unoffered-command', 'unshown-read-model', 'unmessaged-refusal', 'list-without-empty', 'stale-front-fact']);
   const r = run(['check', 'dup.dsl']);
   assert.equal(r.status, 1, r.stderr);
-  assert.match(r.stdout, /\n {2}finding,info,boundaries,[^\n]*,\n/);
+  assert.match(r.stdout, /\n {2}gap,info,no-flow,[^\n]*,\n/);
   assert.match(r.stdout, /\n {2}finding,error,annotation-kind,[^\n]*,11\n/);
 });
 
@@ -150,7 +150,7 @@ test('FR-019 and US2.3: a renamed code gives a stale-front-fact row and an unmes
 });
 
 test('spec 080 FR-010: check says how many checks pass, for each check in JSON, and --all lists them', () => {
-  assert.match(ok(run(['check', 'billing.dsl'])), /^check: 10 finding\(s\) in billing\.dsl\ncoverage: 1 of 5 checks pass\n\n/);
+  assert.match(ok(run(['check', 'billing.dsl'])), /^check: 7 finding\(s\) in billing\.dsl\ncoverage: 1 of 5 checks pass\n\n/);
   const numbers = (r) => JSON.parse(ok(r)).coverage.map((c) => [c.checks, c.checks_passed]);
   assert.deepEqual(numbers(run(['check', 'billing-front.dsl', '-f', 'json'])), [[2, 1], [2, 0], [1, 1], [0, 0], [0, 0]]);
   assert.equal(JSON.parse(ok(run(['check', 'billing.dsl', '-f', 'json']))).coverage[0].passing, undefined);

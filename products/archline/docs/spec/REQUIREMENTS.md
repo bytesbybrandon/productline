@@ -24,9 +24,9 @@ Every item frozen or explicitly deferred with reason. No TBDs.
 
 - Performance: Primary flows (load baseline, apply event, import model) complete in under 200 ms for models up to 200 nodes on a 2024 laptop browser; reducer O(n) in nodes/edges per event. Measured by automated test/benchmark.
 - Security: No auth, no server, no secrets. All data stays in browser unless user exports/shares. Imported DSL treated as untrusted input (parse/validate only, no code eval). Threat surface: XSS via imported text/rendered labels.
-- Privacy: Data inventory: architecture/eventline model content and applied events stored in browser localStorage only; no analytics, no network transmission, no server storage. User controls export/share.
+- Privacy: Data inventory: architecture/eventline model content and applied events stored in browser localStorage only, and never sent to a server. User controls export/share. A published page that opens is counted once with the owner's Umami, without cookies and without the model, its name or the address after `?` or `#` (issue 509); the site's privacy page says what is counted and how to switch it off.
 - Accessibility: MVP target WCAG 2.1 AA basics for keyboard/focus/labels/contrast on controls and panels; canvas drag has keyboard-accessible alternative actions (add/select/apply). Full canvas-screenreader parity deferred with reason: diagram canvas semantics complex for MVP.
 - Globalization: English UI only; UTF-8 model content; timestamps/IDs locale-neutral. Localization deferred with reason: no user demand for MVP.
-- Compliance: No PII collected, no payments, no regulated data. GDPR/SOC2/HIPAA deferred as not applicable for local-only MVP.
+- Compliance: No accounts, no payments, no regulated data. Counting a visit sends the IP address to the Umami server, as every request does. SOC2/HIPAA deferred as not applicable for local-only MVP.
 - Protocols: Browser-local app. File format: JSON model + `.dsl`/text import. Share link carries the facts-only document in the URL hash (base64, up to 32k characters); no backend API/sync protocol. No WebSocket.
 - Observability: Console error logging for parse/import/reducer failures; validation errors shown in UI. No telemetry backend. Metrics/traces deferred with reason: no hosted runtime in MVP.

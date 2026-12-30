@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { parse, check } = require('../lib');
 
-const PROFILES = ['core', 'workshop', 'eventmodeling', 'slicerm'];
+const PROFILES = ['core', 'eventmodeling', 'opinionated', 'slicerm'];
 // Only this rule's findings: other rules may land beside it.
 const list = (src, profile) => check(parse(src), { profile }).filter((f) => f.rule === 'list-read-guard');
 

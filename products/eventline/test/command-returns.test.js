@@ -110,8 +110,9 @@ test('US3: unsourced-return-field reports a field a returning branch lacks', () 
   assert.match(f[0].message, /"c".*"M".*"a-seen".*y/);
   const declared = 'event a-seen { a, c }\n' + CMD('@returns(M { a, c } from a-seen)', '  --[default]--> [a-seen]');
   assert.equal(found(declared, 'unsourced-return-field').length, 0);
-  const undeclared = CMD('@returns(M { a } from a-seen)', '  --[default]--> [a-seen]');
-  assert.match(found(undeclared, 'unsourced-return-field')[0].message, /default/);
+  const unstated = CMD('@returns(M { a } from a-seen)', '  --[default]--> [a-seen]');
+  assert.equal(found(unstated, 'unsourced-return-field').length, 0, 'the model does not state the fields of a-seen');
+  assert.match(found(`event a-seen { b }\n${unstated}`, 'unsourced-return-field')[0].message, /default/);
   const computed = CMD('@returns(M { at } from a-seen)', '  --[default]--> [a-seen { a, at: clock.wall() }]');
   assert.equal(found(computed, 'unsourced-return-field').length, 0);
 });

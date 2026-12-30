@@ -68,7 +68,7 @@ test('a folder reads every *.<ns> file in name order, after the blocks, and igno
 });
 
 test('a sidecar of a namespace that is not loaded is not read', () => {
-  const other = defineExtension({ namespace: 'other', version: '1.0.0', requires: { eventline: '^1.22' }, sidecar: { parse: () => { throw new Error('read'); } } });
+  const other = defineExtension({ namespace: 'other', version: '1.0.0', requires: { eventline: '^2.0.0' }, sidecar: { parse: () => { throw new Error('read'); } } });
   const dir = tmp({ 'shop.dsl': SAVE, 'shop.example': 'garbage\n' });
   const l = load(path.join(dir, 'shop.dsl'), { extensions: [other] });
   assert.deepEqual(Object.keys(l.overlays), ['other']);
@@ -82,7 +82,7 @@ test('sidecar names: no extension appends the namespace, a model is never its ow
   assert.deepEqual(load(path.join(dotted, 'shop.v2.dsl'), { extensions: [example] }).overlays.example.statements.map((s) => s.text), ['dotted']);
   const self = tmp({ 'shop.example': SAVE });
   assert.deepEqual(load(path.join(self, 'shop.example'), { extensions: [example] }).overlays.example.statements, []);
-  const dsl = defineExtension({ namespace: 'dsl', version: '1.0.0', requires: { eventline: '^1.22' }, sidecar: { parse: () => { throw new Error('read'); } } });
+  const dsl = defineExtension({ namespace: 'dsl', version: '1.0.0', requires: { eventline: '^2.0.0' }, sidecar: { parse: () => { throw new Error('read'); } } });
   const d = load(tmp({ 'a.dsl': SAVE, 'b.dsl': GO }), { extensions: [dsl] });
   assert.deepEqual(ext(check(d.model, { extensions: [dsl] })), []);
 });
@@ -103,7 +103,7 @@ test('a sidecar is prepared like a folder part: \\r\\n becomes \\n and trailing 
 test('load() drops carrier findings and throws the registry error', () => {
   const l = load(path.join(tmp({ 'shop.dsl': SAVE, 'shop.example': 'own save\n' }), 'shop.dsl'), { extensions: [example] });
   assert.equal(l.findings, undefined);
-  const needs = defineExtension({ namespace: 'needs', version: '1.0.0', requires: { eventline: '^1.22', arch: '^1' } });
+  const needs = defineExtension({ namespace: 'needs', version: '1.0.0', requires: { eventline: '^2.0.0', arch: '^1' } });
   assert.throws(() => load(path.join(tmp({ 'shop.dsl': SAVE }), 'shop.dsl'), { extensions: [needs] }), (e) => e.name === 'KernelError' && /requires arch \^1, and arch is not loaded/.test(e.message));
 });
 
@@ -171,14 +171,14 @@ test('--extension loads a module by package name and by path, repeatably', () =>
   const byName = cli(['validate', path.join(dir, 'shop.dsl'), '--extension', '@productline/kernel/example']);
   assert.equal(byName.status, 1);
   assert.match(byName.stdout, /error,example\.parse,"Expected \\"owner <element> <team>\\" or \\"note <text>\\"","shop\.example:1"\n/);
-  const mod = tmp({ 'ext/arch.js': `module.exports = require(${JSON.stringify(require.resolve('@productline/kernel/example'))});\n`, 'ext/other.js': `const { defineExtension } = require(${JSON.stringify(require.resolve('@productline/kernel'))});\nmodule.exports = { default: defineExtension({ namespace: 'other', version: '1.0.0', requires: { eventline: '^1.22' } }) };\n` });
+  const mod = tmp({ 'ext/arch.js': `module.exports = require(${JSON.stringify(require.resolve('@productline/kernel/example'))});\n`, 'ext/other.js': `const { defineExtension } = require(${JSON.stringify(require.resolve('@productline/kernel'))});\nmodule.exports = { default: defineExtension({ namespace: 'other', version: '1.0.0', requires: { eventline: '^2.0.0' } }) };\n` });
   const byPath = cli(['validate', path.join(dir, 'shop.dsl'), '--extension', './ext/arch.js', '--extension', './ext/other.js', '-f', 'json'], mod);
   assert.equal(byPath.status, 1, byPath.stderr); // -f json exits 1 on the same error as the text output (#177)
   assert.deepEqual(JSON.parse(byPath.stdout).filter((f) => f.tier === 'invariant').map((f) => f.source), [{ file: 'shop.example', line: 1, endLine: 1 }]);
 });
 
 test('--extension errors go to stderr with exit 1', () => {
-  const dir = tmp({ 'shop.dsl': SAVE, 'bad/throws.js': "throw new Error('boom');\n", 'bad/number.js': 'module.exports = 42;\n', 'bad/needs.js': `const { defineExtension } = require(${JSON.stringify(require.resolve('@productline/kernel'))});\nmodule.exports = defineExtension({ namespace: 'needs', version: '1.0.0', requires: { eventline: '^1.22', arch: '^1' } });\n` });
+  const dir = tmp({ 'shop.dsl': SAVE, 'bad/throws.js': "throw new Error('boom');\n", 'bad/number.js': 'module.exports = 42;\n', 'bad/needs.js': `const { defineExtension } = require(${JSON.stringify(require.resolve('@productline/kernel'))});\nmodule.exports = defineExtension({ namespace: 'needs', version: '1.0.0', requires: { eventline: '^2.0.0', arch: '^1' } });\n` });
   const cases = [
     ['./nope.js', 'error: Cannot load extension ./nope.js: module not found'],
     ['./bad/throws.js', 'error: Cannot load extension ./bad/throws.js: boom'],
@@ -209,7 +209,7 @@ test('every model command takes --extension and prints as without it', () => {
 /* ------------------------------------------------------------------ User Story 4: source -- */
 
 test('every validate finding has source in its file; line, endLine, subject and file keep today\'s values', () => {
-  const r = cli(['validate', repro(), '-p', 'eventmodeling', '-f', 'json']);
+  const r = cli(['validate', repro(), '-p', 'opinionated', '-f', 'json']);
   const all = JSON.parse(r.stdout);
   assert.ok(all.every((f) => 'source' in f));
   const f = all.find((i) => i.rule === 'unsourced-view-field');
@@ -219,7 +219,7 @@ test('every validate finding has source in its file; line, endLine, subject and 
 
 test('a single file gets source naming it; a finding inside a block names the .dsl file', () => {
   const dir = tmp({ 'shop.dsl': SAVE + 'extension example {\n  own save\n}\n' });
-  const all = JSON.parse(cli(['validate', path.join(dir, 'shop.dsl'), '-f', 'json', '--extension', '@productline/kernel/example']).stdout);
+  const all = JSON.parse(cli(['validate', path.join(dir, 'shop.dsl'), '-p', 'opinionated', '-f', 'json', '--extension', '@productline/kernel/example']).stdout);
   const cmd = all.find((i) => i.rule === 'command-inputs');
   assert.deepEqual([cmd.line, cmd.source], [1, { file: 'shop.dsl', line: 1, endLine: 2 }]);
   assert.equal(cmd.file, undefined, 'no file field on a single file, as today');
@@ -228,9 +228,9 @@ test('a single file gets source naming it; a finding inside a block names the .d
 
 test('text output prints file:line when more than one file was read, and plain lines otherwise', () => {
   const dir = tmp({ 'shop.dsl': SAVE, [EXT]: 'own save\n' });
-  const plain = cli(['validate', path.join(dir, 'shop.dsl')]).stdout;
+  const plain = cli(['validate', path.join(dir, 'shop.dsl'), '-p', 'opinionated']).stdout;
   assert.match(plain, /command-inputs,.*,1\n/);
-  const both = cli(['validate', path.join(dir, 'shop.dsl'), '--extension', '@productline/kernel/example']).stdout;
+  const both = cli(['validate', path.join(dir, 'shop.dsl'), '-p', 'opinionated', '--extension', '@productline/kernel/example']).stdout;
   assert.match(both, /command-inputs,.*,"shop\.dsl:1"\n/);
   assert.match(both, /error,example\.parse,.*,"shop\.example:1"\n/);
 });
