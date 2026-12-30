@@ -127,6 +127,12 @@ html[data-mode="dark"] .sc .bar .state.is-gap:not([aria-pressed="true"]) { borde
   .sc .cover { height: 100%; overflow: auto; }
 }
 
+/* Closer together, so that the full design's controls stay on one row on a laptop. */
+@media (min-width: 900px) and (max-width: 1439.98px) {
+  .sc .sc-tools { gap: 0.25rem; }
+  .sc .sc-head :is(.btn, .pick label, .identity select) { padding: 0 0.5rem; }
+}
+
 /* The project's chosen name (spec 091 FR-016); the light of the pointer, a solid line, wins. */
 .sc .gen [data-chosen]:not([data-lit]) { outline: 3px dashed #1b86ad; outline-offset: 3px; }
 

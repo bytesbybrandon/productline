@@ -8,7 +8,7 @@ export default function Rules() {
     <>
       <P>
         Rules read the architecture text against the imported model. Each finding appears under the text in the{" "}
-        <strong>Arch</strong> tab, with its line; select it to jump there. Errors in the text stop it from being applied.
+        <strong>Arch</strong> tab. If it names a line of that text, select it to jump there. Errors in the text stop it from being applied.
         Findings about the design never do: they tell you what a choice requires, so you can decide.
       </P>
       <Table

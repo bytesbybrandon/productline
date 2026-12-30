@@ -68,7 +68,7 @@ code, pre { font-family: var(--mono); font-size: 0.9em; }
 .top__docs { display: inline-flex; align-items: center; min-height: 2.75rem; margin-right: 0.5rem; }
 /* The models menu (spec 082). */
 /* Narrower in a narrower window, so that the full design's controls stay on one row and the screens in their place. */
-.models__button { gap: 0.6rem; max-width: clamp(11rem, 100vw - 68rem, 18rem); font: 400 0.9375rem var(--mono); }
+.models__button { gap: 0.6rem; max-width: clamp(10.5rem, 100vw - 69.5rem, 18rem); font: 400 0.9375rem var(--mono); }
 .models__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .menu li.is-open { padding-left: 0.7rem; box-shadow: inset 4px 0 var(--ink); }
 .menu__open { flex: 1; min-width: 0; min-height: 2.75rem; padding: 0.3rem 0; border: 0; background: none; font: 400 0.875rem/1.4 var(--mono); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
@@ -91,6 +91,9 @@ code, pre { font-family: var(--mono); font-size: 0.9em; }
   /* The word goes, and Play stands in the first row before what follows the model. */
   .top .mark__word { position: absolute; clip-path: inset(50%); }
   .top > .models ~ :is(.btn, .pick) { order: 1; }
+  /* So that "No flow" stands there too, and leaves the second row to the level and Edit look. */
+  .top { column-gap: 0.25rem; }
+  .top .pane-toggle { width: 2.5rem; }
   .top > .models { flex-basis: 6rem; }
 }
 .name { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.2rem 0.4rem; margin-top: 0.6rem; }

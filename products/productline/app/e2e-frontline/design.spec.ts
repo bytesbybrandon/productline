@@ -304,6 +304,43 @@ test("the tokens file is edited in the app: the screens follow, a mistake waits,
 const tokensText = (page: Page) => page.getByLabel("The whole file");
 const undoChanges = (page: Page) => page.getByRole("button", { name: "Undo changes" });
 
+test("Edit look opens the look editor with one press, from the wireframe, while a flow plays and with the model hidden", async ({ page }) => {
+  await page.goto("./app/?model=tool-library&screen=ToolPage");
+  const text = page.getByLabel("The whole file");
+  const look = page.getByRole("button", { name: "Edit look" });
+  await look.click();
+  await expect(design(page)).toBeVisible();
+  await expect(text).toBeFocused();
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(look).toBeFocused();
+  // Its neighbour says Tokens, and keeps its whole name for a screen reader and over its menu.
+  await expect(page.getByRole("button", { name: "Tokens file" })).toHaveText(/^Tokens\s*▾$/);
+  await page.getByRole("button", { name: "Tokens file" }).click();
+  await expect(page.getByRole("group", { name: "Tokens file" }).getByRole("heading", { name: "Tokens file" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.locator("#play").click();
+  await expect(page.locator(".is-playing")).toBeVisible();
+  await look.click();
+  await expect(page.locator(".is-playing")).toHaveCount(0);
+  await expect(text).toBeFocused();
+  await page.getByRole("button", { name: "Hide model" }).click();
+  await expect(text).toBeHidden();
+  await look.click();
+  await expect(text).toBeFocused();
+});
+
+for (const width of [1280, 1360, 1440]) {
+  test(`at ${width} px the full design's controls stay on one row, also with a long model name`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("./app/?model=tool-library&level=design");
+    expect(await page.locator(".models__name").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0); // the example's own name is whole
+    await page.locator('.top input[accept=".dsl,.txt"]').setInputFiles({ name: "a-very-long-model-name-of-a-billing-platform.dsl", mimeType: "text/plain", buffer: Buffer.from(read("tool-library.dsl")) });
+    await expect(menuButton(page)).toContainText("a-very-long");
+    await expect(page.locator("#play")).toBeVisible();
+    expect((await page.locator(".top").boundingBox())!.height).toBeLessThan(70);
+  });
+}
+
 test("Ctrl+Z in the tokens file takes back a picked color and Undo changes, and never reaches the hidden model", async ({ page }) => {
   await page.goto("./app/?model=billing&level=design&screen=InvoicesPage");
   await model(page).press("Control+End");
