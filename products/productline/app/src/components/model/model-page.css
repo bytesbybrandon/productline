@@ -138,3 +138,10 @@ select.mb-field { max-width: 12rem; }
   .mp-drawing, .model-page[data-text="hidden"] .mp-drawing { position: static; flex: 1; height: auto; padding: 1rem 1rem 0.5rem 0; border: 0; }
   .model-page[data-text="hidden"] .mp-drawing { padding-left: 1rem; }
 }
+/* In a low window, as on a large phone held sideways, the drawing beside the text keeps 160 px, and what then has no room scrolls with it. The text stays where it is. */
+@media (min-width: 900px) and (max-height: 479px) {
+  .model-page .mp-drawing:has(.board) { margin-left: -0.25rem; padding: 0.25rem 1rem 0.25rem 0.25rem; /* room for a focus ring */ overflow: auto; }
+  .model-page[data-text="hidden"] .mp-drawing:has(.board) { margin-left: 0; padding-left: 1rem; }
+  .mp-drawing :is(.mb, .mb-panel):has(.board) { flex-shrink: 0; min-height: auto; }
+  .mp-drawing .board-frame { min-height: 10rem; }
+}

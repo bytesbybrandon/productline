@@ -404,3 +404,40 @@ for (const [width, height, pinned] of [[320, 568, false], [390, 639, false], [39
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   });
 }
+
+// Beside the text, on a large phone held sideways too: the line under the drawing gives way, and what has no room scrolls with the drawing.
+for (const [width, height] of [[932, 430], [915, 412], [1280, 400], [900, 360], [932, 479]] as const) {
+  test(`at ${width} by ${height} px the drawing beside the text has room, and nothing lies over it`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page);
+    const pane = page.locator(".mp-drawing");
+    const inOrder = async () => {
+      const parts = [board(page), page.getByTestId("trace"), details(page)];
+      const [drawing, line, below] = await Promise.all(parts.map(async (part) => (await part.boundingBox())!));
+      expect(drawing.height).toBeGreaterThanOrEqual(160);
+      expect(line.y).toBeGreaterThanOrEqual(drawing.y + drawing.height);
+      expect(below.y).toBeGreaterThanOrEqual(line.y + line.height);
+      return drawing;
+    };
+    const before = await inOrder();
+    const text = (await modelText(page).boundingBox())!;
+    expect(text.x + text.width).toBeLessThan(before.x);
+    await expect(page.getByRole("group", { name: "Zoom" })).toBeHidden();
+    await box(page, "cmd:openInvoice").click();
+    expect(await inOrder()).toEqual(before);
+    await details(page).click();
+    await inOrder();
+    await pane.evaluate((p) => p.scrollTo(0, 1e6));
+    const panel = (await page.locator(".sp").boundingBox())!;
+    expect(panel.y + panel.height).toBeLessThanOrEqual(height);
+    expect(await modelText(page).boundingBox()).toEqual(text);
+    expect(await page.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight])).toEqual([0, 0]);
+  });
+}
+
+test("from 480 px of height the zoom bar is over the drawing beside the text", async ({ page }) => {
+  await page.setViewportSize({ width: 932, height: 480 });
+  await open(page);
+  await expect(page.getByRole("group", { name: "Zoom" })).toBeVisible();
+  expect((await board(page).boundingBox())!.height).toBeGreaterThanOrEqual(160);
+});
