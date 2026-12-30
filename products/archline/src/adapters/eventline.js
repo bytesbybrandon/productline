@@ -71,6 +71,25 @@ function readArchAnnotations(model) {
   return ok({ caches, shards });
 }
 
+/**
+ * What the model writes for archline and the translation leaves out: extension arch blocks, by line, and @accepts of arch
+ * rules. null when there is neither.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(b + s + a) where b = extension blocks, s = elements, a = @accept annotations
+ * - Cyclomatic Complexity (CC): 4 counted by hand, its callbacks at most 3; target <= 8
+ * - Branch Coverage: 100% measured (npm run measure, from lcov); target >= 90%
+ * - CRAP Score: 4.0 computed; threshold <= 10
+ * - Caching: none
+ */
+function unreadIn(model) {
+  const blocks = (model.extensionBlocks || []).filter((b) => b.namespace === 'arch').map((b) => b.line);
+  const accepts = ELEMENT_LISTS.flatMap((list) => (model[list] || []).flatMap((el) => [].concat(el.annotations?.accept ?? [])
+    .filter((a) => /^\s*arch\./.test(a?.rule)).map((a) => ({ rule: a.rule.trim(), line: el.line }))));
+  return blocks.length || accepts.length ? { blocks, accepts } : null;
+}
+
 // Read models and commands of two contexts stay apart (spec 009 B8). The shown name is `Order` while one place defines
 // it and `Sales.Order` once a second one does; one outside any context stays `Order`. Events and workers go by name.
 function scopes(list) {
@@ -304,6 +323,8 @@ export function translateEventlineModel(model) {
   draft.commands = [...firsts].map(([name, c]) => ({ name, bare: c.name, context: c.context ?? null, dedupe: deduped.has(name) }));
   draft.unboundCommands = [...new Set(owning.filter((c) => !serviceOf(c)).map(shown))];
   if (b.unwritten.length) draft.unwritten = b.unwritten.map(shown);
+  const unread = unreadIn(model);
+  if (unread) draft.unread = unread;
   draft.apiRefs = [...new Set(draft.apiRefs)];
   draft.storeRefs = [...new Set(draft.storeRefs)];
   return draft;

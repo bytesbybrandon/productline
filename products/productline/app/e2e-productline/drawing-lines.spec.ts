@@ -64,8 +64,8 @@ test("the caret selects an event on its name, else the statement around it, and 
   expect(await selected(page)).toEqual(["view:InvoiceStatus"]);
   for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Zoom in" }).click();
   await caretTo(page, billing.indexOf("-> mailer") + 4);
-  expect(await selected(page)).toEqual(["pol:mailer"]);
-  const [b, pane] = [(await box(page, "pol:mailer").boundingBox())!, (await board(page).boundingBox())!];
+  expect(await selected(page)).toEqual(["actor:sendInvoiceEmail"]);
+  const [b, pane] = [(await box(page, "actor:sendInvoiceEmail").boundingBox())!, (await board(page).boundingBox())!];
   expect(b.x).toBeGreaterThanOrEqual(pane.x);
   expect(b.x + b.width).toBeLessThanOrEqual(pane.x + pane.width);
 });
@@ -97,7 +97,7 @@ test("pointing at a box or focusing it lights what leads to and from it, and say
   const trace = page.getByTestId("trace");
   await expect(trace).toContainText("Point at a box");
   await box(page, "cmd:refundInvoice").hover();
-  await expect(trace).toHaveText("refundInvoice(invoiceId, amount) is a command. Sent by Admin. Checks invoice-opened. Records invoice-refunded.");
+  await expect(trace).toHaveText("refundInvoice(invoiceId, amount) is a command. Sent by Admin. Checks invoice-paid, invoice-refunded. Records invoice-refunded.");
   await expect(box(page, "evt:invoice-refunded")).toHaveClass(/is-on/);
   await expect(box(page, "cmd:sendInvoiceEmail")).not.toHaveClass(/is-on/);
   await expect(box(page, "cmd:sendInvoiceEmail")).toHaveCSS("opacity", "0.14");

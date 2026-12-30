@@ -71,7 +71,12 @@ context Part1 {
     ]
 
   tweet-liked-1 { userId, tweetId }
-    -> notification-worker -> sendLikeNotification(tweetId, userId)
+    -> notification-worker -> sendLikeNotification1(tweetId, userId)
+
+  notification-worker -> sendLikeNotification1(tweetId, userId) in TweetFeed1(tweetId)
+    on [like-notification-sent-1*(tweetId, userId)]
+    --[alreadyNotified]--> reject ALREADY_NOTIFIED
+    --[default]--> [like-notification-sent-1 { tweetId, userId }]
 
 }
 
@@ -139,7 +144,12 @@ context Part2 {
     ]
 
   tweet-liked-2 { userId, tweetId }
-    -> notification-worker -> sendLikeNotification(tweetId, userId)
+    -> notification-worker -> sendLikeNotification2(tweetId, userId)
+
+  notification-worker -> sendLikeNotification2(tweetId, userId) in TweetFeed2(tweetId)
+    on [like-notification-sent-2*(tweetId, userId)]
+    --[alreadyNotified]--> reject ALREADY_NOTIFIED
+    --[default]--> [like-notification-sent-2 { tweetId, userId }]
 
 }
 
@@ -207,7 +217,12 @@ context Part3 {
     ]
 
   tweet-liked-3 { userId, tweetId }
-    -> notification-worker -> sendLikeNotification(tweetId, userId)
+    -> notification-worker -> sendLikeNotification3(tweetId, userId)
+
+  notification-worker -> sendLikeNotification3(tweetId, userId) in TweetFeed3(tweetId)
+    on [like-notification-sent-3*(tweetId, userId)]
+    --[alreadyNotified]--> reject ALREADY_NOTIFIED
+    --[default]--> [like-notification-sent-3 { tweetId, userId }]
 
 }
 
@@ -275,7 +290,12 @@ context Part4 {
     ]
 
   tweet-liked-4 { userId, tweetId }
-    -> notification-worker -> sendLikeNotification(tweetId, userId)
+    -> notification-worker -> sendLikeNotification4(tweetId, userId)
+
+  notification-worker -> sendLikeNotification4(tweetId, userId) in TweetFeed4(tweetId)
+    on [like-notification-sent-4*(tweetId, userId)]
+    --[alreadyNotified]--> reject ALREADY_NOTIFIED
+    --[default]--> [like-notification-sent-4 { tweetId, userId }]
 
 }
 
@@ -343,7 +363,12 @@ context Part5 {
     ]
 
   tweet-liked-5 { userId, tweetId }
-    -> notification-worker -> sendLikeNotification(tweetId, userId)
+    -> notification-worker -> sendLikeNotification5(tweetId, userId)
+
+  notification-worker -> sendLikeNotification5(tweetId, userId) in TweetFeed5(tweetId)
+    on [like-notification-sent-5*(tweetId, userId)]
+    --[alreadyNotified]--> reject ALREADY_NOTIFIED
+    --[default]--> [like-notification-sent-5 { tweetId, userId }]
 
 }
 
@@ -411,7 +436,12 @@ context Part6 {
     ]
 
   tweet-liked-6 { userId, tweetId }
-    -> notification-worker -> sendLikeNotification(tweetId, userId)
+    -> notification-worker -> sendLikeNotification6(tweetId, userId)
+
+  notification-worker -> sendLikeNotification6(tweetId, userId) in TweetFeed6(tweetId)
+    on [like-notification-sent-6*(tweetId, userId)]
+    --[alreadyNotified]--> reject ALREADY_NOTIFIED
+    --[default]--> [like-notification-sent-6 { tweetId, userId }]
 
 }
 
@@ -479,7 +509,12 @@ context Part7 {
     ]
 
   tweet-liked-7 { userId, tweetId }
-    -> notification-worker -> sendLikeNotification(tweetId, userId)
+    -> notification-worker -> sendLikeNotification7(tweetId, userId)
+
+  notification-worker -> sendLikeNotification7(tweetId, userId) in TweetFeed7(tweetId)
+    on [like-notification-sent-7*(tweetId, userId)]
+    --[alreadyNotified]--> reject ALREADY_NOTIFIED
+    --[default]--> [like-notification-sent-7 { tweetId, userId }]
 
 }
 
@@ -547,7 +582,12 @@ context Part8 {
     ]
 
   tweet-liked-8 { userId, tweetId }
-    -> notification-worker -> sendLikeNotification(tweetId, userId)
+    -> notification-worker -> sendLikeNotification8(tweetId, userId)
+
+  notification-worker -> sendLikeNotification8(tweetId, userId) in TweetFeed8(tweetId)
+    on [like-notification-sent-8*(tweetId, userId)]
+    --[alreadyNotified]--> reject ALREADY_NOTIFIED
+    --[default]--> [like-notification-sent-8 { tweetId, userId }]
 
 }
 
@@ -615,7 +655,12 @@ context Part9 {
     ]
 
   tweet-liked-9 { userId, tweetId }
-    -> notification-worker -> sendLikeNotification(tweetId, userId)
+    -> notification-worker -> sendLikeNotification9(tweetId, userId)
+
+  notification-worker -> sendLikeNotification9(tweetId, userId) in TweetFeed9(tweetId)
+    on [like-notification-sent-9*(tweetId, userId)]
+    --[alreadyNotified]--> reject ALREADY_NOTIFIED
+    --[default]--> [like-notification-sent-9 { tweetId, userId }]
 
 }
 
@@ -683,7 +728,12 @@ context Part10 {
     ]
 
   tweet-liked-10 { userId, tweetId }
-    -> notification-worker -> sendLikeNotification(tweetId, userId)
+    -> notification-worker -> sendLikeNotification10(tweetId, userId)
+
+  notification-worker -> sendLikeNotification10(tweetId, userId) in TweetFeed10(tweetId)
+    on [like-notification-sent-10*(tweetId, userId)]
+    --[alreadyNotified]--> reject ALREADY_NOTIFIED
+    --[default]--> [like-notification-sent-10 { tweetId, userId }]
 
 }
 
@@ -751,7 +801,12 @@ context Part11 {
     ]
 
   tweet-liked-11 { userId, tweetId }
-    -> notification-worker -> sendLikeNotification(tweetId, userId)
+    -> notification-worker -> sendLikeNotification11(tweetId, userId)
+
+  notification-worker -> sendLikeNotification11(tweetId, userId) in TweetFeed11(tweetId)
+    on [like-notification-sent-11*(tweetId, userId)]
+    --[alreadyNotified]--> reject ALREADY_NOTIFIED
+    --[default]--> [like-notification-sent-11 { tweetId, userId }]
 
 }
 
@@ -819,74 +874,11 @@ context Part12 {
     ]
 
   tweet-liked-12 { userId, tweetId }
-    -> notification-worker -> sendLikeNotification(tweetId, userId)
+    -> notification-worker -> sendLikeNotification12(tweetId, userId)
 
-}
-
-context Part13 {
-  boundary TweetFeed13(tweetId)
-  boundary UserTimeline13(userId)
-  boundary UserFollows13(userId)
-
-  readmodel UserTimeline13(userId) = [
-    user-followed-13*(userId, targetUserId),
-    tweet-created-13*(targetUserId),
-    tweet-retweeted-13*(targetUserId)
-  ] => {
-    tweetId, userId, content, media, createdAt,
-    likes: count(tweet-liked-13*(tweetId)),
-    retweets: count(tweet-retweeted-13*(tweetId))
-  }
-
-  readmodel TweetDetails13(tweetId) = [tweet-created-13(tweetId)] => {
-    content, media, createdAt, likes, retweets
-  }
-
-  readmodel UserProfile13(userId) = [user-created-13(userId), user-updated-13*(userId)] => {
-    name, handle, bio, followers, following
-  }
-
-  user -> postTweet13(content, media?) in UserTimeline13(userId)
-    on [user-authenticated-13(userId)]
-    --[content.length > 280]--> [tweet-rejected-13]
-    --[default]--> [
-      tweet-created-13 { userId, content, media, createdAt: clock.wall() }
-    ]
-
-  user -> followUser13(targetUserId) in UserFollows13(userId)
-    on [user-authenticated-13(userId), user-exists-13(targetUserId)]
-    --[alreadyFollowing]--> [follow-rejected-13]
-    --[default]--> [
-      user-followed-13 { userId, targetUserId, followedAt: clock.wall() }
-    ]
-
-  user -> likeTweet13(tweetId) in TweetFeed13(tweetId)
-    on [user-authenticated-13(userId), tweet-exists-13(tweetId)]
-    --[alreadyLiked]--> [like-rejected-13]
-    --[default]--> [
-      tweet-liked-13 { userId, tweetId, likedAt: clock.wall() }
-    ]
-
-  user -> retweet13(tweetId) in TweetFeed13(tweetId)
-    on [user-authenticated-13(userId), tweet-exists-13(tweetId)]
-    --[alreadyRetweeted]--> [retweet-rejected-13]
-    --[default]--> [
-      tweet-retweeted-13 { userId, tweetId, retweetedAt: clock.wall() }
-    ]
-
-  user -> deleteTweet13(tweetId) in TweetFeed13(tweetId)
-    on [user-authenticated-13(userId), tweet-created-13(tweetId, userId)]
-    --[!isOwner]--> [delete-rejected-13]
-    --[default]--> [
-      tweet-deleted-13 { tweetId, deletedAt: clock.wall() }
-    ]
-
-  tweet-created-13 { content, hashtags }
-    --[count(tweet-created-13*(hashtag, window: 1h)) > 10000]--> trending-analyzer -> [
-      trend-detected-13 { hashtag, volume, window: "1h", detectedAt: clock.wall() }
-    ]
-
-  tweet-liked-13 { userId, tweetId }
-    -> notification-worker -> sendLikeNotification(tweetId, userId)
+  notification-worker -> sendLikeNotification12(tweetId, userId) in TweetFeed12(tweetId)
+    on [like-notification-sent-12*(tweetId, userId)]
+    --[alreadyNotified]--> reject ALREADY_NOTIFIED
+    --[default]--> [like-notification-sent-12 { tweetId, userId }]
 
 }

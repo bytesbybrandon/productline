@@ -4,8 +4,8 @@ arch: "(none, using the default)"
 style: eda event-sourced monolith
 
 counts:
-  nodes: 8
-  edges: 12
+  nodes: 9
+  edges: 13
   errors: 0
   warnings: 0
   infos: 0

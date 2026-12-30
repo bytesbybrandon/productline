@@ -4,8 +4,8 @@ arch: billing.arch
 style: eda event-sourced microservices
 
 counts:
-  nodes: 13
-  edges: 16
+  nodes: 15
+  edges: 20
   errors: 0
   warnings: 2
   infos: 1
