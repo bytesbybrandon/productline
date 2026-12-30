@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import eventline from "eventline-axi";
-import { boxAt, lineBefore, linesOf, litLines, renamed, splitName, type Box } from "../src/lib/model/board-lines.ts";
+import { boxAt, lineBefore, linesOf, linesSaid, litLines, renamed, splitName, type Box } from "../src/lib/model/board-lines.ts";
 
 const root = new URL("../../../eventline/", import.meta.url);
 const { blockComments } = createRequire(import.meta.url)(new URL("lib/comments.js", root).pathname);
@@ -75,4 +75,11 @@ test("a name is split out of its line whole", () => {
   assert.deepEqual(splitName("  -> open(id) reopen open", "open"), [["  -> ", false], ["open", true], ["(id) reopen ", false], ["open", true]]);
   assert.deepEqual(splitName("a-b* a-b-c", "a-b"), [["a-b", true], ["* a-b-c", false]]);
   assert.deepEqual(splitName("x", ""), [["x", false]]);
+});
+
+test("the marked lines in words, each run of them once", () => {
+  assert.equal(linesSaid([]), "");
+  assert.equal(linesSaid([35]), "Line 35 is marked in the text.");
+  assert.equal(linesSaid([19, 20, 21, 22]), "Lines 19 to 22 are marked in the text.");
+  assert.equal(linesSaid([3, 7, 8, 12]), "Lines 3, 7 to 8, 12 are marked in the text.");
 });

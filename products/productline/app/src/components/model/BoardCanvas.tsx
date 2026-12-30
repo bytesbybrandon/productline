@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { SkipLink } from "@/components/SkipLink";
 import type { Box, Range } from "@/lib/model/board-lines";
 import { lineage, traceWords, type Arrow } from "@/lib/model/board-trace";
 import { linkedBox, safeHref, type Diagram } from "@/lib/model/board-view";
@@ -130,6 +131,8 @@ interface Props {
   onScale: (scale: number) => void;
   onDrawn: (boxes: Box[]) => void;
   onPress: (id: string | null) => void;
+  /** What the line under the drawing says of the selected box, or nothing. */
+  onWords: (words: string) => void;
   /** The zoom bar: over the bottom of the drawing, or beside the line under it. */
   bar?: React.ReactNode;
   /** A link to a box of another diagram was followed. */
@@ -153,6 +156,8 @@ interface Props {
 export function BoardCanvas(props: Props) {
   const { svg: text, light, selected, zoom, onZoom } = props;
   const pane = useRef<HTMLDivElement>(null);
+  const line = useRef<HTMLParagraphElement>(null);
+  const lineId = useId();
   const drawn = useMemo(() => read(text, ++seq), [text]);
   const [over, setOver] = useState<{ id: string; repeat: boolean } | null>(null);
   const size = drawn.svg.viewBox.baseVal;
@@ -215,6 +220,29 @@ export function BoardCanvas(props: Props) {
     // The size has its own effect.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drawn]);
+
+  const wordsOf = (box: Box, repeat = false) => traceWords(box, repeat, drawn.arrows, drawn.boxes, props.diagram);
+  useLayoutEffect(() => {
+    const box = selected && drawn.boxes.get(selected);
+    latest.current.onWords(box ? box.label + wordsOf(box) : "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected, drawn]);
+
+  // The line under the drawing is a stop for the keyboard only while it has something to scroll.
+  useLayoutEffect(() => {
+    const el = line.current!;
+    const mark = () => {
+      const long = el.scrollHeight > el.clientHeight;
+      el.tabIndex = long ? 0 : -1;
+      for (const [name, value] of [["role", "group"], ["aria-label", "About the box"]]) {
+        if (long) el.setAttribute(name, value);
+        else el.removeAttribute(name);
+      }
+    };
+    const watch = new ResizeObserver(mark); // also calls it once at the start, when the sizes are known
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [traced, over, drawn]);
 
   // The findings come after the drawing, and again when the checks change.
   const { badges } = props;
@@ -352,8 +380,18 @@ export function BoardCanvas(props: Props) {
     pane.current!.classList.remove("is-drag");
   };
 
+  // Past every box, to the zoom bar, or to the line where that has no room.
+  const skip = (ev: React.MouseEvent) => {
+    ev.preventDefault(); // the address holds the project
+    const bar = pane.current!.parentElement!.querySelector<HTMLElement>(".board-tools button");
+    (bar?.getClientRects().length ? bar : line.current!).focus();
+  };
+
   return (
     <>
+      <SkipLink target={lineId} onClick={skip}>
+        Skip the drawing
+      </SkipLink>
       <div className="board-frame">
       <div
         ref={pane}
@@ -406,11 +444,11 @@ export function BoardCanvas(props: Props) {
       />
       {props.bar}
       </div>
-      <p key={traced?.id} className="board-trace text-xs text-muted-foreground" data-testid="trace" tabIndex={0 /* a long one scrolls */}>
+      <p key={traced?.id} ref={line} id={lineId} className="board-trace text-xs text-muted-foreground" data-testid="trace">
         {traced ? (
           <>
             <b className="text-foreground">{traced.label}</b>
-            {traceWords(traced, over?.id === traced.id && over.repeat, drawn.arrows, drawn.boxes, props.diagram)}
+            {wordsOf(traced, over?.id === traced.id && over.repeat)}
           </>
         ) : (
           IDLE
