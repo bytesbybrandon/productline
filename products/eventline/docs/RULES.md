@@ -1617,6 +1617,7 @@ The name before the colon is a field of the event, so a name it does not have ma
 A total names one too, after the dot in sum(paid*(id).amount).
 The argument window: is the time window and not a field.
 An event whose fields the model does not fully state is not checked, and neither is a name without a value.
+A filter, a parameter of a read model such as status? or amount?: range, is reported only when its name is close to a field.
 
 How to fix it: Fix the name, or add the field to the event.
 

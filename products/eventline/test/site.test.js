@@ -12,7 +12,7 @@ const root = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n');
 const dsl = read('examples/twitter-pure.dsl');
 /* The rule fields site/eventline.js leaves out (#213). */
-const TEXT = ['why', 'fix', 'example'];
+const TEXT = ['title', 'why', 'fix', 'example'];
 const withoutText = (r) => Object.fromEntries(Object.entries(r).filter(([k]) => !TEXT.includes(k)));
 const html = read('site/index.html');
 

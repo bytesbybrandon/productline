@@ -133,6 +133,8 @@ The library exports the same stops as `flowsOf(result)`, which takes what `front
   When several contexts record an event of one name, a read model shows only the examples from scenarios of its own context.
 - Outside a flow the buttons do nothing, and what is typed in a field goes nowhere.
 - A list's key with a type other than `id`, such as `category: text`, is a filter above the list.
+  So is a parameter with `?`, such as `status?`, which takes the type of the field it names; one that names no field needs a type of its own.
+  A range, such as `amount?: range`, is two fields, from and to.
 - A command is a button on each row of a list on its screen when the parameter that names its boundary is an `id`, or has no type, and is a field of that list.
   When several lists have the field, it goes on the one the command reads with `from`; without exactly one such list it stays a form, and so does a command whose key a record on the screen has, since it acts on that record.
   A command that records an event the list is built from, and reads nothing first with `on` or `from`, also stays a form: it adds a row and does not act on one.

@@ -190,7 +190,7 @@ function lookups(model, part) {
     mark: (name) => factMark(assumed(name), !!(model.events.get(name) || {}).declared, elsewhere(name)),
     declaredEv: (name) => assumed(name) && !!(model.events.get(name) || {}).declared, // used, declared, nothing records it
     declaredSub: (name) => { const ctx = model.events.get(name).declared.context; return ctx ? `declared · ${ctx}` : 'declared'; },
-    viewLabel: (name) => { const v = views.get(name); return v ? `${name}(${v.params.join(', ')})` : name; },
+    viewLabel: (name) => { const v = views.get(name); return v ? `${name}(${v.params.map((p, i) => (v.paramDefs[i].type === 'range' ? `${p}: range` : p)).join(', ')})` : name; },
   };
 }
 

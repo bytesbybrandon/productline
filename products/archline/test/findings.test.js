@@ -478,3 +478,13 @@ test('a read model with no events projects from no store in a request-response s
   }
   for (const [mode, topology] of [['eda', 'microservices'], ['request-response', 'monolith']]) assert.deepEqual(unfedRm(api.importInto(style(mode, 'event-sourced', topology), text, 'x')), [], `${mode} ${topology}`);
 });
+
+test('#370: a filter of a read model, which may be left out, is none of its keys', () => {
+  const text = 'user -> pay(tenantId, id, amount)\n  --[default]--> [paid { tenantId, id, amount }]\nreadmodel Payments(id, tenantId?, amount: range) = [paid*(id)] => { id, amount }\n';
+  assert.deepEqual(importEventlineDsl(text, { parse, name: 'p' }).value.draft.readModels[0].params, ['id']);
+  const said = (dslText) => {
+    const doc = api.setTenancy(api.importInto(style(), dslText, 'p'), { model: 'shared', field: 'tenantId' });
+    return parseArch(doc.arch, archReferences(doc.draft)).diagnostics.filter((d) => d.message.includes('can be read without a tenantId')).length;
+  };
+  assert.deepEqual([said(text), said(text.replace('tenantId?', 'tenantId'))], [1, 0]);
+});
