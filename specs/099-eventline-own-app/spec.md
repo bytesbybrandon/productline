@@ -108,7 +108,7 @@ The new app and productline share the list of records and the note of the last o
 
 Read from the code of both and from the comparisons in specs [074](../074-productline-model-aspect/parity.md) and [078](../078-productline-model-diagrams/parity.md).
 
-| Today's app | Proposal |
+| Today's app | Decided |
 |---|---|
 | **Practice**: four prompts, a timer with pause, a review beside a reference model, ticks, notes, a history | Build it first: [Practice](#practice) |
 | Goes on with an attempt under way at the start, or from its `#m=` link | Comes with practice (FR-020) |

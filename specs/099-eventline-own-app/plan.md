@@ -82,6 +82,7 @@ Ceilings in `check-route-weights.mjs`, about 10% over the trial, to be set again
 - **A suite of its own**, `e2e-eventline`, for what is only true there:
   - each row of the address table, from records written by today's `store.js` (SC-001);
   - the first start with only today's keys in the browser;
+  - a paused attempt that was the last one opened and was deleted in productline meanwhile: the app opens normally;
   - a record with all three sides: edited, copied as a link, downloaded, exported and deleted;
   - that no word of the page is about Architecture or Screens;
   - the menu's words, the title, the icon, the modes, axe in both modes with the menu open and closed, and 320, 390 and 1280 pixels;
