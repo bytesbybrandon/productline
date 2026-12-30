@@ -128,7 +128,7 @@ export function placeOf(model: Drawable, name: string, home: string, rows: Conte
   const runs = model.policies.find((p) => p.rules.some((r) => r.worker === name));
   if (runs) return { id: eventline.ruleBoxId(model, runs, runs.rules.findIndex((r) => r.worker === name)), diagram: "eventmodel", context: within(home), line: runs.line };
   const sends = model.commands.find((c) => c.actor === name);
-  if (sends) return { id: `actor:${boxId(model.commands, sends)}`, diagram: "eventmodel", context: within(sends.context), line: sends.line };
+  if (sends) return { id: eventline.senderBoxId(model, sends), diagram: "eventmodel", context: within(sends.context), line: sends.line };
   return outsideModel(model, name);
 }
 

@@ -43,7 +43,7 @@ test('FR-001 to FR-003: one package, frontline-axi 0.6.0, publishable, with the 
   assert.equal(pkg.exports['.'], './src/index.js');
   assert.deepEqual(pkg.bin, { 'frontline-axi': 'bin/frontline-axi.mjs' });
   assert.deepEqual(pkg.files, ['bin', 'src']);
-  assert.match(pkg.dependencies['eventline-axi'], /eventline-axi-2\.0\.0\.tgz$/);
+  assert.match(pkg.dependencies['eventline-axi'], /eventline-axi-2\.1\.0\.tgz$/);
   assert.match(pkg.dependencies['@productline/kernel'], /kernel-0\.1\.3\.tgz$/);
   assert.equal(fs.existsSync(path.join(root, 'bin', 'frontline.mjs')), false);
 });

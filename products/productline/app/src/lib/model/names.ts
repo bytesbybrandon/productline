@@ -31,9 +31,9 @@ function putPolicies(model: Drawable, put: Put): Set<string> {
  * # Performance & Risk Budget
  * - Tier: P1 (once per model read)
  * - Complexity: O(S * S) where S = statements of one kind, for the names that two contexts share
- * - Cyclomatic Complexity (CC): 8, and at most 8 in idOfName, measured with ESLint's complexity rule; target <= 12
+ * - Cyclomatic Complexity (CC): 9, and at most 8 in idOfName, measured with ESLint's complexity rule; target <= 12
  * - Branch Coverage: every branch in test/names.test.ts; target >= 80%
- * - CRAP Score: 8.0 at full coverage; threshold <= 15
+ * - CRAP Score: 9.0 at full coverage; threshold <= 15
  * - Caching: by the caller, on the model
  */
 export function boxesIn(model: Drawable): Box[] {
@@ -49,11 +49,11 @@ export function boxesIn(model: Drawable): Box[] {
   all("view", "view", model.views);
   all("bnd", "boundary", model.boundaries);
   const run = putPolicies(model, put);
-  // A processor above the command that it sends is drawn once, with the lines of its policy only.
-  const above = new Set([...boxes.values()].filter((b) => b.kind === "policy").map((b) => `${b.id.split("@")[0]} ${b.label}`));
   for (const c of model.commands) {
-    const id = `actor:${boxId(model.commands, c)}`;
-    if (c.actor && !above.has(`${id} ${c.actor}`)) put(id, "actor", c.actor, [[c.line, c.line]]);
+    if (!c.actor) continue;
+    const id = eventline.senderBoxId(model, c);
+    // A processor above the command that it sends is drawn once, with the lines of its policy only.
+    if (boxes.get(id)?.kind !== "policy") put(id, "actor", c.actor, [[c.line, c.line]]);
   }
   const sends = new Set(model.commands.map((c) => c.actor));
   for (const [prefix, list] of [["service", model.services], ["actor", model.actors]] as const) {
