@@ -33,6 +33,11 @@ context Billing {
   every 1 hours
     from [OverdueInvoices(accountId) @fresh<5m>]
     -> reminder-sender -> sendReminder(accountId)
+
+  reminder-sender -> sendReminder(accountId: id) @append(reminder-sent)
+    on [reminder-sent*(accountId, window: 1d)]
+    --[a reminder went out in the last day]--> reject ALREADY_REMINDED
+    --[default]--> [reminder-sent { accountId }]
 }
 
 context Notifications {
@@ -42,4 +47,9 @@ context Notifications {
 
   invoice-opened { invoiceId, accountId }
     -> mailer -> sendInvoiceEmail(invoiceId)
+
+  mailer -> sendInvoiceEmail(invoiceId: id) @append(invoice-email-sent)
+    on [invoice-email-sent*(invoiceId)]
+    --[the email was sent before]--> reject ALREADY_SENT
+    --[default]--> [invoice-email-sent { invoiceId }]
 }

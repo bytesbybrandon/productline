@@ -67,6 +67,11 @@ readmodel UserQuota(userId) = [user-auth-succeeded(userId), request-logged*(user
 rate-limit-reached { userId }
   --[violationsLastHour > 50]--> waf-bot -> applyTemporaryBan(userId, duration=15m)
 
+waf-bot -> applyTemporaryBan(userId, duration) @append(user-banned)
+  on [user-banned*(userId, window: 15m)]
+  --[count(user-banned) > 0]--> reject ALREADY_BANNED
+  --[default]--> [user-banned { userId, duration }]
+
 // 7. Stale-read fallback with confidence metadata
 unavailable-shard-request-received { userId, shardId }
   --[staleCacheExists]--> [

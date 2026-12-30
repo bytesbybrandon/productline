@@ -306,6 +306,25 @@
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
     "namespace": "eventline",
     "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "unwritten-command",
+    "category": "references",
+    "profile": "opinionated",
+    "message": "policy on \"x-done\" sends \"other\", which no statement writes out, so the model does not say what it records. Write it: w -> other(...) with its --[default]--> [event] branch",
+    "line": 5,
+    "endLine": 5,
+    "subject": {
+     "kind": "policy",
+     "name": "x-done",
+     "line": 5,
+     "endLine": 5
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unwritten-command",
+    "namespace": "eventline",
+    "tier": "core"
    }
   ],
   "slicerm": [
@@ -396,6 +415,25 @@
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "unwritten-command",
+    "category": "references",
+    "profile": "opinionated",
+    "message": "policy on \"x-done\" sends \"other\", which no statement writes out, so the model does not say what it records. Write it: w -> other(...) with its --[default]--> [event] branch",
+    "line": 5,
+    "endLine": 5,
+    "subject": {
+     "kind": "policy",
+     "name": "x-done",
+     "line": 5,
+     "endLine": 5
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unwritten-command",
     "namespace": "eventline",
     "tier": "core"
    }
