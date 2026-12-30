@@ -612,3 +612,49 @@ context Refunds {
   assert.deepEqual(wrongReads(text('status: "open", reason: "late"')), []);
   assert.deepEqual(wrongReads(text('reasn: "late"')), [['warn', 8, 'Read model "Payments" reads "paid" by "reasn", a field the event does not have; did you mean "reason"?']]);
 });
+
+// ---- #582: count(...) and sum(...) over what a statement reads ----
+
+const calcs = (text) => check(parse(text)).filter((f) => ['read-unknown-field', 'unread-event'].includes(f.rule)).map((f) => [f.rule, f.severity, f.line, f.message]);
+const SALES = ({ shape = 'n: count(sold*(id))', from = 'sold*(id)', guard = 'the show is full', on = 'sold*(id) as mine' }) =>
+  `clerk -> refund(id, seats)\n  --> [refunded { id, seats }]\nclerk -> sell(id, seats)\n  on [${on}]\n  --[${guard}]--> reject FULL\n  --[default]--> [sold { id, seats }]\nreadmodel Sales(id) = [${from}] => { id, ${shape} }\n`;
+
+test('#582: a total or a count over an event the statement does not read', () => {
+  const view = (says) => [['unread-event', 'warn', 7, `Read model "Sales" ${says} "refunded", an event it does not read; list it in the brackets after "="`]];
+  assert.deepEqual(calcs(SALES({ shape: 'n: count(refunded*(id))' })), view('counts'));
+  assert.deepEqual(calcs(SALES({ shape: 'n: sum(sold*(id).seats) - sum(refunded*(id).seats)' })), view('adds up'));
+  assert.deepEqual(calcs(SALES({ shape: 'n: sum(sold*(id).seats) - sum(refunded*(id).seats)', from: 'sold*(id), refunded*(id)' })), []);
+  assert.deepEqual(calcs(SALES({ guard: 'sum(mine.seats) - sum(refunded.seats) > 9' })), [['unread-event', 'warn', 5, 'Command "clerk -> sell" adds up "refunded", an event it does not read; list it in on [...]']]);
+  for (const guard of ['count(mine) > 9', 'count(sold) > 9', 'sum(sold.seats) + seats > 9', 'sum(sold*(id).seats) > 9']) assert.deepEqual(calcs(SALES({ guard })), [], guard);
+});
+
+test('#582: a total of a field the event does not have', () => {
+  assert.deepEqual(calcs(SALES({ shape: 'n: sum(sold*(id, note: "a) b").seatz)' })), [
+    ['read-unknown-field', 'warn', 7, 'Read model "Sales" adds up "seatz" of "sold", a field the event does not have; did you mean "seats"?']]);
+  assert.deepEqual(calcs(SALES({ guard: 'sum(mine.seatz) > 9' })), [['read-unknown-field', 'warn', 5, 'Command "clerk -> sell" adds up "seatz" of "sold", a field the event does not have; did you mean "seats"?']]);
+  assert.deepEqual(calcs(`${SALES({})}sold { id } -> w -> note(id)\n  --[sum(sold.seatz) > 9]--> w -> note(id)\n`).map((f) => f[3]), ['Policy on "sold" adds up "seatz" of "sold", a field the event does not have; did you mean "seats"?']);
+  assert.deepEqual(calcs('event sold\nreadmodel Sales(id) = [sold*(id)] => { id, n: sum(sold*(id).seatz) }\n'), [], 'an event whose fields are not stated is not checked');
+});
+
+test('#582: anything else is plain words', () => {
+  for (const shape of ['n: sum(seats)', 'n: sum(nothing-here.seats)', 'n: latest price', 'n: sum(seats of all sales)', 'n: "count(refunded)"', 'n: account(refunded)', 'n: max(refunded*(id).seatz)', 'n: sum(sold.seats, refunded)']) assert.deepEqual(calcs(SALES({ shape })), [], shape);
+  for (const guard of ['sum(tier.limit) > 9', 'the sum (refunded) is high']) assert.deepEqual(calcs(SALES({ guard })), [], guard);
+});
+
+test('#582: an event that reaches the statement through a read model is read', () => {
+  const PAID = 'clerk -> pay(id, amount)\n  --> [paid { id, amount }]\nreadmodel Payments(id) = [paid*(id)] => { id, amount }\n';
+  assert.deepEqual(calcs(`${PAID}readmodel Totals(id) = [Payments(id)] => { id, n: count(paid*(id)), t: sum(paid*(id).amount) }\n`), []);
+  assert.deepEqual(calcs(`${PAID}readmodel Months(id) = [Payments(id)] => { id }\nreadmodel Years(id) = [Months(id)] => { id, n: count(paid*(id)) }\n`), []);
+  assert.deepEqual(calcs(`${PAID}clerk -> close(id)\n  from [Payments(id) as p]\n  --[sum(paid.amount) > 9]--> reject FULL\n  --[default]--> [closed { id }]\n`), []);
+  assert.deepEqual(calcs(`${PAID}readmodel A(id) = [B(id)] => { id, n: count(paid*(id)) }\nreadmodel B(id) = [A(id)] => { id }\n`).map((f) => f[0]), ['unread-event'], 'two read models that read each other end the search');
+});
+
+test('#582: a name with its context is plain words, and the event is known by its own name', () => {
+  const at = (shape) => calcs(`context Billing {\n  clerk -> pay(id, amount)\n    --> [paid { id, amount }]\n}\ncontext Shop {\n  readmodel T(id) = [paid*(id)] => { id, ${shape} }\n}\n`);
+  for (const shape of ['n: count(paid*(id))', 'n: count(Billing.paid*(id))', 'n: count(Billing.paid)', 'n: sum(Billing.paid*(id).amount)', 'n: sum(Billing.paid.amount)']) assert.deepEqual(at(shape), [], shape);
+});
+
+test('#582: a calculation repeated in one statement is told once', () => { // counting and adding up are two sentences
+  const twice = SALES({ shape: 'a: count(refunded*(id)) - count(refunded*(id)), b: sum(refunded*(id).seats), c: count(refunded), d: sum(sold*(id).seatz), e: sum(sold*(id).seatz) + sum(sold*(id).seat)' });
+  assert.deepEqual(calcs(twice).map(([rule, , line, m]) => [rule, line, /"(\w+)" of/.exec(m)?.[1]]), [['unread-event', 7, undefined], ['unread-event', 7, undefined], ['read-unknown-field', 7, 'seatz'], ['read-unknown-field', 7, 'seat']]);
+});

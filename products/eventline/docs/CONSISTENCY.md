@@ -229,6 +229,33 @@ When the decision records nothing, the caller still gets an answer:
 - a refusal returns its code, `DAILY_LIMIT` or `TAKEN`, and no position
 - a write that fails on a conflict after all its `@conflict(retry=N)` runs returns the conflict
 
+### Surviving a retry
+
+A caller that gets no answer sends the command again, and the first one may have worked.
+For a command that creates something, the caller makes the id before it sends, and uses the same id on every retry.
+The command reads whether that id was created, and records nothing the second time:
+
+```eventline
+actor customer
+boundary Order(orderId)
+
+customer -> placeOrder(orderId, item) in Order(orderId)
+  on [order-placed*(orderId)]
+  --[count(order-placed) > 0]--> []
+  --[default]--> [order-placed { orderId, item }]
+```
+
+A separate key, such as `requestId`, is needed only when the id can't do this:
+
+- the server gives the id, so the caller has none to repeat;
+- the same action can really happen twice, such as adding one more of the same item to a cart.
+
+Two orders with the same content but different ids are not a retry.
+Whether they are allowed is a rule of the business, with a guard of its own.
+
+[`@dedupe`](./LANGUAGE.md#outside-facts-deduplication-and-correlation-keys) only names the field that tells a repeat from a new fact, for facts from an outside system, which picks that field.
+The guard above is what makes a repeat harmless, so a command that takes outside facts needs both.
+
 ### Reading your own write
 
 `Matches` is declared `@update(async)`: a projector updates it after the write, so it can lag.

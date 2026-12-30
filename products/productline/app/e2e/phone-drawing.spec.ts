@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import { test, expect, type Page } from "@playwright/test";
 import { settled } from "./settled";
 
-// Spec 097: on a phone the drawing goes from the top down and fits the width, unless boxes have been moved.
+// Spec 097: on a phone the drawing goes from the top down and fits the width, also when boxes have been moved (#461).
 test.use({ hasTouch: true });
 
 const boxes = (page: Page) => page.locator("[data-node-id] .al-node-box").evaluateAll((all) => all.map((el) => { const { x, y, width, height } = el.getBoundingClientRect(); return { x, y, width, height }; }));
@@ -77,32 +77,35 @@ test("on a phone no box can be moved, and nothing offers to", async ({ page }) =
   await expect(page.locator("[data-node-id]").nth(1)).toHaveAttribute("aria-pressed", "true");
 });
 
-test("a drawing with a moved box keeps its direction on a phone, and Auto-layout turns it", async ({ page }) => {
+test("a drawing with moved boxes goes from the top down on a phone, and a wider window has their places again", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 844 });
   await page.goto("./app");
+  const places = () => page.locator("[data-node-id] .al-node-box").evaluateAll((all) => all.map((el) => [el.getAttribute("x"), el.getAttribute("y")]));
+  const saved = () => page.evaluate(() => localStorage.getItem("archline.document"));
   const box = page.locator("[data-node-id]").first();
   await box.focus();
   await page.keyboard.press("ArrowDown");
   await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
+  await box.blur();
+  await page.reload();
+  await expect(box).toBeVisible();
+  const [wide, document] = [await places(), await saved()];
+  expect(document).toMatch(/"positions":\{"/);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload(); // with the panels closed, as a phone opens it
-  await expect.poll(() => sideways(page)).toBeGreaterThan(0);
-  const [first, second] = await boxes(page);
-  expect(second.x).toBeGreaterThan(first.x + first.width);
-  await expect(page.getByTestId("diagram")).toHaveAttribute("aria-label", /arrow keys/);
-  // Its boxes can still be moved: hold one, then drag.
+  await expect(box).toBeVisible();
   await settled(page);
-  const at = (await box.boundingBox())!, cdp = await page.context().newCDPSession(page);
-  const touch = (type: "touchStart" | "touchMove" | "touchEnd", dy: number) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: at.x + 30, y: at.y + 20 + dy }] });
-  await touch("touchStart", 0);
-  await expect(box).toHaveClass(/is-dragging/);
-  await touch("touchMove", 60);
-  await touch("touchEnd", 0);
-  await expect(box).not.toHaveClass(/is-dragging/);
-  const [moved, next] = await boxes(page);
-  expect(moved.y - next.y).toBeGreaterThan(first.y - second.y + 40); // from the next box: the drawing centres itself again
-  await page.getByRole("button", { name: "Auto-layout" }).click();
-  await expect.poll(() => sideways(page)).toBeLessThanOrEqual(0);
-  const turned = await boxes(page);
-  expect(turned[1].y).toBeGreaterThan(turned[0].y + turned[0].height);
+  const all = await boxes(page);
+  for (const [i, { y }] of all.entries()) if (i) expect(y).toBeGreaterThan(all[i - 1].y + all[i - 1].height);
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  await expect(page.getByLabel("Snap")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Auto-layout" })).toBeHidden();
+  await expect(page.getByTestId("diagram")).not.toHaveAttribute("aria-label", /arrow keys/);
+  await box.focus();
+  await page.keyboard.press("ArrowRight");
+  expect(await boxes(page)).toEqual(all);
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await page.reload();
+  await expect.poll(places).toEqual(wide);
+  expect(await saved()).toBe(document);
 });

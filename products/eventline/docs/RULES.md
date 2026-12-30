@@ -132,6 +132,7 @@ An `@accept` for a namespace that is not loaded is counted in `unchecked-namespa
 | [`dependency-cycle`](#dependency-cycle) | eventline | core | core | info | order |
 | [`event-contract-mismatch`](#event-contract-mismatch) | eventline | core | core | warn | fields |
 | [`read-unknown-field`](#read-unknown-field) | eventline | core | core | warn | fields |
+| [`unread-event`](#unread-event) | eventline | core | core | warn | references |
 | [`unknown-annotation`](#unknown-annotation) | eventline | core | core | warn | references |
 | [`unchecked-namespace`](#unchecked-namespace) | eventline | core | core | info | references |
 | [`no-events`](#no-events) | eventline | core | eventmodeling | info | structure |
@@ -1579,6 +1580,7 @@ Category: fields.
 
 A read model's source or a command's on [...] can pick events by the value of a field, as in paid*(id, status: "open").
 The name before the colon is a field of the event, so a name it does not have matches nothing.
+A total names one too, after the dot in sum(paid*(id).amount).
 The argument window: is the time window and not a field.
 An event whose fields the model does not fully state is not checked, and neither is a name without a value.
 
@@ -1600,6 +1602,40 @@ user -> pay(id, status)
   --[default]--> [paid { id, status }]
 
 readmodel OpenPayments(id) = [paid*(id, status: "open")] => { id }
+```
+
+### unread-event
+
+**A calculation uses an event the statement does not read.**
+Severity: warn.
+Category: references.
+
+A count(...) or sum(...) in a field of a read model or in a guard of a command is over events that statement reads: the sources of the read model, or the facts in on [...].
+An event it does not list never reaches it, so the value cannot change.
+A name that is no event of the model is taken as plain words and is not checked.
+
+How to fix it: List the event among those the statement reads, or take the calculation out.
+
+Instead of:
+
+```text
+user -> like(postId, userId)
+  --[default]--> [post-liked { postId, userId }]
+user -> write(postId)
+  --[default]--> [post-written { postId }]
+
+readmodel Post(postId) = [post-written*(postId)] => { postId, likes: count(post-liked*(postId)) }
+```
+
+write:
+
+```text
+user -> like(postId, userId)
+  --[default]--> [post-liked { postId, userId }]
+user -> write(postId)
+  --[default]--> [post-written { postId }]
+
+readmodel Post(postId) = [post-written*(postId), post-liked*(postId)] => { postId, likes: count(post-liked*(postId)) }
 ```
 
 ### unknown-annotation
