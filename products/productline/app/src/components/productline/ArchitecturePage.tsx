@@ -4,8 +4,8 @@ import { Redo2, Undo2 } from "lucide-react";
 import { SkipLink } from "@/components/SkipLink";
 import { Logo } from "@/components/productline/Logo";
 import { ModelPanel } from "@/components/productline/ModelPanel";
-import { ProjectBar } from "@/components/productline/ProjectBar";
-import { CanvasNotices, LinkNotice, ProjectNotices } from "@/components/productline/ProjectNotices";
+import { ProductlineBar } from "@/components/productline/ProductlineBar";
+import { CanvasNotices, LinkNotice, ProjectNotices, Unreadable } from "@/components/productline/ProjectNotices";
 import { SidesFrame, SidesPanel } from "@/components/productline/SidesPanel";
 import { SideSwitch } from "@/components/productline/SideSwitch";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,7 @@ import { panelOpens, switchFocus, type ModelView } from "@/hooks/use-model-view"
 import type { ProjectFiles } from "@/hooks/use-project-files";
 import type { ProjectTab } from "@/hooks/use-project";
 import { useUndoKeys } from "@/hooks/use-undo-keys";
-import { HOME, WORDMARK } from "@/lib/wordmark";
+import { HOME, WORDMARK } from "@/lib/words";
 
 // Architecture (spec 071, spec 091 FR-033): what the page has at once, the header, the text and the switch, while archline's workspace loads after it.
 
@@ -26,7 +26,9 @@ export type Held = React.RefObject<[number, number] | null>;
 export const TopRow = ({ p, v, files, row }: ArchitectureProps & { row?: ReactNode }) => (
   <div className="flex shrink-0 flex-col gap-2 border-b px-4 pb-2 pt-2 lg:pt-4">
     <LinkNotice p={p} />
-    <ProjectNotices p={p} files={files} />
+    <ProjectNotices p={p} files={files}>
+      <Unreadable p={p} />
+    </ProjectNotices>
     <div className="flex flex-col-reverse gap-2 md:flex-row md:gap-4">
       {/* The row's height from the start, so nothing moves when it comes. */}
       <div className="min-h-8 min-w-0 flex-1">{row}</div>
@@ -76,7 +78,7 @@ function Waiting({ p, v, files, held, failed, onRetry }: ArchitectureProps & { h
         <Link to="/" aria-label={HOME} className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <Logo name={WORDMARK} />
         </Link>
-        <ProjectBar p={p} v={v} files={files} tight="sm" />
+        <ProductlineBar p={p} v={v} files={files} tight="sm" />
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
           <Button variant="ghost" size="icon" className={ICON} aria-label="Undo (Ctrl+Z)" onClick={p.undo} disabled={!p.canUndo}>
             <Undo2 className="h-4 w-4" />

@@ -1,5 +1,5 @@
-import { useRef, useState, type ReactNode } from "react";
-import { Archive, BookOpen, ChevronDown, Copy, ExternalLink, FileDown, FilePlus2, FileText, FolderOpen, Import, Link2, Pencil, ShieldCheck, Trash2 } from "lucide-react";
+import { useRef, type ReactNode } from "react";
+import { Archive, BookOpen, ChevronDown, Copy, ExternalLink, FilePlus2, FolderOpen, Link2, Pencil, ShieldCheck, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -13,6 +13,14 @@ import { ModeItem } from "./ModeButton";
 import type { ProjectRow as Row } from "@/hooks/use-project";
 import { eventlineAppHref } from "@/lib/eventline-app";
 import { cn } from "@/lib/utils";
+import { THING, THINGS } from "@/lib/words";
+
+/** The items that only one of the apps has (spec 099). */
+export interface OwnItems {
+  downloads: ReactNode;
+  /** After Privacy. */
+  more?: ReactNode;
+}
 
 export interface MenuActions {
   open: (id: string) => void;
@@ -21,11 +29,8 @@ export interface MenuActions {
   duplicate: (row: Row) => void;
   remove: (row: Row) => void;
   copyLink: () => void;
-  projectFile: () => void;
-  textFiles: () => void;
   openFiles: () => void;
   exportAll: () => void;
-  bringIn: () => void;
 }
 
 const day = (t: number) => new Date(t).toLocaleDateString(undefined, { dateStyle: "medium" });
@@ -107,21 +112,6 @@ function ItemOr({ off, onSelect, children }: { off: string | false; onSelect: ()
 }
 
 /**
- * The design saved in archline's app, while there is one to bring in (spec 069 FR-038). It is asked once, as the menu opens,
- * so that the item is there from the first moment and never moves the entries below it.
- */
-function ArchlineItem({ offer, onSelect }: { offer: () => string | null; onSelect: () => void }) {
-  const [name] = useState(offer);
-  if (name === null) return null;
-  return (
-    <DropdownMenuItem onSelect={onSelect} className="rounded-lg">
-      <Import className="mr-2 h-4 w-4 shrink-0" aria-hidden="true" />
-      <span className="min-w-0 break-words">Bring in {name} from archline</span>
-    </DropdownMenuItem>
-  );
-}
-
-/**
  * The projects menu (spec 074 FR-010, FR-011): its trigger is the open project's name; the list is in the page only
  * while the menu is open, most recently changed first, the open one marked.
  *
@@ -133,7 +123,7 @@ function ArchlineItem({ offer, onSelect }: { offer: () => string | null; onSelec
  * - CRAP Score: 2.0 at full coverage; threshold <= 15
  * - Caching: none
  */
-export function ProjectsMenu({ name, rows, actions: given, empty, exportedAt, archlineOffer }: { name: string; rows: Row[]; actions: MenuActions; empty: boolean; exportedAt: unknown; archlineOffer: () => string | null }) {
+export function ProjectsMenu({ name, rows, actions: given, empty, exportedAt, downloads, more }: { name: string; rows: Row[]; actions: MenuActions; empty: boolean; exportedAt: unknown } & OwnItems) {
   // Opening or creating moves focus to the editor, so the menu must not take it back to its trigger (FR-013).
   const toEditor = useRef(false);
   const actions = {
@@ -154,7 +144,7 @@ export function ProjectsMenu({ name, rows, actions: given, empty, exportedAt, ar
         <Button
           variant="ghost"
           className="h-9 min-w-12 max-w-[12rem] gap-1 rounded-xl px-2 font-mono text-sm font-semibold max-xs:h-8 max-xs:px-1"
-          aria-label={`Projects, open: ${name}`}
+          aria-label={`${THINGS}, open: ${name}`}
           title={name}
           data-testid="projects-menu"
         >
@@ -175,7 +165,7 @@ export function ProjectsMenu({ name, rows, actions: given, empty, exportedAt, ar
         }}
       >
         <DropdownMenuItem onSelect={actions.create} className="rounded-lg">
-          <FilePlus2 className="mr-2 h-4 w-4" aria-hidden="true" /> New project
+          <FilePlus2 className="mr-2 h-4 w-4" aria-hidden="true" /> New {THING}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={actions.openFiles} className="rounded-lg">
           <FolderOpen className="mr-2 h-4 w-4" aria-hidden="true" /> Open files
@@ -183,13 +173,8 @@ export function ProjectsMenu({ name, rows, actions: given, empty, exportedAt, ar
         <ItemOr off={empty && "write a model first"} onSelect={actions.copyLink}>
           <Link2 className="mr-2 h-4 w-4" aria-hidden="true" /> Copy link
         </ItemOr>
-        <DropdownMenuItem onSelect={actions.projectFile} className="rounded-lg">
-          <FileDown className="mr-2 h-4 w-4" aria-hidden="true" /> Download project file
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={actions.textFiles} className="rounded-lg">
-          <FileText className="mr-2 h-4 w-4" aria-hidden="true" /> Download text files
-        </DropdownMenuItem>
-        <ItemOr off={!rows.length && "no saved projects"} onSelect={actions.exportAll}>
+        {downloads}
+        <ItemOr off={!rows.length && `no saved ${THING}s`} onSelect={actions.exportAll}>
           <Archive className="mr-2 h-4 w-4 shrink-0" aria-hidden="true" />
           {rows.length ? (
             <span>
@@ -211,11 +196,11 @@ export function ProjectsMenu({ name, rows, actions: given, empty, exportedAt, ar
             <ShieldCheck className="mr-2 h-4 w-4" aria-hidden="true" /> Privacy
           </a>
         </DropdownMenuItem>
-        <ArchlineItem offer={archlineOffer} onSelect={actions.bringIn} />
+        {more}
         {rows.length > 0 && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuLabel className="text-xs text-muted-foreground">Saved projects</DropdownMenuLabel>
+            <DropdownMenuLabel className="text-xs text-muted-foreground">Saved {THING}s</DropdownMenuLabel>
             <div className="max-h-80 overflow-y-auto">
               {rows.map((row) => (
                 <ProjectRow key={row.id} row={row} a={actions} />

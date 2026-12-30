@@ -1,12 +1,9 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import type { EditorHandle } from "@/components/model/ModelEditor";
 import { useFindings } from "@/components/model/use-findings";
 import { usePlaces } from "@/components/model/use-places";
 import { ModelPanel } from "@/components/productline/ModelPanel";
-import { SidesPanel } from "@/components/productline/SidesPanel";
-import { SideSwitch } from "@/components/productline/SideSwitch";
-import { TextFiles } from "@/components/productline/TextFiles";
 import { later } from "@/hooks/use-later";
 import { useChoice, type ModelView } from "@/hooks/use-model-view";
 import type { ProjectTab } from "@/hooks/use-project";
@@ -75,6 +72,16 @@ export function Edge({ value, onChange, controls, range = SPLIT }: { value: numb
 /** Why the drawing is behind. The parser's own words stand under the text, so they are said here only while that is hidden. */
 const stopped = ({ line, message }: Status, textless: boolean) => (textless || !line ? message : `Line ${line} cannot be read: see under the text.`);
 
+interface Props {
+  p: ProjectTab;
+  v: ModelView;
+  textless: boolean;
+  /** What an app with more sides puts here: the project's text files, the switch and the panel of the sides (spec 099). */
+  overText?: ReactNode;
+  sideSwitch?: ReactNode;
+  underDrawing?: ReactNode;
+}
+
 /**
  * The Model page (spec 078 User Stories 1, 2, 4, 5 and 7): the text, the edge and the drawing, and what goes between the two.
  *
@@ -86,7 +93,7 @@ const stopped = ({ line, message }: Status, textless: boolean) => (textless || !
  * - CRAP Score: 13.0 at full coverage; threshold <= 25
  * - Caching: the selected box's lines, on the drawing and the text
  */
-export function ModelPage({ p, v, textless }: { p: ProjectTab; v: ModelView; textless: boolean }) {
+export function ModelPage({ p, v, textless, overText, sideSwitch, underDrawing }: Props) {
   const textId = useId();
   const editor = useRef<EditorHandle>(null);
   const [split, saveSplit] = useChoice("split");
@@ -178,7 +185,7 @@ export function ModelPage({ p, v, textless }: { p: ProjectTab; v: ModelView; tex
     <div className="model-page" data-text={textless ? "hidden" : "shown"} style={{ "--mp-text": `${percent}%` } as React.CSSProperties}>
       <section id="model" tabIndex={-1} aria-label="The model's text" className="mp-text" hidden={textless}>
         <div id={textId} className="mp-fill">
-          <TextFiles p={p} v={v} />
+          {overText}
           <ModelPanel p={p} editor={editor} lit={lit} litName={box?.label.replace(/\(.*/, "")} onCaret={follow} drawn={!!engine} found={found}>
             {typeof drawing === "object" && (
               <drawing.Findings engine={drawing.engine} findings={checked} waits={waits} profile={v.profile} onProfile={v.setProfile} onPoint={point} />
@@ -194,7 +201,7 @@ export function ModelPage({ p, v, textless }: { p: ProjectTab; v: ModelView; tex
           </h1>
           <p className="mp-asks text-xs text-muted-foreground">What does it do?</p>
           <div className="mp-does">
-            <SideSwitch v={v} />
+            {sideSwitch}
           </div>
         </div>
         {drawing === "waiting" && (
@@ -228,7 +235,7 @@ export function ModelPage({ p, v, textless }: { p: ProjectTab; v: ModelView; tex
             }}
           />
         )}
-        <SidesPanel p={p} v={v} />
+        {underDrawing}
       </section>
     </div>
   );
