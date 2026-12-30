@@ -115,3 +115,33 @@ user -> c(id) in Order(id) --[default]--> [order-closed { id }]
   assert.equal(node(b, 'cmd:b').sub, 'state change');
   assert.equal(node(b, 'cmd:c').sub, 'state change');
 });
+
+/* Issue #371: a command that also decides by a tag outside its own bracket says so under its box. */
+const PAY = (where, on) => `actor admin
+boundary Payment(txId)
+event payment-queued { payeeId, txId } @tags(payee: payeeId, tx: txId)
+event payment-disbursed { payeeId, txId } @tags(payee: payeeId, tx: txId, pair: sorted(payeeId, txId))
+admin -> pay(payeeId, txId)${where}
+  on [payment-queued(txId), payment-disbursed*(txId) as done, ${on}]
+  --[count(done) > 0]--> reject ALREADY_PAID
+  --[count(paid) >= 3]--> reject PAYEE_LIMIT
+  --[default]--> [payment-disbursed { payeeId, txId }]
+`;
+const also = (text) => node(board(text), 'cmd:pay').notes.filter((n) => n.startsWith('also decides on'));
+const BY_PAYEE = 'payment-disbursed*(#payee: payeeId, window: 1d) as paid';
+
+test('#371: a tag queried by a value that is no key of the boundary is noted, once, in every format', () => {
+  assert.deepEqual(also(PAY(' in Payment(txId)', BY_PAYEE)), ['also decides on #payee']);
+  assert.deepEqual(also(PAY(' in Payment(txId)', `payment-queued*(#payee: payeeId), ${BY_PAYEE}`)), ['also decides on #payee']);
+  assert.deepEqual(also(PAY(' in Payment(txId)', 'payment-disbursed*(#payee: payeeId, #pair: sorted(payeeId, txId)) as paid')), ['also decides on #payee, #pair']);
+  for (const [fmt, tag] of [['svg', '#payee'], ['mermaid', '#35;payee'], ['dot', '#payee']]) assert.ok(draw(PAY(' in Payment(txId)', BY_PAYEE), fmt).includes(`also decides on ${tag}`), fmt);
+});
+
+test('#371: a tag whose value is a key of the boundary, however it is spaced, is not noted', () => {
+  assert.deepEqual(also(PAY(' in Payment(txId)', 'payment-disbursed*(#tx: txId) as paid')), []);
+  assert.deepEqual(also(PAY(' in Payment(sorted(payeeId,txId))', 'payment-disbursed*(#pair: sorted(payeeId, txId)) as paid')), []);
+});
+
+test('#371: a command in no boundary has no bracket to reach past, so nothing is noted', () => {
+  assert.deepEqual(also(PAY('', BY_PAYEE)), []);
+});
