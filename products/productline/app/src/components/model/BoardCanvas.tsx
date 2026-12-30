@@ -13,6 +13,7 @@ const DRAG_PX = 3;
 /** The room board.css keeps for the zoom bar over the bottom of the pane. */
 const barRoom = (pane: HTMLElement) => parseFloat(getComputedStyle(pane).paddingBottom);
 const FLASH_MS = 1400;
+const START_MARGIN = 16;
 
 const boxOf = (t: EventTarget) => (t as Element).closest<SVGGElement>(".nd");
 const idOf = (el: SVGGElement) => el.dataset.of ?? el.dataset.id!;
@@ -145,7 +146,7 @@ interface Props {
  * - Tier: P2 (app view)
  * - Complexity: O(E) per drawing, hover or selection, where E = its elements; O(1) per zoom step
  * - Cyclomatic Complexity (CC): each inner function on its own: the reveal 9, the wheel, the keys and the press 8, the rest at most 8; measured with ESLint's complexity rule; target <= 15
- * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e drawing-lines.spec.ts, drawing-tools.spec.ts and links.spec.ts reach each branch; target >= 70%
+ * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e drawing-lines.spec.ts, drawing-tools.spec.ts, contexts.spec.ts and links.spec.ts reach each branch; target >= 70%
  * - CRAP Score: at most 9.0 at full coverage; threshold <= 25
  * - Caching: the drawing read, on its text
  */
@@ -272,6 +273,26 @@ export function BoardCanvas(props: Props) {
     if (asked.current !== zoom && (zoom === "width" || zoom === "height")) pane.current!.scrollTo(0, 0);
     asked.current = zoom;
   }, [zoom]);
+
+  // A drawing that opens with no whole box in sight, as a context can on a phone, starts at its leftmost one (#572).
+  useLayoutEffect(() => {
+    const el = pane.current!;
+    const b = el.getBoundingClientRect();
+    const [top, bottom] = [b.top, b.bottom - barRoom(el)];
+    const high = (r: DOMRect) => r.top >= top && r.bottom <= bottom;
+    const rects: DOMRect[] = [];
+    for (const n of drawn.els) {
+      const r = n.getBoundingClientRect();
+      if (high(r) && r.left >= b.left && r.right <= b.right) return;
+      rects.push(r);
+    }
+    if (!rects.length) return;
+    const first = rects.reduce((l, r) => (r.left < l.left ? r : l));
+    el.scrollLeft += first.left - b.left - START_MARGIN;
+    if (!high(first)) el.scrollTop += first.top - top - (bottom - top - first.height) / 2;
+    // Only when it opens: a new drawing in its place keeps the scroll.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // React listens to the wheel passively, and this one takes the scroll over: one axis at a time once the drawing has the focus.
   const onWheel = (ev: WheelEvent) => {
