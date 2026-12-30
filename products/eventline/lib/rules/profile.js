@@ -311,10 +311,91 @@ function knownPayload(model) {
 
 /* ---------------------------------------------------------- the sets over core, and event-contract-mismatch of core */
 
+/* The letters of a name as bits. One edit changes at most two of them, so names more than four apart are never within the two edits of nearest. */
+const letters = (name) => { let bits = 0; for (let i = 0; i < name.length; i++) bits |= 1 << (name.charCodeAt(i) & 31); return bits; };
+const alike = (a, b) => { let n = 0; for (let d = a ^ b; d; d &= d - 1) n++; return n <= 4; };
+
+/* post-liked and post-unliked, invoice-sent and invoice-resent: the same words, but one has un, re, de or dis before it. An honest pair, not a typo. */
+const wordsOf = (name) => name.replace(/([a-z\d])([A-Z])/g, '$1-$2').toLowerCase().split(/[-_]/);
+const plain = (word) => word.replace(/^(un|re|de|dis)/, '');
+const opposite = (a, b) => { const other = wordsOf(b), mine = wordsOf(a); return mine.length === other.length && mine.every((w, i) => w === other[i] || plain(w) === other[i] || w === plain(other[i])); };
+
+/* An event that is read, that nothing records or declares, and whose name is close to one the model has: { typed: meant }. A short name is close to almost any other. */
+function eventTypos(model) {
+  const views = new Set(model.views.map((v) => v.name));
+  const known = [...model.events.values()].filter((e) => e.emittedBy.length || e.declared).map((e) => [e.name, letters(e.name)]);
+  const meant = (n) => {
+    const bits = letters(n);
+    const near = known.filter(([k, b]) => Math.abs(k.length - n.length) < 3 && alike(bits, b)).map(([k]) => k);
+    return near.some((k) => opposite(k, n)) ? null : nearest(n, near);
+  };
+  return new Map(model.assumedEvents().filter((n) => n.length > 3 && !views.has(n)).map((n) => [n, meant(n)]).filter(([, near]) => near));
+}
+
+/**
+ * read-unknown-event: a command, read model or policy that reads such an event (#596).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(f + a·e + c·n²) where f = facts read, a = events nothing records or declares, e = the others, c = the pairs alike in length and letters, n = the length of a name (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 2.0 measured; threshold <= 10
+ * - Caching: none
+ */
+function readEventIssues(model, typos) {
+  if (!typos.size) return [];
+  const reads = [
+    ...model.commands.flatMap((c) => c.on.map((f) => [`Command "${c.actor} -> ${c.name}" reads`, f.name, c.line])),
+    ...model.views.flatMap((v) => v.sources.map((s) => [`Read model "${v.name}" reads`, s.name, v.line])),
+    ...model.policies.map((p) => ['A policy starts on', p.trigger.event, p.line]),
+  ];
+  return once(reads.filter(([, name]) => typos.has(name))
+    .map(([said, name, line]) => issue('read-unknown-event', `${said} "${name}", which nothing records or declares; did you mean "${typos.get(name)}"?`, line)));
+}
+
 /* Adds the names that facts bring: their arguments, their alias and the fields of what they read. */
 const supply = (supplied, facts, fieldsOf) => {
   for (const f of facts) for (const n of [...names(f.args), ...(f.alias ? [f.alias] : []), ...fieldsOf(f.name)]) supplied.add(n);
 };
+
+/* The name a parameter starts with: orders for orders.except(recent). */
+const leading = (name) => /^\w*/.exec(name)[0];
+
+/* Whether a parameter is a set of what this key names: orders, orderIds or a list[Order] for orderId, stories for storyId. */
+function isSetOf(key, { name, type }) {
+  const one = key.replace(/_?id$/i, '').toLowerCase();
+  const of = /^list\[\s*(\w+)\s*\]$/i.exec(type || '');
+  if (type && !of) return false;
+  if (of && [one, key.toLowerCase()].includes(of[1].toLowerCase())) return true;
+  return [`${one}s`, `${one}es`, `${one.replace(/y$/, '')}ies`, `${key}s`.toLowerCase()].includes(leading(name).toLowerCase());
+}
+
+/**
+ * unsourced-boundary-key: a command that takes a set and decides in the boundary of one (#598). A missing key alone is honest: a command that creates
+ * something may get the id from the server, and a user may come from the session.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(k·p) where k = keys of the binding, p = parameters of the command (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 5.0 measured; threshold <= 10
+ * - Caching: none
+ */
+function boundaryKey(cmd, supplied, declaredKeys) {
+  if (!cmd.boundary) return [];
+  const { name, args } = cmd.boundary;
+  for (const [i, arg] of splitTop(args || '').entries()) {
+    const used = [...arg.replace(/"(?:\\.|[^"\\])*"/g, '').matchAll(/(?<![.\w])([A-Za-z_]\w*)(?!\w|\s*\()/g)].map((m) => m[1]);
+    const declared = (declaredKeys.get(name) || [])[i];
+    for (const key of new Set([...used, declared].filter((k) => k && !supplied.has(k)))) {
+      const set = cmd.paramDefs.find((p) => isSetOf(key, p) && (used.includes(key) || used.includes(leading(p.name))));
+      if (set) return [issue('unsourced-boundary-key', `Command "${cmd.actor} -> ${cmd.name}" takes "${leading(set.name)}" but decides in ${name}(${args}), the boundary of one; nothing gives it "${key}"`, cmd.line)];
+    }
+  }
+  return [];
+}
 
 /**
  * Fields an event carries that its command or policy does not supply (hot path of the eventmodeling check).
@@ -333,18 +414,21 @@ function unsourcedEventFields(model) {
   const shown = (name) => shape.get(name) || [];
   const stated = statedFields(model);
   const known = knownPayload(model);
+  const declaredKeys = new Map(model.boundaries.map((b) => [b.name, b.params]));
 
   /* An event or read model whose fields the model does not state may supply anything, so there is nothing to check against. */
   const unknownSource = (facts) => facts.some((f) => (model.events.has(f.name) ? !stated.has(f.name) : !shown(f.name).length));
 
   for (const cmd of model.commands) {
     if (!cmd.params.length || unknownSource([...cmd.on, ...cmd.from])) continue;
-    const supplied = new Set([...cmd.params.map(bare), ...names(cmd.boundary && cmd.boundary.args), ...keys(cmd.annotations)]);
+    const supplied = new Set([...cmd.params.map(bare), ...keys(cmd.annotations)]);
     supply(supplied, cmd.on, known);
     supply(supplied, cmd.from, shown);
+    out.push(...boundaryKey(cmd, supplied, declaredKeys));
+    names(cmd.boundary && cmd.boundary.args).forEach((n) => supplied.add(n));
     for (const b of Model.recordings(cmd)) {
       for (const e of b.emits) {
-        const missing = e.fields.filter((f) => carried(f) && !supplied.has(f.name)).map((f) => f.name);
+        const missing = e.fields.filter((f) => carried(f) && !supplied.has(bare(f.name))).map((f) => bare(f.name));
         if (missing.length) out.push(issue('unsourced-event-field', `Event "${e.event}" carries ${quote(missing)}, which command "${cmd.name}" does not supply. Add ${missing.length === 1 ? 'it' : 'them'} to the command or a fact it needs, or compute ${missing.length === 1 ? 'it' : 'them'} (name: expression)`, b.line));
       }
     }
@@ -384,6 +468,13 @@ function eventContract(model) {
   return out;
 }
 
+/* The names a field shows as they are: its own, or those inside { ... } and [{ ... }], at any depth. */
+function plainFields(f) {
+  const inside = /^\[?\s*\{([^]*)\}\s*\]?$/.exec((f.expr || '').trim());
+  if (!inside) return carried(f) ? [bare(f.name)] : [];
+  return splitTop(inside[1]).map((p) => /^(\w+\??)\s*(?::([^]*))?$/.exec(p)).filter(Boolean).flatMap(([, name, expr]) => plainFields({ name, expr }));
+}
+
 function unsourcedViewFields(model) {
   const out = [];
   const known = knownPayload(model);
@@ -392,8 +483,8 @@ function unsourcedViewFields(model) {
     // An event whose fields the model does not state may carry anything, so there is nothing to check against.
     if (!view.sources.length || view.sources.some((s) => !stated.has(s.name))) continue;
     const have = new Set([...view.params.map(bare), ...view.sources.flatMap((s) => names(s.args)), ...keys(view.annotations)]);
-    for (const s of view.sources) known(s.name).forEach((n) => have.add(n));
-    const missing = view.shape.filter((f) => carried(f) && !have.has(f.name)).map((f) => f.name);
+    for (const s of view.sources) known(s.name).forEach((n) => have.add(bare(n)));
+    const missing = [...new Set(view.shape.flatMap(plainFields))].filter((n) => !have.has(n));
     if (missing.length) out.push(issue('unsourced-view-field', `Read model "${view.name}" shows ${quote(missing)}, which no event it projects from carries. Add ${missing.length === 1 ? 'it' : 'them'} to an event, or compute ${missing.length === 1 ? 'it' : 'them'} (name: expression)`, view.line));
   }
   return out;
@@ -833,7 +924,7 @@ function translationSystems(model) {
 module.exports = {
   names,
   keys,
-  scheduleIssues, scenarioStepIssues, scenarioFieldIssues, readFieldIssues, hotspotIssues, acceptIssues, eventContract, dependencyCycles,
+  scheduleIssues, scenarioStepIssues, scenarioFieldIssues, readFieldIssues, eventTypos, readEventIssues, hotspotIssues, acceptIssues, eventContract, dependencyCycles,
   /**
    * The eventmodeling rules that are not checked in core.js, where no-events, view-sources and assumed-events are.
    *

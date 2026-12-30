@@ -1,30 +1,23 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "df612b24fdf9abb41a90edeb48c2874322cfe7829a79d9cd317225e781f4e470",
-  "source_fingerprint": "78107b91aa5b983e246bc70f9593c8ac1446046b2b91e1679f8a965c1ca2c5a0",
-  "checkpoint_hash": "44453d6bd537231c4e280a75d6963c6d6eaec54161f2bd9ae651918794a8a8b3",
+  "plan_hash": "e939e928f003b61da6d8dc4cb492c366ad829f60b2eb591bfd21bd1ea3597fb8",
+  "source_fingerprint": "c802c0c1d1870b3db6c2f7d5973cfcf58972bd556b3ea51607052831b75156f0",
+  "checkpoint_hash": "491f7f5b2f4f162a2a621edfee1d7f6584847ca40e39b37961d4829b5d8d2892",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/eventline/docs/CONSISTENCY.md",
+      "path": "products/eventline/docs/ACTORS.md",
       "status": "completed",
-      "output_hash": "c659b37c92161039610636fad675af0762f32c649deef72bbaec91ad5d7d10a0"
+      "output_hash": "edb522da6d665ed039cb94c9d9470335e17d5f1c60a832d7ab66134d6129cf58"
     },
     {
       "id": "OP-002",
       "type": "edit",
-      "path": "products/eventline/docs/GLOSSARY.md",
+      "path": "products/eventline/docs/EVENT-MODELING.md",
       "status": "completed",
-      "output_hash": "38293386242e0eb08d12a517c95881ca6d4c86a6f009968b3f6a77abeabe557e"
-    },
-    {
-      "id": "OP-003",
-      "type": "edit",
-      "path": "products/eventline/docs/LANGUAGE.md",
-      "status": "completed",
-      "output_hash": "d684f116227cdf3ae5d045a126bc8f290b5256822d8a0951d497c1bf43b9c4fa"
+      "output_hash": "7dc56872b6582a47b6cc3387df7c7c237a9963b5548b496df50bf2fa079d03e8"
     }
   ]
 }

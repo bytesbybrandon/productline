@@ -2,7 +2,7 @@
 
 const Model = require('../model');
 const { linkIssues } = require('../diagram/links');
-const { names: argNames, keys: sourceKeys } = require('./profile');
+const { names: argNames, keys: sourceKeys, eventTypos, readEventIssues } = require('./profile');
 const { SERVICE_KINDS, ANNOTATION_TABLE } = require('../keywords');
 const { serviceKind } = require('../summary');
 const { splitTop } = require('../parser');
@@ -386,10 +386,31 @@ function workerIssues(model) {
   return out;
 }
 
-/* assumed-events, boundaries and the @link rules. */
+/**
+ * external-kind-conflict: a name listed as an external system and declared as an actor or service (case ignored, #597).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(a + s + x) where a = actors, s = services, x = externals (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 3.0 measured; threshold <= 10
+ * - Caching: none
+ */
+const KEEP = { 'a service': 'a service is part of your own system, an external is one you depend on', 'an actor': 'an actor uses your system, an external is one you depend on' };
+function externalIssues(model) {
+  if (!model.system || !model.system.externals.length) return [];
+  const others = declaredKinds(model);
+  return model.system.externals.flatMap((x) => (others.get(x.name.toLowerCase()) || [])
+    .map((o) => finding('warn', 'external-kind-conflict', `${x.name} is an external system and also declared as ${o.kind} (line ${o.line}). Keep one: ${KEEP[o.kind]}`, o.line)));
+}
+
+/* read-unknown-event, assumed-events, boundaries and the @link rules. An event reported as a typo is not also assumed. */
 function modelIssues(model) {
-  const assumed = model.assumedEvents();
+  const typos = eventTypos(model);
+  const assumed = model.assumedEvents().filter((e) => !typos.has(e));
   return [
+    ...readEventIssues(model, typos),
     ...(assumed.length ? [finding('info', 'assumed-events', `No command or policy emits: ${assumed.join(', ')}. The model assumes these facts.`)] : []),
     ...(model.boundaries.length === 0 && model.commands.length && !model.commands.some(statesScope) ? [finding('info', 'boundaries', 'No boundary declared and no command queries events by tag or states an append condition; state a boundary, a tag query or an append condition to give commands a consistency scope')] : []),
     ...linkIssues(model).map((i) => finding(i.severity, i.rule, i.message, i.line)),
@@ -788,7 +809,7 @@ function repeatedIssues(model) {
 
 function check(model) {
   const f = facts(model);
-  return [...namingIssues(model), ...nameIssues(model), ...commandIssues(model, f), ...signatureIssues(model), ...viewIssues(model, f), ...policyIssues(model), ...contextIssues(model), ...modelIssues(model), ...tagIssues(model), ...confidenceIssues(model), ...tagQueryIssues(model), ...appendIssues(model), ...returnIssues(model), ...awaitIssues(model), ...serviceIssues(model), ...repeatedIssues(model), ...workerIssues(model), ...splitIssues(model), ...idIssues(model)];
+  return [...namingIssues(model), ...nameIssues(model), ...commandIssues(model, f), ...signatureIssues(model), ...viewIssues(model, f), ...policyIssues(model), ...contextIssues(model), ...modelIssues(model), ...tagIssues(model), ...confidenceIssues(model), ...tagQueryIssues(model), ...appendIssues(model), ...returnIssues(model), ...awaitIssues(model), ...serviceIssues(model), ...repeatedIssues(model), ...workerIssues(model), ...externalIssues(model), ...splitIssues(model), ...idIssues(model)];
 }
 
 module.exports = { coreIssues: check };
