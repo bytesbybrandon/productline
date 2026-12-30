@@ -1,16 +1,37 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "b323d65813921fbc5fc5e6ea08629474346bec9b2204e85c0b0377c19caf5422",
-  "source_fingerprint": "5915d2e1932add64e05c86ab5c4ed7b67e593987164be3e447efd371a685afae",
-  "checkpoint_hash": "e0ef08346cadec27aa542faf5a6d29e0fde97cd1031e69a9acf15ba45307d2f9",
+  "plan_hash": "6d283e6f1ad8d3bc86f8c1fb670e895aaeff61a7666591993f1000211acc33cc",
+  "source_fingerprint": "9d10aa731d3bc83befa9b456c5310d6f71cec9879a697231b6da926a1b2eff50",
+  "checkpoint_hash": "ef5a364ba0e24cd43dd85e1f1c56a6fb63a5bbf42a23bf6cf99e7e8590c02dff",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/eventline/EVENTLINE-AXI.md",
+      "path": "AGENTS.md",
       "status": "completed",
-      "output_hash": "64089dd6c20eef92d9923d04606a57d68b75613bc831e5de6113c0419b264144"
+      "output_hash": "946de16a1b276f78fbe1ef6286c86adaa4d35cb9c2ad291efcc339f2edc840ff"
+    },
+    {
+      "id": "OP-002",
+      "type": "edit",
+      "path": "AI_RULES.md",
+      "status": "completed",
+      "output_hash": "85e496bbff3229ac97144a6579c9841f3a890feba728d55c310a2511c34e6e44"
+    },
+    {
+      "id": "OP-003",
+      "type": "edit",
+      "path": "products/productline/README.md",
+      "status": "completed",
+      "output_hash": "564c756b54848e756fcbc772c4062ca2bce83cedd8082608b0676257a97b9d84"
+    },
+    {
+      "id": "OP-004",
+      "type": "edit",
+      "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
+      "status": "completed",
+      "output_hash": "5b70d4099dcc25a8ef71cc0e2cb484416514837987cd5bfad86db522f1e763ea"
     }
   ]
 }
