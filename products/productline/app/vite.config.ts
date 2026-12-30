@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react-swc";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { SPLIT } from "./src/lib/model/split.ts";
 import { ROUTES, PRODUCTLINE_ROUTES, FRONTLINE_ROUTES, EVENTLINE_ROUTES } from "./src/routes.ts";
 
 // The addresses below the Pages site, written only in pages.json (spec 010 FR-009, spec 071).
@@ -250,6 +251,24 @@ const SHARED_LINK = `<link rel="canonical" href="https://bytesbybrandon.github.i
     <meta property="og:image:alt" content="productline, beside a room with Model and Architecture on its walls and Screens on its floor" />
     <meta name="twitter:card" content="summary_large_image" />`;
 
+/**
+ * The Model page without what is in it, on the page until the script has loaded and React puts the page itself there (#571): the elements and
+ * classes of TextPage and ModelPage, with the saved width of the text. Another side has another frame, so it opens as an empty page.
+ * It goes in as a whole: the browser may draw what stands before a script, and would then draw the first width before the saved one.
+ */
+const modelFrame = (prefix: string) => `<div id="root"></div>
+    <script>
+      if (!/[&#]side=/.test(location.hash)) {
+        let hidden = false, width = ${SPLIT.start};
+        try {
+          const split = localStorage.getItem("${prefix}.split");
+          if (split !== null && Number.isFinite(Number(split))) width = Math.round(Math.min(${SPLIT.max}, Math.max(${SPLIT.min}, split)));
+          hidden = localStorage.getItem("${prefix}.textHidden") === "on";
+        } catch { /* Storage is blocked: the text has its first width. */ }
+        document.getElementById("root").innerHTML = '<div class="model-alone min-h-[100dvh] bg-background"><header class="flex h-14 items-center border-b bg-card/90"></header><main><div class="model-page"' + (hidden ? ' data-text="hidden"' : "") + ' style="--mp-text: ' + width + '%">' + (hidden ? '<div class="mp-text" hidden></div>' : '<div class="mp-text"></div><div class="mp-edge"></div>') + '<div class="mp-drawing"></div></div></main></div>';
+      }
+    </script>`;
+
 // index.html is archline's; the other builds swap what is not theirs, before any script runs (spec 076 FR-018, FR-024).
 // frontline's build also starts from its own entry, so archline's engine in main.tsx stays out of it (spec 075 FR-004).
 const SWAPS: Record<string, [string | RegExp, string][]> = {
@@ -259,6 +278,7 @@ const SWAPS: Record<string, [string | RegExp, string][]> = {
     ["/favicon.svg", "/src/icons/productline.svg"],
     [/(<meta name="description" content=")[^"]*/, "$1productline is one app for an event model, its architecture and its screens."],
     ['<meta name="color-scheme" content="light" />', MODE_FIRST],
+    ['<div id="root"></div>', modelFrame("productline.v1.ui")],
   ],
   eventline: [
     ['<html lang="en">', '<html lang="en" data-app="eventline">'], // the scope of eventline.css
@@ -267,6 +287,7 @@ const SWAPS: Record<string, [string | RegExp, string][]> = {
     ["/favicon.svg", "/src/icons/eventline.svg"],
     [/(<meta name="description" content=")[^"]*/, `$1${EVENTLINE_SAYS}`],
     ['<meta name="color-scheme" content="light" />', EVENTLINE_MODE_FIRST],
+    ['<div id="root"></div>', modelFrame("eventline.app")],
   ],
   frontline: [
     ['<html lang="en">', '<html lang="en" class="fl">'], // the scope of frontline-parts.css
