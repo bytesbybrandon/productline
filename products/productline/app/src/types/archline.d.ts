@@ -223,6 +223,8 @@ declare module "archline-axi" {
     detail?: string;
     /** The commands it has that only policies name, so the model writes nothing about them. */
     unwritten?: string[];
+    /** The read models whose queries a function answers for its service. */
+    answers?: string[];
     /** Only a box without sourceRefs has them. */
     reasons?: Reason[];
     /** Sharded read stores of a design with loads only: how many shards the reads need, for which line, and what that counts on. */

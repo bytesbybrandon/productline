@@ -26,7 +26,8 @@ export function ServiceScaling({ view, onScale, onReset, onRuntime }: Props) {
       <h3 id={`${id}-title`} className="text-sm font-semibold">Runs on</h3>
       <p className="text-xs text-muted-foreground">
         Containers follow the loads in the Load tab until you fix a service's count. Functions scale from zero on their own, with one
-        function per command. Serverless in the header makes functions the default; what you choose here are the exceptions.
+        function per command and one for the service's queries. Serverless in the header makes functions the default; what you choose
+        here are the exceptions.
       </p>
       <ul className="space-y-2">
         {view.compute.map((c) => (

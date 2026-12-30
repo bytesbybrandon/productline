@@ -158,7 +158,7 @@ run <service, unit, worker, API or Core> on containers
 run <service, unit, worker, API or Core> on functions { max: <n> }
 ```
 
-- A service on functions is drawn as one function per command.
+- A service on functions is drawn as one function per command, and one more for the queries it answers.
   Each function still stands for its service in the trace.
 - The serverless gateway has no replicas or load balancer.
   Functions have no instance count, so a `scale` line for one is reported as unused (`arch.scale-ignored`).

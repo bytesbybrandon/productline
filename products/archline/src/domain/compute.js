@@ -1,6 +1,6 @@
 // What runs each piece: containers (instances you count) or functions (they scale from zero on their own). The
 // topology sets the default, functions for serverless, and the document's `run` lines make exceptions.
-import { NOT_MODELED, apis, byRole, isMicro, replaceGraph } from './graph.js';
+import { NOT_MODELED, apis, byRole, isMicro, nodeOf, replaceGraph } from './graph.js';
 
 const STORE_ROLES = ['store', 'dedicated-store'];
 
@@ -119,19 +119,72 @@ const limit = (n) => (n.max ? ` ≤${n.max}` : '');
 const loadOf = (text) => (text ? ` · ${text}` : '');
 
 /**
- * Draws functions: a service becomes one function per command; a worker, the API or a service without commands
- * becomes a single function. Last step, so every rule before it still sees one node per service.
+ * The function that answers the queries of a service. It stands for its read models and, as the other functions do, for
+ * the service.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(q + r) where q = its read models, r = refs of the service
+ * - Cyclomatic Complexity (CC): 1 measured (npm run measure); target <= 8
+ * - Branch Coverage: 100% measured (npm run measure, from lcov); target >= 90%
+ * - CRAP Score: 1.0 measured (npm run measure); threshold <= 10
+ * - Caching: nodeOf reads the graph's node index
+ */
+function queriesFunction(g, n, shared) {
+  const answers = g.answers.get(n.id);
+  const names = answers.keys.map((k) => nodeOf(g, k).label);
+  return {
+    id: `${n.id}/fn/@queries`, role: 'function', kind: 'function', label: `${n.short} queries`, service: n.short, detail: `${n.short} function${limit(n)}${loadOf(answers.load)}`,
+    sourceRefs: [...new Set([...names, ...shared])], answers: names,
+  };
+}
+
+/**
+ * Who sends and who takes a `read` or `query` arrow of split services (#543): a command's function sends only its own
+ * reads, and the queries function sends and takes the rest.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(E + R) to group, R = reads of commands; then O(f · r) per read, f = functions of the service, r = read models behind it
+ * - Cyclomatic Complexity (CC): 1 measured (npm run measure), its callbacks at most 9; target <= 8, senders over target
+ * - Branch Coverage: 100% measured (npm run measure, from lcov); target >= 90%
+ * - CRAP Score: 9.0 measured at most (npm run measure); threshold <= 10
+ * - Caching: none
+ */
+function readingSides(g, split, queries, commandReads) {
+  const group = (pairs) => pairs.reduce((m, [k, v]) => m.set(k, (m.get(k) ?? new Set()).add(v)), new Map());
+  const readers = group(commandReads.flatMap((r) => r.keys.map((k) => [k, r.command])));
+  // The read models each service reads, for itself or for another service.
+  const through = group(g.edges.filter((e) => e.label === 'read').map((e) => [e.from, e.to]));
+  const senders = (e) => {
+    const fns = split.get(e.from);
+    const own = queries.get(e.from);
+    if (e.label === 'query') return own && !STORE_ROLES.includes(nodeOf(g, e.to).role) ? [own] : [];
+    if (e.label !== 'read') return [];
+    const reading = [...(through.get(e.to) ?? [e.to])].map((k) => readers.get(k) ?? new Set());
+    const mine = fns.filter((f) => reading.some((commands) => commands.has(f.label)));
+    // A command of another service reads through this one, so more commands read it than this service has.
+    return own && readers.get(e.to)?.size > mine.length ? [...mine, own] : mine;
+  };
+  const takers = (e) => (['read', 'query'].includes(e.label) && queries.has(e.to) ? [queries.get(e.to)] : []);
+  return { senders, takers };
+}
+
+/**
+ * Draws functions: a service becomes one function per command and one for its queries; a worker, the API or a service
+ * without commands becomes a single function. Last step, so every rule before it still sees one node per service.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(N · r · c + E · f²) where r = refs per node, c = commands per service, f = functions per split service
- * - Cyclomatic Complexity (CC): 22 measured (npm run measure), its callbacks at most 8; target <= 8, over target
- * - Branch Coverage: 100% measured (npm run measure, from lcov); target >= 90%
- * - CRAP Score: 22.0 measured (npm run measure); threshold <= 10, over threshold
+ * - Cyclomatic Complexity (CC): 25 measured (npm run measure), its callbacks at most 10; target <= 8, over target
+ * - Branch Coverage: 97% measured (npm run measure, from lcov); target >= 90%
+ * - CRAP Score: 25.0 measured (npm run measure); threshold <= 10, over threshold
  * - Caching: none
  */
-export function expandFunctions(g, commandEvents = {}) {
+export function expandFunctions(g, commandEvents = {}, commandReads = []) {
   const split = new Map();
+  const queries = new Map();
   const nodes = g.nodes.flatMap((n) => {
     if (n.role === 'burst-worker' && g.topology === 'serverless') return [{ ...n, kind: 'function' }];
     if (n.compute !== 'functions') return [n];
@@ -144,7 +197,9 @@ export function expandFunctions(g, commandEvents = {}) {
       ...(n.unwritten?.includes(c) ? { unwritten: [c] } : {}),
     }));
     split.set(n.id, fns);
-    return fns;
+    if (!g.answers?.has(n.id)) return fns;
+    queries.set(n.id, queriesFunction(g, n, shared));
+    return [...fns, queries.get(n.id)];
   });
   if (!split.size) { replaceGraph(g, nodes, g.edges); return g; }
 
@@ -160,6 +215,7 @@ export function expandFunctions(g, commandEvents = {}) {
   const routes = new Map();
   for (const e of g.edges) if (split.has(e.to) && entry.has(e.from) && !e.calls) routes.set(e.to, [...(routes.get(e.to) ?? []), ...e.label.split(', ')]);
   const data = new Set(nodes.filter((n) => STORE_ROLES.includes(n.role)).map((n) => n.id));
+  const { senders, takers } = readingSides(g, split, queries, commandReads);
   for (const e of g.edges) {
     const from = split.get(e.from);
     const to = split.get(e.to);
@@ -169,12 +225,14 @@ export function expandFunctions(g, commandEvents = {}) {
     const recorders = (from ?? []).filter((f) => (data.has(e.to) ? commandEvents[f.label]?.length : e.calls?.includes(f.label) || commandEvents[f.label]?.includes(e.label)));
     // Anything else leaves from every function of a command the model writes out, or from all when it writes none.
     const written = (from ?? []).filter((f) => !f.unwritten);
-    const sources = !from ? [e.from] : [recorders, written, from].find((fs) => fs.length).map((f) => f.id);
+    const sources = !from ? [e.from] : [senders(e), recorders, written, from].find((fs) => fs.length).map((f) => f.id);
     if (!to) { for (const s of sources) add(s, e.to, e.label, e.pull); continue; }
     // The gateway routes each command to its function; a worker or an event reaches the function of its command.
     const routed = entry.has(e.from) && !e.calls;
     const called = to.filter((f) => (routed ? ['route', f.label].some((r) => routes.get(e.to).includes(r)) : f.label === e.label || e.calls?.includes(f.label)));
-    for (const f of called.length ? called : to) for (const s of sources) add(s, f.id, routed && called.length ? f.label : e.label, e.pull);
+    const answering = takers(e);
+    for (const f of answering) for (const s of sources) add(s, f.id, e.label, e.pull);
+    for (const f of [called, answering].some((fs) => fs.length) ? called : to) for (const s of sources) add(s, f.id, routed && called.length ? f.label : e.label, e.pull);
   }
   replaceGraph(g, nodes, [...kept, ...[...edges.values()].map(({ from, to, labels, pull }) => {
     const label = [...labels].join(', ');
