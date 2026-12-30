@@ -1,23 +1,37 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "e939e928f003b61da6d8dc4cb492c366ad829f60b2eb591bfd21bd1ea3597fb8",
-  "source_fingerprint": "c802c0c1d1870b3db6c2f7d5973cfcf58972bd556b3ea51607052831b75156f0",
-  "checkpoint_hash": "491f7f5b2f4f162a2a621edfee1d7f6584847ca40e39b37961d4829b5d8d2892",
+  "plan_hash": "0bd5474f3302bd2d40e10018ca07d7773fd5c8941005562c05ac2fc2f4c8ac26",
+  "source_fingerprint": "8e409c575fa422e57b55a4f19d0c0e451a004118c24c3408f95001b2edb0a551",
+  "checkpoint_hash": "5cb294ba51b1e0aaf6757f8b8c42fec21ff2a1a35d150929fea1d949c3788396",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/eventline/docs/ACTORS.md",
+      "path": "products/productline/README.md",
       "status": "completed",
-      "output_hash": "edb522da6d665ed039cb94c9d9470335e17d5f1c60a832d7ab66134d6129cf58"
+      "output_hash": "9f5047e818ae90fd0507a6bda3d8b69a44b8d4324b678b6f75a13be8d8d0d7f2"
     },
     {
       "id": "OP-002",
       "type": "edit",
-      "path": "products/eventline/docs/EVENT-MODELING.md",
+      "path": "products/eventline/README.md",
       "status": "completed",
-      "output_hash": "7dc56872b6582a47b6cc3387df7c7c237a9963b5548b496df50bf2fa079d03e8"
+      "output_hash": "a49829c9990348b62039a36c00562e94fff47b561fe01bd33be726bf3e130ace"
+    },
+    {
+      "id": "OP-003",
+      "type": "edit",
+      "path": "products/frontline/README.md",
+      "status": "completed",
+      "output_hash": "346f97ea61b2aebef3e4c92e59294975ccfff00c4be614d54969e10c71d0c696"
+    },
+    {
+      "id": "OP-004",
+      "type": "edit",
+      "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
+      "status": "completed",
+      "output_hash": "c897e41476b4340cd7560f1268b776181617cffc35bc3765f6a176531dd933f2"
     }
   ]
 }
