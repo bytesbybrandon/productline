@@ -36,7 +36,8 @@ const Pages = () => (
  */
 const App = () => (
   // The app is served below the Pages site; the base comes from pages.json through Vite.
-  <BrowserRouter basename={import.meta.env.BASE_URL}>
+  // Without transitions the old page never stays up after a click, so the page on screen is always the one the address names.
+  <BrowserRouter basename={import.meta.env.BASE_URL} useTransitions={false}>
     <Pages />
   </BrowserRouter>
 );

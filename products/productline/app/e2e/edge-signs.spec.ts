@@ -101,10 +101,11 @@ test.describe("on a phone", () => {
     await page.goto("./app");
     await page.getByRole("button", { name: "Show design panel" }).tap();
     await page.getByRole("button", { name: "Load", exact: true }).tap(); // twitter-pure
-    await page.getByRole("button", { name: /^Close/ }).first().tap();
     await page.getByRole("button", { name: "Document menu" }).tap();
     await page.getByRole("menuitemradio", { name: "Microservices" }).tap();
     await expect(sign(page, "below")).toBeVisible();
+    // The message about the loaded model stands above the sign (#552).
+    await expect(page.getByText("Loaded twitter-pure", { exact: true })).toBeVisible();
     await signsLeaveNames(page);
   });
 });
