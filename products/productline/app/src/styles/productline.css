@@ -27,6 +27,8 @@ html:root[data-mode="dark"] {
   --background: 228 57% 12%; /* navy #0D1430 */
   --foreground: var(--pl-white);
   --card: var(--background);
+  --popover: var(--background);
+  --popover-foreground: var(--foreground);
   --primary-foreground: var(--pl-ink);
   --accent: 228 50% 32%;
   --destructive-foreground: var(--pl-ink);
@@ -88,11 +90,12 @@ html:root:not([data-mode="dark"]) {
   --edit-quiet: #545a66;
 }
 
-/* On paper, with its buttons, fields and groups of choices, and on what is white in both modes: lists that drop down, and messages. */
+/* On paper, with its buttons, fields and groups of choices, and on what is white in both modes: messages. */
 html:root:not([data-mode="dark"]),
 html:where(:not([data-mode="dark"])) :is(button[role="combobox"], textarea, [role="group"], [role="radiogroup"]).border.bg-background,
 html:where(:not([data-mode="dark"])) :is(input.border, .mb-field),
-html :is([role="menu"], [role="listbox"], [role="tooltip"], .toaster, .mb-names, .me-list, .mb-behind) {
+html:where(:not([data-mode="dark"])) :is([role="menu"], [role="listbox"], [role="tooltip"], .mb-names, .me-list),
+html :is(.toaster, .mb-behind) {
   color-scheme: light;
   --foreground: var(--pl-ink);
   --muted: 216 23% 92%;
@@ -106,7 +109,8 @@ html :is([role="menu"], [role="listbox"], [role="tooltip"], .toaster, .mb-names,
 /* A second button, a field and a group of choices are white only on paper; on navy they are the page's own colour with a thin line, so the main button, which is white, stands out. */
 html:where(:not([data-mode="dark"])) :is(button, textarea, [role="group"], [role="radiogroup"]).border.bg-background,
 html:where(:not([data-mode="dark"])) :is(input.border, .mb-field),
-html :is([role="menu"], [role="listbox"], [role="tooltip"], .toaster, .mb-names, .me-list, .mb-behind) {
+html:where(:not([data-mode="dark"])) :is([role="menu"], [role="listbox"], [role="tooltip"], .mb-names, .me-list),
+html :is(.toaster, .mb-behind) {
   --background: var(--pl-white);
   --card: var(--pl-white);
   --popover: var(--pl-white);
