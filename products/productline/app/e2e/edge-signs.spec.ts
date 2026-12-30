@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { settled } from "./settled";
+import { signsLeaveNames } from "./signs-on-a-phone";
 
 // Issue 516: a sign at each edge that has boxes out of view, with their number.
 const sign = (page: Page, side: string) => page.getByTestId(`edge-sign-${side}`);
@@ -80,14 +81,13 @@ for (const [width, height] of [[1280, 800], [1024, 600]])
 
 test.describe("on a phone", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
-  test("the sign below stands above the tools, is 44 px high, and a tap brings its boxes above them", async ({ page }) => {
+  test("the sign below stands above the tools, and a tap brings its boxes above them", async ({ page }) => {
     await microservices(page);
     // At first all of this small drawing is in view.
     await expect(page.locator("[data-testid^=edge-sign-]")).toHaveCount(0);
     for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Zoom in" }).tap();
     const below = sign(page, "below");
     const at = (await below.boundingBox())!, tools = (await page.locator(".canvas-tools").boundingBox())!;
-    expect(at.height).toBeGreaterThanOrEqual(44);
     expect(at.y + at.height).toBeLessThanOrEqual(tools.y);
     for (let i = 0; i < 9 && (await below.count()); i++) {
       await below.tap();
@@ -95,5 +95,16 @@ test.describe("on a phone", () => {
     }
     await expect(below).toHaveCount(0);
     await expect(sign(page, "above")).toBeVisible();
+  });
+
+  test("no sign hides a name that it could leave in view, is 32 px high and has 44 px to press", async ({ page }) => {
+    await page.goto("./app");
+    await page.getByRole("button", { name: "Show design panel" }).tap();
+    await page.getByRole("button", { name: "Load", exact: true }).tap(); // twitter-pure
+    await page.getByRole("button", { name: /^Close/ }).first().tap();
+    await page.getByRole("button", { name: "Document menu" }).tap();
+    await page.getByRole("menuitemradio", { name: "Microservices" }).tap();
+    await expect(sign(page, "below")).toBeVisible();
+    await signsLeaveNames(page);
   });
 });

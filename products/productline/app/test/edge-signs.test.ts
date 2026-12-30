@@ -1,7 +1,7 @@
 // Issue 516: signs at the canvas's edges for the boxes out of view.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hiddenBoxes, wayTo } from "../src/lib/edge-signs.ts";
+import { clearest, hiddenBoxes, wayTo } from "../src/lib/edge-signs.ts";
 import { NODE_H, NODE_W } from "../src/lib/layout.ts";
 
 const view = { x: 0, y: 0, w: 1000, h: 600 };
@@ -31,4 +31,26 @@ test("a press shows all of a side's boxes, or from the nearest on where they don
   assert.deepEqual(after("below", [{ x: 1500, y: 610 }, { x: -900, y: 700 }]), [true, false]);
   // Nothing moves on an axis that already shows them.
   assert.equal(wayTo("right", [{ x: 1100, y: 100 }], view).y, 0);
+});
+
+test("on a phone the boxes brought into view stand clear of the sign on the opposite side, if there is room", () => {
+  const top = (side: "above" | "below", boxes: { x: number; y: number }[], clear: number) => view.y + wayTo(side, boxes, view, clear).y;
+  const group = [{ x: 0, y: 700 }, { x: 0, y: 700 + 600 - NODE_H - 60 }]; // 540 high, in a view of 600
+  assert.ok(700 - top("below", group, 30) >= 30);
+  // Without the room for both, all of the boxes come first.
+  const seen = top("below", group, 100);
+  assert.ok(seen <= 700 && seen + view.h >= 1240);
+  // More than the view holds: the nearest stands clear.
+  assert.ok(700 - top("below", [{ x: 0, y: 700 }, { x: 0, y: 3000 }], 40) >= 40);
+  assert.ok(top("above", [{ x: 0, y: -300 }, { x: 0, y: -3000 }], 40) + view.h - (-300 + NODE_H) >= 40);
+});
+
+test("a sign stands where it hides no name, then the least of the boxes, and in the middle when that is equal", () => {
+  const at = (x: number) => ({ x, y: 0, w: 80, h: 32 });
+  const places = { start: at(12), middle: at(155), end: at(298) };
+  assert.equal(clearest(places, [], []), "middle");
+  assert.equal(clearest(places, [at(150)], [at(150)]), "start");
+  assert.equal(clearest(places, [at(150), at(0)], [at(150), at(0)]), "end");
+  assert.equal(clearest(places, [], [at(150), { ...at(12), h: 5 }, at(298)]), "start");
+  assert.equal(clearest(places, [at(12), at(155), at(298)], []), "middle");
 });
