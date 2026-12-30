@@ -245,6 +245,39 @@ readmodel UserQuota(userId) = [user-authenticated(userId), request-logged*(userI
 }
 ```
 
+#### Counts and totals
+
+`count(...)` counts events, and `sum(...)` adds up one of their fields, named after a dot.
+Both work in a read model's fields and in a guard.
+
+```eventline
+actor customer
+boundary Show(showId)
+
+customer -> addShow(showId, capacity: number) in Show(showId)
+  --[default]--> [show-added { showId, capacity }]
+
+customer -> buySeats(showId, seats: number) in Show(showId)
+  on [show-added(showId) as show, seats-sold*(showId) as sold]
+  --[sum(sold.seats) + seats > show.capacity]--> reject SHOW_FULL
+  --[default]--> [seats-sold { showId, seats }]
+
+readmodel SeatsSold(showId) = [seats-sold*(showId)] => {
+  showId,
+  sales: count(seats-sold*(showId)),
+  seats: sum(seats-sold*(showId).seats)
+}
+```
+
+| Where | Count | Total |
+|---|---|---|
+| Read model | `count(seats-sold*(showId))` | `sum(seats-sold*(showId).seats)` |
+| Guard, by alias | `count(sold)` | `sum(sold.seats)` |
+| Guard, by event | `count(seats-sold)` | `sum(seats-sold.seats)` |
+
+The event must be one the statement reads ([`unread-event`](./RULES.md#unread-event)), and the field one the event has ([`read-unknown-field`](./RULES.md#read-unknown-field)).
+Everything else is plain words that nothing checks: a `+` or `<` around a total, and other values such as `latest price`.
+
 #### Update modes
 
 `@update` says how a read model keeps up with its events:

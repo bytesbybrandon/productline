@@ -247,18 +247,25 @@ const valued = (args) => (args.includes(':') ? splitTop(args).map((p) => /^([A-Z
 const CALC = /\b(count|sum)\(\s*([A-Za-z_][\w-]*)\*?\s*(?:\([^()]*\))?\s*(?:\.\s*([A-Za-z_]\w*))?\s*\)/g;
 const calcsIn = (text) => (/\b(?:count|sum)\(/.test(text || '') ? [...text.replace(/"(?:[^"\\]|\\.)*"/g, '""').matchAll(CALC)].map(([, fn, name, field]) => ({ says: fn === 'count' ? 'counts' : 'adds up', name, field })) : []);
 
-/* Every count(...) and sum(...) in a read model's fields and in a guard, with the facts its statement reads and how a message names it. A policy lists no facts. */
+/* Every count(...) and sum(...) in a read model's fields and in a guard, with the facts its statement reads, the read models among them, and how a message names it. A policy lists no facts. */
 const calculations = (model) => [
-  ...model.views.flatMap((v) => v.shape.flatMap((f) => calcsIn(f.expr)).map((c) => ({ ...c, facts: v.sources, who: `Read model "${v.name}"`, where: 'in the brackets after "="', line: v.line }))),
-  ...model.commands.flatMap((c) => c.branches.flatMap((b) => calcsIn(b.guard).map((x) => ({ ...x, facts: c.on, who: `Command "${c.actor} -> ${c.name}"`, where: 'in on [...]', line: b.line })))),
+  ...model.views.flatMap((v) => v.shape.flatMap((f) => calcsIn(f.expr)).map((c) => ({ ...c, facts: v.sources, from: v.sources, who: `Read model "${v.name}"`, where: 'in the brackets after "="', line: v.line }))),
+  ...model.commands.flatMap((c) => c.branches.flatMap((b) => calcsIn(b.guard).map((x) => ({ ...x, facts: c.on, from: c.from, who: `Command "${c.actor} -> ${c.name}"`, where: 'in on [...]', line: b.line })))),
   ...model.policies.flatMap((p) => p.rules.flatMap((r) => calcsIn(r.guard).map((x) => ({ ...x, facts: null, who: `Policy ${policyWho(p)}`, line: p.line })))),
 ];
 
+/* A statement that repeats a calculation is told once. */
+const once = (issues) => [...new Map(issues.map((i) => [`${i.line} ${i.message}`, i])).values()];
+
+/* Whether a read model in this list projects the event, itself or through another read model. */
+const behind = (model, facts, event, seen = new Set()) => model.views.some((v) => facts.some((f) => f.name === v.name) && !seen.has(v) && seen.add(v)
+  && (v.sources.some((s) => s.name === event) || behind(model, v.sources, event, seen)));
+
 /* The event a calculation is about: that of the fact with this alias or name, else the event of this name. Any other name is plain words. */
-function calculated(model, { facts, name }) {
+function calculated(model, { facts, from, name }) {
   const fact = (facts || []).find((f) => f.alias === name) || (facts || []).find((f) => f.name === name);
   const event = fact ? fact.name : name;
-  return model.events.has(event) ? { event, read: Boolean(fact) || !facts } : null;
+  return model.events.has(event) ? { event, read: Boolean(fact) || !facts || behind(model, from, event) } : null;
 }
 
 /**
@@ -267,7 +274,7 @@ function calculated(model, { facts, name }) {
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(a + c·f + m) where a = the text of all sources, on facts, read model fields and guards, c = calculations, f = facts of one statement, m = recordings and declarations with their names, read only when a read gives a value or a calculation names a field (derived by reading the code)
+ * - Complexity: O(a + c·(f + V) + m) where a = the text of all sources, on facts, read model fields and guards, c = calculations, f = facts of one statement, V = read models with their sources, looked through only for an event the statement does not list, m = recordings and declarations with their names, read only when a read gives a value or a calculation names a field (derived by reading the code)
  * - Cyclomatic Complexity (CC): 7 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 7.0 measured; threshold <= 10
@@ -282,10 +289,10 @@ function readFieldIssues(model) {
     if (of && !of.read) out.push(issue('unread-event', `${c.who} ${c.says} "${of.event}", an event it does not read; list it ${c.where}`, c.line));
     else if (of && c.field) reads.push({ event: of.event, name: c.field, said: `${c.who} ${c.says} "${c.field}" of "${of.event}"`, line: c.line });
   }
-  if (!reads.length) return out;
+  if (!reads.length) return once(out);
   const fields = statedFields(model);
-  return [...out, ...reads.filter((r) => lacks(fields.get(r.event), r.name))
-    .map((r) => issue('read-unknown-field', `${r.said}, a field the event does not have${insteadOf(r.name, fields.get(r.event))}`, r.line))];
+  return once([...out, ...reads.filter((r) => lacks(fields.get(r.event), r.name))
+    .map((r) => issue('read-unknown-field', `${r.said}, a field the event does not have${insteadOf(r.name, fields.get(r.event))}`, r.line))]);
 }
 
 /* An event's known payload: a declared field list plus the fields its recordings compute (name: expression), else every field it is recorded with. */

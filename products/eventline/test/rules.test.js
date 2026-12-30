@@ -640,3 +640,21 @@ test('#582: anything else is plain words', () => {
   for (const shape of ['n: sum(seats)', 'n: sum(nothing-here.seats)', 'n: latest price', 'n: sum(seats of all sales)', 'n: "count(refunded)"', 'n: account(refunded)', 'n: max(refunded*(id).seatz)', 'n: sum(sold.seats, refunded)']) assert.deepEqual(calcs(SALES({ shape })), [], shape);
   for (const guard of ['sum(tier.limit) > 9', 'the sum (refunded) is high']) assert.deepEqual(calcs(SALES({ guard })), [], guard);
 });
+
+test('#582: an event that reaches the statement through a read model is read', () => {
+  const PAID = 'clerk -> pay(id, amount)\n  --> [paid { id, amount }]\nreadmodel Payments(id) = [paid*(id)] => { id, amount }\n';
+  assert.deepEqual(calcs(`${PAID}readmodel Totals(id) = [Payments(id)] => { id, n: count(paid*(id)), t: sum(paid*(id).amount) }\n`), []);
+  assert.deepEqual(calcs(`${PAID}readmodel Months(id) = [Payments(id)] => { id }\nreadmodel Years(id) = [Months(id)] => { id, n: count(paid*(id)) }\n`), []);
+  assert.deepEqual(calcs(`${PAID}clerk -> close(id)\n  from [Payments(id) as p]\n  --[sum(paid.amount) > 9]--> reject FULL\n  --[default]--> [closed { id }]\n`), []);
+  assert.deepEqual(calcs(`${PAID}readmodel A(id) = [B(id)] => { id, n: count(paid*(id)) }\nreadmodel B(id) = [A(id)] => { id }\n`).map((f) => f[0]), ['unread-event'], 'two read models that read each other end the search');
+});
+
+test('#582: a name with its context is plain words, and the event is known by its own name', () => {
+  const at = (shape) => calcs(`context Billing {\n  clerk -> pay(id, amount)\n    --> [paid { id, amount }]\n}\ncontext Shop {\n  readmodel T(id) = [paid*(id)] => { id, ${shape} }\n}\n`);
+  for (const shape of ['n: count(paid*(id))', 'n: count(Billing.paid*(id))', 'n: count(Billing.paid)', 'n: sum(Billing.paid*(id).amount)', 'n: sum(Billing.paid.amount)']) assert.deepEqual(at(shape), [], shape);
+});
+
+test('#582: a calculation repeated in one statement is told once', () => { // counting and adding up are two sentences
+  const twice = SALES({ shape: 'a: count(refunded*(id)) - count(refunded*(id)), b: sum(refunded*(id).seats), c: count(refunded), d: sum(sold*(id).seatz), e: sum(sold*(id).seatz) + sum(sold*(id).seat)' });
+  assert.deepEqual(calcs(twice).map(([rule, , line, m]) => [rule, line, /"(\w+)" of/.exec(m)?.[1]]), [['unread-event', 7, undefined], ['unread-event', 7, undefined], ['read-unknown-field', 7, 'seatz'], ['read-unknown-field', 7, 'seat']]);
+});

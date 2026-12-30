@@ -1,44 +1,23 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "95f9ce21aedde06cecf96b71eb44fd734758539f684695a880dc880a6a278f13",
-  "source_fingerprint": "470ea95ab8a37f3bd668194e0e346721aa243fa0e64cf1848bdfceacb1a1c40c",
-  "checkpoint_hash": "16caf68dff07d2afe7422faa85e675d56918be89f7ea3465b6ffd9b3061fec60",
+  "plan_hash": "0e6fa26a7b0a092cad9ba28ff25c56149d72f6e470101f9927dff5536303d779",
+  "source_fingerprint": "602e5a24f60964474b46697d3ef0d4bd6efaeef519174e7cb412b1bbc31d64fc",
+  "checkpoint_hash": "80eba8b91f6d07f1434b74dc8c507d2839d081aa016c64200ece9fc36db492e0",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "AGENTS.md",
+      "path": "products/eventline/docs/LANGUAGE.md",
       "status": "completed",
-      "output_hash": "56982dff1aac3069bbf6187e8c3e82c67bc1c117ef9e1193c3b3194cf2902a9a"
+      "output_hash": "39734cba2aaf6a82485b949be285d0d37519d78ff1ed1d5e8596b77dc42b58b8"
     },
     {
       "id": "OP-002",
       "type": "edit",
-      "path": "README.md",
+      "path": "products/eventline/docs/TWITTER-TRANSLATION.md",
       "status": "completed",
-      "output_hash": "1e8ec102a9aecac65f5526c74eb4a12850e5cd3d93e97f98e4d82630b8e53a4a"
-    },
-    {
-      "id": "OP-003",
-      "type": "edit",
-      "path": "products/eventline/README.md",
-      "status": "completed",
-      "output_hash": "d45fc72325cb2995483bf568a75df1bf72ca5ef1db67f7dc27a7f2c82bd24687"
-    },
-    {
-      "id": "OP-004",
-      "type": "edit",
-      "path": "products/productline/README.md",
-      "status": "completed",
-      "output_hash": "5dc998cdd8f692107d5c86c73bd233bb4a00258df969295df132715376c5b16d"
-    },
-    {
-      "id": "OP-005",
-      "type": "edit",
-      "path": "products/eventline/docs/ARCHITECTURE.md",
-      "status": "completed",
-      "output_hash": "5ecc9243e17e0523d986b5587dd2331ab9da36a7a5a8bd139bbc4fd571fcbc69"
+      "output_hash": "12636fa67d8c69e54305ccd3b7905e85ade8d1146ba22cc08ce04bf8ef64d4bc"
     }
   ]
 }
