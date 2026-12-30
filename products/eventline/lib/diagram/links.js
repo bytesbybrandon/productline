@@ -285,6 +285,7 @@ function linkProblem(t, entry) {
 
 /**
  * Problems with the @link annotations: what check() reports.
+ * Only a diagram that an @link names is built, so without one a crash in a diagram's builder shows in render, not in check() (decided 2026-11-20).
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
