@@ -93,6 +93,7 @@ An `@accept` for a namespace that is not loaded is counted in `unchecked-namespa
 | [`id-conflict`](#id-conflict) | eventline | core | core | error | references |
 | [`trigger-name`](#trigger-name) | eventline | core | core | warn | triggers |
 | [`service-kind`](#service-kind) | eventline | core | core | warn | attributes |
+| [`repeated-attribute`](#repeated-attribute) | eventline | core | core | warn | attributes |
 | [`worker-kind-conflict`](#worker-kind-conflict) | eventline | core | core | error | references |
 | [`flow-step`](#flow-step) | eventline | core | core | error | references |
 | [`ambiguous-name`](#ambiguous-name) | eventline | core | core | error | references |
@@ -681,6 +682,30 @@ Category: attributes.
 A service kind says what sort of component it is, and only api, worker, scheduler and gateway are defined, so the diagrams cannot show any other value.
 
 How to fix it: Use one of api, worker, scheduler or gateway, or remove kind.
+
+### repeated-attribute
+
+**A block writes one value twice.**
+Severity: warn.
+Category: attributes.
+
+A description, a role, a data-classification, any other key: value line, or a value inside the braces of an actor, service or worker holds one value, so of two in one block only the last one counts.
+The same goes for one external system with two roles.
+Several lines of external, publishes or constraint add up and are fine.
+
+How to fix it: Keep one, or write both in one value, as in data-classification: pii, pci.
+
+Instead of:
+
+```text
+actor customer { auth: oauth2, tier: free, auth: saml }
+```
+
+write:
+
+```text
+actor customer { auth: saml, tier: free }
+```
 
 ### worker-kind-conflict
 
