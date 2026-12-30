@@ -330,8 +330,8 @@ export async function show(box: HTMLElement, name: string, cut: (name: string) =
   if (!g) throw new Error("this browser draws no canvas");
   const phone = matchMedia("(max-width: 899px)");
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  // A canvas does not wait for its fonts by itself.
-  await Promise.all([`600 20px ${MONO}`, `400 20px ${MONO}`, `720 20px ${DISPLAY}`, `600 20px ${SANS}`].map((font) => document.fonts.load(font)));
+  // A canvas does not wait for its fonts by itself. One that fails to load leaves the next font in its list.
+  await Promise.allSettled([`600 20px ${MONO}`, `400 20px ${MONO}`, `720 20px ${DISPLAY}`, `600 20px ${SANS}`].map((font) => document.fonts.load(font)));
 
   let view: View = "Corner";
   let color = colors();
