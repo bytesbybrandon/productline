@@ -35,15 +35,16 @@
     "id": "billing",
     "title": "Billing",
     "minutes": 45,
-    "scenario": "Design the billing side of a subscription product. Customers receive invoices, and an administrator can refund them, but only once. Customers who fall behind should be reminded on a schedule, and they also get an email when a new invoice appears. Some of this work is not built yet, and your model should show that.",
+    "scenario": "Design the billing side of a subscription product. Customers receive invoices, and an outside payment provider tells you when one is paid. An administrator can refund a paid invoice, but only once. Customers who fall behind should be reminded on a schedule, at most once a week, and they also get an email when a new invoice appears. Some of this work is not built yet, and your model should show that.",
     "requirements": [
       { "id": "open-invoice", "text": "A customer can open an invoice for an amount, and a non-positive amount is refused.", "covers": ["openInvoice", "invoice-opened"] },
-      { "id": "refund", "text": "An administrator can refund an invoice.", "covers": ["refundInvoice", "invoice-refunded"] },
+      { "id": "payment", "text": "A payment notice marks the invoice as paid, and a repeated notice is refused.", "covers": ["recordPayment", "invoice-paid"] },
+      { "id": "refund", "text": "An administrator can refund a paid invoice.", "covers": ["refundInvoice", "invoice-refunded"] },
       { "id": "refund-once", "text": "An invoice cannot be refunded twice.", "covers": ["refundInvoice", "invoice-refunded"] },
       { "id": "invoice-state", "text": "Anyone can look up the current state of an invoice.", "covers": ["InvoiceStatus"] },
-      { "id": "overdue-list", "text": "There is a list of accounts with overdue invoices and how late each one is.", "covers": ["OverdueInvoices"] },
-      { "id": "reminders", "text": "Overdue accounts are reminded automatically on a schedule.", "covers": ["OverdueInvoices"] },
-      { "id": "invoice-email", "text": "A customer is emailed when a new invoice is opened.", "covers": ["invoice-opened"] }
+      { "id": "overdue-list", "text": "There is a list of accounts with overdue invoices and how late each one is, and a paid invoice leaves it.", "covers": ["OverdueInvoices", "invoice-paid"] },
+      { "id": "reminders", "text": "Overdue accounts are reminded automatically on a schedule, at most once a week.", "covers": ["OverdueInvoices", "sendReminder", "reminder-sent"] },
+      { "id": "invoice-email", "text": "A customer is emailed once when a new invoice is opened.", "covers": ["invoice-opened", "sendInvoiceEmail"] }
     ],
     "reference": "billing.dsl"
   },

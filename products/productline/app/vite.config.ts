@@ -258,6 +258,13 @@ function routeCopies(routes: readonly string[]): Plugin {
 // What the CLI prints, for the docs page, so the page holds no copy of a command (spec 077 FR-002).
 const cli = (arg: string) => JSON.stringify(execFileSync(process.execPath, [path.join(frontlineEngine, "bin/frontline-axi.mjs"), arg], { encoding: "utf8" }).trim());
 
+// eventline's engine reads its version from its package.json; the rest of that file, with its measurements, stays out of the page.
+const engineVersion: Plugin = {
+  name: "engine-version",
+  enforce: "pre",
+  load: (id) => (id.endsWith("/eventline-axi/package.json") || id === eventline("package.json") ? JSON.stringify({ version: JSON.parse(fs.readFileSync(id, "utf8")).version }) : undefined),
+};
+
 // Each build's base, route copies and output folder.
 const BUILDS = {
   archline: { base: pages.archline, routes: ROUTES, outDir: "dist" },
@@ -285,7 +292,7 @@ export default defineConfig(({ mode }) => {
     define: { __SITE_BASE__: JSON.stringify(pages.site), __ARCHLINE_BASE__: JSON.stringify(pages.archline), __EVENTLINE_BASE__: JSON.stringify(pages.root), __FRONTLINE_BASE__: JSON.stringify(pages.frontline), ...(build === "frontline" && { __FRONTLINE_HELP__: cli("help"), __FRONTLINE_VERSION__: cli("--version") }) },
     // The manifest lets scripts/check-route-weights.mjs follow each route's chunks (spec 010 SC-007).
     build: { manifest: true, outDir },
-    plugins: [pageSwaps(build), react(), routeCopies(routes), moduleGraphCheck(build), ...(build === "productline" ? [noTextDiagrams] : [])],
+    plugins: [engineVersion, pageSwaps(build), react(), routeCopies(routes), moduleGraphCheck(build), ...(build === "productline" ? [noTextDiagrams] : [])],
     // The kept files are UMD: prebundled, the dev server reads them as CommonJS, as the build does (spec 074 FR-003).
     optimizeDeps: { include: Object.keys(KEPT) },
     resolve: {

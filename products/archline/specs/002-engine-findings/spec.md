@@ -16,7 +16,7 @@ The owner decided three open questions on 2026-12-17 (see Clarifications); the r
 These hold for every rule in this spec.
 
 - **Arrow direction** (amended 2026-12-21 by spec 004, the Dyad standard): every edge points from the node that starts the interaction; a request, command, query or read points from the caller to the callee; an edge started by its head node is a pull (`pull: true`, drawn dashed): event triggers from a bus or event store, `project` into a read model, `dequeue`, and `outbox events`.
-- **The owner of a command**: in a monolith, the API; in microservices, the service for the command's context, else its boundary; a command with neither, or a command a worker calls that no service declares, belongs to the core service.
+- **The owner of a command**: in a monolith, the API; in microservices, the service for the command's context, else its boundary; a command with neither belongs to the core service. (Amended 2026-12-29 by spec 015: a command that only policies name belongs to the context of the policy that sends it, and to the core service when that policy has none.)
 - **The core service**: exists in microservices whenever a command, worker call, policy or read model falls back to it under these rules, and is dropped otherwise; the microservices baseline with no model has it.
 - **The owner of a policy**: the service for the policy's context, else the service that owns the command it calls, else the service whose commands record the same events it records, else the service that records its trigger event, else the core service; in a monolith, the API. (Amended 2026-12-17 after the second review, N2.)
 - **The owner of a read model**: the service for its context, else the service that records the most distinct events among its sources, ties going to the service listed first in the model; a read model with no recorded sources belongs to the core service; in a monolith, the API.
@@ -105,7 +105,7 @@ A person opening archline with no model sees a service that writes and reads its
 - A worker name that differs only in case from an issuer is the same element.
 - Every service has a fixed count: a burst adds queues and consumers but no autoscaling.
 - A service may be in at most one `group` or `unit` (today's `.arch` rule stays); a unit member cannot also be in a store group.
-- A twitter-style model where every command has a context: the core service still exists when a worker calls an undeclared command.
+- A twitter-style model where every command has a context: the core service still exists when a worker outside every context calls an undeclared command. (Amended 2026-12-29 by spec 015.)
 
 ## Requirements *(mandatory)*
 

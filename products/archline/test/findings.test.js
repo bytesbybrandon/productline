@@ -146,9 +146,10 @@ test('B16: an imported split design draws an outbox relay only for a store somet
   assert.deepEqual(v.nodes.filter((n) => n.role === 'outbox-relay').map((n) => n.label).sort(), ['TweetFeed Outbox Relay', 'UserFollows Outbox Relay', 'UserTimeline Outbox Relay']);
 });
 
-// #275: a relay line on a store that gets no relay, because nothing writes it, is warned about, once per store.
+// #275: a relay line on a store that gets no relay, because nothing writes it, is warned about, once per store. Since
+// spec 015 there is no such store, so unknown-reference reports the line, with the reason, and relay-unwritten is gone.
 test('B16: a relay line on a store nothing writes is warned about', () => {
-  const unwritten = (doc) => parseArch(doc.arch, archReferences(doc.draft)).diagnostics.filter((d) => d.rule === 'relay-unwritten');
+  const unwritten = (doc) => parseArch(doc.arch, archReferences(doc.draft)).diagnostics.filter((d) => d.rule === 'unknown-reference');
   const targetOf = (doc, d) => doc.arch.split('\n')[d.source.line - 1].match(/^primary (\S+)/)[1];
   const ghost = '\nreadmodel Ghosts(id) = [ghost-seen(id)] => { id }\n\nmystery-happened { id }\n  -> ghost-worker -> [\n    ghost-seen { id }\n  ]\n';
   // Commands that record nothing write no store at all.
@@ -160,21 +161,29 @@ test('B16: a relay line on a store nothing writes is warned about', () => {
       const base = api.importInto(style('eda', 'state', topology), text, 'x');
       const doc = api.lines(base, ...['Core', ...base.draft.services.map((sv) => sv.label)].map((n) => `primary ${n} { relay: cdc }`));
       const v = view(doc);
-      const idle = v.nodes.filter((n) => n.role === 'store' && !from(v, n.id).some((e) => roleOf(v, e.to) === 'outbox-relay')).map((n) => n.primary).sort();
+      // Such a service has no store at all (spec 015 A9), so every store there is has its relay.
+      const stores = v.nodes.filter((n) => n.role === 'store');
+      assert(stores.every((n) => from(v, n.id).some((e) => roleOf(v, e.to) === 'outbox-relay')), s);
+      const holders = ['Core', ...base.draft.services.map((sv) => sv.label)].map((n) => serviceKey(n));
+      const idle = holders.filter((k) => !stores.some((n) => n.primary === k)).sort();
       const warnings = unwritten(doc);
       assert.deepEqual(warnings.map((d) => serviceKey(targetOf(doc, d))).sort(), idle, s);
-      assert(warnings.every((d) => d.severity === 'warn'), s);
+      assert(warnings.every((d) => d.severity === 'warn' && /^(\S+ records no events, so it has no store|every command stands in a service, so there is no Core Service), and this line isn't used$/.test(d.message)), s);
     }
   }
   const tw = api.lines(imported('twitter-pure', { persistence: 'state', topology: 'microservices' }), 'primary Core { relay: cdc }', 'primary TweetFeed { relay: polling }');
-  assert.deepEqual(unwritten(tw).map((d) => d.message), ['Core has no outbox relay: no command or policy writes its store']);
-  // A unit's line configures its members' stores, which are written.
-  assert.deepEqual(unwritten(api.lines(tw, 'unit Social { services: TweetFeed, UserTimeline }', 'primary Social { relay: cdc }')).map((d) => d.message), ['Core has no outbox relay: no command or policy writes its store']);
+  assert.deepEqual(unwritten(tw).map((d) => d.message), ["Core records no events, so it has no store, and this line isn't used"]);
+  // A unit's line configures its members' stores, which are written; its member's own line is told to use it.
+  assert.deepEqual(unwritten(api.lines(tw, 'unit Social { services: TweetFeed, UserTimeline }', 'primary Social { relay: cdc }')).map((d) => d.message), ["Core records no events, so it has no store, and this line isn't used", 'TweetFeed uses the store of Social; write primary Social instead']);
   // The baseline has no model to say what writes, so it keeps its relay (B16).
   assert.deepEqual(unwritten(api.lines(style('eda', 'state', 'microservices'), 'primary Core { relay: cdc }')), []);
-  // Elsewhere the store has a relay, or relay-unused already names the line.
+  // A group or unit without a store, and a service in it, are each told why.
+  const idle = api.lines(api.importInto(style('eda', 'state', 'microservices'), `${quiet}\ncontext Billing {\n  boundary Bill(billId)\n\n  Customer -> sendBill(billId: id) in Bill(billId)\n    --[default]--> reject CLOSED\n}\n`, 'x'), 'unit Back { services: Orders, Billing }');
+  assert.deepEqual(unwritten(api.lines(idle, 'primary Back { relay: cdc }')).map((d) => d.message), ["no service of Back records events, so it has no store, and this line isn't used"]);
+  assert.deepEqual(unwritten(api.lines(idle, 'primary Orders { relay: cdc }')).map((d) => d.message), ['Orders uses the store of Back; write primary Back instead']);
+  // A monolith has the one store. In the other split styles the line has no store either, whatever its relay.
   for (const [mode, persistence, topology] of [['eda', 'state', 'monolith'], ['eda', 'event-sourced', 'microservices'], ['request-response', 'state', 'microservices']]) {
-    assert.deepEqual(unwritten(api.lines(imported('twitter-pure', { mode, persistence, topology }), 'primary Core { relay: cdc }')), [], `${mode} ${persistence} ${topology}`);
+    assert.deepEqual(unwritten(api.lines(imported('twitter-pure', { mode, persistence, topology }), 'primary Core { relay: cdc }')).map((d) => d.message), topology === 'monolith' ? [] : ["Core records no events, so it has no store, and this line isn't used"], `${mode} ${persistence} ${topology}`);
   }
 });
 
@@ -197,11 +206,10 @@ test('#280: a policy chained on another policy writes the store of that policy\'
     // Only the loop writes the Core Service's store, so it keeps its relay and nothing warns.
     const core = v.nodes.find((n) => n.role === 'store' && n.primary === 'el:microservice:core');
     assert(to(v, core.id).some((e) => e.label.split(', ').includes('write')), topology);
-    assert.deepEqual(warned(api.lines(base, 'primary Core { relay: cdc }'), 'relay-unwritten'), [], topology);
+    assert.deepEqual(warned(api.lines(base, 'primary Core { relay: cdc }'), 'unknown-reference'), [], topology);
     const quiet = api.importInto(style('eda', 'state', topology), tw.replace(loop, ''), 'x');
-    assert.deepEqual(warned(api.lines(quiet, 'primary Core { relay: cdc }'), 'relay-unwritten').length, 1, topology);
-    const qv = view(quiet);
-    assert(!to(qv, qv.nodes.find((n) => n.role === 'store' && n.primary === 'el:microservice:core').id).some((e) => e.label.split(', ').includes('write')), topology);
+    assert.deepEqual(warned(api.lines(quiet, 'primary Core { relay: cdc }'), 'unknown-reference').length, 1, topology);
+    assert(!view(quiet).nodes.some((n) => n.role === 'store' && n.primary === 'el:microservice:core'), topology);
   }
   // A draft without services, unbound commands or their events: the Core Service runs everything and nothing is written.
   assert.deepEqual([writeOwnership({}).core, [...writeOwnership({}).written]], [true, []]);

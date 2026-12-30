@@ -50,10 +50,35 @@ test("event-driven state-stored microservices get one outbox relay per store", a
   for (const name of ["TweetFeed", "UserTimeline", "UserFollows"]) {
     await expect(nodes.getByRole("button", { name: new RegExp(`^${name} Outbox Relay`) })).toBeVisible();
   }
-  // The Core Service takes the call no service owns (sendLikeNotification) but writes nothing, so its store gets no relay (spec 009 B16, #273).
-  await expect(nodes.getByRole("button", { name: /^Core Database/ })).toBeVisible();
-  await expect(nodes.getByRole("button", { name: /Outbox Relay/ })).toHaveCount(3);
-  await expect(nodes.getByRole("button", { name: /^Core Outbox Relay/ })).toHaveCount(0);
+});
+
+test("a command that only a policy names is not modeled, has no store, and Trace says so", async ({ page }) => {
+  await page.goto("./app");
+  const nodes = page.getByTestId("node-list");
+  await page.getByRole("radio", { name: "Microservices" }).click();
+  await page.getByRole("radio", { name: "State-stored" }).click();
+  await page.getByRole("tab", { name: "Model" }).click();
+  await page.getByTestId("eventline-text").fill(
+    [
+      "actor Customer",
+      "context Payments {",
+      "  customer -> pay(orderId)",
+      "    --[default]--> [paid { orderId }]",
+      "}",
+      "context Receipts {",
+      "  paid { orderId } -> mailer -> sendReceipt(orderId)",
+      "}",
+    ].join("\n"),
+  );
+
+  await expect(nodes.getByRole("button", { name: /^Payments Outbox Relay/ })).toBeVisible();
+  await expect(nodes.getByRole("button", { name: /Outbox Relay/ })).toHaveCount(1);
+  // Nothing is recorded for it, so there is no store and no relay (spec 015 A9).
+  await expect(nodes.getByRole("button", { name: /^Receipts (Database|Outbox Relay)/ })).toHaveCount(0);
+  await expect(nodes.getByRole("button", { name: /^Core / })).toHaveCount(0);
+  await nodes.getByRole("button", { name: /^Receipts Service/ }).click();
+  await expect(page.getByTestId("node-details")).toContainText("not modeled");
+  await expect(page.getByTestId("unwritten")).toHaveText("sendReceipt is only named by a policy. The model does not write it out, so nothing is recorded for it.");
 });
 
 test("microservices follow eventline contexts before boundaries", async ({ page }) => {

@@ -1103,7 +1103,7 @@
   function templates(c) {
     if (c.after.split('\n')[0].trim()) return [];
     var s = c.statement, before = s.before;
-    var checks = before && (/^(?:view|readmodel|scenario)$/.test(before.word) || (!before.word && /^[\w-]+\s*->\s*\w+(?:-\w+)*(?![\w-]|\s*->)/.test(c.text.slice(before.start, before.end))));
+    var checks = before && before.context === s.context && (/^(?:view|readmodel|scenario)$/.test(before.word) || (!before.word && /^[\w-]+\s*->\s*\w+(?:-\w+)*(?![\w-]|\s*->)/.test(c.text.slice(before.start, before.end))));
     return SNIPPETS.filter(function (t) {
       if (t.label === 'scenario' || (s.next && s.next.word === 'scenario')) return checks && t.label === 'scenario';
       if (t.label === 'system' && /^\s*system\s+[A-Za-z_]/m.test(c.text)) return false;

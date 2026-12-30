@@ -1,6 +1,6 @@
 // How many instances take the traffic and what spreads it over them, and the copies that keep the design running when a
 // zone is lost. The entry tier (role 'api') is the API in a monolith and the API gateway in split topologies.
-import { addNode, addEdge, addScaled, apis, one, dropEdges, apiLabel, byRole, storeOwners, scoped, setInstances, addGroup, nodeOf } from './graph.js';
+import { addNode, addEdge, addScaled, apis, one, dropEdges, apiLabel, byRole, storeOwners, scoped, setInstances, addGroup, nodeOf, noteCause } from './graph.js';
 
 /**
  * Whether the node with this id is a client outside the system.
@@ -77,9 +77,9 @@ export function scaleApi(g, count) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(1)
- * - Cyclomatic Complexity (CC): 2 measured; target <= 8
- * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 2.0 measured; threshold <= 10
+ * - Cyclomatic Complexity (CC): 2 measured (npm run measure); target <= 8
+ * - Branch Coverage: 100% measured (npm run measure, from lcov); target >= 90%
+ * - CRAP Score: 2.0 measured (npm run measure); threshold <= 10
  * - Caching: the graph index
  */
 function copyReadModel(g, rm, placedIn) {
@@ -88,6 +88,7 @@ function copyReadModel(g, rm, placedIn) {
   const id = `${holder.id}/replicas`;
   addScaled(g, { id, role: 'read-store-replica', kind: 'database', label: `${holder.label} Replica` }, 1);
   addEdge(g, holder.id, id, 'replicate');
+  noteCause(g, id, { zones: true });
 }
 
 /**

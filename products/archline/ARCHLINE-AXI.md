@@ -34,7 +34,7 @@ npx archline-axi check shop.dsl
 # The architecture as nodes and edges
 npx archline-axi graph shop.dsl
 
-# Traffic, burst, availability, response time, zones, services, replicas, caches and queues
+# Traffic, burst, availability, response time, zones, services, replicas, shards, caches and queues
 npx archline-axi metrics shop.dsl
 
 # Every rule, keyed by id, with its severity, category and title (-f json adds why and fix)
@@ -74,6 +74,7 @@ The language of `.arch` text is in [docs/design/archline-extension.md](docs/desi
 
 `check` prints one row per finding, with `severity`, `rule`, `message` and the sidecar's `line`, which is blank for a finding about the whole design.
 A line that names something the model lacks is an `unknown-reference` warning, and the line stays in the text.
+So is a line for a store or a Core Service that the design does not have, such as `primary Receipts` when Receipts records no events; the message gives the reason.
 An error in the text has rule `parse`, which `rules` does not list, since it is not one of archline's rules but the parser's.
 Some errors depend on the model, such as `C: InvoiceStatus` when `InvoiceStatus` is a read model.
 The parser stops at the first error, so fix it and run `check` again.
@@ -95,6 +96,10 @@ npx archline-axi graph shop.dsl -f json
 
 Every command takes `-f, --format`, and any other value is refused with exit 2.
 `graph -f json` prints `{ nodes, edges }` with every field archline computes, and `check -f json` prints the findings with their `namespace`, `tier`, `category` and `source`.
+In `graph`, a box whose detail is `not modeled` stands for commands that only a policy names, and its `unwritten` lists them.
+A box without names of the model has `reasons` instead: why it is there, with the `.arch` statement and its line when one says so.
+A sharded store of a design with loads has `shards`: about how many its reads need, for which line, and what the number counts on.
+In `metrics`, `shards` is the sum over the stores, and `null` without a number.
 `draft` prints the text itself in TOON and text, and `{ "arch": ... }` in JSON.
 `export` prints the document in every format; with `-o`, it prints `wrote` and `format` in the chosen format.
 

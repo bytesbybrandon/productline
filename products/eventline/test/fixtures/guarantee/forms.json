@@ -1448,6 +1448,101 @@
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#translation-no-dedupe",
     "namespace": "eventline",
     "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "unwritten-command",
+    "category": "references",
+    "profile": "opinionated",
+    "message": "policy on \"order-placed\" sends \"ship\", which no statement writes out, so the model does not say what it records. Write it: fulfilment-worker -> ship(...) with its --[default]--> [event] branch",
+    "line": 43,
+    "endLine": 43,
+    "subject": {
+     "kind": "policy",
+     "name": "order-placed",
+     "line": 43,
+     "endLine": 43
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unwritten-command",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "unwritten-command",
+    "category": "references",
+    "profile": "opinionated",
+    "message": "policy from [OrdersToShip] sends \"pack\", which no statement writes out, so the model does not say what it records. Write it: packer -> pack(...) with its --[default]--> [event] branch",
+    "line": 45,
+    "endLine": 45,
+    "subject": {
+     "kind": "policy",
+     "name": "from [OrdersToShip]",
+     "line": 45,
+     "endLine": 45
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unwritten-command",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "unwritten-command",
+    "category": "references",
+    "profile": "opinionated",
+    "message": "policy Notify sends \"notify\", which no statement writes out, so the model does not say what it records. Write it: notifier -> notify(...) with its --[default]--> [event] branch",
+    "line": 49,
+    "endLine": 49,
+    "subject": {
+     "kind": "policy",
+     "name": "policy Notify",
+     "line": 48,
+     "endLine": 49
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unwritten-command",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "unwritten-command",
+    "category": "references",
+    "profile": "opinionated",
+    "message": "policy on \"cron \"0 * * * *\"\" sends \"report\", which no statement writes out, so the model does not say what it records. Write it: reporter -> report(...) with its --[default]--> [event] branch",
+    "line": 54,
+    "endLine": 54,
+    "subject": {
+     "kind": "policy",
+     "name": "cron \"0 * * * *\"",
+     "line": 53,
+     "endLine": 54
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unwritten-command",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "unwritten-command",
+    "category": "references",
+    "profile": "opinionated",
+    "message": "policy on \"readmodel\" sends \"list\", which no statement writes out, so the model does not say what it records. Write it: lister -> list(...) with its --[default]--> [event] branch",
+    "line": 55,
+    "endLine": 55,
+    "subject": {
+     "kind": "policy",
+     "name": "readmodel",
+     "line": 55,
+     "endLine": 55
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unwritten-command",
+    "namespace": "eventline",
+    "tier": "core"
    }
   ],
   "slicerm": [
@@ -1728,6 +1823,101 @@
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#translation-no-dedupe",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "unwritten-command",
+    "category": "references",
+    "profile": "opinionated",
+    "message": "policy on \"order-placed\" sends \"ship\", which no statement writes out, so the model does not say what it records. Write it: fulfilment-worker -> ship(...) with its --[default]--> [event] branch",
+    "line": 43,
+    "endLine": 43,
+    "subject": {
+     "kind": "policy",
+     "name": "order-placed",
+     "line": 43,
+     "endLine": 43
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unwritten-command",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "unwritten-command",
+    "category": "references",
+    "profile": "opinionated",
+    "message": "policy from [OrdersToShip] sends \"pack\", which no statement writes out, so the model does not say what it records. Write it: packer -> pack(...) with its --[default]--> [event] branch",
+    "line": 45,
+    "endLine": 45,
+    "subject": {
+     "kind": "policy",
+     "name": "from [OrdersToShip]",
+     "line": 45,
+     "endLine": 45
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unwritten-command",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "unwritten-command",
+    "category": "references",
+    "profile": "opinionated",
+    "message": "policy Notify sends \"notify\", which no statement writes out, so the model does not say what it records. Write it: notifier -> notify(...) with its --[default]--> [event] branch",
+    "line": 49,
+    "endLine": 49,
+    "subject": {
+     "kind": "policy",
+     "name": "policy Notify",
+     "line": 48,
+     "endLine": 49
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unwritten-command",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "unwritten-command",
+    "category": "references",
+    "profile": "opinionated",
+    "message": "policy on \"cron \"0 * * * *\"\" sends \"report\", which no statement writes out, so the model does not say what it records. Write it: reporter -> report(...) with its --[default]--> [event] branch",
+    "line": 54,
+    "endLine": 54,
+    "subject": {
+     "kind": "policy",
+     "name": "cron \"0 * * * *\"",
+     "line": 53,
+     "endLine": 54
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unwritten-command",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "unwritten-command",
+    "category": "references",
+    "profile": "opinionated",
+    "message": "policy on \"readmodel\" sends \"list\", which no statement writes out, so the model does not say what it records. Write it: lister -> list(...) with its --[default]--> [event] branch",
+    "line": 55,
+    "endLine": 55,
+    "subject": {
+     "kind": "policy",
+     "name": "readmodel",
+     "line": 55,
+     "endLine": 55
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#unwritten-command",
     "namespace": "eventline",
     "tier": "core"
    },

@@ -313,5 +313,7 @@ test('the short forms have the places of the long ones (spec 098)', () => {
   assert.deepEqual(offered('guest -> pay\n  --> [paid]\n  --[|'), ['always']);
   assert.ok(offered('guest -> pay\n  --> [paid]\nsc|').includes('scenario'));
   assert.ok(!offered('paid -> mailer -> send\nsc|').includes('scenario'));
+  assert.ok(offered('context A {\n  guest -> pay\n    --> [paid]\n  sc|\n}').includes('scenario'));
+  assert.ok(!offered('context A {\n  guest -> pay\n    --> [paid]\n}\nsc|').includes('scenario'), 'the context is closed');
   assert.deepEqual(offered('guest -> pay @returns(|)\n  --> [paid]'), ['paid']);
 });

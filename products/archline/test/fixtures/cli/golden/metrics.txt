@@ -6,6 +6,7 @@ metrics:
   zones: 0
   services: 2
   replicas: 0
+  shards: null
   hasCache: true
   hasQueue: false
-  components: 14
+  components: 13
