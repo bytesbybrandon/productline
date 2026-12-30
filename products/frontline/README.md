@@ -35,7 +35,7 @@ Above the gaps, a bar has one cell for each check, and the text says how many pa
 Play walks a flow of the model screen by screen, with the button to press marked; a stop with no screen says why, and a model with no `flow` line has nothing to play.
 Full design draws the same screens as people would see them, in frontline's plain theme or in the look of a tokens file, and its last tab is the page that `design` writes.
 Each model has a tokens file of its own: open or drop a `.json` file, or start from the one the app writes.
-Edit here, in the Tokens file menu, opens that file beside the screens, with a picker for each color; the screens follow as you type, and a text with a problem is not applied until it is fixed.
+Edit look opens that file beside the screens, or a new one when the model has none, with a picker for each color; the screens follow as you type, and a text with a problem is not applied until it is fixed.
 The tokens file changes only the drawn screens, never the app around them, and a file with a problem is refused with every problem named.
 Models and their tokens files are kept only in the browser that made them, apart from the models of eventline, archline and productline.
 The first change to an example makes a copy, and Download saves a model as a `.dsl` file, which is how it moves to another app or browser; the tokens file has a Download of its own.
