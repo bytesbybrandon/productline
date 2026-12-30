@@ -26,6 +26,8 @@ The [plan](plan.md) has the build, the tests, what is deleted and the order of p
 - **FR-002**: These MUST be productline's own components, not copies, so that a change to one of them reaches both apps.
 - **FR-003**: Nothing in the app may show or add Architecture or Screens.
   The switch between the sides, the panel "What each side says", "Bring in from archline", and opening `.arch` and design tokens files are left out.
+  The title above the drawing, "Model" with "What does it do?", is not shown either, because the app has one side.
+  It stays as a heading for screen readers.
 - **FR-004**: The address MUST hold what it holds in productline: the model, the diagram, the box, links between diagrams, the context and the checks.
   It never holds a side.
 - **FR-005**: The browser tab says "*name* - eventline", the logo leads to eventline's landing page, and Docs leads to eventline's docs.
@@ -163,6 +165,9 @@ productline's dark mode is a neighbour of this, with navy `#0d1430`, so the two 
   No part gets a second style of its own.
 - **FR-032**: A light and a dark mode, both meeting WCAG 2.2 AA.
   Yellow is never used for text on white.
+- **FR-034**: What productline's own update ([#520](https://github.com/bytesbybrandon/productline/pull/520)) changes MUST hold here too: on a phone the zoom buttons stand in a row under the drawing, the line there says "Press a box to find its lines.", and in the dark mode menus and lists are dark.
+  Here they have eventline's dark colour.
+  The pictures of 2026-12-29 were made before it and show the old way.
 - **FR-033**: A shared link to the app MUST show eventline's name, description and picture.
 
 ### Pictures first

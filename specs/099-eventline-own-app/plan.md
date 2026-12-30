@@ -42,7 +42,8 @@ Today's app uses `site/eventline.js`, built from this repository.
 - One set of shared components then works with one version of the engine.
   With two, a change such as spec 098's new sets of checks would have to work with the old and the new names at once.
 - The cost: a new rule is in the landing page's editor when it is merged, and in the app after a release and a new pin.
-- The switch must therefore not come while the two disagree about the names of the sets ([Spec 098](#spec-098)).
+- The switch must therefore not come while the two disagree about the names of the sets.
+  They agree since [spec 098](#spec-098)'s part 8.
 
 ## Weight
 
@@ -83,7 +84,7 @@ Ceilings in `check-route-weights.mjs`, about 10% over the trial, to be set again
   - the first start with only today's keys in the browser;
   - a record with all three sides: edited, copied as a link, downloaded, exported and deleted;
   - that no word of the page is about Architecture or Screens;
-  - the menu's words, the title, the icon, the modes, axe in both modes, and 320, 390 and 1280 pixels;
+  - the menu's words, the title, the icon, the modes, axe in both modes with the menu open and closed, and 320, 390 and 1280 pixels;
   - one pass each through the text, the drawing, the contexts and the findings, to show that they are connected;
   - practice, with attempts written by today's app: running, paused and finished.
 - **Firefox and WebKit**: the start, saving and practice's timer, as a third project in that configuration.
@@ -131,19 +132,13 @@ The licence itself stays the same, FSL-1.1-MIT.
 | Part of spec 098 | With this spec |
 |---|---|
 | 4, new names of the sets, already on its branch | Goes on as planned. Today's app stays public for a while and must agree with the landing page |
-| 8, productline takes release A | **The switch waits for it.** Then the landing page and the new app know the same sets, and `&p=` in "Open in the app" means the same in both |
+| 8, productline takes release A | Done, so the switch no longer waits for it: the landing page and the new app know the same sets, and `&p=` in "Open in the app" means the same in both |
 | 9, a chosen set survives a reload | Done in both apps. The new app has productline's way |
-| 10, the start set | See below |
+| 10, the start set | Done in the landing page, today's app and productline. The new app has productline's |
 
-Part 10 is one constant each in the landing page's `playground.js`, in today's app and in productline.
-productline's constant is in the shared code, so the new app has it without a change.
+Nothing of it is left to do in today's app, so the two lanes build nothing twice.
 
-- **If part 10 comes after the switch**, its line about `site/app/` falls away.
-  It changes `playground.js` and productline, and nothing is built twice.
-- **If the owner answers its question before the switch**, part 10 also changes the constant in today's app.
-  That is one line and its test, which the deletion later takes away.
-  Neither lane waits for the other.
-- The deletion touches `playground.js`, and so does part 10, so the deletion goes in when no pull request of spec 098 has that file open.
+- The deletion touches `playground.js`, so it goes in when no pull request of spec 098 has that file open.
 - Nobody adds anything new to `site/app/` from now on.
   Part 11 of spec 098 and issue 372 need nothing there.
 
@@ -156,7 +151,7 @@ productline's constant is in the shared code, so the new app has it without a ch
 | 3 | The shared code is given its sides, its menu's items and its words | 2 | Nothing: productline's suite passes unchanged |
 | 4 | The eventline build with its look, its links, the last model, its suite and its ceilings | 3 | Nothing on the public site; `npm run dev` shows it |
 | 5 | Practice in the shared code, shown in eventline's build | 4, and spec 096's first three questions | The same |
-| 6 | **The switch**: the published copy, and the words that name the app | 5, the walk of FR-014, the measurement on a phone profile, spec 098's part 8, and the owner's look at the running build | The new app |
+| 6 | **The switch**: the published copy, and the words that name the app | 5, the walk of FR-014, the measurement on a phone profile, and the owner's look at the running build | The new app |
 | 7 | The deletion | 6, some days on the public site without a report of a lost model | Nothing |
 
 6 changes few files and is taken back by reverting one pull request.
