@@ -111,6 +111,20 @@ test('with links, a box opens the same box on the board, @link can lead to the t
   assert.match(render(linked, 'eventmodel', 'svg', 'light', { links: true }), /href="timeline\.svg#evt:x-done"/);
 });
 
+test('a light and a dark drawing on one page each keep their own arrowheads', () => {
+  const heads = (theme) => {
+    const svg = render(parse(SHOP), 'timeline', 'svg', theme);
+    const colours = new Map([...svg.matchAll(/<marker id="([^"]+)".*?fill="([^"]+)"/g)].map((m) => [m[1], m[2]]));
+    const lines = [...svg.matchAll(/stroke="([^"]+)" stroke-width="1.4" marker-end="url\(#([^)]+)\)"/g)];
+    assert.ok(lines.length);
+    for (const [, stroke, id] of lines) assert.equal(colours.get(id), stroke);
+    return new Set(lines.map((l) => l[2]));
+  };
+  const light = heads('light'), dark = heads('dark');
+  assert.equal(light.size, 2);
+  assert.ok([...light].every((id) => !dark.has(id)));
+});
+
 test('names from the model are escaped', () => {
   const svg = render(parse('actor u\nu -> go(id) @slice("<b>&") @trigger(type=ui, name="<i>")\n  --> [a-b { id }]\n'), 'timeline');
   assert.ok(!/<b>|<i>/.test(svg));

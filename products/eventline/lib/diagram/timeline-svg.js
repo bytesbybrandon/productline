@@ -146,9 +146,9 @@ const footOf = (who, y1) => y1 + (!who || who.kind !== 'screen' ? 64 : who.name 
 /* The black arrows of one step: straight down, and up to the screen that shows a read model. */
 function stepArrows(s, x, g, arrow) {
   const { who } = s, foot = footOf(who, g.y1), line = (from, to) => `M${n1(x)} ${n1(from)}V${n1(to)}`;
-  if (who && s.kind === 'view') arrow(s.id, who.id, line(g.y2, foot + 1), true);
-  else if (who && s.name) arrow(who.id, s.id, line(foot, g.y2 - 1), true);
-  if (s.events.length) arrow(s.name ? s.id : who.id, `evt:${s.events[0]}`, line(s.name ? g.y2 + BOX : foot, g.y3 - 1), true);
+  if (who && s.kind === 'view') arrow(s.id, who.id, line(g.y2, foot + 1), g.ink);
+  else if (who && s.name) arrow(who.id, s.id, line(foot, g.y2 - 1), g.ink);
+  if (s.events.length) arrow(s.name ? s.id : who.id, `evt:${s.events[0]}`, line(s.name ? g.y2 + BOX : foot, g.y3 - 1), g.ink);
 }
 
 /* The grey arrows: from an event to what reads it, and from a read model to the processors that read it. */
@@ -169,18 +169,21 @@ function readArrows(g, arrow) {
 const bandsOf = (g, t) => [[g.y1 - 8, WHO + 16, ['Screens,', 'processors']], [g.y2 - 8, BOX + 16, ['Commands,', 'read models']], [g.y3 - 8, g.rows * STACK + 8, ['Events']]].map(([y, h, label]) => `<rect x="${M}" y="${n1(y)}" width="${n1(g.width - 2 * M)}" height="${n1(h)}" fill="${t.band}"/>`
   + label.map((l, i) => text(M + 8, y + 20 + i * 13, 10.5, t.soft, l)).join('')).join('');
 
+/* An arrowhead is named after its colour: drawings on one page share ids, and the first one's head is drawn for all. */
+const headId = (ink) => `head-${ink.slice(1)}`;
+
 const count = (k, one) => `${k} ${one}${k === 1 ? '' : 's'}`;
 
 /* Draws the timeline as SVG. */
 function renderTimeline(d, opts = {}) {
   const t = THEMES[opts.theme] || THEMES.light;
-  const g = layout(d), pen = boxPen(opts, t, g.bw);
+  const g = { ...layout(d), ink: t.ink }, pen = boxPen(opts, t, g.bw);
   let frames = '', lines = '', at = 0;
-  const arrow = (from, to, path, ink) => { lines += `<g class="ed" data-from="${esc(from)}" data-to="${esc(to)}"><path d="${path}" fill="none" stroke="${ink ? t.ink : t.line}" stroke-width="1.4" marker-end="url(#${ink ? 'ink' : 'arr'})"/></g>`; };
+  const arrow = (from, to, path, ink = t.line) => { lines += `<g class="ed" data-from="${esc(from)}" data-to="${esc(to)}"><path d="${path}" fill="none" stroke="${ink}" stroke-width="1.4" marker-end="url(#${headId(ink)})"/></g>`; };
   for (const s of d.slices) { frames += frame(s, g.x(at) + 4, s.steps.length * g.cw - 8, g.bottom - TOP, t); at += s.steps.length; }
   d.steps.forEach((s, i) => { drawStep(s, g.x(i) + PAD, g, pen); stepArrows(s, g.x(i) + g.cw / 2, g, arrow); });
   readArrows(g, arrow);
-  const marker = `<defs><marker id="ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="${t.ink}"/></marker></defs>`;
+  const marker = `<defs>${[t.ink, t.line].map((ink) => `<marker id="${headId(ink)}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="${ink}"/></marker>`).join('')}</defs>`;
   const title = `${d.title} \u00b7 timeline${d.context ? ` \u00b7 ${d.context}` : ''}`;
   return wrap(g.width, g.height, title, `Timeline with rows for screen or processor, command or read model, and event. ${count(d.steps.length, 'step')}, ${count(d.slices.filter((s) => s.named).length, 'named slice')}.`, t,
     `${marker}${text(M, 32, 16, t.ink, title, ' font-weight="700"')}${bandsOf(g, t)}${frames}${lines}${pen.svg}`);
