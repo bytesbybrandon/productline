@@ -42,16 +42,17 @@ test('billing: two suggested screens with their keys, planned tag, gaps and copy
   assert.deepEqual(status.copy, ['@trigger(type=ui, name="InvoiceStatusScreen", part="InvoiceStatus")', '@trigger(type=ui, name="InvoiceStatusScreen", part="refundInvoice")']);
   const overdue = byName(out, 'OverdueInvoicesScreen');
   assert.deepEqual(overdue.parts.map((p) => p.name), ['OverdueInvoices'], 'openInvoice has a ui trigger, so it is not suggested anywhere');
-  assert.deepEqual(overdue.parts[0].fields, [{ name: 'invoiceId', type: 'id' }, { name: 'daysLate', type: 'number' }]);
-  assert.deepEqual(overdue.parts[0].gaps.map((g) => g.text), ['one, list or page not stated', 'also read by a timer policy (:34): meant for people?']);
+  assert.deepEqual(overdue.parts[0].fields, [{ name: 'invoiceId', type: 'id' }, { name: 'daysLate', type: 'number' }, { name: 'remindedAt', type: 'time' }]);
+  assert.deepEqual(overdue.parts[0].gaps.map((g) => g.text), ['one, list or page not stated', 'also read by a timer policy (:41): meant for people?']);
   assert.deepEqual(overdue.gaps.map((g) => g.text), ['who reads it not stated']);
   assert.deepEqual(overdue.copy, ['@trigger(type=ui, name="OverdueInvoicesScreen", part="OverdueInvoices")']);
 });
 
-test('billing: the commands a worker or policy runs get no screen', () => {
+test('billing: the commands an endpoint, a worker or a policy runs get no screen', () => {
   assert.deepEqual(run('billing.dsl').noScreen, [
-    { name: 'sendReminder', by: 'reminder-sender, every 1 hours', line: 33, endLine: 35 },
-    { name: 'sendInvoiceEmail', by: 'mailer', line: 43, endLine: 44 },
+    { name: 'recordPayment', by: 'endpoint', line: 24, endLine: 28 },
+    { name: 'sendReminder', by: 'reminder-sender, every 1 hours', line: 40, endLine: 42 },
+    { name: 'sendInvoiceEmail', by: 'mailer', line: 55, endLine: 56 },
   ]);
 });
 

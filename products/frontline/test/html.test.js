@@ -14,11 +14,11 @@ test('billing: every element of contract 1.5 is on the page with its line', () =
     '<b>succeeded</b><div class="gap">nothing shown: no @returns, no read model here</div> <a class="cite" href="#L22">:22</a>',
     'accountId typed by the person: nothing on screen supplies it', 'billing.dsl <a class="cite" href="#L9">:9</a>, <a class="cite" href="#L19">:19-22</a>',
     'InvoiceStatusScreen <small>suggested, used by: Admin</small>', 'InvoiceStatus(invoiceId)', 'state <i>text</i>', 'refundInvoice<span class="tag">planned</span>', 'keyed by invoiceId',
-    '<b>refused ALREADY_REFUNDED</b>reason: the invoice was refunded before', 'OverdueInvoicesScreen <small>suggested, who reads it not stated</small>', 'invoiceId <i>id</i>', 'daysLate <i>number</i>',
-    'one, list or page not stated', 'also read by a timer policy (:34): meant for people?', 'who reads it not stated',
+    '<b>refused ALREADY_REFUNDED</b>reason: the invoice was refunded before', 'OverdueInvoicesScreen <small>suggested, who reads it not stated</small>', 'invoiceId <i>id</i>', 'daysLate <i>number</i>', 'remindedAt <i>time</i>',
+    'one, list or page not stated', 'also read by a timer policy (:41): meant for people?', 'who reads it not stated',
     '@trigger(type=ui, name=&quot;InvoiceStatusScreen&quot;, part=&quot;refundInvoice&quot;)', '<b>loading</b><span class="tag">convention</span>',
-    'sendReminder (reminder-sender, every 1 hours, <a class="cite" href="#L33">:33-35</a>)', 'sendInvoiceEmail (mailer, <a class="cite" href="#L43">:43-44</a>)', 'no flow: the prototype has no path',
-    '<a class="cite" href="#L24">billing.dsl:24</a>', 'nothing to check, since no read model says returns=list or page',
+    'sendReminder (reminder-sender, every 1 hours, <a class="cite" href="#L40">:40-42</a>)', 'sendInvoiceEmail (mailer, <a class="cite" href="#L55">:55-56</a>)', 'no flow: the prototype has no path',
+    '<a class="cite" href="#L30">billing.dsl:30</a>', 'nothing to check, since no read model says returns=list or page',
   ]) has(page, s);
 });
 
