@@ -15,9 +15,9 @@ export const DEFAULT_ARCH = `arch 1\nuses ${MODULE_NAMES.join(', ')}\n\nstyle ${
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(model), edgesOf(draft) cached per draft
- * - Cyclomatic Complexity (CC): 12 measured (npm run measure); target <= 8, over target
+ * - Cyclomatic Complexity (CC): 14 measured (npm run measure); target <= 8, over target
  * - Branch Coverage: 100% measured (npm run measure, from lcov); target >= 90%
- * - CRAP Score: 12.0 measured (npm run measure); threshold <= 10, over threshold
+ * - CRAP Score: 14.0 measured (npm run measure); threshold <= 10, over threshold
  * - Caching: none
  */
 export const archReferences = (draft) => ({
@@ -33,6 +33,7 @@ export const archReferences = (draft) => ({
   unwritten: unwrittenStores(draft),
   core: !draft || writeOwnership(draft).core,
   scoped: scopedOf(draft),
+  unread: draft?.unread ?? null,
 });
 
 /**
@@ -73,13 +74,13 @@ const toDiagnostic = ({ line = null, endLine = null, source, ...f }) => ({ ...f,
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(L + f log f) where f = findings, plus the module rules over the model names
- * - Cyclomatic Complexity (CC): 16 measured (npm run measure), its callbacks at most 3; target <= 8, over target
+ * - Cyclomatic Complexity (CC): 17 measured (npm run measure), its callbacks at most 3; target <= 8, over target
  * - Branch Coverage: 100% measured (npm run measure, from lcov); target >= 90%
- * - CRAP Score: 16.0 measured (npm run measure); threshold <= 10, over threshold
+ * - CRAP Score: 17.0 measured (npm run measure); threshold <= 10, over threshold
  * - Caching: none
  */
-export function parseArch(text, { services = null, readModels = null, workers = null, commands = null, events = null, shards = null, reactions = null, ids = null, unfed = null, unwritten = null, core = true, scoped = null } = {}) {
-  const { overlay: found, findings } = runArch(text, { services, readModels, workers, commands, events, shards, reactions, ids, unfed, unwritten, core, scoped });
+export function parseArch(text, { services = null, readModels = null, workers = null, commands = null, events = null, shards = null, reactions = null, ids = null, unfed = null, unwritten = null, core = true, scoped = null, unread = null } = {}) {
+  const { overlay: found, findings } = runArch(text, { services, readModels, workers, commands, events, shards, reactions, ids, unfed, unwritten, core, scoped, unread });
   const diagnostics = findings.map(toDiagnostic).sort((a, b) => (a.source.line ?? 0) - (b.source.line ?? 0));
   const overlay = slicesOf(found);
   const active = activeModules(overlay);
