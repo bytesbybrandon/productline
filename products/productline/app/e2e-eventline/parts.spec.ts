@@ -40,6 +40,9 @@ test("#372: a large model opens on the list of its contexts, one opens from ther
   const kept = saved(large);
   await visit(page, kept, `#m=${idOf(kept)}`);
   await expect(cards(page)).toHaveCount(20);
+  // No diagram is chosen on the overview, for the eye and for a screen reader; the Context field says where one is.
+  await expect(page.getByRole("tab", { selected: true })).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Context" })).toHaveValue("overview");
   await page.getByTestId("overview").getByRole("button", { name: /^Payments\b/ }).click();
   await expect(page.getByTestId("context")).toHaveValue(/payments/i);
   await expect(board(page)).toBeVisible();
@@ -127,6 +130,23 @@ test("the width of the text is the one that today's app kept, and the chosen mod
 });
 
 for (const mode of ["dark", "light"]) {
+  test(`in ${mode} the name of a diagram that is off can be read, and is fainter than one that is on`, async ({ page }) => {
+    await visit(page, { "eventline.app.mode": mode });
+    await expect(board(page)).toBeVisible();
+    await settled(page);
+    const ratio = (name: string) => page.getByRole("tab", { name, exact: true }).evaluate((tab) => {
+      const numbers = (c: string) => c.match(/[\d.]+/g)!.slice(0, 3).map(Number);
+      const paper = numbers(getComputedStyle(document.body).backgroundColor);
+      const { color, opacity } = getComputedStyle(tab);
+      const light = (c: number[]) => c.map((x) => x / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((sum, x, i) => sum + x * [0.2126, 0.7152, 0.0722][i], 0);
+      const [a, b] = [light(numbers(color).map((x, i) => x * +opacity + paper[i] * (1 - +opacity))), light(paper)];
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    });
+    const [off, on] = [await ratio("Flows"), await ratio("Context")];
+    expect(off).toBeGreaterThanOrEqual(3);
+    expect(on / off).toBeGreaterThan(1.4);
+  });
+
   test(`in ${mode} axe finds nothing and nothing runs off the side at 320, 390 and 1280 px`, async ({ page }) => {
     const kept = saved(large);
     for (const width of [320, 390, 1280]) {
