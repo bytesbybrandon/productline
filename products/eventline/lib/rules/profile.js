@@ -19,22 +19,6 @@ const bare = (n) => String(n).replace(/\?$/, '');
 /* The names bound in an argument list: "userId, window: 60s" gives userId and window. */
 const names = (text) => String(text || '').split(',').map((p) => /^\s*([A-Za-z_]\w*)/.exec(p)).filter(Boolean).map((m) => m[1]);
 /* @slice("Name") */
-/**
- * The @slice name of a statement.
- *
- * # Performance & Risk Budget
- * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(1) (derived by reading the code)
- * - Cyclomatic Complexity (CC): 9 measured; target <= 8, over budget
- * - Branch Coverage: 90% measured; target >= 90%
- * - CRAP Score: 9.1 measured; threshold <= 10
- * - Caching: none
- */
-const sliceOf = (annotations) => {
-  const s = [].concat((annotations && annotations.slice) || [])[0];
-  if (s && typeof s === 'object') return (s._ && s._[0]) || s.name || null;
-  return typeof s === 'string' ? s : null;
-};
 /* @dedupe(eventId) and @correlate(orderRef) name fields of the outside facts a statement consumes that its own payload does not carry:
    the key that tells a repeat delivery from a new one, and the key that ties the fact to something here. They count as supplied. */
 const keys = (annotations) => ['dedupe', 'correlate'].flatMap((n) => [].concat((annotations && annotations[n]) || []).flatMap((a) => (a && typeof a === 'object' && a._ ? a._ : typeof a === 'string' ? [a] : [])));
@@ -612,7 +596,7 @@ function sliceShapes(model) {
   const group = (items, nameOf, ruleId, what) => {
     const by = new Map();
     for (const item of items) {
-      const slice = sliceOf(item.annotations);
+      const slice = Model.sliceOf(item.annotations);
       if (!slice) continue;
       if (!by.has(slice)) by.set(slice, new Map());
       if (!by.get(slice).has(nameOf(item))) by.get(slice).set(nameOf(item), item.line);
@@ -990,5 +974,4 @@ module.exports = {
    * - Caching: none
    */
   slicermIssues: (model) => [...rejectionCoverage(model), ...routeDuplicates(model)],
-  sliceOf,
 };

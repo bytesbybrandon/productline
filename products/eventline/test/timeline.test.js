@@ -98,6 +98,39 @@ test('with a context, only its statements are drawn, and what they take from els
   assert.throws(() => render(parse(SHOP), 'timeline', 'svg', 'light', { context: 'Nope' }), { code: 'UNKNOWN_CONTEXT' });
 });
 
+test('a command two contexts state, a statement outside any context, and a policy without a slice of its own', () => {
+  const two = `context A {
+  u -> go(id)
+    --[default]--> [a-b { id }]
+}
+context B {
+  u -> go(id)
+    --[default]--> [a-c { id }]
+}
+x-y -> w -> go(id)
+v -> stop(id)
+  --[default]--> [x-y { id }]
+`;
+  const d = build(two);
+  assert.equal(d.steps.find((s) => s.who.name === 'w').note, 'stated in several contexts');
+  const inA = build(`${two}context C {\n  readmodel V(id) = [x-y] => { id }\n  x-y -> z -> stop(id)\n}\n`, 'C');
+  assert.deepEqual(inA.steps[0].outside, [{ name: 'x-y', note: 'recorded outside any context' }]);
+  assert.equal(inA.steps[1].note, 'outside any context');
+});
+
+test('a long slice name takes two lines and is cut after that; its title has it whole', () => {
+  const name = 'Remind every customer about each of their very late invoices again';
+  const svg = render(parse(`actor u\nu -> go(id) @slice("${name}")\n  --> [a-b { id }]\n`), 'timeline', 'svg', 'no-such-theme');
+  assert.ok(svg.includes(`<title>${name}</title>`));
+  const lines = [...svg.matchAll(/font-size="12.5"[^>]*>([^<]+)</g)].map((m) => m[1]);
+  assert.equal(lines.length, 2);
+  assert.ok(lines[1].endsWith('\u2026') && lines.every((l) => l.length <= 20), lines.join('|'));
+});
+
+test('a screen without a name says so, for a read model too', () => {
+  assert.match(box(render(parse('readmodel V(id) = [a-b] => { id } @trigger(type=ui)\n'), 'timeline'), 'screen:V'), /screen not named/);
+});
+
 test('with links, a box opens the same box on the board, @link can lead to the timeline, and each id is there once', () => {
   const m = parse(SHOP), map = linkMap(m);
   assert.deepEqual(map.timeline['cmd:place'].map((t) => [t.diagram, t.node]), [['eventmodel', 'cmd:place']]);

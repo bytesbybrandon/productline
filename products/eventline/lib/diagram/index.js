@@ -20,6 +20,8 @@ function resolveLinks(model, kind, format, opts) {
   return out;
 }
 
+const asText = (format, graph, links) => (format === 'mermaid' ? toMermaid : toDot)(graph, links);
+
 /* The timeline (#478) is a drawing of its own, not a graph, so there is no text form of it. */
 function timeline(model, format, theme, opts) {
   if (format !== 'svg') throw Object.assign(new Error(`the timeline is drawn as svg only, not as ${format}`), { code: 'SVG_ONLY' });
@@ -49,7 +51,7 @@ function render(model, kind, format = 'svg', theme = 'light', opts = {}) {
   const links = opts.links ? resolveLinks(model, kind, format, opts) : null;
   if (format === 'svg') return (kind === 'eventmodel' ? renderBoard : renderGraph)(diagram, { theme, links, ranges: kind === 'eventmodel' ? null : sourceRanges(model, kind) });
   const graph = kind === 'eventmodel' ? boardToGraph(diagram) : diagram;
-  return (format === 'mermaid' ? toMermaid : toDot)(graph, links);
+  return asText(format, graph, links);
 }
 
 module.exports = { KINDS, FORMATS, render, checkContext };

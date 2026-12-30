@@ -24,13 +24,10 @@ function channels(runs) {
 
 /* A slice's name in two lines at most. */
 function headLines(name, chars) {
-  const lines = [''];
-  for (const w of name.split(' ')) {
-    const at = lines.length - 1;
-    if (lines[at] && lines[at].length + w.length + 1 > chars && at === 0) lines.push(w);
-    else lines[at] += (lines[at] ? ' ' : '') + w;
-  }
-  return lines.map((l) => clip(l, chars));
+  const rest = name.split(' ');
+  let first = rest.shift();
+  while (rest.length && first.length + rest[0].length < chars) first += ` ${rest.shift()}`;
+  return (rest.length ? [first, rest.join(' ')] : [first]).map((l) => clip(l, chars));
 }
 
 const namesOf = (s) => [...s.events, ...s.outside.map((e) => e.name)];
@@ -47,10 +44,10 @@ function runsOf(d, { x, bw, cw, home }) {
   // The first event of a stack is left at its top, a lower one at its side.
   const exit = (e) => { const h = home.get(e); return h.k ? h.x + cw - PAD + 4 + ((h.k - 1) % 3) * 3 : h.x + cw - PAD - 16; };
   d.steps.forEach((s, i) => {
-    const { sources = [], who } = s, side = x(i) + 9;
+    const { sources = [], who } = s, { after = [], views = [] } = who || {}, side = x(i) + 9;
     sources.forEach((e, k) => reach(low, e, exit(e), x(i) + PAD + (bw * (k + 1)) / (sources.length + 1), s));
-    for (const e of new Set((who && who.after) || [])) reach(low, e, exit(e), side, s);
-    for (const v of (who && who.views) || []) if (viewAt.has(v)) reach(high, v, viewAt.get(v), side, s);
+    for (const e of new Set(after)) reach(low, e, exit(e), side, s);
+    for (const v of views) if (viewAt.has(v)) reach(high, v, viewAt.get(v), side, s);
   });
   return { low: [...low.values()], high: [...high.values()] };
 }
@@ -72,14 +69,17 @@ const text = (x, y, size, fill, s, more = '') => `<text x="${n1(x)}" y="${n1(y)}
 const mono = (x, y, w, fill, s, weight) => `<text x="${n1(x)}" y="${n1(y)}" text-anchor="middle" font-family="${MONO}" font-size="${n1(fit(s, w))}" font-weight="${weight}" fill="${fill}">${esc(s)}</text>`;
 
 /* How each kind of box looks; an event nothing here records is an empty dashed one. */
-const looks = (t) => ({
-  command: { fill: t.bg }, view: { fill: t.surface }, actor: { fill: t.bg, round: true }, policy: { fill: t.bg, round: true, dashed: true },
-  event: { fill: t.accent, ink: t.accentInk, line: 1, weight: 600 }, outside: { fill: t.bg, weight: 600, dashed: true },
-});
+const looks = (t) => {
+  const plain = { fill: t.bg, ink: t.ink, line: 1.5, weight: 500 };
+  return {
+    command: plain, view: { ...plain, fill: t.surface }, actor: { ...plain, round: true }, policy: { ...plain, round: true, dashed: true },
+    event: { fill: t.accent, ink: t.accentInk, line: 1, weight: 600 }, outside: { ...plain, weight: 600, dashed: true },
+  };
+};
 
 /* A named box: { x, y, w, h }, its name and the line under it. */
 function box(look, { x, y, w, h }, name, sub, dashed, t) {
-  const { fill, ink = t.ink, line = 1.5, weight = 500 } = look;
+  const { fill, ink, line, weight } = look;
   return `<rect x="${n1(x)}" y="${n1(y)}" width="${n1(w)}" height="${h}" rx="${look.round ? h / 2 : 6}" fill="${fill}" stroke="${t.ink}" stroke-width="${line}"${dashed || look.dashed ? ' stroke-dasharray="5 3"' : ''}/>`
     + mono(x + w / 2, y + h / 2 + (sub ? -1 : 4), w, ink, name, weight)
     + (sub ? text(x + w / 2, y + h / 2 + 12, 9.5, t.soft, clip(sub, Math.floor(w / 5.2)), ' text-anchor="middle"') : '');

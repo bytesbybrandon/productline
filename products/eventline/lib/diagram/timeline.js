@@ -9,7 +9,6 @@ const { OUTSIDE } = require('../summary');
  * side by side, where the first of them is written. Everything drawn is stated by the model.
  */
 
-const nameOf = (a) => { const s = [].concat((a && a.slice) || [])[0]; return s ? (typeof s === 'string' ? s : (s._ || [])[0]) || null : null; };
 const when = (p) => (p.trigger.schedule || 'processor').replace(/^every 1 (\w+?)s?$/, 'every $1');
 const events = (list) => [...new Set(list.map((e) => e.event))];
 const uiOf = (x) => x.triggers.find((t) => t.type === 'ui');
@@ -47,7 +46,7 @@ function ruleSteps(model, here) {
   const sent = new Map(), steps = [];
   for (const p of model.policies) {
     p.rules.forEach((r, i) => {
-      if (r.command) { const key = issuerKey(r.worker || '', boxOf(r.command)); sent.set(key, [...(sent.get(key) || []), { p, i }]); }
+      if (r.command) { const key = issuerKey(r.worker, boxOf(r.command)); sent.set(key, [...(sent.get(key) || []), { p, i }]); }
       else if (here(p)) steps.push({ kind: 'policy', name: null, el: p, who: processor(model, [{ p, i }]), events: events(r.emits) });
     });
   }
@@ -89,7 +88,7 @@ function stepsOf(model, context) {
 function slicesOf(steps) {
   const slices = [], named = new Map();
   for (const s of steps) {
-    const slice = nameOf(s.el.annotations);
+    const slice = Model.sliceOf(s.el.annotations);
     if (slice && named.has(slice)) { named.get(slice).steps.push(s); continue; }
     const g = { named: !!slice, name: slice || s.name || s.who.name, steps: [s] };
     if (slice) named.set(slice, g);

@@ -183,6 +183,13 @@ function elements(model) {
   return out;
 }
 
+/* The diagrams to build for the links of one diagram, or of all. The browser loads the timeline's file only for the timeline,
+ * so another diagram's links build it only when an @link leads there (#478). */
+const kindsFor = (model, only) => {
+  const timeline = !only || only === 'timeline' || linkables(model).some((el) => el.links.some((l) => l.to === 'timeline'));
+  return timeline ? KINDS : KINDS.filter((k) => k !== 'timeline');
+};
+
 const targetOf = (link) => ({ diagram: link.to || null, node: link.node || null, url: link.url || null, label: link.label || null });
 
 /**
@@ -198,9 +205,7 @@ const targetOf = (link) => ({ diagram: link.to || null, node: link.node || null,
  * - Caching: none
  */
 function linkMap(model, only) {
-  // The browser loads the timeline's file only for the timeline, so another diagram's links build it only when an @link leads there (#478).
-  const timeline = !only || only === 'timeline' || linkables(model).some((el) => el.links.some((l) => l.to === 'timeline'));
-  const inv = inventory(model, timeline ? KINDS : KINDS.filter((k) => k !== 'timeline'));
+  const inv = inventory(model, kindsFor(model, only));
   const ix = linkIndex(model);
   const map = {};
   const describe = (diagram, node) => {
