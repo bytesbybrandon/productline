@@ -40,7 +40,7 @@ test('the real config serves site/ at the pages.json base on localhost:5173, str
 });
 
 /* A temporary product folder: site/ with both pages and one build output, lib/, a directory outside site/, and a stub
- * build script that counts its runs, writes site/eventline.js like the real build, and fails while `fail` exists. */
+ * build script that counts its starts and its ends, writes site/eventline.js like the real build, and fails while `fail` exists. */
 function product() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eventline-dev-'));
   const write = (p, text) => { fs.mkdirSync(path.dirname(path.join(dir, p)), { recursive: true }); fs.writeFileSync(path.join(dir, p), text); };
@@ -54,6 +54,7 @@ function product() {
 fs.appendFileSync(path.join(__dirname, 'runs'), 'x');
 setTimeout(() => {
   fs.writeFileSync(path.join(__dirname, 'site', 'eventline.js'), '// built ' + Date.now());
+  fs.appendFileSync(path.join(__dirname, 'ends'), 'x');
   process.exit(fs.existsSync(path.join(__dirname, 'fail')) ? 1 : 0);
 }, 300);
 `);
@@ -96,10 +97,14 @@ test('the dev server', async (t) => {
       res.on('end', () => resolve({ status: res.statusCode, location: res.headers.location, body }));
     }).on('error', reject);
   });
-  const runs = () => (fs.existsSync(at('runs')) ? fs.readFileSync(at('runs'), 'utf8').length : 0);
+  const count = (p) => (fs.existsSync(at(p)) ? fs.readFileSync(at(p), 'utf8').length : 0);
+  const runs = () => count('runs');
   const emit = (event, p) => server.watcher.emit(event, at(p));
-  // Waits until the builds stop and the watcher has delivered the build's own writes.
-  const settle = async () => {
+  // A build runs in a process of its own, which a slow machine starts late (#368). So this waits for what a test expects, for 15 s at
+  // most, and then until 500 ms pass without another build, in which the watcher delivers the build's own writes.
+  const settle = async (builds = 0, reloaded = 0) => {
+    const end = Date.now() + 15000;
+    while ((count('ends') < builds || reloads.length < reloaded) && Date.now() < end) await sleep(20);
     let last = -1;
     while (runs() !== last) { last = runs(); await sleep(500); }
   };
@@ -107,6 +112,7 @@ test('the dev server', async (t) => {
     await settle();
     reloads.length = 0;
     fs.rmSync(at('runs'), { force: true });
+    fs.rmSync(at('ends'), { force: true });
     fs.rmSync(at('fail'), { force: true });
   };
 
@@ -146,7 +152,7 @@ test('the dev server', async (t) => {
   await t.test('one lib/ change gives one build and one reload, though the build writes an output', async () => {
     await reset();
     emit('change', 'lib/index.js');
-    await settle();
+    await settle(1, 1);
     assert.equal(runs(), 1);
     assert.equal(reloads.length, 1);
   });
@@ -157,7 +163,7 @@ test('the dev server', async (t) => {
     await sleep(50);
     emit('change', 'lib/index.js');
     emit('add', 'lib/more.js');
-    await settle();
+    await settle(2, 1);
     assert.equal(runs(), 2);
     assert.equal(reloads.length, 1);
   });
@@ -166,7 +172,7 @@ test('the dev server', async (t) => {
     await reset();
     fs.writeFileSync(at('fail'), '');
     emit('change', 'lib/index.js');
-    await settle();
+    await settle(1);
     assert.equal(runs(), 1);
     assert.equal(reloads.length, 0);
     // A watcher event for the output the failed build wrote, arriving after it ended, is still the build's.
@@ -184,20 +190,20 @@ test('the dev server', async (t) => {
     emit('change', 'site/index.html');
     await sleep(100);
     assert.equal(reloads.length, 0, 'not during the build');
-    await settle();
+    await settle(1, 1);
     assert.equal(reloads.length, 1);
   });
 
   await t.test('an output the build left as it was gives no reload; one changed since gives one', async () => {
     await reset();
     emit('change', 'lib/index.js');
-    await settle();
+    await settle(1, 1);
     reloads.length = 0;
     emit('change', 'site/eventline.js');
     await sleep(300);
     assert.equal(reloads.length, 0);
     fs.writeFileSync(at('site/eventline.js'), '// edited by hand, and longer than a build stamp');
-    await sleep(900);
+    await settle(0, 1);
     assert.equal(reloads.length, 1);
   });
 });

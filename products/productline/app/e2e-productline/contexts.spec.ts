@@ -77,9 +77,9 @@ test("scenario 4: one context narrows every diagram, and nothing else", async ({
   const text = `${billing}\nflow Pay { openInvoice, invoice-opened }\nflow Mail { invoice-opened, sendInvoiceEmail }\n`;
   await open(page, text);
   await contextList(page).selectOption("Notifications");
-  await expect(box(page, "pol:mailer")).toBeVisible();
+  await expect(box(page, "actor:sendInvoiceEmail")).toBeVisible();
   await expect(box(page, "cmd:openInvoice")).toHaveCount(0);
-  await expect(page.getByTestId("model-status")).toContainText("2 commands, 2 events, 2 read models, 2 policies.");
+  await expect(page.getByTestId("model-status")).toContainText("5 commands, 5 events, 2 read models, 2 policies.");
   await page.getByRole("tab", { name: "Flows" }).click();
   await expect(box(page, "flow:Mail:2")).toBeVisible();
   await page.getByRole("tab", { name: "Context map" }).click();
@@ -138,7 +138,8 @@ test("scenario 5: a name is found by its letters, with the keyboard and the poin
 });
 
 test("scenario 5: a boundary flashes, a worker is a name, and one that is not drawn says so", async ({ page }) => {
-  await open(page, `${billing.replace("context Billing {", "context Billing {\n  event unused { id }")}`);
+  // Admin sends the command in this text, so the worker has a box of its own.
+  await open(page, billing.replace("context Billing {", "context Billing {\n  event unused { id }").replace("reminder-sender -> sendReminder(accountId: id)", "Admin -> sendReminder(accountId: id)"));
   await finder(page).fill("Invoice");
   await names(page).getByText("Invoice", { exact: true }).click();
   const parts = board(page).locator('.gp[data-id="bnd:Invoice"]');
@@ -156,7 +157,7 @@ test("scenario 6: the caret goes to another context's drawing, and typing does n
   const text = `${billing}\ncontext Archive {\n  Admin -> store(id)\n    --[default]--> [stored { id }]\n}\n`;
   await open(page, text);
   await contextList(page).selectOption("Notifications");
-  await expect(box(page, "pol:mailer")).toBeVisible();
+  await expect(box(page, "actor:sendInvoiceEmail")).toBeVisible();
   await caretAt(page, text.indexOf("store(id)") + 2);
   await page.keyboard.press("ArrowRight");
   await expect(contextList(page)).toHaveValue("in:Archive");
@@ -209,7 +210,7 @@ test("scenario 7: what is in no context opens everything and says why", async ({
 test("scenario 8: a renamed context stays drawn, and a removed one gives way", async ({ page }) => {
   await open(page, billing);
   await contextList(page).selectOption("Notifications");
-  await expect(box(page, "pol:mailer")).toBeVisible();
+  await expect(box(page, "actor:sendInvoiceEmail")).toBeVisible();
   await modelText(page).fill(billing.replace("context Notifications", "context Mail"));
   await expect(contextList(page)).toHaveValue("in:Mail");
   await expect(box(page, "cmd:openInvoice")).toHaveCount(0);
@@ -231,9 +232,9 @@ test("scenario 9: the panel under the drawing starts folded and says what the mo
   await expect(page.getByTestId("facts")).toBeHidden();
   await fold.click();
   await expect(part(page, "model")).toContainText("refundInvoice");
-  await expect(page.getByTestId("facts")).toHaveText("Line 24. Built from invoice-opened. Records invoice-refunded. Refuses with ALREADY_REFUNDED. Followed by InvoiceStatus. ");
+  await expect(page.getByTestId("facts")).toHaveText("Line 30. Built from invoice-paid, invoice-refunded. Records invoice-refunded. Refuses with ALREADY_REFUNDED. Followed by refundInvoice, InvoiceStatus. ");
   await box(page, "view:OverdueInvoices").click();
-  await expect(page.getByTestId("facts")).toHaveText(/^Line 31\. Built from invoice-opened.*Followed by reminder-sender\. $/);
+  await expect(page.getByTestId("facts")).toHaveText(/^Line 38\. Built from invoice-opened.*Followed by reminder-sender\. $/);
   await box(page, "view:OverdueInvoices").click();
   await expect(page.getByTestId("facts")).toHaveCount(0);
   await expect(part(page, "model")).toContainText("What does it do? Choose a name to see what each side says about it.");

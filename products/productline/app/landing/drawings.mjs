@@ -6,6 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import eventline from "eventline-axi";
 import { createServer, loadConfigFromFile } from "vite";
+import { BLOCKS } from "./room.ts";
 
 const APP = `${import.meta.dirname}/../`;
 const read = (file) => fs.readFileSync(APP + file, "utf8");
@@ -52,6 +53,9 @@ const place = (svg, id, box, label) => {
     .replace(/<svg [^>]*>/, `<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${label}" viewBox="${box.join(" ")}" preserveAspectRatio="xMidYMin" width="${width}" height="${height}">`);
 };
 const mark = (svg, tag, as) => put(svg, tag, tag.replace(/^<(\w+)/, `<$1 data-line="${as}"`), `no box for the ${as}`);
+
+/** Each name of a model once: its commands, events, read models and workers. */
+export const namesOf = ({ commands, events, views, policies }) => [...new Set([...commands.map((c) => c.name), ...events.keys(), ...views.map((v) => v.name), ...policies.flatMap((p) => p.rules.map((r) => r.worker))])];
 
 const HAS = "OverdueInvoices";
 const code = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -110,7 +114,9 @@ export async function drawings(text = read("src/examples/frontline/billing.dsl")
     const [archline, { createEngine }, { DiagramCanvas }, { TooltipProvider }, frontline, design] = await Promise.all(["lib/archline.ts", "lib/engine.ts", "components/archline/DiagramCanvas.tsx", "components/ui/tooltip.tsx", "lib/frontline.ts", "lib/frontline-design.ts"].map(load));
 
     /* ---------- Model ---------- */
-    const { svg, light, dark } = board(eventline.parse(text));
+    const parsed = eventline.parse(text);
+    const names = namesOf(parsed);
+    const { svg, light, dark } = board(parsed);
     const [, wide, high] = once(svg, /viewBox="0 0 (\d+) (\d+)"/, "eventline's board has no size");
     // Without the name of the system and the text only for screen readers: each place has a name of its own.
     const plain = svg.replace(/<title[\s\S]*?<\/desc>/, "").replace(/<text[^>]*>BillingPlatform[^<]*<\/text>/, "");
@@ -168,6 +174,7 @@ ${design.CSS}`;
 
     return {
       css,
+      shown: `${names.filter((name) => BLOCKS.some((b) => b.id === name)).length}`, names: `${names.length}`, // the homepage says how much of the example the Room has
       ...changes(archline, draftOf, text),
       "model-near": place(model, "near", [140, 56, 330, 340], "Part of the billing example's event model: a customer opens an invoice, and that is recorded")
         .replace(/<text x="38"[\s\S]*?<\/text>/g, "") // the names of the rows, which this window cuts

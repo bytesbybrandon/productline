@@ -188,9 +188,9 @@ test("a drawing at Fit height keeps its place when its pane or its text changes 
 test("the selected box is in view after Fit is pressed again", async ({ page }) => {
   await open(page);
   await button(page, "Fit").click();
-  await box(page, "pol:mailer").click();
+  await box(page, "actor:sendInvoiceEmail").click();
   await button(page, "Fit").click();
-  const [b, pane] = [(await box(page, "pol:mailer").boundingBox())!, (await board(page).boundingBox())!];
+  const [b, pane] = [(await box(page, "actor:sendInvoiceEmail").boundingBox())!, (await board(page).boundingBox())!];
   expect(b.x).toBeGreaterThanOrEqual(pane.x);
   expect(b.x + b.width).toBeLessThanOrEqual(pane.x + pane.width);
 });
