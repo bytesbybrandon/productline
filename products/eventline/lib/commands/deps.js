@@ -6,19 +6,17 @@ const { find } = require('../scopes');
 const KIND = { view: 'read model', command: 'command', boundary: 'boundary', policy: 'policy' };
 
 /**
- * The policies that send a command, each by its name or else its trigger (#562); none without a command.
+ * The labels of the policies that pass the test: a policy's own name, which deps takes again, or its trigger when it has none (#562).
  *
  * # Performance & Risk Budget
  * - Tier: P1 (< 300 ms)
- * - Complexity: O(p·r) where p·r = policy rules (derived by reading the code)
- * - Cyclomatic Complexity (CC): 2, its callbacks at most 2; target <= 12
+ * - Complexity: O(p) calls of the test where p = policies (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 1, its callback 2; target <= 12
  * - Branch Coverage: 100% measured; target >= 80%
  * - CRAP Score: 2.0; threshold <= 15
  * - Caching: none
  */
-const senders = (model, command) => (!command ? [] : model.policies
-  .filter((p) => p.rules.some((r) => r.command && r.command.target === command))
-  .map((p) => (p.name ? Model.box(model, 'policy', p) : Model.policyLabel(p))));
+const policyLabels = (model, test) => model.policies.filter(test).map((p) => `policy:${p.name ? Model.box(model, 'policy', p) : Model.policyLabel(p)}`);
 
 /* What does this thing read, and what reads it, and which context is it in? Works for an event, read model, command, boundary, named policy, or worker. */
 module.exports = {
@@ -66,8 +64,11 @@ module.exports = {
     const ev = model.events.get(entity);
     if (ev) {
       kind = 'event';
-      ev.emittedBy.forEach((x) => dependsOn.add(label(x.kind, x.name)));
-      ev.consumedBy.forEach((x) => dependedBy.add(label(x.kind, x.name)));
+      // The event index has a policy by its trigger only, so policies come from the model.
+      ev.emittedBy.forEach((x) => x.kind !== 'policy' && dependsOn.add(label(x.kind, x.name)));
+      policyLabels(model, (p) => p.rules.some((r) => r.emits.some((e) => e.event === entity))).forEach((l) => dependsOn.add(l));
+      ev.consumedBy.forEach((x) => x.kind !== 'policy' && dependedBy.add(label(x.kind, x.name)));
+      policyLabels(model, (p) => p.trigger.event === entity).forEach((l) => dependedBy.add(l));
     }
     if (viewHit) {
       kind = 'view';
@@ -85,9 +86,9 @@ module.exports = {
       c.from.forEach((f) => dependsOn.add(viewRef(f)));
       Model.recordings(c).forEach((b) => b.emits.forEach((e) => dependedBy.add(label('event', e.event))));
     }
-    senders(model, cmdHit).forEach((name) => {
+    policyLabels(model, (p) => !!cmdHit && p.rules.some((r) => r.command && r.command.target === cmdHit)).forEach((l) => {
       kind = cmdHit.els.length ? 'command' : 'command (no statement writes it out)';
-      dependsOn.add(label('policy', name));
+      dependsOn.add(l);
     });
     for (const p of model.policies) {
       for (const r of p.rules) {
