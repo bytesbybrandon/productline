@@ -252,6 +252,9 @@ body {
 .al-edge.is-dimmed { opacity: 0.18; }
 .al-edge.is-active path.al-edge-line { stroke: var(--al-ink); stroke-width: 1.8; }
 
+/* At small sizes Chromium rounds the width of each letter, and the text gets wider than its place (#584). */
+.al-node text, .al-edge-label text { text-rendering: geometricPrecision; }
+
 .al-node { cursor: grab; outline: none; transition: opacity 160ms ease; }
 .al-node.is-dragging { cursor: grabbing; }
 .al-node.is-dragging .al-node-box { stroke-width: 3; }
