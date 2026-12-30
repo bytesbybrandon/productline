@@ -17,7 +17,7 @@ async function open(page: Page, raw: string) {
 }
 async function downloaded(page: Page) {
   const file = page.waitForEvent("download");
-  await bar(page).getByRole("button", { name: "Download the saved copy" }).click();
+  await bar(page).getByRole("button", { name: "Download the copy" }).click();
   return fs.readFileSync(await (await file).path(), "utf8");
 }
 async function remove(page: Page) {

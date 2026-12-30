@@ -17,7 +17,7 @@ export function RefusedCopy({ reason, onDownload, onHide, onDelete }: { reason: 
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-destructive/30 bg-[var(--al-error-bg)] px-3 py-2 text-sm text-destructive">
         <p>Your saved document couldn't be restored{reason && `: ${reason}`}. Download it first if you want to keep it.</p>
         <Button size="sm" variant="outline" className="rounded-xl" onClick={onDownload}>
-          Download the saved copy
+          Download the copy
         </Button>
         <Button size="sm" variant="ghost" className="rounded-xl" onClick={onHide}>
           Hide
