@@ -130,6 +130,7 @@ An `@accept` for a namespace that is not loaded is counted in `unchecked-namespa
 | [`inline-await`](#inline-await) | eventline | core | core | warn | references |
 | [`dependency-cycle`](#dependency-cycle) | eventline | core | core | info | order |
 | [`event-contract-mismatch`](#event-contract-mismatch) | eventline | core | core | warn | fields |
+| [`read-unknown-field`](#read-unknown-field) | eventline | core | core | warn | fields |
 | [`unknown-annotation`](#unknown-annotation) | eventline | core | core | warn | references |
 | [`unchecked-namespace`](#unchecked-namespace) | eventline | core | core | info | references |
 | [`no-events`](#no-events) | eventline | core | eventmodeling | info | structure |
@@ -1543,6 +1544,37 @@ write:
 event item-added { cartId, sku }
 user -> add(cartId, sku)
   --[default]--> [item-added { cartId, sku }]
+```
+
+### read-unknown-field
+
+**A read asks for a field the event does not have.**
+Severity: warn.
+Category: fields.
+
+A read model's source or a command's on [...] can pick events by the value of a field, as in paid*(id, status: "open").
+The name before the colon is a field of the event, so a name it does not have matches nothing.
+The argument window: is the time window and not a field.
+An event whose fields the model does not fully state is not checked, and neither is a name without a value.
+
+How to fix it: Fix the name, or add the field to the event.
+
+Instead of:
+
+```text
+user -> pay(id, status)
+  --[default]--> [paid { id, status }]
+
+readmodel OpenPayments(id) = [paid*(id, statuss: "open")] => { id }
+```
+
+write:
+
+```text
+user -> pay(id, status)
+  --[default]--> [paid { id, status }]
+
+readmodel OpenPayments(id) = [paid*(id, status: "open")] => { id }
 ```
 
 ### unknown-annotation

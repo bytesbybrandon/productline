@@ -7,6 +7,7 @@
  */
 
 const Model = require('../model');
+const { splitTop } = require('../parser');
 const { BY_ID } = require('./catalogue');
 const { idCoverage } = require('./ids');
 const { ANNOTATION_TABLE } = require('../keywords');
@@ -203,6 +204,9 @@ function insteadOf(name, have) {
   return `; it has ${quote(all.slice(0, SHOWN))}${all.length > SHOWN ? ` and ${all.length - SHOWN} more` : ''}`;
 }
 
+/* Whether a list of stated names lacks this one. A list that is absent, or that says "and more", lacks nothing. */
+const lacks = (have, name) => Boolean(have) && /^[A-Za-z_]\w*$/.test(name) && !have.has(name) && ![...have].some((n) => MORE.test(n));
+
 /**
  * Checks the names that scenarios written as steps give values to: the fields of the events and read models in given and then, and the arguments of when.
  *
@@ -222,9 +226,8 @@ function scenarioFieldIssues(model) {
   const inputs = commandInputs(model);
   const shapes = viewFields(model);
   const look = (sc, given, have, what, line) => {
-    if (!have) return;
     for (const { name } of given) {
-      if (/^[A-Za-z_]\w*$/.test(name) && !have.has(name) && ![...have].some((n) => MORE.test(n))) out.push(issue('scenario-unknown-field', `Scenario "${sc.name}" names "${name}", which ${what} does not have${insteadOf(name, have)}`, line));
+      if (lacks(have, name)) out.push(issue('scenario-unknown-field', `Scenario "${sc.name}" names "${name}", which ${what} does not have${insteadOf(name, have)}`, line));
     }
   };
   for (const [c, sc] of stepped) {
@@ -235,6 +238,29 @@ function scenarioFieldIssues(model) {
     if (then) for (const e of then.events) event(e, then.line);
   }
   return out;
+}
+
+/* The names a read gives a value to, as status in paid*(id, status: "open"). window: is its time window, not a field. */
+const valued = (args) => (args.includes(':') ? splitTop(args).map((p) => /^([A-Za-z_]\w*)\s*:/.exec(p)).filter((m) => m && m[1] !== 'window').map((m) => m[1]) : []);
+
+/**
+ * read-unknown-field: a read model's source or a command's on [...] that gives a value to a field the event does not have (#370).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(a + m) where a = the text of all sources and on facts, m = recordings and declarations with their names, read only when a read gives a value (derived by reading the code)
+ * - Cyclomatic Complexity (CC): CC_MEASURED; target <= 8
+ * - Branch Coverage: BC_MEASURED; target >= 90%
+ * - CRAP Score: CRAP_MEASURED; threshold <= 10
+ * - Caching: statedFields builds its map once per call
+ */
+function readFieldIssues(model) {
+  const reads = [...model.commands.map((c) => [c, c.on, `Command "${c.actor} -> ${c.name}"`]), ...model.views.map((v) => [v, v.sources, `Read model "${v.name}"`])]
+    .flatMap(([el, facts, who]) => facts.flatMap((f) => valued(f.args).map((name) => ({ event: f.name, name, who, line: el.line }))));
+  if (!reads.length) return [];
+  const fields = statedFields(model);
+  return reads.filter((r) => lacks(fields.get(r.event), r.name))
+    .map((r) => issue('read-unknown-field', `${r.who} reads "${r.event}" by "${r.name}", a field the event does not have${insteadOf(r.name, fields.get(r.event))}`, r.line));
 }
 
 /* An event's known payload: a declared field list plus the fields its recordings compute (name: expression), else every field it is recorded with. */
@@ -775,7 +801,7 @@ function translationSystems(model) {
 module.exports = {
   names,
   keys,
-  scheduleIssues, scenarioStepIssues, scenarioFieldIssues, hotspotIssues, acceptIssues, eventContract, dependencyCycles,
+  scheduleIssues, scenarioStepIssues, scenarioFieldIssues, readFieldIssues, hotspotIssues, acceptIssues, eventContract, dependencyCycles,
   /**
    * The eventmodeling rules that are not checked in core.js, where no-events, view-sources and assumed-events are.
    *
