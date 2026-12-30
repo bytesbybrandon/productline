@@ -275,6 +275,8 @@ Every box that no name of the model stands behind has `reasons`, built by `src/d
 | `arch.parse` | invariant | error | The text can't be read: an unknown statement or value, the wrong kind of element (`C:` names a read model), or two lines that contradict each other. The kernel gives every finding of a parser this id, and only the host may define other invariants |
 | `arch.unknown-reference` | extension | warn | A line names something the model does not have, or a store or Core Service that the design does not have |
 | `arch.name-ambiguous` | extension | warn | A line uses a plain name that several contexts have |
+| `arch.block-ignored` | extension | warn | The model has an `extension arch` block, which archline does not read |
+| `arch.accept-ignored` | extension | warn | An `@accept` in the model names an `arch` rule; archline does not read it yet |
 | `arch.query-consistency` | extension | warn | A `Q:` with an EC choice reads a read model whose `@update` isn't `inline`. A warning, because text with an error can't be applied |
 | `arch.stale-copy` | extension | warn | A `Q:` with an EC choice has a cache (which isn't drawn) or a store with replicas |
 | `arch.read-capacity` | extension | warn | A `Q:` needs more than one node and no cache, replica or shard covers it. A shard does only when the read model is looked up by the shard field |
