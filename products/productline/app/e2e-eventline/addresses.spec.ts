@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
-import { MODEL_KEY, billing, modelText, openProjects, savedState, box, board } from "../e2e-productline/helpers";
-import { enc, keptByToday, root, visit } from "./helpers";
+import { MODEL_KEY, billing, modelText, openProjects, savedState, box, board, expectOption, pressOption, selected } from "../e2e-productline/helpers";
+import { enc, keptByToday, openTodays, root, visit } from "./helpers";
 
 // Spec 099's table of addresses, with records written by today's store.js (FR-010). Practice attempts come with practice.
 const OTHER = "system Shop\n\nactor Buyer\n";
@@ -99,4 +99,43 @@ test("#project= opens the model and never another side, and keeps its other part
   const row = (await openProjects(page)).getByRole("menuitem", { name: "Delete BillingPlatform" });
   await row.click();
   await expect(page.getByRole("alertdialog")).toContainText("Its Architecture and Screens are deleted too.");
+});
+
+test("an address and the choices that today's app itself made: diagram, box, links, checks, light board and loose ends", async ({ page }) => {
+  const leave = await openTodays(page);
+  await page.getByRole("button", { name: "Models", exact: true }).click();
+  await page.getByRole("button", { name: "New", exact: true }).click();
+  await page.locator("#pg-text").fill(billing);
+  await expect(page.locator("#ap-save")).toHaveText("Saved");
+  await page.getByRole("tab", { name: "Context", exact: true }).click();
+  await page.locator('#pg-board .nd[data-id="actor:customer"]').click();
+  await page.getByRole("button", { name: "Links", exact: true }).click();
+  await page.locator(".ap-findings summary").click();
+  await page.getByRole("button", { name: "Opinionated" }).click();
+  await page.getByRole("button", { name: "Light board" }).click();
+  await page.getByLabel("Show loose ends").check();
+  await expect(page).toHaveURL(/#m=[^&]+&d=context&n=actor%3Acustomer&links=1&p=opinionated$/);
+  const address = page.url();
+  await leave();
+
+  await page.goto("about:blank");
+  await page.goto(address);
+  await expect(modelText(page)).toHaveValue(billing);
+  await expect(page.getByRole("tab", { selected: true })).toHaveText("Context");
+  await expect.poll(() => selected(page)).toEqual(["actor:customer"]);
+  await expect(page).toHaveURL(/#project=[^&]+&p=opinionated$/);
+  for (const name of ["Links", "Light drawing", "Show loose ends"]) await expectOption(page, name, true);
+
+  // What is chosen here counts from then on, also after a switch of the mode puts "Light drawing" away.
+  await pressOption(page, "Show loose ends");
+  await page.getByRole("button", { name: "Switch to light mode" }).click();
+  await page.getByRole("button", { name: "Switch to dark mode" }).click();
+  await page.reload();
+  await expectOption(page, "Light drawing", false);
+  await expectOption(page, "Show loose ends", false);
+});
+
+test("an #m= address whose id was cut off says so", async ({ page }) => {
+  await visit(page, keptByToday((s) => void add(s, billing)), "#m=01a2c81b-c3fa");
+  await expect(page.getByTestId("link-refused")).toContainText("That link is damaged");
 });

@@ -9,7 +9,7 @@ import { boxesIn } from "@/lib/model/names";
 import { sideOf, type Side } from "@/lib/model/side";
 import { prefKey, type Preference } from "@/lib/preferences";
 import { reportError } from "@/lib/report-error";
-import { MODEL_ONLY } from "@/lib/words";
+import { CHOSEN_BEFORE, MODEL_ONLY } from "@/lib/words";
 
 /** How the open project is looked at; it lasts as long as the project is open in this tab (spec 078 data-model.md View). */
 export interface View {
@@ -101,7 +101,8 @@ function readChoice(name: Preference) {
   if (!held.has(name)) {
     held.set(name, null);
     try {
-      held.set(name, window.localStorage.getItem(prefKey(name)));
+      const get = (key: string) => window.localStorage.getItem(key);
+      held.set(name, get(prefKey(name)) ?? CHOSEN_BEFORE(name, get));
     } catch (error) {
       reportError(error, "a display choice couldn't be read");
     }
