@@ -94,6 +94,27 @@ test("undo keys do nothing in full screen, and undo still works after it", async
   await expect(model(page)).toHaveValue(text);
 });
 
+// What Safari does when Esc comes at once: the page gets no key, and both events come after the end, before or after the promise.
+for (const first of ["the events", "the promise"]) {
+  test(`a full screen that has ended before the browser tells of its start is left, with ${first} first (#558)`, async ({ page }) => {
+    await page.evaluate((promiseFirst) => {
+      let shown: Element | null = null;
+      Object.defineProperty(document, "fullscreenElement", { get: () => shown });
+      const tell = () => { shown = null; for (let i = 0; i < 2; i++) document.dispatchEvent(new Event("fullscreenchange")); };
+      Element.prototype.requestFullscreen = async () => {
+        document.documentElement.dataset.off = String(document.querySelector("#model-pane")!.hasAttribute("inert"));
+        shown = document.documentElement;
+        if (promiseFirst) setTimeout(tell);
+        else tell();
+      };
+    }, first === "the promise");
+    await page.locator(".cover").getByRole("button", { name: /^Put it on InvoiceStatusScreen/ }).first().click();
+    await page.getByRole("button", { name: "Full screen" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-off", "true");
+    await expect(page.locator("#model-pane")).not.toHaveAttribute("inert");
+  });
+}
+
 test("where the panes stack the handle is off", async ({ page }) => {
   await page.setViewportSize({ width: 1150, height: 720 });
   await expect(handle(page)).toBeHidden();

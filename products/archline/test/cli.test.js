@@ -40,9 +40,9 @@ function golden(name, text) {
   assert.equal(text, fs.readFileSync(file, 'utf8'), name);
 }
 
-test('FR-001 to FR-003: one package, archline-axi 0.4.0, publishable (roadmap A3), with the CLI and the library', () => {
+test('FR-001 to FR-003: one package, archline-axi 0.5.0, publishable (roadmap A3), with the CLI and the library', () => {
   assert.equal(pkg.name, 'archline-axi');
-  assert.equal(pkg.version, '0.4.0');
+  assert.equal(pkg.version, '0.5.0');
   assert.equal(pkg.private, undefined);
   assert.equal(pkg.main, 'src/index.js');
   assert.equal(pkg.exports['.'], './src/index.js');
@@ -201,6 +201,23 @@ test('FR-020 and FR-021: graph and metrics in JSON', () => {
   assert.ok(g.nodes.every((n) => n.id && n.role));
   const m = JSON.parse(ok(run(['metrics', 'billing.dsl', '-f', 'json'])));
   assert.equal(m.availability, 99.95);
+});
+
+test('#548: check names an extension arch block and an @accept of an arch rule, by their lines in the model', () => {
+  const place = (accept, block = '') => `actor user\nuser -> place(id)${accept}\n  --[default]--> [order-placed { id }]\n${block}`;
+  const found = (text) => {
+    const dir = tmp();
+    fs.writeFileSync(path.join(dir, 'shop.dsl'), text);
+    // Warnings: a check that passed still passes.
+    return JSON.parse(ok(run(['check', 'shop.dsl', '-f', 'json'], { cwd: dir }))).filter((d) => d.severity !== 'info').map((d) => [d.severity, d.rule, d.message, d.source.line]);
+  };
+  const block = ['warn', 'block-ignored', "archline doesn't read extension arch blocks, so the one on line 4 of the model isn't used. Write it as .arch text", null];
+  const accept = (rule) => ['warn', 'accept-ignored', `archline doesn't read @accept yet, so the one on line 2 of the model (${rule}) hides nothing`, null];
+  assert.deepEqual(found(place('', 'extension arch { nonsense }\n')), [block]);
+  assert.deepEqual(found(place(' @accept(rule="arch.nonsense", reason="x")')), [accept('arch.nonsense')]);
+  assert.deepEqual(found(place(' @accept(rule="arch.unknown-reference", reason="x")', 'extension arch { nonsense }\n')), [block, accept('arch.unknown-reference')]);
+  // A rule of eventline and a block of another tool are none of its business.
+  assert.deepEqual(found(place(' @accept(rule="orphan-event", reason="x")', 'extension front { nonsense }\n')), []);
 });
 
 test('FR-022: rules prints every RULES entry in order, and JSON adds why and fix', () => {

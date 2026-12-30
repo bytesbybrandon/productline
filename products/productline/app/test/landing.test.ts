@@ -5,7 +5,7 @@ import fs from "node:fs";
 import eventline from "eventline-axi";
 import { drawings } from "../landing/drawings.mjs";
 import { runFrontline } from "../src/lib/frontline.ts";
-import { BLOCKS, PAGES, SERVICES } from "../landing/room.ts";
+import { ARCHITECTURE, BLOCKS, MODEL, PAGES, SERVICES } from "../landing/room.ts";
 import { modelOf, playLink } from "../landing/sentence.ts";
 
 const GOOD = { who: "customer", does: "open an invoice", fact: "invoice opened" };
@@ -61,15 +61,56 @@ test("the drawings mark the name on each side, and the build fails without it", 
   await assert.rejects(drawings(text({ does: "close an invoice" })), /openInvoice/);
 });
 
-test("the Room has each name of the billing example once, and its screens", () => {
-  const billing = fs.readFileSync(new URL("../src/examples/frontline/billing.dsl", import.meta.url), "utf8");
-  const model = eventline.parse(billing);
-  const ids = (kind: string) => BLOCKS.filter((b) => b.kind === kind).map((b) => b.id).sort();
-  assert.deepEqual(ids("command"), model.commands.map((c: { name: string }) => c.name).sort());
-  assert.deepEqual(ids("event"), [...model.events.keys()].sort());
-  assert.deepEqual(ids("view"), model.views.map((v: { name: string }) => v.name).sort());
-  assert.deepEqual(ids("worker"), model.policies.flatMap((p: { rules: { worker: string }[] }) => p.rules.map((r) => r.worker)).sort());
+const billing = fs.readFileSync(new URL("../src/examples/frontline/billing.dsl", import.meta.url), "utf8");
+const example = eventline.parse(billing);
+
+test("each block of the Room is a name of the billing example, and the screens are all of its screens", () => {
+  const names: Record<string, string[]> = {
+    command: example.commands.map((c: { name: string }) => c.name),
+    event: [...example.events.keys()],
+    view: example.views.map((v: { name: string }) => v.name),
+    worker: example.policies.flatMap((p: { rules: { worker: string }[] }) => p.rules.map((r) => r.worker)),
+  };
+  for (const { id, kind } of BLOCKS) assert.ok(names[kind].includes(id), `${kind} ${id}`);
+  assert.equal(new Set(BLOCKS.map((b) => b.id)).size, BLOCKS.length);
   const run = runFrontline(billing);
   assert.ok(run.ok);
   assert.deepEqual(PAGES.map(([name]) => name).sort(), run.result.screens.map((s) => s.name).sort());
+});
+
+test("the homepage counts the names of the example, and those that the Room has", async () => {
+  const drawn = await drawings();
+  const { commands, events, views, policies } = example;
+  assert.equal(drawn.shown, String(BLOCKS.length));
+  assert.equal(drawn.names, String(commands.length + events.size + views.length + new Set(policies.flatMap((p: { rules: { worker: string }[] }) => p.rules.map((r) => r.worker))).size));
+  assert.match(fs.readFileSync(new URL("../landing/index.html", import.meta.url), "utf8"), /Part of the billing example: \{\{shown\}\} of its \{\{names\}\} names\./);
+});
+
+/** What leads to what in the example, as "from to". */
+const leads = new Set<string>([
+  ...example.commands.flatMap((c: { name: string; branches: { emits: { event: string }[] }[]; on: { name: string }[] }) => [...c.branches.flatMap((b) => b.emits.map((e) => `${c.name} ${e.event}`)), ...c.on.map((e) => `${e.name} ${c.name}`)]),
+  ...example.views.flatMap((v: { name: string; sources: { name: string }[] }) => v.sources.map((e) => `${e.name} ${v.name}`)),
+  ...example.policies.flatMap((p: { trigger: { event: string | null }; from: { name: string }[]; rules: { worker: string; command: { name: string } | null }[] }) =>
+    p.rules.flatMap((r) => [...[p.trigger.event, ...p.from.map((f) => f.name)].filter(Boolean).map((name) => `${name} ${r.worker}`), ...(r.command ? [`${r.worker} ${r.command.name}`] : [])])),
+]);
+
+test("each arrow on the Model wall is in the example", () => {
+  const at = ([x, y]: readonly [number, number]) => BLOCKS.find((b) => Math.abs(x - b.x) <= 140 && Math.abs(y - b.y) <= 56)?.id;
+  for (const line of MODEL.slice(0, -1)) { // the last is time
+    const drawn = `${at(line[0])} ${at(line.at(-1)!)}`;
+    assert.ok(leads.has(drawn), drawn);
+  }
+});
+
+test("each arrow on the Architecture wall is in the example", () => {
+  // A service has the blocks of its kind; the first two arrows come from a person.
+  const at = ([z, y]: readonly [number, number]) => {
+    const own = BLOCKS.filter((b) => Math.abs(z - b.z) <= 137 && Math.abs(y - b.y) <= 56);
+    const service = SERVICES.find(([, kind]) => BLOCKS.some((b) => b.kind === kind && y >= b.y - 90 && y <= b.y + 65));
+    return (own.length || !service ? own : BLOCKS.filter((b) => b.kind === service[1])).map((b) => b.id);
+  };
+  for (const line of ARCHITECTURE.slice(2)) {
+    const [from, to] = [at(line[0]), at(line.at(-1)!)];
+    assert.ok(from.some((a) => to.some((b) => leads.has(`${a} ${b}`))), `${from} to ${to}`);
+  }
 });

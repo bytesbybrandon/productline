@@ -1,4 +1,4 @@
-// The Room (spec 094 FR-015 to FR-019): the billing example as blocks, with a wall for Model and for Architecture and a floor for Screens.
+// The Room (spec 094 FR-015 to FR-019): eight names of the billing example as blocks, with a wall for Model and for Architecture and a floor for Screens.
 // It has no perspective, so every face is a parallelogram: one transform draws a face with its words on a 2D canvas.
 // test/landing.test.ts checks the names here against what the engines read in the example.
 
@@ -45,10 +45,9 @@ export const SERVICES: [name: string, kind: Kind][] = [["API Server", "command"]
 const over = (kind: Kind) => TIER[kind] - H / 2 - 3;
 const under = (kind: Kind) => TIER[kind] + H / 2;
 // The arrows on the two walls; the last of the model's is time.
-const MODEL: Point[][] = [
+export const MODEL: Point[][] = [
   [[-235, under("command")], [-235, over("event")]],
   [[100, under("command")], [100, over("event")]],
-  [[-90, over("event") + 3], [-90, under("command") + 3]],
   [[-85, under("event")], [-85, over("view")]],
   [[-60, under("event")], [-60, under("event") + 24], [200, under("event") + 24], [200, over("view")]],
   [[270, under("event")], [270, over("view")]],
@@ -56,13 +55,13 @@ const MODEL: Point[][] = [
   [[110, under("view")], [110, over("worker")]],
   [[-415, 352], [415, 352]],
 ];
-const ARCHITECTURE: Point[][] = [
+export const ARCHITECTURE: Point[][] = [
   [[-165, -340], [-165, -292]],
   [[165, -340], [165, -292]],
   [[0, TIER.command + 62], [0, TIER.event - 83]],
   [[-165, TIER.event + 62], [-165, over("view")]],
   [[165, TIER.event + 62], [165, over("view")]],
-  [[165, under("view")], [165, over("worker")]],
+  [[-165, under("view")], [-165, under("view") + 24], [165, under("view") + 24], [165, over("worker")]],
   [[-305, TIER.event], [-370, TIER.event], [-370, TIER.worker], [-298, TIER.worker]],
 ];
 
