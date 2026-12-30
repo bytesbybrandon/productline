@@ -11,6 +11,8 @@ export const { parse } = require('eventline-axi/parser');
 // eventline's app files are loaded unchanged, through the package's location; they are not in its exports.
 const eventlineDir = path.dirname(require.resolve('eventline-axi/package.json'));
 export const eventlineStore = () => require(path.join(eventlineDir, 'site/app/store.js'));
+export const eventlinePractice = () => require(path.join(eventlineDir, 'site/app/practice.js'));
+export const eventlinePrompts = () => require(path.join(eventlineDir, 'site/app/prompts.json'));
 export const eventlineSession = () => require(path.join(eventlineDir, 'site/app/session.js'));
 
 export const billing = fs.readFileSync(new URL('./fixtures/billing.dsl', import.meta.url), 'utf8');

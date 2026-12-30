@@ -1,13 +1,12 @@
 // Practice attempts in the store (spec 099, practice PR-002 to PR-005 and PR-011), beside eventline's own store and rules on one storage.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import { createProjectStore, exportFiles, turnOn } from '../src/index.js';
-import evStore from '../../eventline/site/app/store.js';
-import P from '../../eventline/site/app/practice.js';
-import { fakeStorage, fakeDeps, billing } from './helpers.js';
+import { billing, eventlinePractice, eventlinePrompts, eventlineStore, fakeDeps, fakeStorage } from './helpers.js';
 
-const prompts = JSON.parse(fs.readFileSync(new URL('../../eventline/site/app/prompts.json', import.meta.url), 'utf8'));
+const evStore = eventlineStore();
+const P = eventlinePractice();
+const prompts = eventlinePrompts();
 const REFUSED = { ok: false, reason: 'practice' };
 const T = Date.parse('2026-12-28T10:00:00Z');
 function setup() {

@@ -37,6 +37,8 @@ const attempt = async (page: Page) => (await attempts(page))[0].practice!;
 const full = (page: Page) => page.evaluate(() => void (Storage.prototype.setItem = () => { throw new DOMException("full", "QuotaExceededError"); }));
 async function openList(page: Page) {
   await (await openProjects(page)).getByRole("menuitem", { name: "Practice", exact: true }).click();
+  // While it closes, the menu lies over the list and takes a forced click.
+  await expect(page.getByTestId("projects-list")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Practice", level: 1 })).toBeFocused();
 }
 const prompt = (page: Page, title: string) => page.locator(".pr-list details").filter({ has: page.getByRole("heading", { name: title, level: 2 }) });
