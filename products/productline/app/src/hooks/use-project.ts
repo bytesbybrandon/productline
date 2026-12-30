@@ -113,8 +113,8 @@ interface Tab {
   /** How the link asks to look at the project (spec 084 FR-005). */
   opensAt: Partial<LinkView>;
   refused: Refusal | null;
-  /** An unfinished practice attempt that waits behind what a link opened (spec 099). */
-  waiting: string | null;
+  /** An address opened this, so an unfinished practice attempt may wait behind it (spec 099). */
+  linked: boolean;
   /** The refused link on a page that opens it. */
   biggerPage: string | null;
   /** What was on screen when it was last downloaded: leaving that loses nothing. */
@@ -173,11 +173,9 @@ function savedState(t: Tab): SavedState {
 
 /** Where a record is as a practice attempt, or null for an ordinary one. */
 const attemptIn = ({ practice }: { practice?: Practice }) => (!practice ? null : practice.status === "running" || practice.status === "paused" ? "active" : "finished");
-/** The unfinished attempt; `running` for one that ran when its page closed (spec 099, practice PR-007). */
-const unfinished = (running = false) => (ATTEMPTS ? store.list().find((m) => (running ? m.practice?.status === "running" : attemptIn(m) === "active")) : undefined);
-/** What opens without an address: an attempt that ran when its page closed, else what was open last. */
+/** What opens without an address: an attempt that ran when its page closed, else what was open last (spec 099, practice PR-007). */
 function firstId(): string | null {
-  const last = unfinished(true)?.id ?? store.meta().last ?? lastNoted();
+  const last = (ATTEMPTS && store.list().find((m) => m.practice?.status === "running")?.id) || (store.meta().last ?? lastNoted());
   return typeof last === "string" ? last : null;
 }
 
@@ -406,7 +404,7 @@ export function useProject() {
         link: saved(record) ? null : ownLink(opts.link),
         opensAt: asked.view,
         refused: null,
-        waiting: null,
+        linked: false,
         biggerPage: null,
         downloaded: null,
       };
@@ -449,16 +447,10 @@ export function useProject() {
     [open, show],
   );
 
-  /** After a link: the attempt it took the place of. */
-  const noteWaiting = useCallback(() => {
-    const attempt = unfinished();
-    tab.current!.waiting = attempt && attempt.id !== tab.current!.record.id ? attempt.id : null;
-  }, []);
-
   if (!tab.current) {
     const { hash } = window.location;
     const opened = open(hashId(), true) || openLink(hash);
-    if (opened === true) noteWaiting();
+    if (opened === true) tab.current!.linked = true;
     else {
       if (!open(firstId(), false)) show(firstDraft(), { look: headOf(window.location.hash) === DRAFT ? readLinkView(window.location.hash).view : {} });
       tab.current!.refused = opened || null;
@@ -1008,7 +1000,10 @@ export function useProject() {
       if (!isLink) return showAddress(t);
       if (!sure()) return showAddress(t);
       const refused = !flushFirst() || unkept(t) ? "unsaved" : openLink(hash);
-      if (typeof refused !== "string") return noteWaiting();
+      if (typeof refused !== "string") {
+        tab.current!.linked = true;
+        return;
+      }
       t.refused = refused;
       t.biggerPage = biggerPage(hash, refused);
       showAddress(t);
@@ -1031,7 +1026,7 @@ export function useProject() {
         showAddress(t);
       } else {
         if (!open(id, true)) show(emptyDraft());
-        noteWaiting();
+        tab.current!.linked = true;
       }
       sync();
     };
@@ -1045,7 +1040,7 @@ export function useProject() {
       window.removeEventListener("beforeunload", onLeave);
       window.removeEventListener("hashchange", onHash);
     };
-  }, [adopt, fail, sync, flushFirst, noteWaiting, open, openLink, show, sure]);
+  }, [adopt, fail, sync, flushFirst, open, openLink, show, sure]);
 
   useEffect(() => () => {
     if (redrawTimer.current) clearTimeout(redrawTimer.current);
@@ -1100,7 +1095,7 @@ export function useProject() {
     opensAt: t.opensAt,
     unseenParts,
     refused: t.refused,
-    waiting: projects.find((x) => x.id === t.waiting && x.practice === "active"),
+    waiting: t.linked ? projects.find((x) => x.practice === "active" && x.id !== t.record.id) : undefined,
     practise,
     biggerPage: t.biggerPage,
     dismissRefused,

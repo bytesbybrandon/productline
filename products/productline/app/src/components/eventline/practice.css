@@ -29,5 +29,7 @@
 @media (max-width: 899px) { .pr-does { margin-left: 0; } }
 @media (min-width: 900px) {
   .pr-over { flex-shrink: 0; max-height: 50%; overflow: auto; }
-  .pr-over.pr-review { max-height: 60%; } /* with the notes in sight; the text below it is only read */
+  /* With the notes in sight: the text below it is only read, so it gives up height. */
+  .pr-over.pr-review { max-height: 72%; }
+  .pr-over.pr-review ~ * .model-editor { min-height: 5rem; }
 }
