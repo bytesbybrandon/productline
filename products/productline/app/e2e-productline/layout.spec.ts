@@ -290,6 +290,20 @@ test.describe("on a phone with its keyboard open", () => {
   });
 });
 
+for (const [width, height] of [[390, 664], [320, 640]]) {
+  test.describe(`${width} by ${height} px by touch`, () => {
+    test.use({ viewport: { width, height }, isMobile: true, hasTouch: true });
+    test("a button of the drawing can be tapped right after typing, with the page scrolled", async ({ page }) => {
+      await open(page);
+      await modelText(page).focus();
+      await page.evaluate(() => scrollTo(0, 120));
+      const b = (await addArchitecture(page).boundingBox())!;
+      await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+      await expect(nodes(page).first()).toBeVisible();
+    });
+  });
+}
+
 test("both sides' headers draw productline's mark, never archline's", async ({ page }) => {
   await withArchitecture(page);
   for (const name of ["Architecture", "Model"]) {
@@ -369,3 +383,24 @@ test("the design panel's open tab has its line at the side, or below on a phone,
     }
   }
 });
+
+// Above the text the drawing has at least 160 px. It is pinned there while that leaves enough of the text in view, from 640 px of height.
+for (const [width, height, pinned] of [[320, 568, false], [390, 639, false], [390, 640, true], [390, 664, true], [320, 640, true], [374, 844, true], [375, 844, true], [899, 700, true]] as const) {
+  test(`at ${width} by ${height} px the drawing has room, and ${pinned ? "stays" : "goes"} while the text scrolls`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page);
+    const pane = page.locator(".mp-drawing");
+    const room = async () => (await board(page).boundingBox())!.height;
+    const before = await room();
+    expect(before).toBeGreaterThanOrEqual(160);
+    await box(page, "cmd:openInvoice").click();
+    expect(await room()).toBe(before);
+    await page.evaluate(() => scrollTo(0, 1e6));
+    const { y, height: high } = (await pane.boundingBox())!;
+    if (pinned) {
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(height - y - high).toBeGreaterThan(200); // ten lines of the text
+    } else expect(y).toBeLessThan(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  });
+}
