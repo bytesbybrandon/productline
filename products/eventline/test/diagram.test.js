@@ -1031,3 +1031,8 @@ test('repeats: counts, Mermaid and DOT see one element each', () => {
   const g = boardToGraph(buildBoard(load('rate-limiter.dsl')));
   assert.ok(g.edges.some((e) => e.from === 'view:TierLimit' && e.to === 'cmd:makeRequest' && e.style === 'dashed'));
 });
+
+test('#370: a range is printed as one on the board, since it is not asked for as one value', () => {
+  const svg = render(parse('user -> pay(id, amount)\n  --[default]--> [paid { id, amount }]\nreadmodel Payments(id, status?: text, amount?: range, period: range) = [paid*(id)] => { id, amount }\n'), 'eventmodel');
+  assert.ok(svg.includes('Payments(id, status?, amount?: range, period: range)'));
+});

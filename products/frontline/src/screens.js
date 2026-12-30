@@ -163,9 +163,18 @@ export function readersOf(model, view) {
   return indexOf(model).readers.get(view.name) || [];
 }
 
+// A filter narrows a list (#370): a parameter with ?, or a range, from and to. The others say which list it is.
+const isKey = (p) => !p.optional && p.type !== 'range';
 // What only a list has. FR-031: its filters are the values a person asks it for; an id is not typed by a person.
+// A filter without a type takes that of the field it names; one that names no field needs a type of its own to be drawn.
+function filtersOf(view, session) {
+  const types = new Map(view.shape.map((f) => [f.name.replace(/\?$/, ''), typeOf(f.expr)]));
+  return view.paramDefs.filter((p) => !session.includes(p.name) && (p.type || (p.optional && types.has(p.name))))
+    .map((p) => ({ name: p.name, type: p.type || types.get(p.name), optional: p.optional, ...(p.type === 'range' ? { of: types.get(p.name) ?? null } : {}) }))
+    .filter((p) => p.type !== 'id');
+}
 const listFacts = (view, { cards = false, opens = null, session = [] }) => ({
-  cards, opens, filters: view.paramDefs.filter((p) => p.type && p.type !== 'id' && !session.includes(p.name)).map((p) => ({ name: p.name, type: p.type, optional: p.optional })),
+  cards, opens, filters: filtersOf(view, session),
 });
 // The names in @front.session that the element has; check 5 reports the others.
 const sessionOf = (el, { session = [] }) => session.filter((name) => el.paramDefs.some((p) => p.name === name));
@@ -304,7 +313,7 @@ function stated(model, overlay, text) {
 
 function suggested(model, overlay, text) {
   const views = model.views.filter((v) => !ui(v).length && !v.annotations?.projection);
-  const screens = views.map((v) => ({ name: `${v.name}Screen`, stated: false, parts: [viewPart(model, overlay, v, null, text)], key: v.params || [] }));
+  const screens = views.map((v) => ({ name: `${v.name}Screen`, stated: false, parts: [viewPart(model, overlay, v, null, text)], key: v.paramDefs.filter(isKey).map((p) => p.name) }));
   const forms = [];
   for (const c of unreached(model)) {
     const params = new Set(c.params || []);

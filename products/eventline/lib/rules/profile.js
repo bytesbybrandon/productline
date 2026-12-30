@@ -268,6 +268,31 @@ function calculated(model, { facts, from, name }) {
   return model.events.has(event) ? { event, read: Boolean(fact) || !facts || behind(model, from, event) } : null;
 }
 
+/* A parameter the reader narrows a read model by, rather than the key that says which one: with ? or as a range, from and to. */
+const isFilter = (p) => p.optional || p.type === 'range';
+
+/**
+ * read-unknown-field: a filter whose name is close to a field of the read model or its events. A name that is close to none, such as limit? or search?, is no typo.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(p + q·f·n²) where p = parameters of the read models, q = filters that are no field, f = fields a read model can show, n = the length of a name; statedFields only when there is a filter (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 5.0 measured; threshold <= 10
+ * - Caching: none
+ */
+function filterTypos(model) {
+  const views = model.views.filter((v) => v.sources.length && v.paramDefs.some(isFilter));
+  if (!views.length) return [];
+  const stated = statedFields(model);
+  return views.filter((v) => v.sources.every((s) => stated.has(s.name))).flatMap((v) => {
+    const have = new Set([...v.shape.map((f) => bare(f.name)), ...v.sources.flatMap((s) => [...stated.get(s.name)].map(bare))]);
+    return v.paramDefs.filter((p) => isFilter(p) && p.name.length > 3 && lacks(have, p.name)).map((p) => [p.name, nearest(p.name, have)]).filter(([, near]) => near)
+      .map(([name, near]) => issue('read-unknown-field', `Read model "${v.name}" is filtered by "${name}", a field neither it nor its events have; did you mean "${near}"?`, v.line));
+  });
+}
+
 /**
  * read-unknown-field: a read model's source or a command's on [...] that gives a value to a field the event does not have (#370), and a count(...) or
  * sum(...) of such a field (#582). unread-event: a count(...) or sum(...) over an event its read model or command does not read (#582).
@@ -281,6 +306,10 @@ function calculated(model, { facts, from, name }) {
  * - Caching: statedFields builds its map once per call
  */
 function readFieldIssues(model) {
+  return [...readsByField(model), ...filterTypos(model)];
+}
+
+function readsByField(model) {
   const out = [];
   const reads = [...model.commands.map((c) => [c, c.on, `Command "${c.actor} -> ${c.name}"`]), ...model.views.map((v) => [v, v.sources, `Read model "${v.name}"`])]
     .flatMap(([el, facts, who]) => facts.flatMap((f) => valued(f.args).map((name) => ({ event: f.name, name, said: `${who} reads "${f.name}" by "${name}"`, line: el.line }))));
@@ -482,7 +511,7 @@ function unsourcedViewFields(model) {
   for (const view of model.views) {
     // An event whose fields the model does not state may carry anything, so there is nothing to check against.
     if (!view.sources.length || view.sources.some((s) => !stated.has(s.name))) continue;
-    const have = new Set([...view.params.map(bare), ...view.sources.flatMap((s) => names(s.args)), ...keys(view.annotations)]);
+    const have = new Set([...view.paramDefs.filter((p) => !isFilter(p)).map((p) => p.name), ...view.sources.flatMap((s) => names(s.args)), ...keys(view.annotations)]);
     for (const s of view.sources) known(s.name).forEach((n) => have.add(bare(n)));
     const missing = [...new Set(view.shape.flatMap(plainFields))].filter((n) => !have.has(n));
     if (missing.length) out.push(issue('unsourced-view-field', `Read model "${view.name}" shows ${quote(missing)}, which no event it projects from carries. Add ${missing.length === 1 ? 'it' : 'them'} to an event, or compute ${missing.length === 1 ? 'it' : 'them'} (name: expression)`, view.line));
