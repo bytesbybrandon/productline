@@ -1,7 +1,7 @@
 // Spec 073 SC-004: the report and wireframe of every fixture, recorded from the old frontline CLI before FR-005.
 // These goldens have no update path on purpose: an engine change that moves a byte here is a regression.
 // They were remade once, for eventline 2.0.0, whose core set no longer has the guidelines; only the lines of those findings moved.
-// They were remade again when the example models changed (#506, #507): the models moved, the engine did not.
+// They were remade again when the example models changed (#506, #507, #582): the models moved, the engine did not.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
