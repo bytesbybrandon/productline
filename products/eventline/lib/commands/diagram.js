@@ -14,6 +14,9 @@ const largeNote = (model, opts) => {
   if (!opts.context && largeModel(model)) console.error(`note: this model has ${contextNames(model).length} contexts; --context <name> draws one`);
 };
 
+/* A diagram this model cannot draw, or a format it has not; the other files are still written. */
+const SKIPS = new Set(['NO_CONTEXTS', 'NO_FLOWS', 'SVG_ONLY']);
+
 module.exports = {
   /**
    * Writes or prints one diagram.
@@ -29,7 +32,7 @@ module.exports = {
   run(model, opts, kind) {
     try {
       const text = render(model, kind, opts.format, opts.theme, view(opts));
-      if (kind === 'eventmodel') largeNote(model, opts);
+      if (kind === 'eventmodel' || kind === 'timeline') largeNote(model, opts);
       if (opts.out) { fs.writeFileSync(opts.out, text); console.error(`wrote ${opts.out}`); } else process.stdout.write(text);
     } catch (err) {
       console.error(`error: ${err.message}`);
@@ -37,7 +40,7 @@ module.exports = {
     }
   },
   /**
-   * Writes all six diagrams in every format.
+   * Writes every diagram in every format it has.
    *
    * # Performance & Risk Budget
    * - Tier: P2 (< 2 s)
@@ -66,7 +69,7 @@ module.exports = {
           fs.writeFileSync(file, render(model, kind, format, opts.theme, view(opts)));
           written.push(file);
         } catch (err) {
-          if (err.code === 'NO_CONTEXTS' || err.code === 'NO_FLOWS') { console.error(`skipped ${kind}: ${err.message}`); break; }
+          if (SKIPS.has(err.code)) { console.error(`skipped ${kind}${err.code === 'SVG_ONLY' ? `.${ext}` : ''}: ${err.message}`); if (err.code === 'SVG_ONLY') continue; break; }
           throw err;
         }
       }
