@@ -54,17 +54,32 @@ const snapTo = (v: number) => Math.round(v / GRID) * GRID;
 export const snapPoint = (p: Point): Point => ({ x: snapTo(p.x), y: snapTo(p.y) });
 
 /** A phone's order: the same steps from the top down, at most `across` nodes beside each other, so the drawing fits its width. */
-function layoutDown(steps: ArchNode[][], across: number): Map<string, Point> {
+function layoutDown(steps: ArchNode[][], across: number, edges: ArchEdge[]): Map<string, Point> {
   const pos = new Map<string, Point>();
   const rows = steps.flatMap((list) => Array.from({ length: Math.ceil(list.length / across) }, (_, i) => list.slice(i * across, (i + 1) * across)));
   const wide = Math.max(...rows.map((r) => r.length));
   const width = (n: number) => n * NODE_W + (n - 1) * DOWN_GAP.x;
-  rows.forEach((row, y) => row.forEach((n, x) => pos.set(n.id, { x: PAD + (width(wide) - width(row.length)) / 2 + x * (NODE_W + DOWN_GAP.x), y: PAD + y * (NODE_H + DOWN_GAP.y) })));
+  // Two boxes beside each other each go to the side of what they are connected to above, so that their lines don't cross the drawing.
+  const beside = new Map<string, string[]>();
+  for (const { from, to } of edges) for (const [a, b] of [[from, to], [to, from]]) {
+    const list = beside.get(a);
+    if (list) list.push(b);
+    else beside.set(a, [b]);
+  }
+  const middleOf = (n: ArchNode) => {
+    const xs = (beside.get(n.id) ?? []).flatMap((id) => pos.get(id)?.x ?? []);
+    return xs.length ? xs.reduce((a, b) => a + b) / xs.length : null;
+  };
+  const inOrder = (row: ArchNode[]) => {
+    const at = new Map(row.map((n) => [n, middleOf(n)]));
+    return [...row].sort((a, b) => (at.get(a) === null || at.get(b) === null ? 0 : at.get(a)! - at.get(b)!));
+  };
+  rows.forEach((row, y) => inOrder(row).forEach((n, x) => pos.set(n.id, { x: PAD + (width(wide) - width(row.length)) / 2 + x * (NODE_W + DOWN_GAP.x), y: PAD + y * (NODE_H + DOWN_GAP.y) })));
   return pos;
 }
 
 /** Automatic positions (top-left corners) for every node, overridden by manual positions. `across` lays them out from the top down. */
-export function layoutNodes(nodes: ArchNode[], manual: Record<string, Point>, across = 0): Map<string, Point> {
+export function layoutNodes(nodes: ArchNode[], manual: Record<string, Point>, across = 0, edges: ArchEdge[] = []): Map<string, Point> {
   const columns = new Map<number, ArchNode[]>();
   const columnOf = (n: ArchNode) => ROLE_COLUMN[n.role ?? ""] ?? COLUMN[n.kind] ?? 2;
   const entry = nodes.find((n) => n.role === "api");
@@ -74,7 +89,7 @@ export function layoutNodes(nodes: ArchNode[], manual: Record<string, Point>, ac
     columns.set(c, [...(columns.get(c) ?? []), n]);
   }
   const used = [...columns.keys()].sort((a, b) => a - b);
-  if (across && nodes.length) return layoutDown(used.map((c) => columns.get(c)!), across);
+  if (across && nodes.length) return layoutDown(used.map((c) => columns.get(c)!), across, edges);
   const tallest = Math.max(1, ...[...columns.values()].map((c) => c.length));
   const fullHeight = tallest * NODE_H + (tallest - 1) * ROW_GAP;
 

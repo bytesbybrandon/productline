@@ -29,7 +29,7 @@ const along = (d: string) => {
 
 /** The lines that run behind a box that is not one of their ends. */
 const behind = (view: View, down: boolean) => {
-  const pos = layoutNodes(view.nodes, {}, down ? 2 : 0);
+  const pos = layoutNodes(view.nodes, {}, down ? 2 : 0, view.edges);
   return routeEdges(view.edges, pos, down).filter(({ edge, d }) => [...pos].some(([id, p]) =>
     id !== edge.from && id !== edge.to && along(d).some(([x, y]) => x > p.x && x < p.x + NODE_W && y > p.y && y < p.y + NODE_H)))
     .map(({ edge }) => ({ edge, sameSide: pos.get(edge.from)!.x === pos.get(edge.to)!.x }));
@@ -37,7 +37,7 @@ const behind = (view: View, down: boolean) => {
 
 for (const [name, view] of VIEWS) {
   test(`from the top down, at most two boxes stand beside each other, in the order of the steps: ${name}`, () => {
-    const pos = layoutNodes(view.nodes, {}, 2), sideways = layoutNodes(view.nodes, {});
+    const pos = layoutNodes(view.nodes, {}, 2, view.edges), sideways = layoutNodes(view.nodes, {});
     const all = [...pos.values()];
     for (const p of all) assert.ok(all.filter((q) => q.y === p.y).length <= 2);
     for (const a of all) for (const b of all) assert.ok(a === b || Math.abs(a.x - b.x) >= NODE_W || Math.abs(a.y - b.y) >= NODE_H, "two boxes overlap");
@@ -52,3 +52,14 @@ for (const [name, view] of VIEWS) {
     assert.ok(lines.length < behind(view, false).length, `${lines.length} lines`);
   });
 }
+
+test("from the top down, the same design always gives the same drawing, and a box goes to the side of what it is connected to", () => {
+  const view = VIEWS[1][1];
+  const drawn = (edges: View["edges"]) => [...layoutNodes(view.nodes, {}, 2, edges)];
+  assert.deepEqual(drawn(view.edges), drawn(view.edges));
+  assert.deepEqual(drawn(view.edges), drawn([...view.edges].reverse()));
+  const pos = layoutNodes(view.nodes, {}, 2, view.edges);
+  const x = (label: string) => pos.get(view.nodes.find((n) => n.label === label)!.id)!.x;
+  assert.equal(x("UserTimeline Event Store"), x("UserTimeline Service"));
+  assert.equal(x("UserFollows Event Store"), x("UserFollows Service"));
+});

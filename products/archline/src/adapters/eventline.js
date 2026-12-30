@@ -95,6 +95,19 @@ function sharedIds(model) {
   return new Set([...names].filter(([, n]) => n.size > 1).map(([id]) => id));
 }
 
+// The commands that only policies name, one for each context a policy sends it from (spec 015 A1 to A4). A name that is
+// written anywhere is left to scopes, which finds the written one.
+function unwrittenCommands(model) {
+  const written = new Set((model.commands || []).map((c) => c.name));
+  const found = new Map();
+  for (const p of model.policies || []) {
+    for (const name of (p.rules || []).map((r) => r.command?.name)) {
+      if (name && !written.has(name)) found.set(JSON.stringify([p.context ?? null, name]), { name, context: p.context ?? null });
+    }
+  }
+  return [...found.values()];
+}
+
 // The draft being built, with its helpers: one node per key, refs merged, and edges in the order they are drawn.
 function draftBuilder(model) {
   const shared = sharedIds(model);
@@ -120,7 +133,8 @@ function draftBuilder(model) {
   const edge = (from, to, rel, label = rel) => draft.edges.push({ from, to, rel, label });
   const views = scopes(model.views);
   const viewKey = (v) => draftKey('read-model', { ...v, id: usable(v.id) });
-  return { draft, isService, node, actor, participant, edge, usesStore: false, views, viewKey, usable, commands: scopes(model.commands) };
+  const unwritten = unwrittenCommands(model);
+  return { draft, isService, node, actor, participant, edge, usesStore: false, views, viewKey, usable, unwritten, commands: scopes([...(model.commands || []), ...unwritten]) };
 }
 
 // Declared services, actors, boundaries and one edge per participant into the API, labelled with the commands it sends.
@@ -195,7 +209,7 @@ const recordedBy = (c) => [...(c.branches || []), ...(c.always ? [c.always] : []
 // Microservice candidates: one per eventline context (a bounded context), else one per boundary, else the declared
 // service a command is written with (`SwipeService -> swipeRight`). Each owns its commands and the events they
 // record. Only split topologies use this. A service the system block lists as external only calls in.
-function ownersOf(model, shown) {
+function ownersOf(model, commands, shown) {
   const owned = new Map();
   const externals = new Set((model.system?.externals || []).map((e) => String(e.name).toLowerCase()));
   const declaredService = (name) => {
@@ -203,7 +217,7 @@ function ownersOf(model, shown) {
     return externals.has(lower) ? null : (model.services || []).find((s) => String(s.name).toLowerCase() === lower)?.name ?? null;
   };
   const serviceOf = (c) => c.context || c.boundary?.name || declaredService(c.actor);
-  for (const c of model.commands || []) {
+  for (const c of commands) {
     const name = serviceOf(c);
     if (!name) continue;
     const s = owned.get(name) || owned.set(name, { context: c.context ?? null, boundaries: new Set(), commands: new Set(), events: new Set() }).get(name);
@@ -274,7 +288,9 @@ export function translateEventlineModel(model) {
   draft.commandEvents = {};
   const shown = b.commands.shown;
   for (const c of model.commands || []) draft.commandEvents[shown(c)] = [...new Set([...(draft.commandEvents[shown(c)] || []), ...recordedBy(c)])];
-  const { owned, serviceOf } = ownersOf(model, shown);
+  // A command that is not written out is owned like the others, and has no load, events or trace of its own (spec 015 A).
+  const owning = [...(model.commands || []), ...b.unwritten];
+  const { owned, serviceOf } = ownersOf(model, owning, shown);
   draft.services = servicesFrom(model, owned, shardOf, b.usable);
   draft.ids = idsFrom(model, draft.services, b);
   draft.shards = [...new Set((model.boundaries || []).map(shardOf).filter(Boolean))];
@@ -286,7 +302,8 @@ export function translateEventlineModel(model) {
   const firsts = new Map();
   for (const c of model.commands || []) if (!firsts.has(shown(c))) firsts.set(shown(c), c);
   draft.commands = [...firsts].map(([name, c]) => ({ name, bare: c.name, context: c.context ?? null, dedupe: deduped.has(name) }));
-  draft.unboundCommands = [...new Set((model.commands || []).filter((c) => !serviceOf(c)).map(shown))];
+  draft.unboundCommands = [...new Set(owning.filter((c) => !serviceOf(c)).map(shown))];
+  if (b.unwritten.length) draft.unwritten = b.unwritten.map(shown);
   draft.apiRefs = [...new Set(draft.apiRefs)];
   draft.storeRefs = [...new Set(draft.storeRefs)];
   return draft;

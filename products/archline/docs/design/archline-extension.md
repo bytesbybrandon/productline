@@ -183,7 +183,8 @@ cache <read model> none
   Without a name it is a monolith's one store.
 - `relay` picks how a state store's outbox reaches the bus.
   Only state stores in a design with a bus have a relay; event stores publish directly, and `arch.relay-unused` warns about a relay no store uses (spec 009 B2).
-  In an imported split design, a store that no command or policy writes has no relay either, and `arch.relay-unwritten` warns about a relay chosen for it (spec 009 B16).
+  In an imported split design, a service gets a store only when a command or policy records events there (spec 015 A9).
+  A `primary` line for a service without one is an `arch.unknown-reference`, with the reason.
 - **Defaults from eventline:** `@arch.shard(field)` on a boundary shards the primary store.
   `@arch.cache` on a read model sets the cache, as `@arch.cache(redis, ttl=5m)`; without an engine it is the generic read cache.
   The text wins over both.
@@ -191,6 +192,9 @@ cache <read model> none
   The plain `@partition`, `@cache`, `@bergcache`, `@redis` and `@memcache` are not read (decided 2026-12-22, after eventline 1.28.0 dropped them from its known annotations).
 - `shard` on a store should be a parameter of every member, because reads look a member up by its parameters.
   When it isn't, `arch.shard-field-missing` warns that those reads go to every shard.
+- A sharded `store` says about how many shards the reads of its read models need, at 10,000 reads a second for each (spec 015 C).
+  Reads that a cache or CDN answers are left out, reads that may lag use the replicas too, and writes are not in the number.
+  There is no number when a read model isn't looked up by the shard field, or with a store for each tenant.
 - `arch.function-connections` warns when functions write to a relational primary, which needs a connection pooler.
 
 **CDN and tenancy** (also in `arch.data`):
@@ -256,6 +260,9 @@ These rules replaced the per-requirement rules:
 | `store` | A read store holding its read models, with replicas and a shard label |
 | `region` / `replicate` (**Planned**) | Lanes, with replication edges labelled `sync` or `async` |
 
+A command that only a policy names belongs to the policy's context, as if it were written there, and its service or function says `not modeled` (spec 015 A).
+Every box that no name of the model stands behind has `reasons`, built by `src/domain/reasons.js` from the overlay's lines (spec 015 B).
+
 **Precedence:** an explicit `scale ... fixed` wins over derived sizing.
 
 **Views:** the view shows the components eventline implies, plus what the modules add.
@@ -266,11 +273,11 @@ These rules replaced the per-requirement rules:
 | Rule | Tier | Default | Fires when |
 |---|---|---|---|
 | `arch.parse` | invariant | error | The text can't be read: an unknown statement or value, the wrong kind of element (`C:` names a read model), or two lines that contradict each other. The kernel gives every finding of a parser this id, and only the host may define other invariants |
-| `arch.unknown-reference` | extension | warn | A line names something the model does not have |
+| `arch.unknown-reference` | extension | warn | A line names something the model does not have, or a store or Core Service that the design does not have |
 | `arch.name-ambiguous` | extension | warn | A line uses a plain name that several contexts have |
 | `arch.query-consistency` | extension | warn | A `Q:` with an EC choice reads a read model whose `@update` isn't `inline`. A warning, because text with an error can't be applied |
 | `arch.stale-copy` | extension | warn | A `Q:` with an EC choice has a cache (which isn't drawn) or a store with replicas |
-| `arch.read-capacity` | extension | warn | A `Q:` needs more than one node and nothing covers it |
+| `arch.read-capacity` | extension | warn | A `Q:` needs more than one node and no cache, replica or shard covers it. A shard does only when the read model is looked up by the shard field |
 | `arch.scale-below-load` | extension | warn | A fixed count is lower than the service's load needs |
 | `arch.idempotency-missing` | extension | warn | A queued command has no `idempotent(...)` and no eventline `@dedupe` |
 | `arch.shard-field-missing` | extension | warn | A store's shard field isn't a parameter of every member |
@@ -278,7 +285,6 @@ These rules replaced the per-requirement rules:
 | `arch.scale-below-target` | extension | warn | A fixed count is lower than the target or the zones need |
 | `arch.scale-ignored` | extension | warn | A `scale` line names something that runs on functions |
 | `arch.relay-unused` | extension | warn | An outbox relay is chosen for a store that has none |
-| `arch.relay-unwritten` | extension | warn | An outbox relay is chosen for a store nothing writes |
 | `arch.event-unrecorded` | extension | warn | Without a bus, a read model or worker hears an event that nothing records |
 | `arch.read-model-unfed` | extension | warn | Without a bus, a read model lists no events |
 | `arch.unprofiled` | extension | info | Commands or read models that have no profile, counted, starting with the first |
