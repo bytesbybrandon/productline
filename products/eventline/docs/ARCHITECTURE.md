@@ -143,12 +143,9 @@ The editor's diagram tabs and Links button read and write those parts, and the b
 
 ## The app
 
-The app at `/productline/eventline/app/` is a build of `products/productline/app/` with the Model side alone and practice.
-It uses the published engine, so a new rule or drawing reaches it with a release.
+`site/app/` is a static page for writing and keeping models.
+It reuses `site/playground.js`, so it parses, checks and draws exactly as the homepage does.
 Model text never leaves the browser.
-
-`site/app/` holds the page that was the app before, which is no longer published.
-The new app, the command line's benchmark or their tests still use its `store.js`, `session.js`, `complete.js`, `editing.js`, `zip.js`, `practice.js` and `prompts.json`.
 
 | File | Job |
 | :--- | :--- |
@@ -164,7 +161,8 @@ The new app, the command line's benchmark or their tests still use its `store.js
 | `prompts.json` | The practice prompts, their requirements and reference models in `site/examples/` |
 
 `store.js`, `session.js`, `complete.js`, `editing.js`, `zip.js` and `practice.js` are pure and tested under Node.
-"Open in the app", in the Write one section and in the docs, opens `app/#play=<base64url of the text>`, which is not saved until the person saves or changes it.
+A blank model's board offers an example to start from, except in a practice attempt.
+"Open in the app", in the Write one section and in the docs, opens `app/#play=<base64url of the text>` as a draft.
 
 ## The docs site
 

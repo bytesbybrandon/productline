@@ -19,7 +19,7 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) to contribute.
 
 MIT. See [LICENSE](./LICENSE).
 
-Exception: the modeling app served at `/productline/eventline/app/` ([`products/productline/app/`](./products/productline/app/)) and the files in [`products/eventline/site/app/`](./products/eventline/site/app/) are FSL-1.1-MIT. See [the app's LICENSE](./products/productline/app/LICENSE) and [the files' LICENSE](./products/eventline/site/app/LICENSE).
+Exception: the modeling app served at `/productline/eventline/app/` ([`products/eventline/site/app/`](./products/eventline/site/app/)) is FSL-1.1-MIT. See [its LICENSE](./products/eventline/site/app/LICENSE).
 
 Exception: productline's landing page served at `/productline/`, its docs served at `/productline/docs/`, its app served at `/productline/app/`, archline's app served at `/productline/archline/` and frontline's pages served at `/productline/frontline/` ([`products/productline/app/`](./products/productline/app/)) are FSL-1.1-MIT. See [their LICENSE](./products/productline/app/LICENSE).
 

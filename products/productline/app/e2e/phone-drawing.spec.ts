@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { test, expect, type Page } from "@playwright/test";
 import { settled } from "./settled";
 
@@ -28,6 +29,26 @@ for (const width of [390, 320]) {
     expect(all[2].y + all[2].height).toBeLessThanOrEqual(tools.y);
     expect(tools.x).toBeGreaterThanOrEqual(0);
     expect(tools.x + tools.width).toBeLessThanOrEqual(width);
+  });
+}
+
+for (const width of [390, 320]) {
+  test(`at ${width} px no label of an arrow is cut off at the side`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 844 });
+    await page.goto("./app");
+    await page.getByRole("tab", { name: "Model" }).click();
+    await page.locator("input[type=file]").first().setInputFiles(fileURLToPath(new URL("../src/examples/rate-limiter.dsl", import.meta.url)));
+    await page.getByRole("radio", { name: "Serverless" }).click();
+    await expect(page.locator('[data-node-id$="/fn/makeRequest"]')).toBeVisible();
+    await page.setViewportSize({ width, height: 844 });
+    await page.reload(); // with the panels closed, as a phone opens it
+    await expect.poll(() => sideways(page)).toBeLessThanOrEqual(0);
+    const labels = await page.locator(".al-edge-label rect").evaluateAll((all) => all.map((el) => el.getBoundingClientRect()).map(({ left, right }) => ({ left, right })));
+    expect(labels).toHaveLength(20);
+    for (const { left, right } of labels) {
+      expect(left).toBeGreaterThanOrEqual(0);
+      expect(right).toBeLessThanOrEqual(width);
+    }
   });
 }
 
