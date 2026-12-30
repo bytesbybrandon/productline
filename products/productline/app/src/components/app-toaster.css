@@ -1,6 +1,8 @@
-/* Messages stand in the middle of the drawing, just above the zoom bar, or an empty project's start buttons, where they cover no button. In productline they stand above the
+/* Messages stand in the middle of the drawing, just above the zoom bar, or an empty project's start buttons, where they cover no button. A sign that boxes are out of view below
+   stands there too, and then they stand above it (#552). In productline they stand above the
    panel of the sides where a page has no zoom bar (sides-panel.css). Without either in view, or in a browser without anchors, they stand at the bottom. */
 .canvas-tools { anchor-name: --canvas-tools; }
+[data-testid="edge-sign-below"] { anchor-name: --sign-below; }
 /* Where these are just above the panel; elsewhere there is room between them. */
 @media (max-width: 899px), (max-height: 600px) { .mb-start-go { anchor-name: --canvas-tools; } }
 @supports (bottom: anchor(top)) {
@@ -8,7 +10,7 @@
     position-anchor: --canvas-tools;
     inset-inline: 1rem;
     justify-self: anchor-center;
-    bottom: clamp(1rem, anchor(--canvas-tools top, anchor(--sides-panel top, 0px)) + 0.5rem, 100dvh - 10rem);
+    bottom: clamp(1rem, anchor(--sign-below top, anchor(--canvas-tools top, anchor(--sides-panel top, 0px))) + 0.5rem, 100dvh - 10rem);
     width: min(var(--width), 100vw - 2rem);
   }
   html .toaster [data-sonner-toast] { width: 100%; }
