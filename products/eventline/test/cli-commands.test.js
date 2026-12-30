@@ -163,6 +163,57 @@ test('#562: deps shows a policy by its own name wherever it lists one, and takes
   assert.deepEqual(lists('Audit'), ['policy', ['event:payment-made'], ['event:payment-audited']]);
 });
 
+test('#575: deps on a read model lists the policies that read it, beside the commands', () => {
+  const f = path.join(dir, 'reads.dsl');
+  fs.writeFileSync(f, [
+    'actor buyer',
+    'buyer -> addItem(cartId)',
+    '  --[default]--> [item-added { cartId }]',
+    'readmodel OpenCarts(cartId) = [item-added]',
+    'readmodel Other(cartId) = [item-added]',
+    'buyer -> checkout(cartId)',
+    '  from [OpenCarts]',
+    '  --[default]--> [order-placed { cartId }]',
+    'policy Remind = every 1 hours from [OpenCarts] -> reminder -> remind(cartId)',
+    'from [OpenCarts] -> sweeper -> close(cartId)',
+  ].join('\n') + '\n');
+  assert.deepEqual(json('deps', f, 'OpenCarts').dependedBy, ['command:checkout', 'policy:Remind', 'policy:from [OpenCarts]']);
+  assert.deepEqual(json('deps', f, 'Other').dependedBy, []);
+});
+
+test('#575: deps names an element that several contexts have as Context.Name in every list, and takes each name back', () => {
+  const f = path.join(dir, 'two.dsl');
+  const context = (name) => [
+    `context ${name} {`,
+    '  boundary Case(id)',
+    '  user -> open(id) in Case(id)',
+    '    --[default]--> [opened { id }]',
+    '  user -> close(id) in Case(id)',
+    '    on [opened]',
+    '    from [Status]',
+    '    --[default]--> [closed { id }]',
+    '  readmodel Status(id) = [opened]',
+    '  policy Tell = opened { id } from [Status] -> mailer -> send(id)',
+    '}',
+  ];
+  // Top has the names outside any context, where they stay bare.
+  fs.writeFileSync(f, ['actor user', ...context('Sales'), ...context('Support'), ...context('Top').slice(1, -1).map((l) => l.slice(2))].join('\n') + '\n');
+  const both = (kind, name) => [`${kind}:Sales.${name}`, `${kind}:Support.${name}`, `${kind}:${name}`];
+  const opened = json('deps', f, 'opened');
+  assert.deepEqual([...opened.dependsOn].sort(), both('command', 'open').sort());
+  assert.deepEqual([...opened.dependedBy].sort(), [...both('command', 'close'), ...both('view', 'Status'), ...both('policy', 'Tell')].sort());
+  const kinds = { command: /^command/, view: /^view$/, policy: /^policy$/, event: /^event$/ };
+  const seen = new Set(['Sales.Case', 'Support.Case', 'Case', 'mailer']);
+  for (const entity of seen) {
+    const { dependsOn, dependedBy } = json('deps', f, entity);
+    for (const [kind, name] of [...dependsOn, ...dependedBy].map((l) => l.split(':'))) {
+      assert.match(json('deps', f, name).kind, kinds[kind], `${entity} lists ${kind}:${name}`);
+      seen.add(name);
+    }
+  }
+  assert.equal(seen.size, 21, [...seen].join(' '));
+});
+
 test('deps traces what an event, read model, command, worker or policy reads and what reads it', () => {
   const deps = (entity) => { const d = json('deps', file, entity); delete d.entity; assert.equal(d.context, '', 'no contexts, no context (#072)'); delete d.context; return d; };
   assert.deepEqual(deps('item-added'), { kind: 'event', dependsOn: ['command:addItem'], dependedBy: ['command:checkout', 'view:CartSummary', 'view:OpenCarts'] });
