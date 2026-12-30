@@ -33,7 +33,7 @@ test('twitter-pure: the event index counts emitted and assumed events', () => {
 test('twitter-pure: views, boundaries and policies parse with their details', () => {
   const m = load('twitter-pure.dsl');
   const timeline = m.views.find((v) => v.name === 'UserTimeline');
-  assert.deepEqual(timeline.sources.map((s) => [s.name, s.wildcard]), [['user-followed', true], ['tweet-created', true], ['tweet-retweeted', true]]);
+  assert.deepEqual(timeline.sources.map((s) => [s.name, s.wildcard]), [['user-followed', true], ['tweet-created', true], ['tweet-retweeted', true], ['tweet-liked', true]]);
 
   const trending = m.policies.find((p) => p.trigger.event === 'tweet-created').rules[0];
   assert.equal(trending.worker, 'trending-analyzer');

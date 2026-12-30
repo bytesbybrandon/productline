@@ -105,6 +105,11 @@
       "name": "tweet-retweeted",
       "wildcard": true,
       "args": "targetUserId"
+     },
+     {
+      "name": "tweet-liked",
+      "wildcard": true,
+      "args": "tweetId"
      }
     ],
     "shape": [
@@ -957,6 +962,10 @@
     ],
     "consumedBy": [
      {
+      "kind": "view",
+      "name": "UserTimeline"
+     },
+     {
       "kind": "policy",
       "name": "tweet-liked"
      }
@@ -1391,6 +1400,25 @@
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
     "namespace": "eventline",
     "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "view-many-sources",
+    "category": "hints",
+    "profile": "opinionated",
+    "message": "4 events feed read model \"UserTimeline\". Combining streams is fine, but each event ties the read model to the command that records it",
+    "line": 14,
+    "endLine": 22,
+    "subject": {
+     "kind": "view",
+     "name": "UserTimeline",
+     "line": 14,
+     "endLine": 22
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#view-many-sources",
+    "namespace": "eventline",
+    "tier": "core"
    }
   ],
   "slicerm": [
@@ -1576,6 +1604,25 @@
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "view-many-sources",
+    "category": "hints",
+    "profile": "opinionated",
+    "message": "4 events feed read model \"UserTimeline\". Combining streams is fine, but each event ties the read model to the command that records it",
+    "line": 14,
+    "endLine": 22,
+    "subject": {
+     "kind": "view",
+     "name": "UserTimeline",
+     "line": 14,
+     "endLine": 22
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#view-many-sources",
     "namespace": "eventline",
     "tier": "core"
    }
@@ -2167,6 +2214,12 @@
      "label": ""
     },
     {
+     "from": "evt:tweet-liked",
+     "to": "view:UserTimeline",
+     "kind": "projects",
+     "label": ""
+    },
+    {
      "from": "evt:tweet-created",
      "to": "view:TweetDetails",
      "kind": "projects",
@@ -2229,7 +2282,8 @@
       "view:UserTimeline",
       "evt:user-followed",
       "evt:tweet-created",
-      "evt:tweet-retweeted"
+      "evt:tweet-retweeted",
+      "evt:tweet-liked"
      ]
     },
     {

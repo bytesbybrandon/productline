@@ -15,7 +15,7 @@ context Part1 {
   readmodel UserTimeline1(userId) = [
     user-followed-1*(userId, targetUserId),
     tweet-created-1*(targetUserId),
-    tweet-retweeted-1*(targetUserId)
+    tweet-retweeted-1*(targetUserId), tweet-liked-1*(tweetId)
   ] => {
     tweetId, userId, content, media, createdAt,
     likes: count(tweet-liked-1*(tweetId)),
@@ -88,7 +88,7 @@ context Part2 {
   readmodel UserTimeline2(userId) = [
     user-followed-2*(userId, targetUserId),
     tweet-created-2*(targetUserId),
-    tweet-retweeted-2*(targetUserId)
+    tweet-retweeted-2*(targetUserId), tweet-liked-2*(tweetId)
   ] => {
     tweetId, userId, content, media, createdAt,
     likes: count(tweet-liked-2*(tweetId)),
@@ -161,7 +161,7 @@ context Part3 {
   readmodel UserTimeline3(userId) = [
     user-followed-3*(userId, targetUserId),
     tweet-created-3*(targetUserId),
-    tweet-retweeted-3*(targetUserId)
+    tweet-retweeted-3*(targetUserId), tweet-liked-3*(tweetId)
   ] => {
     tweetId, userId, content, media, createdAt,
     likes: count(tweet-liked-3*(tweetId)),
@@ -234,7 +234,7 @@ context Part4 {
   readmodel UserTimeline4(userId) = [
     user-followed-4*(userId, targetUserId),
     tweet-created-4*(targetUserId),
-    tweet-retweeted-4*(targetUserId)
+    tweet-retweeted-4*(targetUserId), tweet-liked-4*(tweetId)
   ] => {
     tweetId, userId, content, media, createdAt,
     likes: count(tweet-liked-4*(tweetId)),
@@ -307,7 +307,7 @@ context Part5 {
   readmodel UserTimeline5(userId) = [
     user-followed-5*(userId, targetUserId),
     tweet-created-5*(targetUserId),
-    tweet-retweeted-5*(targetUserId)
+    tweet-retweeted-5*(targetUserId), tweet-liked-5*(tweetId)
   ] => {
     tweetId, userId, content, media, createdAt,
     likes: count(tweet-liked-5*(tweetId)),
@@ -380,7 +380,7 @@ context Part6 {
   readmodel UserTimeline6(userId) = [
     user-followed-6*(userId, targetUserId),
     tweet-created-6*(targetUserId),
-    tweet-retweeted-6*(targetUserId)
+    tweet-retweeted-6*(targetUserId), tweet-liked-6*(tweetId)
   ] => {
     tweetId, userId, content, media, createdAt,
     likes: count(tweet-liked-6*(tweetId)),
@@ -453,7 +453,7 @@ context Part7 {
   readmodel UserTimeline7(userId) = [
     user-followed-7*(userId, targetUserId),
     tweet-created-7*(targetUserId),
-    tweet-retweeted-7*(targetUserId)
+    tweet-retweeted-7*(targetUserId), tweet-liked-7*(tweetId)
   ] => {
     tweetId, userId, content, media, createdAt,
     likes: count(tweet-liked-7*(tweetId)),
@@ -526,7 +526,7 @@ context Part8 {
   readmodel UserTimeline8(userId) = [
     user-followed-8*(userId, targetUserId),
     tweet-created-8*(targetUserId),
-    tweet-retweeted-8*(targetUserId)
+    tweet-retweeted-8*(targetUserId), tweet-liked-8*(tweetId)
   ] => {
     tweetId, userId, content, media, createdAt,
     likes: count(tweet-liked-8*(tweetId)),
@@ -599,7 +599,7 @@ context Part9 {
   readmodel UserTimeline9(userId) = [
     user-followed-9*(userId, targetUserId),
     tweet-created-9*(targetUserId),
-    tweet-retweeted-9*(targetUserId)
+    tweet-retweeted-9*(targetUserId), tweet-liked-9*(tweetId)
   ] => {
     tweetId, userId, content, media, createdAt,
     likes: count(tweet-liked-9*(tweetId)),
@@ -672,7 +672,7 @@ context Part10 {
   readmodel UserTimeline10(userId) = [
     user-followed-10*(userId, targetUserId),
     tweet-created-10*(targetUserId),
-    tweet-retweeted-10*(targetUserId)
+    tweet-retweeted-10*(targetUserId), tweet-liked-10*(tweetId)
   ] => {
     tweetId, userId, content, media, createdAt,
     likes: count(tweet-liked-10*(tweetId)),
@@ -745,7 +745,7 @@ context Part11 {
   readmodel UserTimeline11(userId) = [
     user-followed-11*(userId, targetUserId),
     tweet-created-11*(targetUserId),
-    tweet-retweeted-11*(targetUserId)
+    tweet-retweeted-11*(targetUserId), tweet-liked-11*(tweetId)
   ] => {
     tweetId, userId, content, media, createdAt,
     likes: count(tweet-liked-11*(tweetId)),
@@ -818,7 +818,7 @@ context Part12 {
   readmodel UserTimeline12(userId) = [
     user-followed-12*(userId, targetUserId),
     tweet-created-12*(targetUserId),
-    tweet-retweeted-12*(targetUserId)
+    tweet-retweeted-12*(targetUserId), tweet-liked-12*(tweetId)
   ] => {
     tweetId, userId, content, media, createdAt,
     likes: count(tweet-liked-12*(tweetId)),
