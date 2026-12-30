@@ -9,6 +9,7 @@ import { boxesIn } from "@/lib/model/names";
 import { sideOf, type Side } from "@/lib/model/side";
 import { prefKey, type Preference } from "@/lib/preferences";
 import { reportError } from "@/lib/report-error";
+import { MODEL_ONLY } from "@/lib/words";
 
 /** How the open project is looked at; it lasts as long as the project is open in this tab (spec 078 data-model.md View). */
 export interface View {
@@ -44,7 +45,7 @@ export function useModelView(p: ProjectTab) {
   const view = held.serial === p.serial ? held.view : { ...START, ...p.opensAt };
   const change = (patch: Partial<View>) =>
     setHeld((h) => ({ serial: p.serial, view: { ...(h.serial === p.serial ? h.view : { ...START, ...p.opensAt }), ...patch } }));
-  const sides: Side[] = ["model", ...(p.on ? (["architecture"] as const) : []), ...(p.screens ? (["screens"] as const) : [])];
+  const sides: Side[] = MODEL_ONLY ? ["model"] : ["model", ...(p.on ? (["architecture"] as const) : []), ...(p.screens ? (["screens"] as const) : [])];
   const side = sideOf(p.side, sides);
   useRetyped(p, side, view.selected, (selected) => change({ selected }));
   const showSide = (to: Side, archText = false, archLine: number | null = null) => {

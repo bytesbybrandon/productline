@@ -10,18 +10,20 @@ const { JOBS, ONLY, SHARED, jobsFor } = require('../scripts/app-suites.js');
 
 const app = path.join(__dirname, '../products/productline/app');
 const APP = 'products/productline/app/';
-const ALL = ['archline', 'productline', 'frontline'];
+const ALL = ['archline', 'productline', 'frontline', 'eventline'];
 const suites = (...paths) => [...new Set(jobsFor(paths).map((job) => job.suite))];
 
 test('a change to one app runs only its suite', () => {
   assert.deepEqual(suites(`${APP}src/pages/Landing.tsx`, `${APP}e2e/site.spec.ts`, `${APP}e2e/visual/scenes.ts`), ['archline']);
-  assert.deepEqual(suites(`${APP}src/lib/project.ts`, `${APP}e2e-productline/helpers.ts`), ['productline']);
-  assert.deepEqual(suites(`${APP}src/lib/model/status.ts`), ['productline', 'frontline'], 'the editor they share');
+  assert.deepEqual(suites(`${APP}src/pages/Project.tsx`, `${APP}src/components/productline/SidesPanel.tsx`, `${APP}e2e-productline/undo.spec.ts`), ['productline']);
+  assert.deepEqual(suites(`${APP}src/pages/Eventline.tsx`, `${APP}e2e-eventline/addresses.spec.ts`), ['eventline']);
+  assert.deepEqual(suites(`${APP}src/lib/project.ts`, `${APP}src/components/productline/ProjectBar.tsx`), ['productline', 'eventline'], 'the Model side');
+  assert.deepEqual(suites(`${APP}src/lib/model/status.ts`), ['productline', 'frontline', 'eventline'], 'the editor they share');
   assert.deepEqual(suites(`${APP}src/components/frontline/ModelsMenu.tsx`, `${APP}e2e-frontline/budget.spec.ts`, 'README.md'), ['frontline']);
   assert.deepEqual(suites(`${APP}src/components/frontline/Board.tsx`), ['productline', 'frontline'], 'a part that Screens shows');
   assert.deepEqual(suites(`${APP}src/pages/Project.tsx`, `${APP}src/pages/Frontline.tsx`), ['productline', 'frontline']);
   assert.equal(jobsFor([`${APP}src/pages/Landing.tsx`]).length, 3, 'every shard of the suite');
-  assert.deepEqual(jobsFor([`${APP}src/lib/project.ts`]).map((job) => job.name), ['productline-1', 'productline-2', 'productline-3', 'productline-firefox-webkit']);
+  assert.deepEqual(jobsFor([`${APP}src/pages/Project.tsx`]).map((job) => job.name), ['productline-1', 'productline-2', 'productline-3', 'productline-firefox-webkit']);
 });
 
 test('a change to docs only runs no suite', () => {
@@ -56,23 +58,25 @@ test('shared code, an unknown path and an empty list run every suite', () => {
   assert.deepEqual(jobsFor([]), JOBS);
 });
 
-test('each path held to one app is forbidden in the other two builds', async () => {
+const forbids = (paths, p) => paths.some((f) => path.join(app, p).replace(/\/$/, '') === f || path.join(app, p).startsWith(f + path.sep));
+
+test('each path held to one app is forbidden in the other builds', async () => {
   const { FORBIDDEN } = await import('../products/productline/app/vite.config.ts');
   for (const [suite, paths] of Object.entries(ONLY)) {
     for (const p of paths) {
       assert.ok(fs.existsSync(path.join(app, p)), `${p} exists`);
       for (const other of ALL.filter((s) => s !== suite)) {
-        assert.ok(FORBIDDEN[other].includes(path.join(app, p).replace(/\/$/, '')), `${p} is forbidden in ${other}'s build`);
+        assert.ok(forbids(FORBIDDEN[other], p), `${p} is forbidden in ${other}'s build`);
       }
     }
   }
 });
 
-test('what productline and frontline share is forbidden in archline\'s build only', async () => {
+test('what some apps share is forbidden in the builds of the others, and only there', async () => {
   const { FORBIDDEN } = await import('../products/productline/app/vite.config.ts');
-  for (const p of SHARED) {
+  for (const { suites: held, paths } of SHARED) for (const p of paths) {
     assert.ok(fs.existsSync(path.join(app, p)), `${p} exists`);
-    assert.deepEqual(ALL.filter((s) => FORBIDDEN[s].includes(path.join(app, p).replace(/\/$/, ''))), ['archline']);
+    assert.deepEqual(ALL.filter((s) => FORBIDDEN[s].includes(path.join(app, p).replace(/\/$/, ''))), ALL.filter((s) => !held.includes(s)), p);
   }
 });
 

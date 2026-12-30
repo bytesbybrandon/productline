@@ -11,7 +11,9 @@ import type { ProjectFiles } from "@/hooks/use-project-files";
 import type { ProjectTab } from "@/hooks/use-project";
 import { useUndoKeys } from "@/hooks/use-undo-keys";
 import { cn } from "@/lib/utils";
-import { HOME, WORDMARK } from "@/lib/words";
+import { HOME, HOME_HREF, WORDMARK } from "@/lib/words";
+
+const homeLook = "rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 interface Props {
   p: ProjectTab;
@@ -31,7 +33,7 @@ interface Props {
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(1) per render apart from the side
- * - Cyclomatic Complexity (CC): 2 measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 3 counted by hand after 2 measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e model-only.spec.ts, undo.spec.ts and layout.spec.ts reach each branch; target >= 70%
  * - CRAP Score: 2.0 at full coverage; threshold <= 25
  * - Caching: none
@@ -60,9 +62,15 @@ export function TextPage({ p, files, bar, notices, full = false, children }: Pro
         <Button variant="ghost" size="icon" className={cn("pane-toggle h-9 w-9 shrink-0 rounded-xl max-xs:h-8 max-xs:w-8", !textless && "bg-accent text-accent-foreground")} aria-label={toggle} title={toggle} onClick={() => onHide(!textless)}>
           <PanelLeft className="h-4 w-4" />
         </Button>
-        <Link to="/" aria-label={HOME} className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          <Logo name={WORDMARK} />
-        </Link>
+        {HOME_HREF ? (
+          <a href={HOME_HREF} aria-label={HOME} className={homeLook}>
+            <Logo name={WORDMARK} />
+          </a>
+        ) : (
+          <Link to="/" aria-label={HOME} className={homeLook}>
+            <Logo name={WORDMARK} />
+          </Link>
+        )}
         {bar}
         <div className="ml-auto flex shrink-0 items-center gap-1">
           <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl" aria-label="Undo (Ctrl+Z)" onClick={undo} disabled={!p.canUndo}>

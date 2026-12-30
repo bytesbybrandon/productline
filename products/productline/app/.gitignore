@@ -2,10 +2,13 @@ test-results/
 playwright-report/
 dist-productline/
 dist-frontline/
+dist-eventline/
 dist-landing/
 test-results-productline/
 playwright-report-productline/
 test-results-frontline/
+test-results-eventline/
 playwright-report-frontline/
+playwright-report-eventline/
 test-results-firefox-webkit/
 playwright-report-firefox-webkit/
