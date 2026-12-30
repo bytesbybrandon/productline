@@ -73,7 +73,7 @@ function TokensMenu({ tokens, saveAs, look, off = false, onFiles, onRemove, onEd
   };
   return (
     <div className="models" ref={root}>
-      <button type="button" ref={button} className="btn" id="tokens-button" aria-expanded={on} aria-controls="tokens-menu" onClick={() => setOn(!on)}>Tokens file <span aria-hidden="true">&nbsp;▾</span></button>
+      <button type="button" ref={button} className="btn" id="tokens-button" aria-expanded={on} aria-controls="tokens-menu" aria-label="Tokens file" onClick={() => setOn(!on)}>Tokens <span aria-hidden="true">&nbsp;▾</span></button>
       <input
         ref={file}
         type="file"
@@ -86,7 +86,8 @@ function TokensMenu({ tokens, saveAs, look, off = false, onFiles, onRemove, onEd
         }}
       />
       {on && (
-        <div className="menu" id="tokens-menu" role="group" aria-label="Tokens file">
+        <div className="menu" id="tokens-menu" role="group" aria-labelledby="tokens-title">
+          <h2 id="tokens-title">Tokens file</h2>
           <div className="menu__acts">
             {onEdit && <button type="button" className="btn btn--ink" onClick={() => { close(); onEdit(); }}>{tokens === null ? "Write one here" : "Edit here"}</button>}
             <button type="button" className={onEdit ? "btn" : "btn btn--ink"} disabled={off} onClick={() => { close(); file.current!.click(); }}>{tokens === null ? "Open a tokens file" : "Open another"}</button>
@@ -102,12 +103,13 @@ function TokensMenu({ tokens, saveAs, look, off = false, onFiles, onRemove, onEd
   );
 }
 
-/** The top bar's switch between the wireframe and the full design, and in the design whose look it has. */
+/** The top bar's switch between the wireframe and the full design, the way to change the look from both, and in the design whose look it has. */
 export function LevelPick({ level, onLevel, ...file }: TokensProps & { level: Level; onLevel: (l: Level) => void }) {
   const { look } = file;
   return (
     <>
       <Pick legend="Level of detail" name="level" values={[["wire", "Wireframe"], ["design", "Full design"]]} value={level} onPick={(l) => onLevel(l as Level)} />
+      {file.onEdit && <button type="button" className="btn" id="edit-look" onClick={() => { onLevel("design"); file.onEdit!(); }}>Edit look</button>}
       {level === "design" && (
         <>
         <label className="identity">

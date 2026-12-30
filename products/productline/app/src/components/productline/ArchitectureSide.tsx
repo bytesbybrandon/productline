@@ -3,7 +3,7 @@ import { Workspace, type DocumentController } from "@/components/archline/Worksp
 import { TopRow, type ArchitectureProps, type Held } from "@/components/productline/ArchitecturePage";
 import { ArchMarks } from "@/components/productline/ArchMarks";
 import { ModelPanel } from "@/components/productline/ModelPanel";
-import { ProjectBar } from "@/components/productline/ProjectBar";
+import { ProductlineBar } from "@/components/productline/ProductlineBar";
 import { CanvasNotices } from "@/components/productline/ProjectNotices";
 import { SidesPanel } from "@/components/productline/SidesPanel";
 import type { EditorHandle } from "@/components/model/ModelEditor";
@@ -12,7 +12,7 @@ import { panelOpens } from "@/hooks/use-model-view";
 import { useWhere } from "@/hooks/use-where";
 import type { Drawable } from "@/lib/model/board-view";
 import { homesOf, partOfView } from "@/lib/model/one-context";
-import { HOME, WORDMARK } from "@/lib/wordmark";
+import { HOME, WORDMARK } from "@/lib/words";
 
 /**
  * Architecture in a project: archline's workspace with the Model as its first tab (spec 071 FR-022, spec 078 D5), and the project's chosen name (spec 091 User Story 3). It loads after the
@@ -80,7 +80,7 @@ export function ArchitectureSide({ p, v, files, held, framed }: ArchitectureProp
         part={part}
         overview={overview}
         underCanvas={<SidesPanel p={p} v={v} />}
-        projectBar={<ProjectBar p={p} v={v} files={files} tight="sm" />}
+        projectBar={<ProductlineBar p={p} v={v} files={files} tight="sm" />}
         modelPanel={
           <>
             <Shows chosen={chosen} editor={editor} starts={starts} />

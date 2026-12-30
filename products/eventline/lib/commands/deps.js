@@ -5,6 +5,21 @@ const { find } = require('../scopes');
 
 const KIND = { view: 'read model', command: 'command', boundary: 'boundary', policy: 'policy' };
 
+/**
+ * The policies that send a command, each by its name or else its trigger (#562); none without a command.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P1 (< 300 ms)
+ * - Complexity: O(p·r) where p·r = policy rules (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 2, its callbacks at most 2; target <= 12
+ * - Branch Coverage: 100% measured; target >= 80%
+ * - CRAP Score: 2.0; threshold <= 15
+ * - Caching: none
+ */
+const senders = (model, command) => (!command ? [] : model.policies
+  .filter((p) => p.rules.some((r) => r.command && r.command.target === command))
+  .map((p) => (p.name ? Model.box(model, 'policy', p) : Model.policyLabel(p))));
+
 /* What does this thing read, and what reads it, and which context is it in? Works for an event, read model, command, boundary, named policy, or worker. */
 module.exports = {
   /**
@@ -70,6 +85,10 @@ module.exports = {
       c.from.forEach((f) => dependsOn.add(viewRef(f)));
       Model.recordings(c).forEach((b) => b.emits.forEach((e) => dependedBy.add(label('event', e.event))));
     }
+    senders(model, cmdHit).forEach((name) => {
+      kind = cmdHit.els.length ? 'command' : 'command (no statement writes it out)';
+      dependsOn.add(label('policy', name));
+    });
     for (const p of model.policies) {
       for (const r of p.rules) {
         const named = !!polHit && polHit.els.includes(p);

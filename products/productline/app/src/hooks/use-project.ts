@@ -37,6 +37,7 @@ import { START, type Profile } from "@/lib/model/findings";
 import type { Shown } from "@/lib/model/contexts-view";
 import { headOf, readLinkView, withSide, writeLinkView, type LinkView } from "@/lib/model/link-view";
 import { STARTER } from "@/lib/model/starter";
+import { THING } from "@/lib/words";
 
 // One parse per text for the status line, the diagram and its error (spec 074 FR-053, research R2); callers only read the model.
 const cachedParse = createParseCache(parse);
@@ -142,7 +143,7 @@ const REASONS: Record<string, string> = {
   newer: "a newer productline saved it",
   damaged: "its saved data is damaged",
 };
-const FIRST = "the open project could not be saved first";
+const FIRST = `the open ${THING} could not be saved first`;
 export const reasonOf = (r: Failure) => REASONS[r.reason] ?? r.reason;
 
 /**
@@ -671,7 +672,7 @@ export function useProject() {
   const pick = useCallback(
     (id: string) => {
       if (!sure()) return;
-      if (!mayLeave("The project was not opened")) return sync();
+      if (!mayLeave(`The ${THING} was not opened`)) return sync();
       focus.current = true;
       if (!open(id, true)) show(emptyDraft());
       sync();
@@ -680,7 +681,7 @@ export function useProject() {
   );
   const newProject = useCallback(() => {
     if (!sure()) return;
-    if (!mayLeave("No new project was started")) return sync();
+    if (!mayLeave(`No new ${THING} was started`)) return sync();
     focus.current = true;
     show(emptyDraft());
     sync();

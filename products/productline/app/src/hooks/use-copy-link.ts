@@ -5,7 +5,7 @@ import type { ProjectTab } from "@/hooks/use-project";
 import { writeLinkView } from "@/lib/model/link-view";
 import { placeAfter } from "@/lib/model/side";
 import { reportError } from "@/lib/report-error";
-import { saveFile } from "@/lib/save-file";
+import { FILE, FILE_BUTTON, THING } from "@/lib/words";
 
 /** What stands in the way of a copy: a project no link can hold, or a clipboard the page may not use. */
 export type LinkProblem = { kind: "too-large" } | { kind: "by-hand"; url: string; about: string } | null;
@@ -30,15 +30,15 @@ export function useCopyLink(p: ProjectTab, v: ModelView, projectFile: () => void
     if (!link.ok) return setDialog({ kind: "too-large" });
     const url = window.location.origin + window.location.pathname + link.hash;
     const left = !p.on && p.record.project?.architecture ? ` Architecture ${p.unreadable ? "cannot be read" : "is hidden"}, so the link leaves it out.` : "";
-    const cut = link.long ? ` The link is ${url.length.toLocaleString("en")} characters long, and some apps cut long links; the project file is safer.` : "";
-    const about = `Anyone with the link can read this project.${left}${cut}`;
+    const cut = link.long ? ` The link is ${url.length.toLocaleString("en")} characters long, and some apps cut long links; the ${FILE} is safer.` : "";
+    const about = `Anyone with the link can read this ${THING}.${left}${cut}`;
     try {
       await navigator.clipboard.writeText(url);
     } catch (error) {
       reportError(error, "the link couldn't be copied");
       return setDialog({ kind: "by-hand", url, about });
     }
-    toast.success("Link copied.", { description: about, duration: READ_MS, action: link.long ? { label: "Project file", onClick: projectFile } : undefined });
+    toast.success("Link copied.", { description: about, duration: READ_MS, action: link.long ? { label: FILE_BUTTON, onClick: projectFile } : undefined });
   };
   return { copy: () => void copy(), dialog, close: () => setDialog(null) };
 }

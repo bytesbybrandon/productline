@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { ProjectFiles } from "@/hooks/use-project-files";
 import type { ProjectTab, Refusal } from "@/hooks/use-project";
+import { FILE, THING } from "@/lib/words";
 
 const PART_NAMES = { model: "the model", architecture: "the architecture text", screens: "the tokens file", positions: "the positions" };
 const box = "rounded-xl border px-3 py-2 text-sm";
@@ -76,8 +77,8 @@ export function LinkNotice({ p }: { p: ProjectTab }) {
       {p.fromLink && (
         <div role="status" className={infoBox} data-testid="from-link">
           <p>
-            This project came from a link and is not saved.
-            {namesake && ` A project named ${name} is already here; saving keeps both.`}
+            This {THING} came from a link and is not saved.
+            {namesake && ` A ${THING} named ${name} is already here; saving keeps both.`}
           </p>
           <Button size="sm" className="mt-2 rounded-xl" onClick={() => p.save() && toast.success(`${name} saved.`)}>
             Save
@@ -99,31 +100,30 @@ export function LinkNotice({ p }: { p: ProjectTab }) {
  * - CRAP Score: 9.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-export function ProjectNotices({ p, files }: { p: ProjectTab; files: ProjectFiles }) {
+export function ProjectNotices({ p, files, children }: { p: ProjectTab; files: ProjectFiles; children?: ReactNode }) {
   const n = p.notice;
-  const [discarding, setDiscarding] = useState(false);
   const keep = useRef<HTMLButtonElement>(null);
   return (
     <div className="space-y-2 empty:hidden" data-testid="project-notices">
       {n?.kind === "storage" && (
         <div role="alert" className={errorBox} data-testid="notice-storage">
-          <p>Browser storage is full or blocked, so nothing can be saved. Your text is only in this tab. Download the project file to keep it.</p>
+          <p>Browser storage is full or blocked, so nothing can be saved. Your text is only in this tab. Download the {FILE} to keep it.</p>
           <Button size="sm" className="mt-2 rounded-xl" onClick={files.projectFile}>
-            Download project file
+            Download {FILE}
           </Button>
         </div>
       )}
       {n?.kind === "deleted" && (
         <div role="alert" className={errorBox} data-testid="notice-deleted">
-          <p>This project was deleted in another tab. What is on screen is not saved.</p>
+          <p>This {THING} was deleted in another tab. What is on screen is not saved.</p>
           <Button size="sm" className="mt-2 rounded-xl" onClick={p.saveAsNew}>
-            Save as a new project
+            Save as a new {THING}
           </Button>
         </div>
       )}
       {n?.kind === "practice" && (
         <div role="status" className={infoBox} data-testid="notice-practice">
-          <p>That project could not be opened here: it is a practice attempt, or it is not saved in this browser. This is a new project.</p>
+          <p>That {THING} could not be opened here: it is a practice attempt, or it is not saved in this browser. This is a new {THING}.</p>
           <Button size="sm" variant="outline" className="mt-2 rounded-xl" onClick={p.dismiss}>
             OK
           </Button>
@@ -134,6 +134,45 @@ export function ProjectNotices({ p, files }: { p: ProjectTab; files: ProjectFile
           This is a finished practice attempt, which eventline's app owns. It is shown read-only, and nothing here is saved.
         </p>
       )}
+      {children}
+
+      <AlertDialog open={n?.kind === "conflict"}>
+        <AlertDialogContent
+          className="rounded-2xl"
+          data-testid="conflict-dialog"
+          // The dialog can open while someone types, so Enter must be on the answer that loses nothing.
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            keep.current?.focus();
+          }}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle>Another tab changed this {THING}</AlertDialogTitle>
+            <AlertDialogDescription>
+              This tab and another one both changed {n?.kind === "conflict" ? n.parts.map((x) => PART_NAMES[x]).join(" and ") : "it"}.
+              Keep this tab's version, and the other one is saved as a new {THING}; or load the other one, and this tab's
+              changes are dropped.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="rounded-xl" onClick={p.loadTheirs}>
+              Load the other one
+            </AlertDialogCancel>
+            <AlertDialogAction ref={keep} className="rounded-xl" onClick={p.keepMine}>
+              Keep this tab's version
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
+
+/** An Architecture that cannot be read, and the way out of it. Only productline shows it, among the notices (spec 099). */
+export function Unreadable({ p }: { p: ProjectTab }) {
+  const [discarding, setDiscarding] = useState(false);
+  return (
+    <>
       {p.unreadable && (
         <div role="alert" className={errorBox} data-testid="notice-unreadable">
           <p>
@@ -147,7 +186,6 @@ export function ProjectNotices({ p, files }: { p: ProjectTab; files: ProjectFile
           </Button>
         </div>
       )}
-
       <AlertDialog open={discarding} onOpenChange={setDiscarding}>
         <AlertDialogContent className="rounded-2xl">
           <AlertDialogHeader>
@@ -164,35 +202,6 @@ export function ProjectNotices({ p, files }: { p: ProjectTab; files: ProjectFile
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      <AlertDialog open={n?.kind === "conflict"}>
-        <AlertDialogContent
-          className="rounded-2xl"
-          data-testid="conflict-dialog"
-          // The dialog can open while someone types, so Enter must be on the answer that loses nothing.
-          onOpenAutoFocus={(event) => {
-            event.preventDefault();
-            keep.current?.focus();
-          }}
-        >
-          <AlertDialogHeader>
-            <AlertDialogTitle>Another tab changed this project</AlertDialogTitle>
-            <AlertDialogDescription>
-              This tab and another one both changed {n?.kind === "conflict" ? n.parts.map((x) => PART_NAMES[x]).join(" and ") : "it"}.
-              Keep this tab's version, and the other one is saved as a new project; or load the other one, and this tab's
-              changes are dropped.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="rounded-xl" onClick={p.loadTheirs}>
-              Load the other one
-            </AlertDialogCancel>
-            <AlertDialogAction ref={keep} className="rounded-xl" onClick={p.keepMine}>
-              Keep this tab's version
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+    </>
   );
 }
