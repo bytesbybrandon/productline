@@ -9,6 +9,11 @@ export const HOME_HREF: string | null = null;
 export const DOCS_HREF = `${__SITE_BASE__}docs/`;
 /** The app shows a record's model and none of its other parts, and sends none of them (spec 099 FR-003, FR-004, FR-007). */
 export const MODEL_ONLY: boolean = false;
+/** The app opens and saves practice attempts; the other one leads to it (spec 099, practice). */
+export const ATTEMPTS: boolean = false;
+/** Why an address opened nothing, and a record was not changed. */
+export const NOT_HERE = "it is a practice attempt, or it is not saved in this browser";
+export const WHY_PRACTICE = "it is a practice attempt";
 /** A key under which another app noted the model it had open last, for a browser that never opened this one (spec 099 FR-011). */
 export const LAST_NOTED: string | null = null;
 /** A page that opens a #play= link of any size (spec 099 FR-012). */

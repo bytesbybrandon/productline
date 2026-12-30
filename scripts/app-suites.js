@@ -35,6 +35,8 @@ const ONLY = {
     'src/pages/Eventline.tsx',
     'src/lib/eventline-words.ts',
     'src/components/eventline/',
+    'src/hooks/use-attempt.ts',
+    'src/lib/practice.ts',
     'src/styles/eventline.css',
     'src/icons/eventline.svg',
   ],

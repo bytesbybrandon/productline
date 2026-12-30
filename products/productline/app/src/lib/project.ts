@@ -21,6 +21,7 @@ export {
 } from "productline-project";
 export type {
   ProjectRecord,
+  Practice,
   ProjectPart,
   ProjectStore,
   History,

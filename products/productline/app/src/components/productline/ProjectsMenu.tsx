@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from "react";
-import { Archive, BookOpen, ChevronDown, Copy, ExternalLink, FilePlus2, FolderOpen, Link2, Pencil, ShieldCheck, Trash2 } from "lucide-react";
+import { Archive, BookOpen, ChevronDown, Copy, ExternalLink, FilePlus2, FolderOpen, Link2, Pencil, ShieldCheck, Timer, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -13,7 +13,7 @@ import { ModeItem } from "./ModeButton";
 import type { ProjectRow as Row } from "@/hooks/use-project";
 import { eventlineAppHref } from "@/lib/eventline-app";
 import { cn } from "@/lib/utils";
-import { DOCS_HREF, THING, THINGS } from "@/lib/words";
+import { ATTEMPTS, DOCS_HREF, THING, THINGS } from "@/lib/words";
 
 /** The items that only one of the apps has (spec 099). */
 export interface OwnItems {
@@ -31,6 +31,8 @@ export interface MenuActions {
   copyLink: () => void;
   openFiles: () => void;
   exportAll: () => void;
+  /** The list of practice prompts, in the app that has it. */
+  practice?: () => void;
 }
 
 const day = (t: number) => new Date(t).toLocaleDateString(undefined, { dateStyle: "medium" });
@@ -39,7 +41,7 @@ const icon = "h-8 w-8 shrink-0 justify-center rounded-lg p-0";
 
 /**
  * One saved project in the menu (spec 074 FR-012): Open with its name and date, then Rename, Duplicate and Delete, each
- * named with the project; a practice attempt has Open, or a link to eventline's app while it runs, and Duplicate.
+ * named with the project; where practice is not the app's own, an attempt has Open, or a link to eventline's app while it runs, and Duplicate.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (app view, while the menu is open)
@@ -63,7 +65,7 @@ function ProjectRow({ row, a }: { row: Row; a: MenuActions }) {
   );
   return (
     <div role="group" aria-label={row.name} className="flex items-center gap-0.5" data-testid="project-row">
-      {row.practice === "active" ? (
+      {row.practice === "active" && !ATTEMPTS ? (
         <DropdownMenuItem asChild className="min-w-0 flex-1 rounded-lg">
           <a href={eventlineAppHref(row.id)}>
             {label}
@@ -80,7 +82,7 @@ function ProjectRow({ row, a }: { row: Row; a: MenuActions }) {
           {label}
         </DropdownMenuItem>
       )}
-      {!row.practice && (
+      {(ATTEMPTS || !row.practice) && (
         <DropdownMenuItem onSelect={() => a.rename(row)} aria-label={`Rename ${row.name}`} className={icon}>
           <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
         </DropdownMenuItem>
@@ -88,7 +90,7 @@ function ProjectRow({ row, a }: { row: Row; a: MenuActions }) {
       <DropdownMenuItem onSelect={() => a.duplicate(row)} aria-label={`Duplicate ${row.name}`} className={icon}>
         <Copy className="h-3.5 w-3.5" aria-hidden="true" />
       </DropdownMenuItem>
-      {!row.practice && (
+      {(ATTEMPTS || !row.practice) && (
         <DropdownMenuItem onSelect={() => a.remove(row)} aria-label={`Delete ${row.name}`} className={icon}>
           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
         </DropdownMenuItem>
@@ -124,7 +126,7 @@ function ItemOr({ off, onSelect, children }: { off: string | false; onSelect: ()
  * - Caching: none
  */
 export function ProjectsMenu({ name, rows, actions: given, empty, exportedAt, downloads, more }: { name: string; rows: Row[]; actions: MenuActions; empty: boolean; exportedAt: unknown } & OwnItems) {
-  // Opening or creating moves focus to the editor, so the menu must not take it back to its trigger (FR-013).
+  // Opening or creating moves focus to the editor, and practice to its page, so the menu must not take it back to its trigger (FR-013).
   const toEditor = useRef(false);
   const actions = {
     ...given,
@@ -135,6 +137,10 @@ export function ProjectsMenu({ name, rows, actions: given, empty, exportedAt, do
     create: () => {
       toEditor.current = true;
       given.create();
+    },
+    practice: () => {
+      toEditor.current = true;
+      given.practice!();
     },
   };
   return (
@@ -170,6 +176,11 @@ export function ProjectsMenu({ name, rows, actions: given, empty, exportedAt, do
         <DropdownMenuItem onSelect={actions.openFiles} className="rounded-lg">
           <FolderOpen className="mr-2 h-4 w-4" aria-hidden="true" /> Open files
         </DropdownMenuItem>
+        {given.practice && (
+          <DropdownMenuItem onSelect={actions.practice} className="rounded-lg">
+            <Timer className="mr-2 h-4 w-4" aria-hidden="true" /> Practice
+          </DropdownMenuItem>
+        )}
         <ItemOr off={empty && "write a model first"} onSelect={actions.copyLink}>
           <Link2 className="mr-2 h-4 w-4" aria-hidden="true" /> Copy link
         </ItemOr>

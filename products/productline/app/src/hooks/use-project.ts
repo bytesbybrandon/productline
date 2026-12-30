@@ -21,6 +21,7 @@ import {
   type History,
   type Opened,
   type Part,
+  type Practice,
   type ProjectPart,
   type ProjectRecord,
   type ProjectStore,
@@ -37,7 +38,7 @@ import { START, type Profile } from "@/lib/model/findings";
 import type { Shown } from "@/lib/model/contexts-view";
 import { headOf, readLinkView, withSide, writeLinkView, type LinkView } from "@/lib/model/link-view";
 import { STARTER } from "@/lib/model/starter";
-import { BIG_LINKS, LAST_NOTED, MODEL_ONLY, NEWER, THING } from "@/lib/words";
+import { ATTEMPTS, BIG_LINKS, LAST_NOTED, MODEL_ONLY, NEWER, THING, WHY_PRACTICE } from "@/lib/words";
 
 // One parse per text for the status line, the diagram and its error (spec 074 FR-053, research R2); callers only read the model.
 const cachedParse = createParseCache(parse);
@@ -51,6 +52,7 @@ export interface Draft {
   name: string;
   text: string;
   project?: ProjectPart;
+  practice?: undefined;
 }
 
 /** What the app must show about the last store result (data-model.md Notices). */
@@ -111,6 +113,8 @@ interface Tab {
   /** How the link asks to look at the project (spec 084 FR-005). */
   opensAt: Partial<LinkView>;
   refused: Refusal | null;
+  /** An unfinished practice attempt that waits behind what a link opened (spec 099). */
+  waiting: string | null;
   /** The refused link on a page that opens it. */
   biggerPage: string | null;
   /** What was on screen when it was last downloaded: leaving that loses nothing. */
@@ -141,7 +145,7 @@ const REASONS: Record<string, string> = {
   storage: "browser storage is full or blocked",
   deleted: "it was deleted in another tab",
   conflict: "another tab changed it",
-  practice: "it is a practice attempt",
+  practice: WHY_PRACTICE,
   newer: `${NEWER} saved it`,
   damaged: "its saved data is damaged",
 };
@@ -165,6 +169,16 @@ function savedState(t: Tab): SavedState {
   if (!t.storageOk) return "Not saved: storage full or blocked";
   if (!saved(t.record)) return "Draft";
   return typing(t) ? "Saving" : "Saved";
+}
+
+/** Where a record is as a practice attempt, or null for an ordinary one. */
+const attemptIn = ({ practice }: { practice?: Practice }) => (!practice ? null : practice.status === "running" || practice.status === "paused" ? "active" : "finished");
+/** The unfinished attempt; `running` for one that ran when its page closed (spec 099, practice PR-007). */
+const unfinished = (running = false) => (ATTEMPTS ? store.list().find((m) => (running ? m.practice?.status === "running" : attemptIn(m) === "active")) : undefined);
+/** What opens without an address: an attempt that ran when its page closed, else what was open last. */
+function firstId(): string | null {
+  const last = unfinished(true)?.id ?? store.meta().last ?? lastNoted();
+  return typeof last === "string" ? last : null;
 }
 
 const saved = (r: ProjectRecord | Draft): r is ProjectRecord => typeof r.id === "string";
@@ -331,6 +345,7 @@ export function useProject() {
       const t = tab.current!;
       t.record = record;
       t.base = record;
+      t.readOnly = attemptIn(record) === "finished";
       t.storageOk = true;
       if (t.notice?.kind === "storage") t.notice = null;
       redraw();
@@ -391,6 +406,7 @@ export function useProject() {
         link: saved(record) ? null : ownLink(opts.link),
         opensAt: asked.view,
         refused: null,
+        waiting: null,
         biggerPage: null,
         downloaded: null,
       };
@@ -433,12 +449,18 @@ export function useProject() {
     [open, show],
   );
 
+  /** After a link: the attempt it took the place of. */
+  const noteWaiting = useCallback(() => {
+    const attempt = unfinished();
+    tab.current!.waiting = attempt && attempt.id !== tab.current!.record.id ? attempt.id : null;
+  }, []);
+
   if (!tab.current) {
-    const last = store.meta().last ?? lastNoted();
     const { hash } = window.location;
     const opened = open(hashId(), true) || openLink(hash);
-    if (opened !== true) {
-      if (!open(typeof last === "string" ? last : null, false)) show(firstDraft(), { look: headOf(window.location.hash) === DRAFT ? readLinkView(window.location.hash).view : {} });
+    if (opened === true) noteWaiting();
+    else {
+      if (!open(firstId(), false)) show(firstDraft(), { look: headOf(window.location.hash) === DRAFT ? readLinkView(window.location.hash).view : {} });
       tab.current!.refused = opened || null;
       tab.current!.biggerPage = biggerPage(hash, opened);
     }
@@ -464,6 +486,39 @@ export function useProject() {
       return may;
     },
     [flushFirst],
+  );
+
+  /** Changes the practice of attempt `id` from what is stored; `flush` saves what is typed first (spec 099, practice PR-004, PR-006). */
+  const practise = useCallback(
+    (id: string, change: (practice: Practice) => Practice | null, flush = false): WriteResult => {
+      const isOpen = tab.current!.record.id === id;
+      const r: WriteResult = isOpen && flush && !flushFirst() ? { ok: false, reason: "storage" } : store.practise(id, change);
+      const t = tab.current!;
+      if (r.ok && isOpen) {
+        // The text on screen may be ahead of the stored one.
+        const { practice } = r.record;
+        t.record = { ...(t.record as ProjectRecord), practice };
+        t.base = t.base && { ...t.base, practice };
+        t.readOnly = attemptIn(r.record) === "finished";
+        if (!practice) focus.current = true;
+      }
+      sync();
+      return r;
+    },
+    [flushFirst, sync],
+  );
+  /** Starts an attempt on an empty model; null when what is on screen must stay, which a message says. */
+  const startAttempt = useCallback(
+    (name: string, practice: Practice): WriteResult | null => {
+      const r = mayLeave("The attempt did not start") ? store.create({ name, text: "", practice }) : null;
+      if (r?.ok) {
+        focus.current = true;
+        show(r.record);
+      }
+      sync();
+      return r;
+    },
+    [mayLeave, show, sync],
   );
 
   // A new project is saved on its first change, before any burst starts (research R7).
@@ -691,13 +746,17 @@ export function useProject() {
     sync();
   }, [flushFirst, sync]);
 
+  /** Opens a saved project; false when what is on screen must stay. */
   const pick = useCallback(
-    (id: string) => {
-      if (!sure()) return;
-      if (!mayLeave(`The ${THING} was not opened`)) return sync();
-      focus.current = true;
-      if (!open(id, true)) show(emptyDraft());
+    (id: string): boolean => {
+      if (!sure()) return false;
+      const may = mayLeave(`The ${THING} was not opened`);
+      if (may) {
+        focus.current = true;
+        if (!open(id, true)) show(emptyDraft());
+      }
       sync();
+      return may;
     },
     [mayLeave, open, show, sure, sync],
   );
@@ -723,16 +782,17 @@ export function useProject() {
   const isOpen = (id: string) => saved(tab.current!.record) && tab.current!.record.id === id;
   const rename = useCallback(
     (id: string, name: string): string | null => {
-      if (isOpen(id)) {
+      if (isOpen(id) && !tab.current!.readOnly) {
         const r = change((current) => ({ ...current, name }));
         return !r ? FIRST : r.ok ? null : reasonOf(r);
       }
       const m = store.get(id);
       const r: WriteResult = m ? store.write(m, { ...m, name }) : { ok: false, reason: "deleted" };
+      if (r.ok && isOpen(id)) adopt(r.record);
       sync();
       return r.ok ? null : reasonOf(r);
     },
-    [change, sync],
+    [adopt, change, sync],
   );
   const duplicate = useCallback(
     (id: string): string | null => {
@@ -762,7 +822,7 @@ export function useProject() {
           const t = tab.current!;
           if (!back.ok) {
             sync();
-            return REASONS.storage;
+            return reasonOf(back);
           }
           // Reopened only while the empty project that replaced it is untouched.
           if (wasOpen && !saved(t.record) && t.record.text === "") {
@@ -896,7 +956,7 @@ export function useProject() {
     [flushFirst, adopt, show, showSide, sync],
   );
   /** Every saved project, and what is on screen where it is not saved (spec 084 User Story 4.4). */
-  const everyProject = useCallback((): Shared[] => {
+  const everyProject = useCallback((): Pick<ProjectRecord, "name" | "text" | "project" | "practice">[] => {
     const { record } = onScreen();
     const all = store.records();
     const t = tab.current!;
@@ -962,7 +1022,7 @@ export function useProject() {
       if (!isLink) return showAddress(t);
       if (!sure()) return showAddress(t);
       const refused = !flushFirst() || unkept(t) ? "unsaved" : openLink(hash);
-      if (typeof refused !== "string") return;
+      if (typeof refused !== "string") return noteWaiting();
       t.refused = refused;
       t.biggerPage = biggerPage(hash, refused);
       showAddress(t);
@@ -983,7 +1043,10 @@ export function useProject() {
       } else if (!flushFirst() || unkept(t)) {
         t.refused = "unsaved";
         showAddress(t);
-      } else if (!open(id, true)) show(emptyDraft());
+      } else {
+        if (!open(id, true)) show(emptyDraft());
+        noteWaiting();
+      }
       sync();
     };
     window.addEventListener("hashchange", onHash);
@@ -996,7 +1059,7 @@ export function useProject() {
       window.removeEventListener("beforeunload", onLeave);
       window.removeEventListener("hashchange", onHash);
     };
-  }, [adopt, fail, sync, flushFirst, open, openLink, show, sure]);
+  }, [adopt, fail, sync, flushFirst, noteWaiting, open, openLink, show, sure]);
 
   useEffect(() => () => {
     if (redrawTimer.current) clearTimeout(redrawTimer.current);
@@ -1014,7 +1077,7 @@ export function useProject() {
     name: m.name,
     updatedAt: m.updatedAt,
     open: m.id === current,
-    practice: !m.practice ? null : m.practice.status === "running" || m.practice.status === "paused" ? "active" : "finished",
+    practice: attemptIn(m),
   }));
 
   return {
@@ -1051,6 +1114,9 @@ export function useProject() {
     opensAt: t.opensAt,
     unseenParts,
     refused: t.refused,
+    waiting: projects.find((x) => x.id === t.waiting && x.practice === "active"),
+    practise,
+    startAttempt,
     biggerPage: t.biggerPage,
     dismissRefused,
     save,

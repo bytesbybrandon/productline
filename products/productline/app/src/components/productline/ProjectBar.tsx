@@ -43,7 +43,7 @@ const SHORT: Record<SavedState, string> = {
  * - CRAP Score: 3.0 at full coverage; threshold <= 15
  * - Caching: none
  */
-export function ProjectBar({ p, v, files, tight, downloads, more }: { p: ProjectTab; v: ModelView; files: ProjectFiles; tight?: "sm" } & OwnItems) {
+export function ProjectBar({ p, v, files, tight, downloads, more, practice }: { p: ProjectTab; v: ModelView; files: ProjectFiles; practice?: () => void; tight?: "sm" } & OwnItems) {
   // The project file holds every part, and a person must not send one that this app does not show (spec 099 FR-007).
   const toSend = MODEL_ONLY ? files.textFiles : files.projectFile;
   const link = useCopyLink(p, v, toSend);
@@ -85,6 +85,7 @@ export function ProjectBar({ p, v, files, tight, downloads, more }: { p: Project
           copyLink: link.copy,
           openFiles: files.choose,
           exportAll: files.exportAll,
+          practice,
           rename: (row) => {
             setName(row.name);
             setRenaming(row);
