@@ -2,5 +2,5 @@ check: 3 finding(s) in billing.arch
 
 findings[3]{severity,rule,message,line}:
   info,unprofiled,"Sized from the default (20 rps): recordPayment, refundInvoice, sendReminder, sendInvoiceEmail, OverdueInvoices",
-  warn,undo-missing,"The workflow openInvoice → sendInvoiceEmail crosses services, and nothing takes back openInvoice when a later step fails. Add undo openInvoice with <command>, or undo openInvoice none if it should stand",
+  warn,undo-missing,"The workflow openInvoice → sendInvoiceEmail crosses services, and nothing takes back openInvoice when a later step fails. Add undo openInvoice with <command>, or undo openInvoice none if it should stand, or if there is nothing to take back",
   warn,unknown-reference,"Invoices is not a read model of the imported model. The imported model's read models: InvoiceStatus, OverdueInvoices",9
