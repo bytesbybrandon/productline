@@ -104,6 +104,7 @@ A worker a policy names can also be declared on its own:
 - `worker mailer { concurrency: 4 }` when it is a processor name you want to say things about, such as notes or operational facts.
 
 One name is not both: `worker mailer` with `service Mailer` or `actor mailer` is reported as `worker-kind-conflict`.
+In the same way, `external: mailgun` with `service Mailgun` or `actor mailgun` is reported as `external-kind-conflict`.
 See [Workers](./LANGUAGE.md#workers).
 
 ---

@@ -703,3 +703,23 @@ test('#599: a field without a source inside a nested shape, and an optional fiel
   assert.deepEqual(at('note, orders: [{ orderId, note?, total: sum(a, b) }]'), []);
   assert.deepEqual(at('note?'), []);
 });
+
+test('#596: skipping names that cannot be close changes no answer', () => {
+  const { eventTypos } = require('../lib/rules/profile');
+  const { nearest } = require('@productline/kernel/nearest');
+  let seed = 7; // fixed, so a failure repeats
+  const pick = (n) => { seed = (seed * 48271) % 2147483647; return seed % n; };
+  const letter = () => 'abcdeorst-19'[pick(12)];
+  let hits = 0;
+  for (let i = 0; i < 500; i++) {
+    const names = [...new Set(Array.from({ length: 12 }, () => Array.from({ length: 5 + pick(5) }, letter).join('')))];
+    const typed = [...names[0]];
+    for (let edits = pick(4); edits > 0; edits--) typed.splice(pick(typed.length), pick(2), ...(pick(2) ? [letter()] : []));
+    const name = typed.join('');
+    const model = { views: [], events: new Map(names.map((n) => [n, { name: n, emittedBy: ['x'] }])), assumedEvents: () => [name] };
+    const want = name.length > 3 ? nearest(name, names) : undefined;
+    if (want) hits++;
+    assert.equal(eventTypos(model).get(name), want, `${name} among ${names}`);
+  }
+  assert.ok(hits > 100 && hits < 500, `${hits} of 500 are close`);
+});
