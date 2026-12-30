@@ -689,11 +689,11 @@ How to fix it: Use one of api, worker, scheduler or gateway, or remove kind.
 Severity: warn.
 Category: attributes.
 
-A description, a role, a data-classification, any other key: value line, or a value inside the braces of an actor, service or worker holds one value, so of two in one block only the last one counts.
+A description, a role, any other key: value line, or a value inside the braces of an actor, service or worker holds one value, so of two in one block only the last one counts.
 The same goes for one external system with two roles.
-Several lines of external, publishes or constraint add up and are fine.
+Several lines of external, data-classification, constraint or publishes add up and are fine.
 
-How to fix it: Keep one, or write both in one value, as in data-classification: pii, pci.
+How to fix it: Keep the one you mean.
 
 Instead of:
 

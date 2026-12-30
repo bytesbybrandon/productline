@@ -592,11 +592,12 @@ function parseAttributes(sc, model, owner) {
   for (const part of splitTop(body)) {
     const next = body.indexOf(part, at);
     line += breaksIn(body.slice(at, next));
-    at = next;
+    at = next + part.length;
     const colon = part.indexOf(':');
     const key = colon > 0 ? part.slice(0, colon).trim() : part;
     attributes[key] = colon > 0 ? part.slice(colon + 1).trim() : true;
     note(key, attributes[key], line);
+    line += breaksIn(part);
   }
   return attributes;
 }
@@ -638,9 +639,9 @@ function parseSystem(sc, model) {
     const [, key, val] = m;
     if (key === 'external') { addExternals(externals, val, at, note); continue; }
     if (key === 'constraint') { sys.constraints.push(val); continue; }
+    if (key === 'data-classification') { sys.dataClassification = [...new Set([...sys.dataClassification, ...splitTop(val)])]; continue; }
     note(key, val, at);
-    if (key === 'data-classification') sys.dataClassification = splitTop(val);
-    else sys.attrs[key] = val;
+    sys.attrs[key] = val;
   }
   sys.externals = [...externals.values()];
   if (model.system) throw new ParseError('Only one system block is allowed', line);

@@ -1,6 +1,6 @@
 'use strict';
 
-/* #581: in one block, external and publishes over several lines add up; a single value written twice is found, and the last one counts. */
+/* #581: in one block, external, data-classification and publishes over several lines add up; a single value written twice is found, and the last one counts. */
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -33,6 +33,12 @@ test('an external that is not one plain name is kept as written, once', () => {
   assert.deepEqual(parse('system S {\n  external: acme corp, acme corp\n}\n').system.externals, [{ name: 'acme corp', role: '' }]);
 });
 
+test('data-classification over several lines adds up, each value once', () => {
+  const text = 'system S {\n  data-classification: public, pii\n  data-classification: pci, pii\n}\n';
+  assert.deepEqual(parse(text).system.dataClassification, ['public', 'pii', 'pci']);
+  assert.deepEqual(found(text), []);
+});
+
 test('publishes adds up over the lines of a block and over the blocks of a context', () => {
   const text = 'context A {\n  publishes: one-made, two-made\n  publishes: two-made, three-made\n  user -> go(id)\n    --> [one-made { id }, three-made { id }, four-made { id }]\n}\ncontext A {\n  publishes: four-made\n}\ncontext B {\n  view V(id) = [one-made*(id), three-made*(id), four-made*(id)] => { id }\n}\n';
   assert.deepEqual(parse(text).contexts[0].publishes, ['one-made', 'two-made', 'three-made']);
@@ -48,9 +54,9 @@ test('a second publishes line completes the events of its context', () => {
 });
 
 test('a single value of a system or context written twice is found, and the last one counts', () => {
-  const sys = parse('system S {\n  data-classification: pii\n  team: x\n  data-classification: pci\n  team: y\n  constraint: a\n  constraint: b\n}\n');
-  assert.deepEqual([sys.system.dataClassification, sys.system.attrs, sys.system.constraints], [['pci'], { team: 'y' }, ['a', 'b']]);
-  assert.deepEqual(sys.repeatedLines.map((r) => r.lines), [[2, 4], [3, 5]]);
+  const sys = parse('system S {\n  team: x\n  constraint: a\n  team: y\n  constraint: b\n}\n');
+  assert.deepEqual([sys.system.attrs, sys.system.constraints], [{ team: 'y' }, ['a', 'b']]);
+  assert.deepEqual(sys.repeatedLines.map((r) => r.lines), [[2, 4]]);
   const says = (key) => found(`context C {\n  ${key}: one\n\n  ${key}: two\n}\n`);
   for (const key of ['description', 'role', 'owner']) assert.deepEqual(says(key), [['warn', 4, `Context C writes "${key}" more than once, on lines 2 and 4; the last one counts: two`]]);
   assert.deepEqual(found('context C {\n  role: core\n}\ncontext C {\n  role: adapter\n}\n'), [], 'two blocks are not one');
@@ -62,6 +68,8 @@ test('a value of an actor, service or worker written twice is found on its own l
     assert.equal(parse(text)[`${kind}s`][0].attributes.kind, 'gateway');
     assert.deepEqual(found(text), [['warn', 6, `${kind[0].toUpperCase()}${kind.slice(1)} mailer writes "kind" more than once, on lines 3, 5 and 6; the last one counts: gateway`]]);
   }
+  assert.deepEqual(found('actor a { auth: x,\n x,\n x }\n').map((f) => f[2]), ['Actor a writes "x" more than once, on lines 2 and 3; the last one counts'], 'a short name is not looked for inside the part before');
+  assert.deepEqual(found('actor a { scope: (b,\n c), d,\n d }\n').map((f) => f[2]), ['Actor a writes "d" more than once, on lines 2 and 3; the last one counts'], 'a line break inside a part counts');
   assert.deepEqual(found('actor a { mfa, mfa }\n'), [['warn', 1, 'Actor a writes "mfa" more than once, on line 1; the last one counts']]);
 });
 
