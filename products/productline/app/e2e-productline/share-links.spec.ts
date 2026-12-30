@@ -287,7 +287,7 @@ test("2.8: archline's link opens with its timeline, and eventline's address of a
   const id = "01900000-0000-4000-8000-000000000001";
   await seed(page, [record(id, "system Old {}\n")], `#m=${id}&d=context`);
   await expect(modelText(page)).toHaveValue("system Old {}\n");
-  await expect(page).toHaveURL(new RegExp(`#project=${id}$`));
+  await expect(page).toHaveURL(new RegExp(`#project=${id}&d=context$`));
   await expect(page.getByRole("tab", { selected: true })).toHaveText("Context");
 });
 

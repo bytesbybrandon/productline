@@ -1,4 +1,5 @@
-// The open project, the part of its model that is shown, its chosen checks, its shown side and the place on it in the address (spec 078 FR-035, spec 086 FR-004, spec 098): #project=<id>&c=<context>&p=<checks>&side=<side>.
+// The open project, the diagram, links and part of its model that are shown, its chosen checks, its shown side and the place on it in the address (spec 078 FR-035, spec 086 FR-004, spec 098): #project=<id>&d=<diagram>&links=1&c=<context>&p=<checks>&side=<side>.
+import type { Profile } from "./findings.ts";
 import { writeLinkView, type LinkView } from "./link-view.ts";
 
 export type Side = "model" | "architecture" | "screens";
@@ -21,7 +22,7 @@ export function placeIn(hash: string): string {
 /** What follows a side in an address; only Screens has a place. */
 export const placeAfter = (side: string | null, place: string) => (side === "screens" && place ? `&${place}` : "");
 
-export const writeAddress = (id: string, side: string | null, place = "", look: Partial<LinkView> = {}) => `#project=${encodeURIComponent(id)}${writeLinkView(look, side)}${placeAfter(side, place)}`;
+export const writeAddress = (id: string, side: string | null, place = "", look: Partial<LinkView> = {}, start?: Profile) => `#project=${encodeURIComponent(id)}${writeLinkView(look, side, start)}${placeAfter(side, place)}`;
 
 /** The address without a project, or with a damaged one, names nothing. */
 export function readAddress(hash: string): Address {

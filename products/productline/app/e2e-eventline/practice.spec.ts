@@ -372,3 +372,38 @@ for (const mode of ["dark", "light"]) {
     }
   });
 }
+
+test("an attempt is checked for language only, then by Event Modeling; a set chosen during it holds", async ({ page }) => {
+  const set = (name: string) => page.getByRole("group", { name: "Which checks to run", includeHidden: true }).getByRole("button", { name, exact: true, includeHidden: true });
+  const expectSet = (name: string) => expect(set(name)).toHaveAttribute("aria-pressed", "true");
+  const unfold = () => page.getByTestId("findings").locator("summary").click();
+  await visit(page, kept(paused));
+  const id = (await attempts(page))[0].id;
+  const reopen = async () => {
+    await page.goto("./favicon-none");
+    await page.goto(`./#m=${id}`);
+    await expect(bar(page)).toBeVisible();
+  };
+  await expectSet("Event Modeling"); // the ordinary model beside it
+  await reopen();
+  await expectSet("Language");
+  await expect(page).not.toHaveURL(/&p=/);
+  await button(page, "Go on").click();
+  await expectSet("Language");
+  await sure(page, "Finish");
+  await expectSet("Event Modeling");
+  await page.reload();
+  await expectSet("Event Modeling");
+
+  for (const name of ["Event Modeling", "Opinionated"]) {
+    const saved = kept(paused);
+    await visit(page, saved, `#m=${idsOf(saved)[0]}`);
+    await expectSet("Language");
+    await unfold();
+    await set(name).click();
+    await page.reload();
+    await expectSet(name);
+    await sure(page, "Finish");
+    await expectSet(name);
+  }
+});

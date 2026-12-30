@@ -243,6 +243,7 @@ The team lead settled them on 2026-12-27: as recommended, apart from number 6.
    Spec 074 asks for the view after the link; spec 078 also left "the address holds the diagram, box, links and profile" to this slice.
    Recommended: the link carries it, so a colleague sees the same box.
    The address of a saved project does not follow it, and so Back does not walk between diagrams; that is about navigation and can be its own small change.
+   Changed on 2026-12-30: the address of a saved project keeps the diagram and Links too, without a stop for Back, and still not the box, which follows the caret.
 5. **What does "Export all" contain?**
    eventline's holds only `.dsl` files, which would lose Architecture's positions, timeline and hidden aspects.
    Recommended: for each project the project file, which brings everything back, and beside it the plain text files, which work without us.

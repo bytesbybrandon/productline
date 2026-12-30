@@ -40,4 +40,7 @@ test("the chosen checks stand beside the side, and the start set is not written 
     assert.deepEqual(readAddress(hash), { id: "a", side: "screens" });
     assert.equal(readLinkView(hash).view.profile, said ? p : undefined);
   }
+  // A practice attempt starts with another set, which is the one left out there.
+  assert.equal(writeAddress("a", null, "", { profile: "core" }, "core"), "#project=a");
+  assert.equal(writeAddress("a", null, "", { profile: "eventmodeling" }, "core"), "#project=a&p=eventmodeling");
 });
