@@ -137,3 +137,15 @@ export function followTime(keyMarks: { name: string; at: number }[], drawMarks: 
   const drawn = drawMarks.find((m) => m.name === "pl:drawn" && m.at > key);
   return drawn ? drawn.at - key : Infinity;
 }
+
+/** The files of a zip whose parts are stored as they are. */
+export function unzip(b: Buffer) {
+  const files: { name: string; text: string }[] = [];
+  for (let at = 0; b.readUInt32LE(at) === 0x04034b50; ) {
+    const [size, name, extra] = [b.readUInt32LE(at + 18), b.readUInt16LE(at + 26), b.readUInt16LE(at + 28)];
+    const from = at + 30 + name + extra;
+    files.push({ name: b.toString("utf8", at + 30, at + 30 + name), text: b.toString("utf8", from, from + size) });
+    at = from + size;
+  }
+  return files;
+}
