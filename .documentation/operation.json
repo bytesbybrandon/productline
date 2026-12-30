@@ -1,30 +1,23 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "a59a25160ee843fe776b458ea2e9975f0b970ea77545d2ee36c923a2621d9c81",
-  "source_fingerprint": "0e606513f8f53fe60f6cb8adde162b5aaae3c5089ec07fade64dff3cbd9c5823",
-  "checkpoint_hash": "d4bfa082c68b2be51a1703ae8254fb7aacb96551a579302dd861cb1a3acc2c61",
+  "plan_hash": "000e0454a85cf489f91c184b7c960fcb6c0ca53f0516fed3b1ac5f7152627f2a",
+  "source_fingerprint": "212c925c093043fea3077ade9d1d5b23d9d1ddfe96944ce66e568fb65ba5af67",
+  "checkpoint_hash": "8f54e1b005a32cdf70eca778b33066458854adfa70d979df031e5b762239820e",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "specs/097-phone-first-view/spec.md",
+      "path": "products/eventline/docs/LANGUAGE.md",
       "status": "completed",
-      "output_hash": "2e883d6a100e543376bafe1331aacb0d37aae18761f4643c4af50aaa1c2bc004"
+      "output_hash": "39734cba2aaf6a82485b949be285d0d37519d78ff1ed1d5e8596b77dc42b58b8"
     },
     {
       "id": "OP-002",
       "type": "edit",
-      "path": "products/archline/docs/guardrails/FRONTEND.md",
+      "path": "products/eventline/docs/TWITTER-TRANSLATION.md",
       "status": "completed",
-      "output_hash": "7ab5e7a211e0899e619505e1e492498218cf5a129f9653f4cf0910616a0b3107"
-    },
-    {
-      "id": "OP-003",
-      "type": "edit",
-      "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
-      "status": "completed",
-      "output_hash": "62ae3fbc27031b388153cc4e24958bd6be33f2946b560b17ecccc9f1ee135967"
+      "output_hash": "12636fa67d8c69e54305ccd3b7905e85ade8d1146ba22cc08ce04bf8ef64d4bc"
     }
   ]
 }
