@@ -1,7 +1,7 @@
 # Plan: eventline's own app, built from productline's code
 
 The [spec](spec.md) says what the app does.
-This plan follows its recommendations, and changes with the owner's answers.
+It is approved since 2026-12-30.
 
 ## The build
 
@@ -85,6 +85,7 @@ Ceilings in `check-route-weights.mjs`, about 10% over the trial, to be set again
   - a record with all three sides: edited, copied as a link, downloaded, exported and deleted;
   - that no word of the page is about Architecture or Screens;
   - the menu's words, the title, the icon, the modes, axe in both modes with the menu open and closed, and 320, 390 and 1280 pixels;
+  - a large model that opens on the overview, one context of it, and a link to it;
   - one pass each through the text, the drawing, the contexts and the findings, to show that they are connected;
   - practice, with attempts written by today's app: running, paused and finished.
 - **Firefox and WebKit**: the start, saving and practice's timer, as a third project in that configuration.
@@ -146,11 +147,10 @@ Nothing of it is left to do in today's app, so the two lanes build nothing twice
 
 | # | Pull request | Needs | What people see |
 |---|---|---|---|
-| 1 | This spec and plan | | Nothing |
-| 2 | The pictures, the owner's choices in the spec, and spec 096 rewritten for eventline's app if practice goes there | Answers 1 and 5 | Nothing |
-| 3 | The shared code is given its sides, its menu's items and its words | 2 | Nothing: productline's suite passes unchanged |
-| 4 | The eventline build with its look, its links, the last model, its suite and its ceilings | 3 | Nothing on the public site; `npm run dev` shows it |
-| 5 | Practice in the shared code, shown in eventline's build | 4, and spec 096's first three questions | The same |
+| 1, 2 | This spec with the owner's answers, practice included, and the plan | | Nothing |
+| 3 | The shared code is given its sides, its menu's items and its words | 1 | Nothing: productline's suite passes unchanged |
+| 4 | The eventline build with its look, **the list of contexts**, its links, the last model, its suite and its ceilings | 3 | Nothing on the public site; `npm run dev` shows it |
+| 5 | Practice in the shared code, shown in eventline's build | 4 | The same |
 | 6 | **The switch**: the published copy, and the words that name the app | 5, the walk of FR-014, the measurement on a phone profile, and the owner's look at the running build | The new app |
 | 7 | The deletion | 6, some days on the public site without a report of a lost model | Nothing |
 
@@ -159,12 +159,11 @@ That is why the deletion is a pull request of its own.
 After a revert, an address with `#project=<id>` or `#share=` that was made in between opens today's app as with no address.
 A saved model is in its menu; an unsaved `#share=` link waits until the switch is made again.
 
-If the owner chooses practice's way B, 5 moves behind 6, and 6 also publishes today's page at `app/practice/`.
-The deletion then waits for 5.
-
 Spec 095's pull request, #423, can be closed when this spec is merged.
 Its tables of addresses and saved keys are taken over here, with the new outcomes.
-Issue 372 is closed by 6.
+So can #439, whose draft moved into [Practice](practice.md).
+Issue 372, the list of contexts, is built by 4 and reaches people with 6, which closes it.
+4 is tested on that list with a large model.
 
 ## Risks
 

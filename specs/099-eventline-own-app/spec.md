@@ -1,11 +1,12 @@
 # Feature Specification: eventline's own app, built from productline's code
 
-**Branch**: `docs/eventline-own-app` | **Created**: 2026-12-29 | **Status**: Draft; [questions](#questions) 1 and 5 are with the owner, 3 is chosen from the [pictures](#pictures-first), and nothing is built before that
+**Branch**: `docs/eventline-own-app` | **Created**: 2026-12-29 | **Status**: Approved on 2026-12-30, with the answers to the [questions](#questions)
 
 **Input**: [Issue 413](https://github.com/bytesbybrandon/productline/issues/413), with the owner's decision of 2026-12-29: eventline keeps an app of its own, rebuilt from productline's code, with the model side only.
 This takes the place of [spec 095](https://github.com/bytesbybrandon/productline/pull/423), which planned to retire the app.
 [Issue 372](https://github.com/bytesbybrandon/productline/issues/372), a list of contexts in eventline's app, is answered by it too.
 
+[Practice](practice.md) has a page of its own.
 The [plan](plan.md) has the build, the tests, what is deleted and the order of pull requests.
 
 "Today's app" is the page at `/productline/eventline/app/`, written by hand in `products/eventline/site/app/`.
@@ -53,10 +54,10 @@ All of them are after `/productline/eventline/app/`.
 
 | Address | Today's app | The new app |
 |---|---|---|
-| nothing | An empty model with "Continue with *name*"; an attempt under way comes back by itself | The model opened last (FR-011); an attempt under way comes back by itself (FR-020) |
+| nothing | An empty model with "Continue with *name*"; an attempt under way comes back by itself | The model opened last (FR-011); an attempt that was running comes back by itself (FR-020) |
 | nothing, on the first visit | A small example | Same |
 | `index.html`, with or without a hash | The same page | The same page (FR-015) |
-| Any link while an attempt is running or paused | The attempt opens, with "Links cannot be opened during a practice attempt." | The link opens, with a line that leads to the attempt, which is paused. This follows spec 096's second question; if its answer is no, it stays as today |
+| Any link while an attempt is running or paused | The attempt opens, with "Links cannot be opened during a practice attempt." | The link opens, with a line that leads to the attempt, which is paused |
 | `#m=<id>` of a saved model | Opens it | Same; the address then becomes `#project=<id>` |
 | `#m=<id>` of a finished attempt | Its model, read-only | Its review |
 | `#m=<id>` of an attempt that is running or paused | Goes on with it | Same |
@@ -129,29 +130,17 @@ Their subjects are built by now, but nobody compared them.
 
 ## Practice
 
-Its future is open: [issue 412](https://github.com/bytesbybrandon/productline/issues/412), with [spec 096](https://github.com/bytesbybrandon/productline/pull/439) as a draft for productline.
-Four ways:
+The owner chose on 2026-12-30: practice is built in eventline's new app, before the switch.
+The prompts are about writing a model and about nothing else, so eventline's app is their place, and attempts go on where they are.
+[Practice](practice.md) has its design, which was drafted for productline as spec 096 ([#439](https://github.com/bytesbybrandon/productline/pull/439)).
 
-| | What it means | For | Against |
-|---|---|---|---|
-| **A. In eventline's new app, before the switch** (recommended) | Built once, from spec 096's design, and shown in eventline's build only | It stays where people know it, and nobody has to go through productline. Attempts go on where they are. Productline's links to an attempt keep working as they are | The new app is public only when practice is done |
-| **B. The switch first, practice's old page beside it** | Today's page moves to `app/practice/` and is used for practice only | The new app is public sooner | Two apps to keep, today's code cannot be deleted, two looks, and spec 098 has to change both |
-| **C. In productline only**, as spec 096 says | eventline's app links to productline for it | One place, beside the other sides | Against the reason for the owner's decision: people who want only event models would go through productline |
-| **D. No practice** | Attempts become ordinary models with their notes as a text file | The least work | A feature goes away that nobody asked to remove |
-
-**Advice: A.**
-The prompts are about writing a model and about nothing else, so eventline's app is their place.
-Spec 096's design holds as it is: an attempt is a model with one bar above it.
-Two of its five questions are answered by A: there are no other sides in an attempt, and Practice stands in the menu of eventline's app.
-Its first three, about comparing, pausing and several attempts, stay open there.
-Productline could show it later by adding one menu item, if the owner wants that.
-
-With A:
+The other ways were the switch first with today's page kept for practice only, practice in productline only, and no practice.
+The first keeps two apps, the second sends people who want only event models through productline, and the third takes away what nobody asked to remove.
 
 - **FR-020**: An attempt that was running or paused in today's app MUST go on in the new one, with its text, its time used and its notes.
-  With no address, it opens before the last model does.
+  With no address, one that was running opens before the last model does.
 - **FR-021**: A finished attempt MUST open with its reference, ticks, notes and time, and can be renamed, copied and deleted.
-- **FR-022**: Export all MUST also hold a finished attempt's notes, ticks and time as text, in both apps, as spec 096 proposes.
+- **FR-022**: Export all MUST also hold a finished attempt's notes, ticks and time as text, here and in productline.
   Today neither app's export has them.
 - **FR-023**: The rules of the timer (`practice.js`) and the prompts (`prompts.json`) are used as they are, and the code for practice loads only when it is opened.
 
@@ -159,8 +148,12 @@ With A:
 
 eventline's own colours are those of its landing page and of today's app: navy `#0a0e1a`, near-white `#f3f5fa` and yellow `#ffd400`.
 productline's dark mode is a neighbour of this, with navy `#0d1430`, so the two need something that tells them apart at a glance.
+That is a thin yellow line under the header, which the owner chose from the pictures.
+Yellow for what is chosen would have given it a second meaning, because it marks events.
 
 - **FR-030**: The app MUST carry eventline's name in the header, `event` and `line` in two tones as the other apps do, with eventline's own icon, the line with the yellow dot from `favicon.svg`, in the header and in the browser tab.
+- **FR-035**: A yellow line of 3 pixels MUST stand under the header, in both modes.
+  Apart from it and the icon's dot, yellow marks events only, and the ticks of a practice review.
 - **FR-031**: Its colours are one file of values over productline's parts.
   No part gets a second style of its own.
 - **FR-032**: A light and a dark mode, both meeting WCAG 2.2 AA.
@@ -170,18 +163,11 @@ productline's dark mode is a neighbour of this, with navy `#0d1430`, so the two 
   The pictures of 2026-12-29 were made before it and show the old way.
 - **FR-033**: A shared link to the app MUST show eventline's name, description and picture.
 
-### Pictures first
+### Pictures
 
-Before anything is built, the owner sees these, at 1280 and at 390 pixels:
-
-1. The page with a model, in light and in dark, **beside productline's** in the same mode.
-2. The header alone, with two or three ways to use the yellow: the icon only, the icon and the chosen controls, or a thin line under the header.
-3. The open menu, with the word "Models".
-4. The overview of a large model, and one context of it.
-5. Practice: the list of prompts, an attempt with its bar, and the review.
-   Spec 096 describes the last two for productline; here they have eventline's look.
-
-They are mocks, or shots of a build that is thrown away, and the choice is written into this spec.
+The owner saw pictures of the page beside productline's, three ways to use the yellow, the menu, the contexts and practice, at 1280 and at 390 pixels, in light and in dark.
+They came from a build that is thrown away.
+The running build is shown again before the switch.
 
 ## Not in this spec
 
@@ -192,19 +178,17 @@ They are mocks, or shots of a build that is thrown away, and the choice is writt
 
 ## Questions
 
-Each has a recommendation, which the text above follows.
-Questions 2, 4, 6 and 7 were decided on 2026-12-29 as recommended.
+All are decided as recommended: 2, 4, 6 and 7 on 2026-12-29, and 1, 3 and 5 by the owner on 2026-12-30.
 
-1. **Where does practice go?** Open, with the owner. Recommended: A, in eventline's new app and before the switch.
+1. **Where does practice go?** Decided: in eventline's new app, before the switch.
 2. **"Models" or "Projects"?** Decided: "Models", as today's app says, because a model is all that people have here.
    productline keeps "Projects".
    The cost is one list of words for each app.
-3. **How does the app look, and how much yellow?** Open: chosen from the pictures.
+3. **How does the app look, and how much yellow?** Decided: eventline's navy, near-white and yellow, with the yellow as a thin line under the header.
 4. **Light or dark at the first visit?** Decided: dark.
    Today's app and eventline's landing page are dark, and it tells the app from productline, which opens light.
    The mode that a person chooses is kept.
-
-5. **Are the smaller losses all right?** Open, with the owner. Recommended: yes.
+5. **Are the smaller losses all right?** Decided: yes.
    No layout with the text alone, no Alt+1 to Alt+3, no light board inside a dark app, the drawing above the text on a phone, and the last model at the start instead of an empty one.
    productline made the same choices.
 6. **Is a heavier first load all right?** Decided: yes, with a measurement on a phone profile before the switch.
@@ -212,9 +196,6 @@ Questions 2, 4, 6 and 7 were decided on 2026-12-29 as recommended.
    The [plan](plan.md#weight) has what would make it 45 kB less.
 7. **May new checks and drawings reach the app only with a release of eventline?** Decided: yes, as in productline.
    Today's app has them as soon as they are merged.
-
-If the answer to the first question is A, the draft of spec 096 is rewritten for eventline's app in the same pull request as the pictures.
-Issue 412 then asks for practice in eventline's new app.
 
 ## Success criteria
 
