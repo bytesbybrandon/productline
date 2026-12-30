@@ -2,6 +2,7 @@
 
 /* Assembles what GitHub Pages serves at `site` from pages.json: productline's built landing page on top,
  * products/eventline/site/ in the folder `root` names below `site`, the built docs site under its docs/,
+ * eventline's built app in the folder `eventlineApp` names below `root`, in place of the app that site/app/ held (spec 099),
  * archline's built app in the folder `archline` names below `site`, productline's in the folder `productline` names,
  * and frontline's in the folder `frontline` names.
  * Usage: node scripts/build-pages.js <out>, after `npm run build` in docs-site/ and products/productline/app/.
@@ -15,9 +16,10 @@ const path = require('path');
 
 const repo = path.join(__dirname, '..');
 
-// [source, path under <out>], copied in order. Throws when `root`, `archline`, `productline` or `frontline` is not a folder below `site`,
-// or when two of them are the same folder.
-function layout({ site, root, archline, productline, frontline }) {
+// [source, path under <out>, the source's folder that is not published], copied in order.
+// Throws when `root`, `archline`, `productline` or `frontline` is not a folder below `site`, when two of them are the same folder,
+// or when `eventlineApp` is not `root`'s app/, the folder of eventline's site that is left out.
+function layout({ site, root, archline, productline, frontline, eventlineApp }) {
   const folder = (key, p) => {
     if (!site.endsWith('/') || typeof p !== 'string' || !p.endsWith('/') || !p.startsWith(site) || p === site) {
       throw new Error(`pages.json ${key} ${p} must be a folder below site ${site}`);
@@ -31,10 +33,12 @@ function layout({ site, root, archline, productline, frontline }) {
   if (pl === dir || pl === app) throw new Error(`pages.json productline ${productline} must not be the same folder as root or archline`);
   const fl = folder('frontline', frontline);
   if ([dir, app, pl].includes(fl)) throw new Error(`pages.json frontline ${frontline} must not be the same folder as root, archline or productline`);
+  if (eventlineApp !== `${root}app/`) throw new Error(`pages.json eventlineApp ${eventlineApp} must be the folder app/ in root ${root}`);
   return [
     ['products/productline/app/dist-landing', '.'],
-    ['products/eventline/site', dir],
+    ['products/eventline/site', dir, 'app'],
     ['docs-site/dist', `${dir}/docs`],
+    ['products/productline/app/dist-eventline', `${dir}/app`],
     ['products/productline/app/dist', app],
     ['products/productline/app/dist-productline', pl],
     ['products/productline/app/dist-frontline', fl],
@@ -43,20 +47,21 @@ function layout({ site, root, archline, productline, frontline }) {
 
 /**
  * Copies each source to its path under out, refusing to replace a file.
- * It leaves out every .vite folder: Vite's manifest stays in the build for check-route-weights.mjs and is not published (#232).
+ * It leaves out a source's third entry and every .vite folder: Vite's manifest stays in the build for check-route-weights.mjs and is not published (#232).
  *
  * # Performance & Risk Budget
  * - Tier: P2 (deploy script, run once per deploy)
  * - Complexity: O(F) where F = files in the sources
- * - Cyclomatic Complexity (CC): 2 counted by hand, the filter callback 1; target <= 15
+ * - Cyclomatic Complexity (CC): 3 counted by hand, the filter callback 2; target <= 15
  * - Branch Coverage: 100% measured; target >= 70%
- * - CRAP Score: 2.0 measured; threshold <= 25
+ * - CRAP Score: 3.0 measured; threshold <= 25
  * - Caching: none
  */
 function copy(sources, out, from = repo) {
-  for (const [src, to] of sources) {
+  for (const [src, to, unpublished] of sources) {
+    const left = unpublished && path.join(from, src, unpublished);
     fs.cpSync(path.join(from, src), path.join(out, to), {
-      recursive: true, force: false, errorOnExist: true, filter: (p) => path.basename(p) !== '.vite',
+      recursive: true, force: false, errorOnExist: true, filter: (p) => path.basename(p) !== '.vite' && p !== left,
     });
   }
 }
