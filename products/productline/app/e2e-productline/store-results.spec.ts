@@ -67,7 +67,7 @@ for (const [why, project, words] of [
     await expect(page.getByTestId("notice-unreadable")).toContainText("Download it first if you want to keep it.");
     const raw = await page.evaluate((k) => localStorage.getItem(k), `${MODEL_KEY}a`);
     const file = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Download it" }).click();
+    await page.getByRole("button", { name: "Download the saved copy" }).click();
     expect(fs.readFileSync(await (await file).path(), "utf8")).toBe(raw);
 
     await page.getByRole("button", { name: "Discard the unreadable part" }).click();

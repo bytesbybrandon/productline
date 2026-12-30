@@ -191,7 +191,7 @@ export function Unreadable({ p }: { p: ProjectTab }) {
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             <Button size="sm" variant="outline" className="rounded-xl" onClick={p.downloadUnreadable}>
-              Download it
+              Download the saved copy
             </Button>
             <Button size="sm" variant="outline" className="rounded-xl" onClick={() => setDiscarding(true)}>
               Discard the unreadable part
