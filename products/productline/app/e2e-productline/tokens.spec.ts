@@ -63,6 +63,30 @@ test("the tokens file is written here: the screens follow, a mistake waits, and 
   await expect.poll(() => look(page)).toBe("#123456");
 });
 
+for (const [width, example] of [[1280, "billing"], [1366, "tool-library"]] as const)
+  test(`at ${width} px the full design's controls stay on one row with ${example}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const text = fs.readFileSync(new URL(`../src/examples/frontline/${example}.dsl`, import.meta.url), "utf8");
+    await seed(page, [record("a", text, { project: { v: 1, screens: { on: true } } })], "#project=a&side=screens&level=design");
+    await expect(page.locator("#play")).toHaveText(/^(No flow to play|Play \S+)$/); // it is as wide as it gets
+    const middle = (what: string) => page.locator(what).evaluate((el) => { const r = el.getBoundingClientRect(); return (r.top + r.bottom) / 2; });
+    expect(Math.abs((await middle("#play")) - (await middle("#edit-look")))).toBeLessThan(4);
+  });
+
+test("Edit look opens the look editor with one press from the wireframe, and brings it back into sight", async ({ page }) => {
+  await open(page);
+  await page.getByRole("radio", { name: "Wireframe" }).check();
+  await expect(page.locator(".board .gen--wire").first()).toBeVisible();
+  await button(page, "Edit look").click();
+  await expect(page.locator(".board .gen--design").first()).toBeVisible();
+  await expect(file(page)).toBeFocused();
+  await button(page, "Edit look").click(); // the editor is open already
+  await expect(file(page)).toBeFocused();
+  await expect(undoButton(page)).toBeDisabled(); // looking changes nothing
+  await button(page, "Done").click();
+  await expect(button(page, "Edit look")).toBeFocused();
+});
+
 test("typing in the tokens file is one step of the project's undo, and each Undo and Redo shows what it changed", async ({ page }) => {
   await open(page);
   await modelText(page).press("Control+End");
@@ -296,6 +320,8 @@ test("with full storage the change stays on the page and says Not saved, and it 
 for (const tokens of [undefined, accent("#123456")])
   test(`a practice attempt ${tokens ? "with" : "without"} a tokens file offers no editor`, async ({ page }) => {
     await open(page, tokens, { practice: { status: "finished" } });
+    await expect(button(page, "Tokens file")).toBeVisible();
+    await expect(button(page, "Edit look")).toHaveCount(0);
     await button(page, "Tokens file").click();
     await expect(page.locator("#tokens-menu").getByRole("button")).toHaveText(tokens ? ["Open another", "Download", "Remove"] : ["Open a tokens file", "Download a starter"]);
   });
