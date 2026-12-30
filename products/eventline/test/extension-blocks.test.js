@@ -137,8 +137,15 @@ test('annotations and blocks of one namespace share one note, at the earliest li
   assert.deepEqual(unchecked(src), [['not checked: arch (2 annotations, 1 block); load the arch extension to check them', 1]]);
 });
 
-test('annotations alone keep the message they had', () => {
-  assert.deepEqual(unchecked('user -> go() @arch.x\n  --[default]--> [x-done { id }]'), [['not checked: arch (1 annotation); load the arch extension to check them', 1]]);
+test('annotations alone name the check that reads them', () => {
+  assert.deepEqual(unchecked('user -> go() @arch.x\n  --[default]--> [x-done { id }]'), [['not checked: arch (1 annotation); run archline-axi check to check them', 1]]);
+});
+
+test('a note names the check of front for everything, of arch for annotations alone, and no other', () => {
+  const said = (src) => unchecked(`${src}\n${CMD}`).map(([message]) => message.split('; ')[1]);
+  assert.deepEqual(said('extension front { x }'), ['run frontline-axi check to check them']);
+  assert.deepEqual(said('extension arch { x }'), ['load the arch extension to check them']);
+  assert.deepEqual(said('extension fornt { x }'), ['load the fornt extension to check them']);
 });
 
 test('a loaded namespace is not reported', () => {

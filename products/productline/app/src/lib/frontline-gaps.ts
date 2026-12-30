@@ -86,8 +86,8 @@ export function fixText(text: string, gap: Gap, answer: string): string {
   return answer;
 }
 
-// One change to the text: a line rewritten in place, or a new line after it.
-export interface Edit { line: number; change?: (was: string) => string; add?: string }
+// One change to the text: a line rewritten in place, or a new line after it, which belongs to the element that starts at `of`.
+export interface Edit { line: number; change?: (was: string) => string; add?: string; of?: number }
 
 /**
  * The edit that settles one gap, placed by the engine's own lines: a new line under a command goes after its first line.
@@ -105,10 +105,10 @@ export function editFor(text: string, drawn: Screen[], gap: Gap, answer: string)
   if (gap.rule === "stale-front-fact") return { line: gap.line, change: (was) => withPairs(was, pairsOf(was).filter((p) => !names(gap.name)(p))) };
   const part = partAt(drawn, gap)!;
   const fix = fixText(text, gap, answer);
-  if (part.kind === "view") return { line: part.endLine, add: fix };
-  if (gap.rule === "unoffered-command") return { line: part.line, add: fix };
+  if (part.kind === "view") return { line: part.endLine, add: fix, of: part.line };
+  if (gap.rule === "unoffered-command") return { line: part.line, add: fix, of: part.line };
   const line = part.refusals.find((r) => r.code === gap.name)!.messageLine;
-  return line === null ? { line: part.line, add: `@front.message(${fix})` } : { line, change: (was) => withPairs(was, [...pairsOf(was), fix]) };
+  return line === null ? { line: part.line, add: `@front.message(${fix})`, of: part.line } : { line, change: (was) => withPairs(was, [...pairsOf(was), fix]) };
 }
 
 /**
@@ -126,13 +126,22 @@ export function answered(text: string, seen: Seen, answers: Answers): string {
   return edited(text, openGaps(seen).filter((g) => g.key in answers).map((g) => editFor(text, seen.drawn, g, answers[g.key])));
 }
 
+const indentOf = (line = "") => /^[ \t]*/.exec(line)![0];
+
+/** A new line's indentation: that of the line below or above it in its element, else one step of the file's more than the element. */
+function indentFor(lines: string[], { line, of }: Edit): string {
+  const own = indentOf(lines[of! - 1]);
+  const beside = [lines[line], lines[line - 1]].map(indentOf).find((i) => i.length > own.length);
+  return beside ?? own + (/^[ \t]+(?=[^\s*])/m.exec(lines.join("\n"))?.[0] ?? "  ");
+}
+
 /** The text with the edits made. A line that an edit leaves empty goes, and every line no edit names stays as it is. */
 export function edited(text: string, edits: Edit[]): string {
   const lines = text.split("\n");
   // From the bottom up, so an edit does not move the lines still to come; a new line goes in before the one above it may leave.
   for (const e of [...edits].sort((a, b) => b.line - a.line || Number(!!a.change) - Number(!!b.change))) {
     const now = e.change?.(lines[e.line - 1]);
-    if (now === undefined) lines.splice(e.line, 0, `    ${e.add}`);
+    if (now === undefined) lines.splice(e.line, 0, indentFor(lines, e) + e.add);
     else if (now.trim()) lines[e.line - 1] = now;
     else lines.splice(e.line - 1, 1);
   }

@@ -41,6 +41,11 @@
     <a href="#faq">FAQ</a>
     <a href="docs/">Docs</a>
   </nav>
+  <nav class="bar__products" aria-label="Other products">
+    <a href="../">productline</a>
+    <a href="../archline/">archline</a>
+    <a href="../frontline/">frontline</a>
+  </nav>
   <span class="bar__ev" id="rail-ev" aria-hidden="true">page-opened</span>
   <button class="bar__log" id="log-open" type="button" aria-haspopup="dialog">Event log</button>
   <a class="cta cta--bar" href="app/"><span><span class="cta__long">Open the </span>app</span></a>
@@ -298,7 +303,7 @@
         </details>
         <details name="faq">
           <summary>Can I use it in a system design interview?</summary>
-          <p>That is what it was written for. Introduce it as a quick event model: write the commands, events, boundaries, and read models before you draw infrastructure boxes. Interviewers get a precise picture of state changes, invariants, and concurrency in a few lines.</p>
+          <p>Yes. eventline is made for real systems first: a team writes down what a system must do, and agrees on it before anything is built. The same habit helps in an interview. Write the commands, events, boundaries, and read models before you draw infrastructure boxes, and your interviewer sees the state changes, invariants, and concurrency in a few lines.</p>
         </details>
         <details name="faq">
           <summary>Do I need Kafka or event sourcing infrastructure?</summary>

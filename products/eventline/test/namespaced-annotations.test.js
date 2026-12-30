@@ -137,8 +137,8 @@ user -> stop() @front.screen @arch.slo
   --[default]--> [x-stopped { id }]
 view Totals(id) = [x-done*(id)] => { n: count(x-done*(id)) } @arch.cache`;
   assert.deepEqual(findings(src, 'unchecked-namespace').map((f) => [f.severity, f.line, f.message]), [
-    ['info', 1, 'not checked: arch (3 annotations); load the arch extension to check them'],
-    ['info', 3, 'not checked: front (1 annotation); load the front extension to check them'],
+    ['info', 1, 'not checked: arch (3 annotations); run archline-axi check to check them'],
+    ['info', 3, 'not checked: front (1 annotation); run frontline-axi check to check them'],
   ]);
 });
 
@@ -231,7 +231,7 @@ test('extension and kernel errors keep their severity under a profile that demot
 
 test('only namespaces with no loaded extension are noted as not checked', () => {
   const all = check(parse(CMD('@arch.op @example.owner(team-a)')), { extensions: [example] });
-  assert.deepEqual(all.filter((f) => f.rule === 'unchecked-namespace').map((f) => f.message), ['not checked: arch (1 annotation); load the arch extension to check them']);
+  assert.deepEqual(all.filter((f) => f.rule === 'unchecked-namespace').map((f) => f.message), ['not checked: arch (1 annotation); run archline-axi check to check them']);
 });
 
 test('a set of extensions that cannot load throws the kernel error from check', () => {

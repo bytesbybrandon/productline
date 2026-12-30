@@ -23,6 +23,11 @@ export function tally(items) {
   return { checks: checks_passed + items.reduce((n, i) => n + i.findings.length, 0), checks_passed };
 }
 
+/** How many checks pass and fail, and the other gaps, which together are every gap: "3 of 7 checks pass, 4 fail; 1 other gap" (#538). */
+export function checkWords({ checks, checks_passed: passed, coverage: fail, gaps }) {
+  return `${passed} of ${checks} checks pass${fail ? `, ${fail} fail` : ''}${gaps ? `; ${gaps} other ${gaps === 1 ? 'gap' : 'gaps'}` : ''}`;
+}
+
 /**
  * The home view's numbers (spec 073 FR-017, spec 080 FR-010): screens, checks, coverage findings, other gaps and findings by severity.
  *
