@@ -288,6 +288,7 @@ test("2.8: archline's link opens with its timeline, and eventline's address of a
   await seed(page, [record(id, "system Old {}\n")], `#m=${id}&d=context`);
   await expect(modelText(page)).toHaveValue("system Old {}\n");
   await expect(page).toHaveURL(new RegExp(`#project=${id}$`));
+  await expect(page.getByRole("tab", { selected: true })).toHaveText("Context");
 });
 
 test("2.9 and FR-012: an error in the text or the .arch is shown, and markup in a link is text", async ({ page }) => {
