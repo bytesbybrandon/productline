@@ -22,6 +22,7 @@ class Model {
     this.flows = []; // flow Name { steps } (#34), in written order
     this.declarations = []; // event name { fields }, folded into events by finalize()
     this.events = new Map();
+    this.repeatedLines = []; // { owner, said, value, lines }: a value one block writes more than once (#581); not in toJSON
   }
 
   /**

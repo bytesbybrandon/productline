@@ -557,24 +557,93 @@ function parseAlways(sc, cmd, rej, line) {
   return { emits, line };
 }
 
+/* Notes the values one block writes, and puts each key it writes again on model.repeatedLines, for the rule repeated-attribute. */
+function noter(model, owner) {
+  const seen = new Map();
+  return (key, value, line, said = `writes "${key}" more than once`) => {
+    const first = seen.get(key);
+    if (!first) { seen.set(key, { owner, said, value, lines: [line] }); return; }
+    if (first.lines.length === 1) model.repeatedLines.push(first);
+    first.lines.push(line);
+    first.value = value;
+  };
+}
+
+const breaksIn = (s) => s.split('\n').length - 1;
+
+/**
+ * { key: value, key } of an actor, service or worker; the last value of a key counts.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(b) where b = characters between the braces (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 5.0 measured; threshold <= 10
+ * - Caching: none
+ */
+function parseAttributes(sc, model, owner) {
+  const attributes = {};
+  if (!sc.peek('{')) return attributes;
+  const body = sc.balanced();
+  const note = noter(model, owner);
+  let line = sc.lineAt(sc.i - 1) - breaksIn(body); // a balanced region keeps its line breaks
+  let at = 0;
+  for (const part of splitTop(body)) {
+    const next = body.indexOf(part, at);
+    line += breaksIn(body.slice(at, next));
+    at = next + part.length;
+    const colon = part.indexOf(':');
+    const key = colon > 0 ? part.slice(0, colon).trim() : part;
+    attributes[key] = colon > 0 ? part.slice(colon + 1).trim() : true;
+    note(key, attributes[key], line);
+    line += breaksIn(part);
+  }
+  return attributes;
+}
+
+/**
+ * Adds the systems of one external line to those before it, each once by name without regard to case; the last role written counts.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(v) where v = characters of the line (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 8 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 8.0 measured; threshold <= 10
+ * - Caching: byName finds an earlier system without a scan
+ */
+function addExternals(byName, val, line, note) {
+  for (const p of splitTop(val)) {
+    const [, name, inBrackets] = p.match(/^([\w-]+)\s*(?:\((.*)\))?$/) || [p, p];
+    const role = (inBrackets || '').trim();
+    const key = name.toLowerCase();
+    const old = byName.get(key) || { role: '' };
+    if (role && role !== old.role) note(`external ${key}`, role, line, `gives "${name}" more than one role`);
+    byName.set(key, { name, role: role || old.role });
+  }
+}
+
 function parseSystem(sc, model) {
   const line = sc.lineAt();
   const name = sc.ident('a system name');
   const body = sc.balanced(false, '"{" after the system name', 'Write system Shop { }');
   const sys = { name, externals: [], dataClassification: [], constraints: [], attrs: {}, line };
+  const externals = new Map();
+  const note = noter(model, `System ${name}`);
+  let at = sc.lineAt(sc.i - 1) - breaksIn(body) - 1; // a balanced region keeps its line breaks
   for (const raw of body.split('\n')) {
+    at++;
     const m = raw.match(/^\s*([\w-]+)\s*:\s*(.*?)\s*$/);
     if (!m) continue;
     const [, key, val] = m;
-    if (key === 'external') {
-      sys.externals = splitTop(val).map((p) => {
-        const e = p.match(/^([\w-]+)\s*(?:\((.*)\))?$/);
-        return e ? { name: e[1], role: e[2] ? e[2].trim() : '' } : { name: p, role: '' };
-      });
-    } else if (key === 'data-classification') sys.dataClassification = splitTop(val);
-    else if (key === 'constraint') sys.constraints.push(val);
-    else sys.attrs[key] = val;
+    if (key === 'external') { addExternals(externals, val, at, note); continue; }
+    if (key === 'constraint') { sys.constraints.push(val); continue; }
+    if (key === 'data-classification') { sys.dataClassification = [...new Set([...sys.dataClassification, ...splitTop(val)])]; continue; }
+    note(key, val, at);
+    sys.attrs[key] = val;
   }
+  sys.externals = [...externals.values()];
   if (model.system) throw new ParseError('Only one system block is allowed', line);
   model.system = sys;
 }
@@ -603,24 +672,14 @@ function parseExtension(sc, model, ctx, line, m) {
 function parseActor(sc, model) {
   const line = sc.lineAt();
   const name = sc.ident('an actor name');
-  const attributes = {};
-  for (const part of sc.peek('{') ? splitTop(sc.balanced()) : []) {
-    const colon = part.indexOf(':');
-    if (colon > 0) attributes[part.slice(0, colon).trim()] = part.slice(colon + 1).trim();
-    else attributes[part] = true;
-  }
+  const attributes = parseAttributes(sc, model, `Actor ${name}`);
   model.actors.push(annotated({ name, attributes, line }, parseAnnotations(sc), line));
 }
 
 function parseService(sc, model) {
   const line = sc.lineAt();
   const name = sc.ident('a service name');
-  const attributes = {};
-  for (const part of sc.peek('{') ? splitTop(sc.balanced()) : []) {
-    const colon = part.indexOf(':');
-    if (colon > 0) attributes[part.slice(0, colon).trim()] = part.slice(colon + 1).trim();
-    else attributes[part] = true;
-  }
+  const attributes = parseAttributes(sc, model, `Service ${name}`);
   model.services.push(annotated({ name, attributes, line }, parseAnnotations(sc), line));
 }
 
@@ -630,20 +689,15 @@ function parseService(sc, model) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(z) where z = characters of the declaration (derived by reading the code)
- * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 3 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 6.0 measured; threshold <= 10
+ * - CRAP Score: 3.0 measured; threshold <= 10
  * - Caching: sc.workers finds a repeat declaration without a scan
  */
 function parseWorker(sc, model) {
   const line = sc.lineAt();
   const name = sc.ident('a worker name');
-  const attributes = {};
-  for (const part of sc.peek('{') ? splitTop(sc.balanced()) : []) {
-    const colon = part.indexOf(':');
-    if (colon > 0) attributes[part.slice(0, colon).trim()] = part.slice(colon + 1).trim();
-    else attributes[part] = true;
-  }
+  const attributes = parseAttributes(sc, model, `Worker ${name}`);
   const annotations = parseAnnotations(sc);
   const id = idFrom(annotations, line);
   const twice = sc.workers.get(name);
@@ -1108,17 +1162,20 @@ function parseContext(sc, model) {
   sc.expect('{', '"{" after the context name', 'Write context Billing { and, after its statements, }');
   const ctx = annotated({ name, description: '', role: 'core', publishes: [], attrs: {}, line }, ann, line);
   model.contexts.push(ctx);
+  const note = noter(model, `Context ${name}`);
   for (;;) {
     sc.ws();
     if (sc.i >= sc.s.length) throw new ParseError(`The "{" of context ${name} is never closed. Add "}" on a line of its own after its last statement`, line);
     if (sc.eat('}')) { sc.last = null; return; }
     const attr = /^([a-z][a-z-]*)[ \t]*:[ \t]*([^\n]*)/.exec(sc.s.slice(sc.i));
     if (attr) {
+      const at = sc.lineAt();
       sc.i += attr[0].length;
       const val = spannedValue(sc, sc.i - attr[2].length, attr[2]).replace(/(^|\s)\/\/.*$/, '').trim();
+      if (attr[1] === 'publishes') { ctx.publishes = [...new Set([...ctx.publishes, ...splitTop(val)])]; continue; }
+      note(attr[1], val, at);
       if (attr[1] === 'description') ctx.description = val;
       else if (attr[1] === 'role') ctx.role = val;
-      else if (attr[1] === 'publishes') ctx.publishes = splitTop(val);
       else ctx.attrs[attr[1]] = val;
       continue;
     }

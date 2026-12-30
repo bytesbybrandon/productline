@@ -320,13 +320,14 @@ function policyIssues(model) {
 /* unpublished-event: a context reads an event that another context emits and leaves out of its publishes list; a context without that list is only a lane. */
 function contextIssues(model) {
   const out = [];
-  const ctxByName = new Map(model.contexts.map((c) => [c.name, c]));
+  const published = new Map(model.contexts.map((c) => [c.name, []])); // by context, over all its blocks
+  model.contexts.forEach((c) => published.get(c.name).push(...c.publishes));
   for (const ev of model.events.values()) {
     const emitters = new Set(ev.emittedBy.map((x) => x.context).filter(Boolean));
     for (const use of ev.consumedBy) {
       if (!use.context || emitters.size === 0 || emitters.has(use.context)) continue;
       for (const from of emitters) {
-        const { publishes } = ctxByName.get(from);
+        const publishes = published.get(from);
         if (publishes.length && !publishes.includes(ev.name)) out.push(finding('warn', 'unpublished-event', `Context ${use.context} reads "${ev.name}" from ${from}, which does not list it in publishes`));
       }
     }
@@ -776,9 +777,18 @@ function signatureIssues(model) {
   return out;
 }
 
+/* repeated-attribute: a block writes one value twice, and the parser keeps the last (#581). */
+function repeatedIssues(model) {
+  return model.repeatedLines.map(({ owner, said, value, lines }) => {
+    const at = [...new Set(lines)];
+    const counts = value && value !== true ? `the last one counts: ${value}` : 'the last one counts';
+    return finding('warn', 'repeated-attribute', `${owner} ${said}, on line${at.length > 1 ? 's' : ''} ${joined(at, 'and')}; ${counts}`, at[at.length - 1]);
+  });
+}
+
 function check(model) {
   const f = facts(model);
-  return [...namingIssues(model), ...nameIssues(model), ...commandIssues(model, f), ...signatureIssues(model), ...viewIssues(model, f), ...policyIssues(model), ...contextIssues(model), ...modelIssues(model), ...tagIssues(model), ...confidenceIssues(model), ...tagQueryIssues(model), ...appendIssues(model), ...returnIssues(model), ...awaitIssues(model), ...serviceIssues(model), ...workerIssues(model), ...splitIssues(model), ...idIssues(model)];
+  return [...namingIssues(model), ...nameIssues(model), ...commandIssues(model, f), ...signatureIssues(model), ...viewIssues(model, f), ...policyIssues(model), ...contextIssues(model), ...modelIssues(model), ...tagIssues(model), ...confidenceIssues(model), ...tagQueryIssues(model), ...appendIssues(model), ...returnIssues(model), ...awaitIssues(model), ...serviceIssues(model), ...repeatedIssues(model), ...workerIssues(model), ...splitIssues(model), ...idIssues(model)];
 }
 
 module.exports = { coreIssues: check };
