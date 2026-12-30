@@ -14,20 +14,22 @@ const when = (p) => (p.trigger.schedule || 'processor').replace(/^every 1 (\w+?)
 const events = (list) => [...new Set(list.map((e) => e.event))];
 const uiOf = (x) => x.triggers.find((t) => t.type === 'ui');
 const placeOf = (context) => (context && context !== OUTSIDE ? `in ${context}` : 'outside any context');
+const boxOf = (ref) => Model.refBox(ref) || ref.name;
 const issuerKey = (actor, command) => `${actor.toLowerCase()}\u0000${command}`;
 
 /* The processor of the policy rules that send one command, or of one rule that records events itself. */
 const processor = (model, uses) => {
   const [{ p, i }] = uses, pols = uses.map((u) => u.p);
-  return { id: Model.ruleBoxId(model, p, i), kind: 'processor', name: p.rules[i].worker || Model.policyLabel(p), sub: when(p), views: [...new Set(pols.flatMap((q) => q.from.map((f) => Model.refBox(f) || f.name)))], after: pols.map((q) => q.trigger.event).filter(Boolean) };
+  return { id: Model.ruleBoxId(model, p, i), kind: 'processor', name: p.rules[i].worker || Model.policyLabel(p), sub: when(p), views: [...new Set(pols.flatMap((q) => q.from.map(boxOf)))], after: pols.map((q) => q.trigger.event).filter(Boolean) };
 };
+
+const reachedBy = (t) => (t ? t.name || t.route || t.type || '' : '');
 
 /* Who starts a command no policy sends: a screen, or a person or system without one. */
 function starter(model, cmd) {
   const ui = uiOf(cmd), kind = model.actorKind(cmd.actor), id = Model.senderBoxId(model, cmd);
   if (ui || (kind === 'actor' && !cmd.triggers.length)) return { id, kind: 'screen', name: cmd.actor, screen: ui && ui.name, part: ui && ui.part, fields: cmd.paramDefs.map((p) => p.name) };
-  const [t] = cmd.triggers;
-  return { id, kind: 'system', name: cmd.actor, sub: kind === 'external' ? 'outside system' : kind === 'service' ? 'service' : t ? t.name || t.route || t.type : '' };
+  return { id, kind: 'system', name: cmd.actor, sub: { external: 'outside system', service: 'service' }[kind] || reachedBy(cmd.triggers[0]) };
 }
 
 /* What a processor's command says under its name when its own statement is not in this picture, or has another issuer. */
@@ -38,32 +40,48 @@ function statedElsewhere({ command }, context) {
   return here ? { note: `also started by ${here.actor}` } : { note: placeOf(els[0].context), dashed: true };
 }
 
-/* The steps of the model, or of one context, in the order they are written. */
-function stepsOf(model, context) {
-  const here = (x) => !context || x.context === context;
-  const box = (kind, x) => Model.box(model, kind, x);
+const planned = (x) => ('planned' in x.annotations ? { note: 'planned', dashed: true } : {});
+
+/* The policy rules that send a command, by sender and command, and the steps of the rules that record events themselves. */
+function ruleSteps(model, here) {
   const sent = new Map(), steps = [];
   for (const p of model.policies) {
     p.rules.forEach((r, i) => {
-      if (r.command) { const key = issuerKey(r.worker || '', Model.refBox(r.command) || r.command.name); sent.set(key, [...(sent.get(key) || []), { p, i }]); }
+      if (r.command) { const key = issuerKey(r.worker || '', boxOf(r.command)); sent.set(key, [...(sent.get(key) || []), { p, i }]); }
       else if (here(p)) steps.push({ kind: 'policy', name: null, el: p, who: processor(model, [{ p, i }]), events: events(r.emits) });
     });
   }
-  for (const c of model.commands.filter(here)) {
-    const name = box('command', c), key = issuerKey(c.actor, name), uses = sent.get(key);
-    steps.push({ kind: 'command', id: `cmd:${name}`, name, el: c, who: uses ? processor(model, uses) : starter(model, c), events: events(Model.recordings(c).flatMap((b) => b.emits)), ...('planned' in c.annotations ? { note: 'planned', dashed: true } : {}) });
-    if (uses) uses.drawn = true;
-  }
+  return { sent, steps };
+}
+
+/* A command's step. Its issuer is a processor when a policy sends it in that name. */
+function commandStep(model, c, sent) {
+  const name = Model.box(model, 'command', c), key = issuerKey(c.actor, name), uses = sent.get(key);
+  return { key, step: { kind: 'command', id: `cmd:${name}`, name, el: c, who: uses ? processor(model, uses) : starter(model, c), events: events(Model.recordings(c).flatMap((b) => b.emits)), ...planned(c) } };
+}
+
+function viewStep(model, v) {
+  const ui = uiOf(v), name = Model.box(model, 'view', v);
+  return { kind: 'view', id: `view:${name}`, name, el: v, who: ui ? { id: `screen:${name}`, kind: 'screen', name: '', screen: ui.name } : null, events: [], sources: [...new Set(v.sources.map((s) => s.name))], ...planned(v) };
+}
+
+/* The step of a processor that sends a command stated for another issuer, in another context, or nowhere. */
+function sentStep(model, uses, context) {
+  const [{ p, i }] = uses, name = boxOf(p.rules[i].command);
+  return { kind: 'command', id: `cmd:${name}`, name, el: p, who: processor(model, uses), events: [], ...statedElsewhere(p.rules[i], context) };
+}
+
+/* The steps of the model, or of one context, in the order they are written. */
+function stepsOf(model, context) {
+  const here = (x) => !context || x.context === context;
+  const { sent, steps } = ruleSteps(model, here);
+  const commands = model.commands.filter(here).map((c) => commandStep(model, c, sent));
+  for (const { key, step } of commands) { sent.delete(key); steps.push(step); }
   for (const uses of sent.values()) {
     const own = uses.filter((u) => here(u.p));
-    if (uses.drawn || !own.length) continue;
-    const { p, i } = own[0], ref = p.rules[i].command, name = Model.refBox(ref) || ref.name;
-    steps.push({ kind: 'command', id: `cmd:${name}`, name, el: p, who: processor(model, own), events: [], ...statedElsewhere(p.rules[i], context) });
+    if (own.length) steps.push(sentStep(model, own, context));
   }
-  for (const v of model.views.filter(here)) {
-    const ui = uiOf(v), name = box('view', v);
-    steps.push({ kind: 'view', id: `view:${name}`, name, el: v, who: ui ? { id: `screen:${name}`, kind: 'screen', name: '', screen: ui.name } : null, events: [], sources: [...new Set(v.sources.map((s) => s.name))], ...('planned' in v.annotations ? { note: 'planned', dashed: true } : {}) });
-  }
+  steps.push(...model.views.filter(here).map((v) => viewStep(model, v)));
   return steps.sort((a, b) => a.el.line - b.el.line);
 }
 
@@ -80,15 +98,17 @@ function slicesOf(steps) {
   return slices;
 }
 
+const readBy = (s) => [...(s.sources || []), ...((s.who && s.who.after) || [])];
+
 /* An event the picture reads and does not record stands under the first step that reads it, below what that step records. */
 function placeOutside(model, steps) {
   const known = new Set(steps.flatMap((s) => s.events));
   for (const s of steps) {
     s.outside = [];
-    for (const name of [...(s.sources || []), ...((s.who && s.who.after) || [])]) {
+    for (const name of readBy(s)) {
       if (known.has(name)) continue;
       known.add(name);
-      const by = [...new Set(((model.events.get(name) || {}).emittedBy || []).map((x) => placeOf(x.context)))];
+      const by = [...new Set(model.events.get(name).emittedBy.map((x) => placeOf(x.context)))];
       s.outside.push({ name, note: by.length ? `recorded ${by.join(', ')}` : 'nothing here records it' });
     }
   }
@@ -104,17 +124,20 @@ function nameMissingReads(model, steps) {
   }
 }
 
+/* The boxes of a step, as the links between diagrams see them. */
+const eventNode = (name) => ({ id: `evt:${name}`, label: name, kind: 'event' });
+const nodesOf = ({ who, name, id, kind, events: recorded, outside }) => [
+  ...(who ? [{ id: who.id, label: who.name || who.screen || '', kind: who.kind === 'processor' ? 'policy' : 'actor' }] : []),
+  ...(name ? [{ id, label: name, kind }] : []), ...recorded.map(eventNode), ...outside.map((e) => eventNode(e.name)),
+];
+
 /* The model as steps, grouped by slice; with opts.context, that context's steps. nodes lists the boxes, for the links. */
 function buildTimeline(model, opts = {}) {
   const slices = slicesOf(stepsOf(model, opts.context));
   const steps = slices.flatMap((g) => g.steps);
   placeOutside(model, steps);
   nameMissingReads(model, steps);
-  const event = (name) => ({ id: `evt:${name}`, label: name, kind: 'event' });
-  const nodes = steps.flatMap((s) => [
-    ...(s.who ? [{ id: s.who.id, label: s.who.name || s.who.screen || '', kind: s.who.kind === 'processor' ? 'policy' : 'actor' }] : []),
-    ...(s.name ? [{ id: s.id, label: s.name, kind: s.kind }] : []), ...s.events.map(event), ...s.outside.map((e) => event(e.name))]);
-  return { title: model.system ? model.system.name : 'Model', context: opts.context || null, slices, steps, nodes };
+  return { title: model.system ? model.system.name : 'Model', context: opts.context || null, slices, steps, nodes: steps.flatMap(nodesOf) };
 }
 
 module.exports = { buildTimeline };
