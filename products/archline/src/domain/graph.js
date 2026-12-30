@@ -121,6 +121,22 @@ export function emptyGraph(mode, persistence = persistenceForMode(mode), topolog
   return { mode, persistence, topology, nodes: [], edges: [], groups: [] };
 }
 
+/**
+ * Notes why a step wants a box that more than one step can add, for applyReasons (spec 015 B2). It never enters the view.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(c) where c = the causes noted for the box, at most two
+ * - Cyclomatic Complexity (CC): 3 measured (npm run measure); target <= 8
+ * - Branch Coverage: 100% measured (npm run measure, from lcov); target >= 90%
+ * - CRAP Score: 3.0 measured (npm run measure); threshold <= 10
+ * - Caching: none
+ */
+export function noteCause(g, id, cause) {
+  g.causes ??= new Map();
+  g.causes.set(id, [...(g.causes.get(id) ?? []), cause]);
+}
+
 // The index of a graph (spec 005): its nodes and edges by id. g.nodes and g.edges stay the truth; the index is rebuilt
 // when either array is replaced or changes length outside this file, and never enters the view.
 const INDEX = new WeakMap();

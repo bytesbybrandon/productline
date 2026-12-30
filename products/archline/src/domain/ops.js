@@ -1,6 +1,6 @@
 // Sizes the design from its operations. Commands size the service that handles them, queries size the read model that
 // answers them, and the entry tier carries everything. Consistency decides where queues, caches and replicas may go.
-import { addEdge, addScaled, apis, apiLabel, NOT_MODELED, backends, bufferWrites, isMicro, one, setInstances, storeOwners, PULL, nodeOf } from './graph.js';
+import { addEdge, addScaled, apis, apiLabel, NOT_MODELED, backends, bufferWrites, isMicro, one, setInstances, storeOwners, PULL, nodeOf, noteCause } from './graph.js';
 import { readModelsOf } from './data.js';
 import { ensureLoadBalancer, managedEntry } from './entry.js';
 import { cdnFor } from './cdn.js';
@@ -56,9 +56,9 @@ function size(node, operations, rpsEach, connectionsEach, carried = operations) 
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(E + q) where q = queries
- * - Cyclomatic Complexity (CC): 6 measured, its callbacks at most 2; target <= 8
- * - Branch Coverage: 85.7% measured; target >= 90%, below target
- * - CRAP Score: 6.1 measured; threshold <= 10
+ * - Cyclomatic Complexity (CC): 6 measured (npm run measure), its callbacks at most 2; target <= 8
+ * - Branch Coverage: 85.7% measured (npm run measure, from lcov); target >= 90%, below target
+ * - CRAP Score: 6.1 measured (npm run measure); threshold <= 10
  * - Caching: the graph index
  */
 function sizeReads(g, queries) {
@@ -75,6 +75,7 @@ function sizeReads(g, queries) {
     if (elsewhere || !mayLag(op) || ceiling < 2) continue;
     addScaled(g, { id: `${node.id}/replicas`, role: 'read-store-replica', kind: 'database', label: `${node.label} Replica` }, ceiling - 1);
     addEdge(g, node.id, `${node.id}/replicas`, 'replicate');
+    noteCause(g, `${node.id}/replicas`, { operations: [op], nodes: ceiling });
   }
 }
 
@@ -110,9 +111,9 @@ function addStreams(g, streams) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(N + E + C log C + (C + Q) · l + s · N), C commands, Q read models, l load lines, s streams
- * - Cyclomatic Complexity (CC): 15 measured, its callbacks at most 2; target <= 8, over target
- * - Branch Coverage: 92.9% measured; target >= 90%
- * - CRAP Score: 15.1 measured; threshold <= 10, over threshold
+ * - Cyclomatic Complexity (CC): 16 measured (npm run measure), its callbacks at most 2; target <= 8, over target
+ * - Branch Coverage: 96.7% measured (npm run measure, from lcov); target >= 90%
+ * - CRAP Score: 16.0 measured (npm run measure); threshold <= 10, over threshold
  * - Caching: none
  */
 export function applyOps(g, doc) {
@@ -146,6 +147,7 @@ export function applyOps(g, doc) {
   else size(entry, requests, INSTANCE_RPS, INSTANCE_CONNECTIONS);
   if ((entry.ceiling ?? 1) > 1) {
     ensureLoadBalancer(g);
+    noteCause(g, 'r:lb', { operations: isMicro(g) ? arriving : requests, nodes: entry.ceiling });
     if (one(g, 'lb')) addEdge(g, 'r:lb', entry.id, 'route');
   }
 

@@ -1,7 +1,11 @@
-// Spec 015: every box says where it comes from. Part A (#514): a command that only policies name.
+// Spec 015: every box says where it comes from. Part A (#514): a command that only policies name. Part B (#513): the
+// reason of a box without names.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { api, app, must, serviceKey, view } from './support/archline.js';
+import { engine, fixture, parse } from './support/dyad-engine.js';
+import { dyadApi } from './support/new-api.js';
+import { scenarios } from './support/scenarios.js';
 import { archReferences, movePosition, parseArch } from '../src/index.js';
 
 const HEAD = 'actor customer { auth: session }\n';
@@ -148,4 +152,80 @@ test('A17, A18: no finding of its own, the command before it needs an undo, and 
 test('A9: a service without a store asks the tenant catalog for none', () => {
   const v = view(api.lines(design(PAY + RECEIPTS), 'tenancy per-tenant by orderId'));
   assert.deepEqual(arrows(v).filter((a) => a.includes('Tenant Catalog')), ['Payments Service > Tenant Catalog: find store']);
+});
+
+const SHOP = `context Shop {
+  customer -> placeOrder(orderId)
+    --[default]--> [orderPlaced { orderId }]
+  readmodel OrderMap(orderId: id) = [orderPlaced(orderId)] => { state: text }
+  readmodel Totals(day: id) = [orderPlaced(orderId)] => { count: int }
+}
+`;
+const shop = (style, ...lines) => api.editArch(api.importInto(api.baseline(), HEAD + SHOP, 'x'), ['arch 1', '', style, ...lines].filter((l) => l !== null).join('\n'));
+// A reason as Trace writes it.
+const sentence = ({ why, statement, line, more, note }) => [why, statement && ` \`${statement}\``, line && `, line ${line}`, more && `, and ${more} more`, note && `: ${note}`].filter(Boolean).join('');
+const why = (doc, label) => view(doc).nodes.find((n) => n.label.startsWith(label)).reasons.map(sentence);
+const EDA = 'style eda state microservices';
+
+test('B1, B6: in every recorded design a box has names or reasons, and a reason names a line that says it', () => {
+  for (const [name, doc] of Object.entries(scenarios(dyadApi(engine, parse), fixture)).filter(([, d]) => !d.failed)) {
+    const lines = doc.arch.split('\n');
+    const v = view(doc);
+    assert.equal(v.causes, undefined, name);
+    for (const n of v.nodes) {
+      assert.equal(Boolean(n.reasons?.length), !n.sourceRefs.length, `${name}: ${n.label}`);
+      for (const r of n.reasons ?? []) {
+        assert.equal(Boolean(r.statement), Boolean(r.line), `${name}: ${n.label}`);
+        if (r.line) assert(lines[r.line - 1].includes(r.statement.split(' ')[0]), `${name}: ${n.label}: ${lines[r.line - 1]}`);
+      }
+    }
+  }
+});
+
+test('B2: a load names its largest line and how many more, and a target beside it is a second reason', () => {
+  const doc = shop('style eda event-sourced monolith', 'C: placeOrder (5k rps, burst x3)', 'Q: OrderMap (2k rps)', 'default (10 rps)', 'zones 3');
+  assert.deepEqual(why(doc, 'Load Balancer'), [
+    'Because the API Server runs up to 25 times, for `placeOrder (5k rps, burst x3)`, line 4, and 2 more',
+    'Because the API Server runs at least 3 times, for `zones 3`, line 7',
+  ]);
+});
+
+test('B3: the default load names its line, and what no line says is archline\'s default', () => {
+  assert.deepEqual(why(shop('style eda event-sourced monolith', 'default (3k rps)'), 'Load Balancer'), ['Because the API Server runs up to 13 times, for `default (3k rps)`, line 4']);
+  const bare = shop(null, 'Q: OrderMap (3k rps)');
+  assert.deepEqual(why(bare, 'Load Balancer'), ['Because the API Server runs up to 5 times, for `OrderMap (3k rps)`, line 3']);
+  const many = Array.from({ length: 40 }, (_, i) => `customer -> do${i}(id)\n  --[default]--> [done${i} { id }]\n`).join('');
+  assert.deepEqual(why(api.lines(design(many, 'eda', 'monolith'), 'C: do1 (1 rps)'), 'Load Balancer'), ["Because the API Server runs up to 2 times, for archline's default load, and 1 more"]);
+  assert.deepEqual(why(api.editArch(api.baseline(), 'arch 1\n'), 'Client'), ["From the baseline, in archline's default style"]);
+});
+
+test('B: replicas of reads and stores name the load, the store, the primary or the zones that asked for them', () => {
+  const load = 'Q: OrderMap (50k rps) | PA/EL';
+  assert.deepEqual(why(shop(EDA, load, 'zones 2'), 'OrderMap Replica'), ['5 nodes share the reads of `OrderMap (50k rps)`, line 4', 'A copy in another zone, from `zones 2`, line 5']);
+  const placed = shop(EDA, 'store Map { readmodels: OrderMap; replicas: 2 }', 'primary Shop { replicas: 1; relay: cdc }', 'target 99.999%');
+  assert.deepEqual(why(placed, 'Map Replica'), ['From `store Map`, line 4', 'A copy in another zone, from `target 99.999%`, line 6']);
+  assert.deepEqual(why(placed, 'Shop DB Replica'), ['From `primary Shop`, line 5']);
+  assert.deepEqual(why(placed, 'Shop Outbox Relay'), ['From `primary Shop`, line 5']);
+  assert.deepEqual(why(placed, 'Totals Replica'), ['A copy in another zone, from `target 99.999%`, line 6']);
+  assert.deepEqual(why(placed, 'Health Checks'), ['From `target 99.999%`, line 6']);
+});
+
+test('B: a monolith\'s primary, a unit\'s primary, the tenancy, the burst worker and the dead letters name their lines', () => {
+  assert.deepEqual(why(shop('style eda state monolith', 'primary { replicas: 1 }'), 'DB Replica'), ['From `primary`, line 4']);
+  const unit = api.lines(design(PAY + WRITTEN), 'unit Back { services: Payments, Receipts }', 'primary Back { replicas: 1 }');
+  assert.match(why(unit, 'Payments DB Replica')[0], /^From `primary Back`, line \d+$/);
+  const doc = shop(EDA, 'C: placeOrder (2k rps, burst x3) | PA/EL', 'tenancy hybrid by orderId { dedicated: acme }', 'primary Shop { replicas: 1 }', 'dead-letter after 5');
+  assert.deepEqual(view(doc).nodes.find((n) => n.role === 'burst-worker').reasons.map(sentence), ['It takes the writes from the queue, for `placeOrder (2k rps, burst x3)`, line 4']);
+  assert.deepEqual(why(doc, 'Tenant Catalog'), ['From `tenancy hybrid by orderId`, line 5']);
+  assert.deepEqual(why(doc, 'Dedicated Shop DB Replica'), ['From `tenancy hybrid by orderId`, line 5']);
+  assert.deepEqual(why(doc, 'Dead Letter Queue'), ['From `dead-letter after 5`, line 7']);
+});
+
+test('B: a line that moves changes no entry of the timeline, and the reason follows it', () => {
+  const doc = shop(EDA, 'zones 3');
+  const moved = api.editArch(doc, doc.arch.replace('style', '// why\nstyle'));
+  const lineOf = (d) => view(d).nodes.find((n) => n.role === 'lb').reasons[0].line;
+  assert.deepEqual([lineOf(doc), lineOf(moved)], [4, 5]);
+  const { nodesAdded, nodesRemoved, nodesChanged } = moved.history.at(-1).changes;
+  assert.deepEqual([nodesAdded, nodesRemoved, nodesChanged], [[], [], []]);
 });

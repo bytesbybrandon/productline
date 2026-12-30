@@ -198,6 +198,15 @@ declare module "archline-axi" {
     draft: unknown;
   }
 
+  /** Why a box is there: the sentence, the .arch statement that says so with its line, and how many more lines add to it. */
+  export interface Reason {
+    why: string;
+    statement?: string;
+    line?: number;
+    more?: number;
+    /** What the box does there. */
+    note?: string;
+  }
   export interface ArchNode {
     id: string;
     label: string;
@@ -214,6 +223,8 @@ declare module "archline-axi" {
     detail?: string;
     /** The commands it has that only policies name, so the model writes nothing about them. */
     unwritten?: string[];
+    /** Only a box without sourceRefs has them. */
+    reasons?: Reason[];
     storeKind?: StoreKind | null;
     /** Stores services write to only: the key of its settings, and what the model says about sharding. */
     primary?: string;

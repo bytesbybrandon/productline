@@ -8,6 +8,7 @@ import { applyTenancy } from './tenancy.js';
 import { applyCdn } from './cdn.js';
 import { applyFailure, applyDeadLetter } from './failure.js';
 import { applyWorkflows, traceWorkflows } from './flow.js';
+import { applyReasons } from './reasons.js';
 import { DEFAULT_LOAD, formatLoad, sumLoad } from './load.js';
 
 /**
@@ -16,9 +17,9 @@ import { DEFAULT_LOAD, formatLoad, sumLoad } from './load.js';
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(model · l + k + N + E + P · (N + E)) where l = operation lines, k = CDN choices (applyCdn, nodes found through the graph index), P = guarded operations (applyFailure)
- * - Cyclomatic Complexity (CC): 4 counted by hand; target <= 8
- * - Branch Coverage: 100% measured (lcov, 5 of 5 branches); target >= 90%
- * - CRAP Score: 4.0 from these; threshold <= 10
+ * - Cyclomatic Complexity (CC): 4 measured (npm run measure); target <= 8
+ * - Branch Coverage: 100% measured (npm run measure, from lcov); target >= 90%
+ * - CRAP Score: 4.0 measured (npm run measure); threshold <= 10
  * - Caching: none
  */
 export function project(doc) {
@@ -36,7 +37,9 @@ export function project(doc) {
   expandFunctions(g, doc.draft?.commandEvents);
   applyFailure(g);
   applyDeadLetter(g, doc.deadLetter);
-  return { ...g, compute, timeline: doc.history, workflows: traceWorkflows(g, flows), sources: doc.draft ? [doc.draft.source] : [] };
+  applyReasons(g, doc);
+  const { causes, ...view } = g;
+  return { ...view, compute, timeline: doc.history, workflows: traceWorkflows(g, flows), sources: doc.draft ? [doc.draft.source] : [] };
 }
 
 /**
