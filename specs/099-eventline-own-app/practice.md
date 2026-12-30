@@ -53,6 +53,7 @@ The two other questions of spec 096 fall away: this app has no other sides, and 
 | Findings always by the Event Modeling checks | The set that is chosen; the app starts with Event Modeling |
 | Finished attempts can be renamed and deleted in the menu | The same |
 
+The list of prompts has no address of its own, as today.
 There are no new prompts, no score and no check of what a model covers.
 On a phone the bar scrolls away with the page, so the time left is not always in sight.
 
@@ -97,6 +98,7 @@ On a phone the bar scrolls away with the page, so the time left is not always in
 - **PR-009**: The bar MUST announce pause, go on, five minutes left and no time left to screen readers, and not every second.
 - **PR-010**: Finish, Give up and Delete MUST ask first, in the app's own dialog.
 - **PR-011**: Export all MUST add a text file beside a finished attempt's `.dsl`, with the prompt's title, the date, the time used, the ticked requirements in words and the notes.
+  Its project file, and a copy of it, hold the model only.
   productline's Export all does the same, because it is one code.
   Today's app is not changed for this.
 - **PR-012**: The code of practice MUST load by itself, when the list or an attempt opens, and may add at most 1 kB compressed to `/`.

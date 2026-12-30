@@ -163,6 +163,7 @@ Someone sends a project to a colleague, who opens it without an account or a fil
 - **FR-031**: For each saved project the zip MUST hold its project file in `projects/`, and its text files in `text/`: the `.dsl`, and the `.arch` when Architecture is on.
 - **FR-032**: Names in the zip MUST NOT collide, compared without case, and one project MUST have the same base name in both folders.
 - **FR-033**: A practice attempt MUST be in the zip as its model only, without its practice history, as in eventline's export.
+  [Practice](../099-eventline-own-app/practice.md) (PR-011) adds a text file with a finished attempt's ticks, notes and time when it is built.
 - **FR-034**: The menu MUST show the date of the last export, kept in `productline.v1.meta`, or that there was none.
 - **FR-035**: A failed export MUST say so, and MUST NOT change that date.
 
