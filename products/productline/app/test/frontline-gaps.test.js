@@ -79,6 +79,24 @@ test('a command with no message gets a line of its own, and an emptied annotatio
   assert.deepEqual(openGaps(runFrontline(cleared)).map((g) => g.name), ['NO']);
 });
 
+test('a new line is indented as its element is, or by the step of its file (#534)', () => {
+  const head = (i) => `system A {\n${i}event-naming: kebab\n}\nactor P { auth: session }\n`;
+  const added = (src, key, words) => {
+    const seen = runFrontline(src);
+    assert.ok(seen.ok, seen.message);
+    const now = answered(src, seen, { [key]: words });
+    return now.split('\n').find((l) => !src.split('\n').includes(l));
+  };
+  const go = (at, i) => `${at}P -> go(x: text)\n${at}${i}--[bad]--> reject NO\n${at}${i}--[default]--> [went { x }]\n`;
+  for (const i of ['  ', '    ', '\t']) {
+    assert.equal(added(head(i) + go('', i), 'unoffered-command:go', '@trigger(type=ui, name="S")'), `${i}@trigger(type=ui, name="S")`);
+    assert.equal(added(`${head(i)}context C {\n${go(i, i)}}\n`, 'unoffered-command:go', '@trigger(type=ui, name="S")'), `${i}${i}@trigger(type=ui, name="S")`);
+  }
+  // A read model on one line has nothing beside it: one step of the file's.
+  const one = (i) => `${head(i)}context C {\n${go(i, i)}${i}readmodel Rows(x: text) = [went(x)] => { x: text }\n}\n`;
+  for (const i of ['  ', '    ']) assert.equal(added(one(i), 'unshown-read-model:Rows', '@projection'), `${i}${i}@projection`);
+});
+
 test('every gap has words, a fix and a finished part to show', () => {
   const done = runFrontline(answered(text, base, EXAMPLE_ANSWERS));
   const shown = openGaps(base).map((g) => {
