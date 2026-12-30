@@ -268,9 +268,9 @@ function calculated(model, { facts, name }) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(a + c·f + m) where a = the text of all sources, on facts, read model fields and guards, c = calculations, f = facts of one statement, m = recordings and declarations with their names, read only when a read gives a value or a calculation names a field (derived by reading the code)
- * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 7 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 6.0 measured; threshold <= 10
+ * - CRAP Score: 7.0 measured; threshold <= 10
  * - Caching: statedFields builds its map once per call
  */
 function readFieldIssues(model) {
