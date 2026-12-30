@@ -44,9 +44,9 @@ test('the rule findings check() returns cite the policy lines, as the rules have
   const found = check(parse(fixture('billing.dsl')), { extensions: [frontExtension(null, { file: 'billing.dsl' })] })
     .filter((f) => f.namespace === 'front').map((f) => [f.rule, f.message, f.line]);
   assert.deepEqual(found, [
-    ['unoffered-command', 'refundInvoice (Admin, planned) is started by a person and no screen offers it', 24],
-    ['unshown-read-model', 'cannot tell whether InvoiceStatus is meant for people: it has no trigger, @query or @projection', 29],
-    ['unshown-read-model', 'cannot tell whether OverdueInvoices is meant for people: it has no trigger, @query or @projection; also read by a timer policy (billing.dsl:33-35)', 31],
+    ['unoffered-command', 'refundInvoice (Admin, planned) is started by a person and no screen offers it', 30],
+    ['unshown-read-model', 'cannot tell whether InvoiceStatus is meant for people: it has no trigger, @query or @projection', 35],
+    ['unshown-read-model', 'cannot tell whether OverdueInvoices is meant for people: it has no trigger, @query or @projection; also read by a timer policy (billing.dsl:40-42)', 38],
     ['unmessaged-refusal', 'AMOUNT_INVALID on InvoicesPage has no message', 21],
   ]);
 });

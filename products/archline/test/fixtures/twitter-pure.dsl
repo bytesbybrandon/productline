@@ -71,8 +71,3 @@ tweet-created { content, hashtags }
 
 tweet-liked { userId, tweetId }
   -> notification-worker -> sendLikeNotification(tweetId, userId)
-
-notification-worker -> sendLikeNotification(tweetId, userId) in TweetFeed(tweetId)
-  on [like-notification-sent*(tweetId, userId)]
-  --[alreadyNotified]--> reject ALREADY_NOTIFIED
-  --[default]--> [like-notification-sent { tweetId, userId }]
