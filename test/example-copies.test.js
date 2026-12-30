@@ -19,6 +19,7 @@ const VARIANTS = {
   billing: ['products/frontline/test/fixtures/billing-front.dsl', 'specs/068-frontline/examples/billing-front.dsl'],
   'twitter-pure': ['products/archline/test/fixtures/twitter-pure.dsl', 'products/productline/app/src/examples/twitter-pure.dsl', 'products/frontline/test/fixtures/twitter-ui.dsl', 'products/productline/app/src/examples/frontline/twitter-ui.dsl', 'specs/068-frontline/examples/twitter-ui.dsl'],
   'rate-limiter': ['products/archline/test/fixtures/rate-limiter.dsl', 'products/productline/app/src/examples/rate-limiter.dsl'],
+  'payment-webhook': ['products/productline/app/src/examples/payment-webhook.dsl'],
 };
 
 test("every copy of an example model equals eventline's example (#507)", () => {
