@@ -28,6 +28,6 @@
 .pr-list button[aria-disabled] { opacity: 0.6; cursor: not-allowed; }
 @media (max-width: 899px) { .pr-does { margin-left: 0; } }
 @media (min-width: 900px) {
-  .pr-over { min-height: 2.25rem; max-height: 50%; overflow: auto; }
-  .pr-over.pr-review { max-height: 70%; } /* with the notes in sight; the text below it is only read */
+  .pr-over { flex-shrink: 0; max-height: 50%; overflow: auto; }
+  .pr-over.pr-review { max-height: 60%; } /* with the notes in sight; the text below it is only read */
 }

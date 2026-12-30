@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { ArrowLeft } from "lucide-react";
 import { ConfirmDialog, type ConfirmRequest } from "@/components/archline/ConfirmDialog";
 import { Button } from "@/components/ui/button";
@@ -28,10 +29,14 @@ export function PromptList({ p, onBack }: { p: ProjectTab; onBack: () => void })
   const openPrompt = open && promptOf(open.practice!);
   // The prompt of the attempt that the person comes from is open.
   const from = p.record.practice?.promptId;
+  const back = () => {
+    flushSync(onBack);
+    document.getElementById("model")?.focus();
+  };
   return (
     <section id="model" tabIndex={-1} aria-labelledby="practice-title" className="pr-page">
       <div className="pr-list">
-        <Button variant="ghost" size="sm" className="pr-back" onClick={onBack} title={`Back to ${p.record.name}`}>
+        <Button variant="ghost" size="sm" className="pr-back" onClick={back} title={`Back to ${p.record.name}`}>
           <ArrowLeft className="mr-1.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="truncate">Back to {p.record.name}</span>
         </Button>

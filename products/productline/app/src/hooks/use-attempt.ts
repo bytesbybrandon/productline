@@ -17,9 +17,11 @@ export function useAttempts(p: ProjectTab) {
     unfinished: saved.find((m) => m.practice!.status !== "finished"),
     finished: (prompt: Prompt) => rules.historyFor(saved, prompt.id),
     start: (prompt: Prompt) => {
-      const r = p.startAttempt(`${prompt.title} practice`, rules.startAttempt(prompt.id, Date.now()));
-      if (r?.ok) goingOn = r.record.id;
-      else if (r) failed("The attempt did not start", reasonOf(r));
+      const r = projectStore.create({ name: `${prompt.title} practice`, text: "", practice: rules.startAttempt(prompt.id, Date.now()) });
+      if (!r.ok) return failed("The attempt did not start", reasonOf(r));
+      goingOn = r.record.id;
+      // What is on screen stays when it could not be saved, and says so.
+      if (!p.pick(goingOn)) projectStore.remove(goingOn);
     },
     goOn: (id: string) => {
       if (!p.pick(id)) return;

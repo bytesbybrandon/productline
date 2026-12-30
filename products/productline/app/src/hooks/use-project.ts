@@ -507,20 +507,6 @@ export function useProject() {
     },
     [flushFirst, sync],
   );
-  /** Starts an attempt on an empty model; null when what is on screen must stay, which a message says. */
-  const startAttempt = useCallback(
-    (name: string, practice: Practice): WriteResult | null => {
-      const r = mayLeave("The attempt did not start") ? store.create({ name, text: "", practice }) : null;
-      if (r?.ok) {
-        focus.current = true;
-        show(r.record);
-      }
-      sync();
-      return r;
-    },
-    [mayLeave, show, sync],
-  );
-
   // A new project is saved on its first change, before any burst starts (research R7).
   const ensureSaved = useCallback((): ProjectRecord | null => {
     const t = tab.current!;
@@ -1116,7 +1102,6 @@ export function useProject() {
     refused: t.refused,
     waiting: projects.find((x) => x.id === t.waiting && x.practice === "active"),
     practise,
-    startAttempt,
     biggerPage: t.biggerPage,
     dismissRefused,
     save,

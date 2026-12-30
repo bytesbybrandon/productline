@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { flushSync } from "react-dom";
 import { FileText } from "lucide-react";
 import { AppToaster } from "@/components/AppToaster";
 import { Practice } from "@/components/eventline/Practice";
@@ -45,12 +44,8 @@ const Eventline = () => {
     p.onScreen(); // what is typed is saved first
     setListAt(p.serial);
   };
-  const onBack = () => {
-    flushSync(() => setListAt(null));
-    document.getElementById("model")?.focus();
-  };
   const waiting = !list && p.waiting && (
-    <div role="status" className="rounded-xl border border-primary/30 bg-accent/50 px-3 py-2 text-sm text-accent-foreground" data-testid="attempt-waits">
+    <div role="status" className="rounded-xl border border-primary/30 bg-accent/50 px-3 py-2 text-sm text-accent-foreground">
       <p>Your practice attempt {p.waiting.name} is not finished.</p>
       <Button size="sm" className="mt-2 rounded-xl" onClick={() => p.pick(p.waiting!.id)}>
         Open it
@@ -68,7 +63,7 @@ const Eventline = () => {
       <TextPage p={list ? { ...p, canUndo: false, canRedo: false, undo: nothing, redo: nothing } : p} files={files} notices={waiting} bar={<ProjectBar p={p} v={v} files={files} downloads={download} practice={onList} />}>
         {(textless) =>
           list || p.record.practice ? (
-            <Practice key={p.serial} p={p} v={v} textless={textless} list={list} onList={onList} onBack={onBack} />
+            <Practice key={p.serial} p={p} v={v} textless={textless} list={list} onList={onList} onBack={() => setListAt(null)} />
           ) : (
             <ModelPage key={p.serial} p={p} v={v} textless={textless} />
           )

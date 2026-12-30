@@ -28,6 +28,9 @@ const ON_SCREENS_CEILING = 25_000;
 // The code for files and zips, asked for when a file is opened, dropped or downloaded (spec 084 FR-043).
 const FILES = "src/lib/project-files.ts";
 const FILES_CEILING = 5_000;
+// Practice with its prompts, asked for when the list or an attempt opens (spec 099, practice PR-012); it shows the drawing's page too.
+const PRACTICE = "src/components/eventline/practice-parts.ts";
+const PRACTICE_CEILING = 8_000;
 // productline's landing page and its docs: no engine and no framework (spec 094 FR-004).
 const LANDING_CEILING = 10_000;
 // The Room, which each of them loads after itself (spec 094 FR-015).
@@ -102,7 +105,7 @@ for (const { name, dist: folder, entry: page, routes, later, room } of BUILDS) {
   if (later) {
     // Every chunk the page can still ask for, so a new one counts too.
     const first = chunksOf(manifest, [entry]);
-    const asked = [...first].flatMap((key) => manifest[key].dynamicImports ?? []).filter((key) => ![SCREENS, ARCHITECTURE, FILES].includes(key));
+    const asked = [...first].flatMap((key) => manifest[key].dynamicImports ?? []).filter((key) => ![SCREENS, ARCHITECTURE, FILES, PRACTICE].includes(key));
     if (!asked.length) throw new Error(`${name} loads nothing later; ${later.name} is in the page's own script`);
     const completion = [...chunksOf(manifest, [COMPLETION])].filter((key) => !first.has(key));
     const drawing = [...chunksOf(manifest, later.sides ? [...asked, WHERE] : asked)].filter((key) => !first.has(key) && !completion.includes(key));
@@ -114,6 +117,7 @@ for (const { name, dist: folder, entry: page, routes, later, room } of BUILDS) {
       report(`${name}, Architecture`, after(ARCHITECTURE), ARCHITECTURE_CEILING);
       report(`${name}, a name's screen`, after(ON_SCREENS), ON_SCREENS_CEILING);
     }
+    if (manifest[PRACTICE]) report(`${name}, practice`, after(PRACTICE), PRACTICE_CEILING);
     report(`${name}, project files`, after(FILES), FILES_CEILING);
   }
 }
