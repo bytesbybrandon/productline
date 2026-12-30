@@ -187,11 +187,16 @@ export function Unreadable({ p }: { p: ProjectTab }) {
             {p.unreadable === "newer"
               ? "This project's Architecture was saved by a newer productline, so it cannot be read here."
               : "This project's Architecture is damaged, so it cannot be read."}{" "}
-            The model is unchanged.
+            The model is unchanged. Download it first if you want to keep it.
           </p>
-          <Button size="sm" variant="outline" className="mt-2 rounded-xl" onClick={() => setDiscarding(true)}>
-            Discard the unreadable part
-          </Button>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" className="rounded-xl" onClick={p.downloadUnreadable}>
+              Download it
+            </Button>
+            <Button size="sm" variant="outline" className="rounded-xl" onClick={() => setDiscarding(true)}>
+              Discard the unreadable part
+            </Button>
+          </div>
         </div>
       )}
       <AlertDialog open={discarding} onOpenChange={setDiscarding}>

@@ -231,6 +231,10 @@ export function createProjectStore(storage, deps, { attempts = false } = {}) {
       return copy.ok ? store.write(current, next) : copy;
     },
     loadTheirs: (id) => store.open(id),
+    // The record as it is stored, for a file: also what this version cannot read (#465).
+    raw(id) {
+      try { return storage.getItem(MODEL + id); } catch { return null; }
+    },
     discardProject(id) {
       const m = get(id);
       if (!m) return DELETED;
