@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "44cdc5468c4f4c34082a2dad9c0bf831b7697bd3b5bb1167d71a8074d947693c",
-  "source_fingerprint": "7d24c835e657a0eeeb47446cc431871adc6deae9c932b3d1abd85c928d49aca5",
-  "checkpoint_hash": "f9641dbeb7e88b44ce2a9661d8fe0ec1d8c21d5835d578e8fe5144ff8a2f6e82",
+  "plan_hash": "89756d5583f84cd4177e27925dd78dfce592ae198c71c0f8f667456e0362cc26",
+  "source_fingerprint": "7295ad86483dad5c60378411e548574eaf7ab9428eff1dcfd8158439acd6b463",
+  "checkpoint_hash": "7855311337a395258732f53618ea804176bb2bd031862de3299368a2aa71f706",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "specs/068-frontline/contract.md",
+      "path": "specs/094-productline-landing-and-docs/spec.md",
       "status": "completed",
-      "output_hash": "4cb227e5e4a33504b8c2a1707d39d906427b0c79aa24d882a2507991d571499a"
+      "output_hash": "e62ed35d905134271119033acbf6bfd4ce1831eb00cfd1ab29f069fdbc498595"
     }
   ]
 }
