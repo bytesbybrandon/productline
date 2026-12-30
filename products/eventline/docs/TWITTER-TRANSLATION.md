@@ -161,7 +161,7 @@ boundary UserTimeline(userId)
 readmodel UserTimeline(userId) = [
   user-followed*(userId, targetUserId),
   tweet-created*(targetUserId),
-  tweet-retweeted*(targetUserId), tweet-liked*(tweetId)
+  tweet-retweeted*(targetUserId)
 ] => {
   tweetId, userId, content, media, createdAt,
   likes: count(tweet-liked*(tweetId)),
