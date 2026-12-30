@@ -4,6 +4,7 @@ import { AppToaster } from "@/components/AppToaster";
 import { Practice } from "@/components/eventline/Practice";
 import { FileParts } from "@/components/productline/FileParts";
 import { ProjectBar } from "@/components/productline/ProjectBar";
+import { infoBox } from "@/components/productline/ProjectNotices";
 import { TextPage } from "@/components/productline/TextPage";
 import { ModelPage } from "@/components/model/ModelPage";
 import { Button } from "@/components/ui/button";
@@ -45,7 +46,7 @@ const Eventline = () => {
     setListAt(p.serial);
   };
   const waiting = !list && p.waiting && (
-    <div role="status" className="rounded-xl border border-primary/30 bg-accent/50 px-3 py-2 text-sm text-accent-foreground">
+    <div role="status" className={infoBox}>
       <p>Your practice attempt {p.waiting.name} is not finished.</p>
       <Button size="sm" className="mt-2 rounded-xl" onClick={() => p.pick(p.waiting!.id)}>
         Open it

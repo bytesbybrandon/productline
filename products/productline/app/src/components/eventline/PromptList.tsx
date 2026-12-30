@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useAttempts } from "@/hooks/use-attempt";
 import type { ProjectTab } from "@/hooks/use-project";
 import { dayOf, met, promptOf, prompts, timeLeft, timeUsed } from "@/lib/practice";
-import { giveUpRequest } from "./give-up";
+import { focusOn, giveUpRequest } from "./ask";
 import "./practice.css";
 
 /**
@@ -105,7 +105,7 @@ export function PromptList({ p, onBack }: { p: ProjectTab; onBack: () => void })
           })}
         </div>
       </div>
-      <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} focusAfter={() => (open ? null : title.current)} />
+      <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} onCloseAutoFocus={open ? undefined : focusOn(title)} />
     </section>
   );
 }

@@ -10,16 +10,18 @@ const useParts = later(() => import("./practice-parts"), "practice couldn't be l
 export function Practice({ list, onList, onBack, ...page }: { p: ProjectTab; v: ModelView; textless: boolean; list: boolean; onList: () => void; onBack: () => void }) {
   const [parts, retry] = useParts();
   if (typeof parts === "object") return list ? <parts.PromptList p={page.p} onBack={onBack} /> : <parts.Attempt {...page} onList={onList} />;
-  if (parts === "waiting") return <p role="status" className="p-4 text-sm text-muted-foreground">Loading practice.</p>;
+  const failed = parts !== "waiting";
   return (
     <>
-      <div role="alert" className="p-4 text-sm">
-        <p>Practice did not load.</p>
-        <Button size="sm" className="mt-2" onClick={retry}>
-          Try again
-        </Button>
+      <div role="status" className="p-4 text-sm">
+        {failed ? "Practice did not load. " : "Loading practice."}
+        {failed && (
+          <Button size="sm" onClick={retry}>
+            Try again
+          </Button>
+        )}
       </div>
-      {!list && <ModelPage {...page} />}
+      {failed && !list && <ModelPage {...page} />}
     </>
   );
 }

@@ -18,7 +18,7 @@ import { ATTEMPTS, FILE, NOT_HERE, THING } from "@/lib/words";
 const PART_NAMES = { model: "the model", architecture: "the architecture text", screens: "the tokens file", positions: "the positions" };
 const box = "rounded-xl border px-3 py-2 text-sm";
 const errorBox = `${box} border-destructive/30 bg-[var(--al-error-bg)] text-destructive`;
-const infoBox = `${box} border-primary/30 bg-accent/50 text-accent-foreground`;
+export const infoBox = `${box} border-primary/30 bg-accent/50 text-accent-foreground`;
 
 /**
  * What the diagram says about the text: behind the model while the text does not draw, and the positions that

@@ -1,3 +1,4 @@
+import type { RefObject } from "react";
 import type { ConfirmRequest } from "@/components/archline/ConfirmDialog";
 
 /** Asks before an attempt is given up, on the list and during it. */
@@ -7,3 +8,9 @@ export const giveUpRequest = (name: string, onConfirm: () => void): ConfirmReque
   confirmLabel: "Give up",
   onConfirm,
 });
+
+/** After a dialog closed: the focus goes to `next`, because the button that opened it is gone. */
+export const focusOn = (next: RefObject<HTMLElement | null>) => (e: Event) => {
+  e.preventDefault();
+  next.current?.focus();
+};

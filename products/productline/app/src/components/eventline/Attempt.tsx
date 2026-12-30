@@ -10,7 +10,7 @@ import type { Shown } from "@/lib/model/contexts-view";
 import { statusOf } from "@/lib/model/status";
 import { dayOf, loadReference, met, timeLeft, timeUsed } from "@/lib/practice";
 import { reportError } from "@/lib/report-error";
-import { giveUpRequest } from "./give-up";
+import { focusOn, giveUpRequest } from "./ask";
 import "./practice.css";
 
 const NOTES_MS = 500;
@@ -68,7 +68,7 @@ function Bar({ a, name, onList, onCopy }: { a: Held; name: string; onList: () =>
           )}
         </div>
       )}
-      <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} focusAfter={() => (done ? title.current : null)} />
+      <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} onCloseAutoFocus={done ? focusOn(title) : undefined} />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from "react";
-import { Archive, BookOpen, ChevronDown, Copy, ExternalLink, FilePlus2, FolderOpen, Link2, Pencil, ShieldCheck, Timer, Trash2 } from "lucide-react";
+import { Archive, BookOpen, ChevronDown, Clock, Copy, ExternalLink, FilePlus2, FolderOpen, Link2, Pencil, ShieldCheck, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -178,7 +178,7 @@ export function ProjectsMenu({ name, rows, actions: given, empty, exportedAt, do
         </DropdownMenuItem>
         {given.practice && (
           <DropdownMenuItem onSelect={actions.practice} className="rounded-lg">
-            <Timer className="mr-2 h-4 w-4" aria-hidden="true" /> Practice
+            <Clock className="mr-2 h-4 w-4" aria-hidden="true" /> Practice
           </DropdownMenuItem>
         )}
         <ItemOr off={empty && "write a model first"} onSelect={actions.copyLink}>

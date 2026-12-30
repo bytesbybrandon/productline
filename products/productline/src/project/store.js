@@ -73,9 +73,6 @@ function nameOf(b, n, s, text) {
 }
 
 // Turned on and never changed: the default text, no positions and no timeline.
-// Of a finished attempt only the ticks and the notes change (spec 099, practice PR-003).
-const sameButReview = (a, b) => Boolean(b) && equal({ ...a, covered: 0, notes: 0 }, { ...b, covered: 0, notes: 0 });
-
 const untouched = (a) => a.on === true && a.text === DEFAULT_ARCH && !Object.keys(a.positions ?? {}).length && !(a.timeline ?? []).length;
 
 function sameArchitecture(m, a) {
@@ -195,7 +192,8 @@ export function createProjectStore(storage, deps, { attempts = false } = {}) {
       if (!attempts || !practice) return PRACTICE;
       const next = change(practice);
       if (equal(next, practice)) return { ok: true, record: stored };
-      if (!isActive(stored) && !sameButReview(practice, next)) return PRACTICE;
+      // Of a finished attempt only the ticks and the notes change (PR-003).
+      if (!isActive(stored) && !(next && equal({ ...practice, covered: next.covered, notes: next.notes }, next))) return PRACTICE;
       return put(next ? { ...rest, practice: next } : rest);
     },
     duplicate(id) {

@@ -487,10 +487,10 @@ export function useProject() {
       const r: WriteResult = isOpen && flush && !flushFirst() ? { ok: false, reason: "storage" } : store.practise(id, change);
       const t = tab.current!;
       if (r.ok && isOpen) {
-        // The text on screen may be ahead of the stored one.
         const { practice } = r.record;
+        // The text on screen may be ahead of the stored one.
         t.record = { ...(t.record as ProjectRecord), practice };
-        t.base = t.base && { ...t.base, practice };
+        t.base = { ...t.base!, practice };
         t.readOnly = attemptIn(r.record) === "finished";
         if (!practice) focus.current = true;
       }

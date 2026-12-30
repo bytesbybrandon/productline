@@ -20,19 +20,11 @@ export interface ConfirmRequest {
   other?: { label: string; onConfirm: () => void };
 }
 
-/** `focusAfter` gives where the focus goes when the button that opened this is gone, else null. */
-export function ConfirmDialog({ request, onClose, focusAfter }: { request: ConfirmRequest | null; onClose: () => void; focusAfter?: () => HTMLElement | null }) {
+/** `onCloseAutoFocus` may send the focus elsewhere when the button that opened this is gone. */
+export function ConfirmDialog({ request, onClose, onCloseAutoFocus }: { request: ConfirmRequest | null; onClose: () => void; onCloseAutoFocus?: (e: Event) => void }) {
   return (
     <AlertDialog open={request !== null} onOpenChange={(o) => !o && onClose()}>
-      <AlertDialogContent
-        className="rounded-2xl"
-        onCloseAutoFocus={(e) => {
-          const next = focusAfter?.();
-          if (!next) return;
-          e.preventDefault();
-          next.focus();
-        }}
-      >
+      <AlertDialogContent className="rounded-2xl" onCloseAutoFocus={onCloseAutoFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle>{request?.title}</AlertDialogTitle>
           <AlertDialogDescription>{request?.description}</AlertDialogDescription>
