@@ -33,6 +33,7 @@ npx eventline-axi contexts <file>    # one row per context: name,role,descriptio
 # Context.Name picks one of several elements of one name, such as Navigation.ShortUrls; a bare name that
 # several contexts define is an error listing each, and labels name a repeated element as command:Navigation.navigateTo
 # Its context follows its kind: where it is defined, or for an event where it is first recorded; blank with no contexts
+# A command has the policies that send it under dependsOn; the kind says so when no statement writes the command out
 npx eventline-axi deps <file> <entity>
 
 # Validate the language (core), what Event Modeling asks for as hints, eventline's own opinions too, or the stricter set
