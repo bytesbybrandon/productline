@@ -13,6 +13,9 @@ test("serverless runs one function per command, with containers as an exception"
   for (const name of ["postTweet", "followUser", "likeTweet", "retweet", "deleteTweet", "notification-worker"]) {
     await expect(nodes.getByRole("button", { name: `${name} function`, exact: true })).toBeVisible();
   }
+  // The queries of a service have a function of their own, and Trace says so.
+  await nodes.getByRole("button", { name: "UserTimeline queries function", exact: true }).click();
+  await expect(page.getByText("It answers the queries of its service.")).toBeVisible();
   await expect(nodes.getByRole("button", { name: /^TweetFeed Service/ })).toHaveCount(0);
   await expect(nodes.getByRole("button", { name: /^TweetFeed Event Store/ })).toBeVisible();
 

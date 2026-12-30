@@ -34,11 +34,11 @@ export function project(doc) {
   applyTenancy(g, doc);
   applyCdn(g, doc);
   const compute = computeList(g);
-  expandFunctions(g, doc.draft?.commandEvents);
+  expandFunctions(g, doc.draft?.commandEvents, doc.draft?.commandReads);
   applyFailure(g);
   applyDeadLetter(g, doc.deadLetter);
   applyReasons(g, doc);
-  const { causes, ...view } = g;
+  const { causes, answers, ...view } = g;
   return { ...view, compute, timeline: doc.history, workflows: traceWorkflows(g, flows), sources: doc.draft ? [doc.draft.source] : [] };
 }
 

@@ -66,7 +66,7 @@ export default function GettingStarted() {
       <List>
         <li><strong>Communication:</strong> event-driven (components react to events) or request-response (components call each other).</li>
         <li><strong>Persistence:</strong> event-sourced (an append-only log of events) or state-stored (current state; events, if any, travel on a bus through an outbox).</li>
-        <li><strong>Topology:</strong> monolith (one API), microservices (a gateway and one service per context or boundary), or serverless (microservices that run as functions, one per command).</li>
+        <li><strong>Topology:</strong> monolith (one API), microservices (a gateway and one service per context or boundary), or serverless (microservices that run as functions, one per command and one for each service's queries).</li>
       </List>
 
       <H2>Say what it has to handle</H2>
