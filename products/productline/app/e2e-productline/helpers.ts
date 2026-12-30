@@ -51,6 +51,8 @@ export const board = (page: Page) => page.getByTestId("board");
 /** The menu beside the diagrams, open: what is seldom changed, and the zoom that has no room over the drawing (spec 078 FR-013). */
 export async function options(page: Page) {
   const menu = page.getByRole("menu", { name: "Options of the drawing" });
+  // One that is on its way out still counts as visible, and would go while the caller reads it.
+  await expect(menu.and(page.locator('[data-state="closed"]'))).toHaveCount(0);
   if (!(await menu.isVisible())) await page.getByRole("button", { name: "Options of the drawing" }).click();
   await expect(menu).toBeVisible();
   return menu;
