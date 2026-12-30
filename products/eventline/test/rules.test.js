@@ -723,3 +723,23 @@ test('#596: skipping names that cannot be close changes no answer', () => {
   }
   assert.ok(hits > 100 && hits < 500, `${hits} of 500 are close`);
 });
+
+// ---- #370: filters, which the reader of a list may give ----
+
+const PAYMENTS = (params, shape = 'txId, status, amount') => `actor clerk\nclerk -> queue(txId, payeeId, status, amount)\n  --[default]--> [payment-queued { txId, payeeId, status, amount }]\nreadmodel Payments(${params}) = [payment-queued*(payeeId)] => { ${shape} } @query(returns=page)\n`;
+const filtered = (...a) => told(PAYMENTS(...a), 'read-unknown-field', 'unsourced-view-field');
+
+test('#370: a filter close to a field that exists asks for that field, and any other name is no typo', () => {
+  const typo = (name, near) => [['warn', 4, `Read model "Payments" is filtered by "${name}", a field neither it nor its events have; did you mean "${near}"?`]];
+  assert.deepEqual(filtered('payeeId, stauts?'), typo('stauts', 'status'));
+  assert.deepEqual(filtered('payeeId, amuont: range'), typo('amuont', 'amount'));
+  assert.deepEqual(filtered('payeeId, totl?', 'txId, total: sum(payment-queued*(payeeId).amount)'), typo('totl', 'total'), 'a field the read model computes');
+  for (const params of ['payeeId, status?, amount?: range', 'limit?, after?, search?: text', 'payeId', 'period: range']) assert.deepEqual(filtered(params), [], params);
+  assert.deepEqual(filtered('payeeId, total?', 'txId, total: sum(payment-queued*(payeeId).amount)'), []);
+  assert.deepEqual(told(PAYMENTS('payeeId, stauts?').replace(' { txId, payeeId, status, amount }]', ']'), 'read-unknown-field'), [], 'an event whose fields are not stated');
+});
+
+test('#370: a filter is no source of a field', () => {
+  assert.deepEqual(filtered('payeeId, region?', 'txId, region').map((f) => f[2].split(',')[0]), ['Read model "Payments" shows "region"']);
+  assert.deepEqual(filtered('payeeId, region', 'txId, region'), [], 'a key is');
+});
