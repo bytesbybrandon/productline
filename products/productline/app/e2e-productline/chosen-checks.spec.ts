@@ -18,7 +18,7 @@ async function chooseAnother(all: Locator) {
   await expectSet(all, other);
   return { start, other };
 }
-const openRow = async (page: Page, name: string) => (await openProjects(page)).getByTestId("project-row").filter({ hasText: name }).first().click();
+const openRow = async (page: Page, name: string) => (await openProjects(page)).getByRole("group", { name, exact: true }).getByRole("menuitem", { name: /^Open / }).click();
 const two = [record("a", billing), record("b", "system Other {}\nactor Someone {}\n")];
 
 test("a saved project keeps the chosen set over a reload, and a second project does not take it over", async ({ page }) => {
