@@ -12,6 +12,7 @@ import {
   Presentation,
   Redo2,
   RotateCcw,
+  ShieldCheck,
   Undo2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -208,6 +209,11 @@ export function AppHeader(p: Props) {
                 <DropdownMenuItem asChild className="rounded-lg">
                   <a href={`${import.meta.env.BASE_URL}docs`} target="_blank" rel="noreferrer">
                     <BookOpen className="mr-2 h-4 w-4" /> Documentation
+                  </a>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="rounded-lg">
+                  <a href={`${__SITE_BASE__}privacy/`} target="_blank" rel="noreferrer">
+                    <ShieldCheck className="mr-2 h-4 w-4" /> Privacy
                   </a>
                 </DropdownMenuItem>
               </>

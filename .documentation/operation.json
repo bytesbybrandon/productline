@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "d6f21eed21b65e8c8e284ddcb5696a867db966659e5c0407b6a317acfa97d78e",
-  "source_fingerprint": "9b06dd2f2e5288ad88adde506f3041df27fb35e7345f128f5bc700a0bff35eeb",
-  "checkpoint_hash": "ee2ac88620c4bb3935673c15272431be324a1faea006cf3c1d0a637172111d45",
+  "plan_hash": "5a4444c3ae0095acce2c001a24dcfbdc635962d055e191645a2796d07eb2491a",
+  "source_fingerprint": "904730cf9b34d0bf6402774c9b7b75600602f0f50e0b840711e7c0733b9ca99a",
+  "checkpoint_hash": "c9e2657615ffde58e51ad150e35908ca33e27e058a0940d5122ac2a1189c1e1b",
   "status": "verified",
   "operations": [
     {

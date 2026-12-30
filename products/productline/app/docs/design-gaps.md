@@ -49,7 +49,7 @@ There is no record of what the archline brand means: its name, voice and logo.
 
 These apply once the site is public, even as a prototype:
 
-- **No page views are counted** (FE-28).
-  It needs the owner's Umami website ID, and a privacy page that says so.
+- **Only the page that opens is counted** (FE-28, issue 509).
+  Moving on inside archline or frontline without a new load is not a view of its own.
 - **The pages are empty without script** (FE-22).
   Everything is drawn in the browser.

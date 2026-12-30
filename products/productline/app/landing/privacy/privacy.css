@@ -1,0 +1,12 @@
+/* The privacy page, on top of page.css. */
+.plain { max-width: calc(46rem + 2 * var(--pad)); padding: clamp(1.5rem, 6vh, 4rem) var(--pad) 4rem; }
+.plain h1 { font-size: clamp(3.2rem, 6vw, 6rem); }
+.plain h2 { margin: 3rem 0 1rem; font-size: clamp(2rem, 3.4vw, 2.8rem); font-stretch: 76%; }
+.plain p, .plain ul { margin-bottom: 0.9rem; text-wrap: pretty; }
+.plain .lede { margin-top: 1.4rem; font-size: 1.3125rem; line-height: 1.45; }
+.plain ul { padding-left: 1.4rem; list-style: disc; }
+.plain li { margin-bottom: 0.4rem; }
+.plain code { padding: 0.1em 0.3em; background: var(--tint); }
+.plain .go { margin-bottom: 0.9rem; background: none; cursor: pointer; }
+.plain .go:hover { background: var(--tint); }
+.plain .go[hidden] { display: none; }
