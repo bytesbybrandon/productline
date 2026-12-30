@@ -68,7 +68,7 @@ test("a box that comes later steps aside for a moved box, and every other box ke
   const view = viewOf("twitter-pure", "serverless");
   const added = view.nodes.find((n) => n.label === "UserTimeline queries")!, moved = view.nodes.find((n) => n.label === "followUser")!;
   const free = layoutNodes(view.nodes, {}), spot = free.get(added.id)!;
-  const at = { x: spot.x + 40, y: spot.y + 20 };
+  const at = { x: spot.x + 20, y: spot.y + 20 };
   const pos = layoutNodes(view.nodes, { [moved.id]: at });
   assert.deepEqual(pos.get(moved.id), at);
   assert.notDeepEqual(pos.get(added.id), spot);

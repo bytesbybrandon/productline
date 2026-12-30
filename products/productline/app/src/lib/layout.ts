@@ -78,17 +78,25 @@ function layoutDown(steps: ArchNode[][], across: number, edges: ArchEdge[]): Map
   return pos;
 }
 
-const covers = (a: Point, b: Point, gap = 0) => Math.abs(a.x - b.x) < NODE_W && Math.abs(a.y - b.y) < NODE_H + gap;
+const near = (a: Point, b: Point) => Math.abs(a.x - b.x) < NODE_W && Math.abs(a.y - b.y) < NODE_H + GRID;
 
-/** A box with an automatic place that a moved box would cover goes down to the first free place; every other box stays. */
+/** How much of box b lies under box a, from 0 to 1. */
+const share = (a: Point, b: Point) => Math.max(0, 1 - Math.abs(a.x - b.x) / NODE_W) * Math.max(0, 1 - Math.abs(a.y - b.y) / NODE_H);
+
+/**
+ * A box with an automatic place that moved boxes cover by a third or more, enough to hide its name, goes up or down to
+ * the nearest free place. Every other box stays.
+ */
 function clearOfMoved(nodes: ArchNode[], manual: Record<string, Point>, pos: Map<string, Point>): Map<string, Point> {
   const moved = nodes.filter((n) => manual[n.id]).map((n) => manual[n.id]);
   if (!moved.length) return pos;
-  const covered = nodes.filter((n) => !manual[n.id] && moved.some((m) => covers(m, pos.get(n.id)!)));
+  const covered = nodes.filter((n) => !manual[n.id] && moved.reduce((sum, m) => sum + share(m, pos.get(n.id)!), 0) >= 1 / 3);
   const taken = nodes.filter((n) => !covered.includes(n)).map((n) => pos.get(n.id)!);
   for (const n of covered) {
-    const at = { ...pos.get(n.id)! };
-    while (taken.some((t) => covers(t, at, GRID))) at.y += GRID;
+    const { x, y } = pos.get(n.id)!;
+    let step = 0, at = { x, y };
+    // Down 1, up 1, down 2, up 2, ...
+    while (taken.some((t) => near(t, at))) at = { x, y: y + (++step % 2 ? 1 : -1) * Math.ceil(step / 2) * GRID };
     taken.push(at);
     pos.set(n.id, at);
   }
