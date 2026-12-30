@@ -34,6 +34,17 @@ test('A1, A5, A9, A15: a command only a policy names belongs to the policy\'s co
   assert.deepEqual(stores(v), ['Payments Database', 'Receipts Database']);
 });
 
+test('A15: the command that keywords.dsl and service-worker.dsl leave out is not modeled', () => {
+  for (const [name, command] of [['keywords', 'recount'], ['service-worker', 'SendWelcome']]) {
+    const at = (topology) => view(api.importInto(api.style(api.baseline(), 'eda', 'state', topology), fixture(name), name));
+    const f = box(at('serverless'), command);
+    assert.deepEqual([f.detail, f.unwritten], ['not modeled', [command]], name);
+    // The Core Service has a written command too, so only Trace names the other one.
+    const core = box(at('microservices'), 'Core Service');
+    assert.deepEqual([core.detail, core.unwritten], [undefined, [command]], name);
+  }
+});
+
 test('A2: two contexts that name the same command mean one each', () => {
   const v = view(design(`${PAY}context Receipts {\n  paid { orderId } -> mailer -> notify(orderId)\n}\ncontext Fraud {\n  paid { orderId } -> scorer -> notify(orderId)\n}\n`));
   assert(arrows(v).includes('mailer > Receipts Service: Receipts.notify'));
