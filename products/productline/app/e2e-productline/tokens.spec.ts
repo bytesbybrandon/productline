@@ -68,7 +68,7 @@ for (const [width, example] of [[1280, "billing"], [1366, "tool-library"]] as co
     await page.setViewportSize({ width, height: 800 });
     const text = fs.readFileSync(new URL(`../src/examples/frontline/${example}.dsl`, import.meta.url), "utf8");
     await seed(page, [record("a", text, { project: { v: 1, screens: { on: true } } })], "#project=a&side=screens&level=design");
-    await expect(page.locator("#play")).toBeEnabled();
+    await expect(page.locator("#play")).toHaveText(/^(No flow to play|Play \S+)$/); // it is as wide as it gets
     const middle = (what: string) => page.locator(what).evaluate((el) => { const r = el.getBoundingClientRect(); return (r.top + r.bottom) / 2; });
     expect(Math.abs((await middle("#play")) - (await middle("#edit-look")))).toBeLessThan(4);
   });
