@@ -20,6 +20,7 @@ const FROM_METHOD = {
   'view-sources': ['View Pattern', `${SHEET}#view-pattern`],
   'assumed-events': ['Completeness Check', `${ARTICLE}#completeness-check`],
   'unsourced-event-field': ['Completeness Check', `${ARTICLE}#completeness-check`],
+  'unsourced-boundary-key': ['Completeness Check', `${ARTICLE}#completeness-check`],
   'unsourced-view-field': ['Completeness Check', `${ARTICLE}#completeness-check`],
   'slice-multiple-commands': ['Slicing', `${SHEET}#slicing`],
   'slice-multiple-views': ['Slicing', `${SHEET}#slicing`],
