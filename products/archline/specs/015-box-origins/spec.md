@@ -37,6 +37,7 @@ Without it the command would go to a Core Service that nobody wrote either.
 - **A10**: Services that share a store by a `group` line have it when one of them records events, and only those that do get arrows to it.
 - **A11**: The baseline without a model keeps its Core Service and store.
 - **A12**: A `primary` line for a service without a store, and a `primary` or `run` line for `Core` in a design without a Core Service, are reported by `unknown-reference`, because they do nothing.
+  `relay-unwritten` is gone, because each line it reported is one of these, now with the reason.
   The message gives the reason: "Receipts records no events, so it has no store, and this line isn't used", or "every command stands in a service, so there is no Core Service, and this line isn't used".
 
 ### The gateway
