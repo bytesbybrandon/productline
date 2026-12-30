@@ -1,8 +1,18 @@
-// The words of productline's app. The parts it shares with eventline's take theirs from here (spec 099).
+// The words of productline's app. The parts it shares with eventline's take theirs from here; vite.config.ts puts
+// eventline-words.ts in this file's place in the build of that app (spec 099).
 export const APP = "productline";
 /** The name in its two colours, and what its link to the start is called. */
 export const WORDMARK: [string, string] = ["product", "line"];
 export const HOME = "productline home";
+/** Where that link leads when it leaves the app. */
+export const HOME_HREF: string | null = null;
+export const DOCS_HREF = `${__SITE_BASE__}docs/`;
+/** The app shows a record's model and none of its other parts, and sends none of them (spec 099 FR-003, FR-004, FR-007). */
+export const MODEL_ONLY: boolean = false;
+/** A key under which another app noted the model it had open last, for a browser that never opened this one (spec 099 FR-011). */
+export const LAST_NOTED: string | null = null;
+/** A page that opens a #play= link of any size (spec 099 FR-012). */
+export const BIG_LINKS: string | null = null;
 /** What a saved record is called; the plural adds an s. */
 export const THING = "project";
 export const THINGS = "Projects";

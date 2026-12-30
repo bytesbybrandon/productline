@@ -13,7 +13,7 @@ import { ModeItem } from "./ModeButton";
 import type { ProjectRow as Row } from "@/hooks/use-project";
 import { eventlineAppHref } from "@/lib/eventline-app";
 import { cn } from "@/lib/utils";
-import { THING, THINGS } from "@/lib/words";
+import { DOCS_HREF, THING, THINGS } from "@/lib/words";
 
 /** The items that only one of the apps has (spec 099). */
 export interface OwnItems {
@@ -187,7 +187,7 @@ export function ProjectsMenu({ name, rows, actions: given, empty, exportedAt, do
         </ItemOr>
         <ModeItem />
         <DropdownMenuItem asChild className="rounded-lg">
-          <a href={`${__SITE_BASE__}docs/`}>
+          <a href={DOCS_HREF}>
             <BookOpen className="mr-2 h-4 w-4" aria-hidden="true" /> Docs
           </a>
         </DropdownMenuItem>

@@ -5,7 +5,7 @@ import type { ProjectTab } from "@/hooks/use-project";
 import { storeDeps } from "@/lib/project-store";
 import { reportError } from "@/lib/report-error";
 import { saveFile } from "@/lib/save-file";
-import { APP, FILE, THING, TOKENS, WRONG_FILE, ZIP } from "@/lib/words";
+import { APP, MODEL_ONLY, FILE, THING, TOKENS, WRONG_FILE, ZIP } from "@/lib/words";
 
 const READ_MS = 10_000;
 // acceptImport's own limit, for all but project files.
@@ -102,6 +102,7 @@ export function useProjectFiles(p: ProjectTab) {
       const why = (w: { file: string; reason: string }) => (w.reason === "too-large" ? `it is over ${isJson(w.file) ? 16 : 1} MB` : (WHY[w.reason] ?? w.reason));
       const read = await Promise.all(
         chosen.map(async (f) => {
+          if (MODEL_ONLY && /\.arch$/i.test(f.name)) return { file: f.name, ok: false as const, reason: "arch-alone" };
           // A file that cannot be read, such as a folder, counts as empty.
           // One byte more than is taken, so a file of any size is refused without being read whole.
           const bytes = await f.slice(0, mostOf(f.name) + 1).arrayBuffer().catch(() => new ArrayBuffer(0));

@@ -8,7 +8,7 @@ import { parseArgs } from 'node:util';
 import { createServer } from 'vite';
 
 const repo = path.join(import.meta.dirname, '..');
-const { site, root, archline, productline, frontline } = JSON.parse(fs.readFileSync(path.join(repo, 'pages.json'), 'utf8'));
+const { site, root, archline, productline, frontline, eventlineApp } = JSON.parse(fs.readFileSync(path.join(repo, 'pages.json'), 'utf8'));
 const { values } = parseArgs({ options: { port: { type: 'string', default: '8080' } } });
 const port = Number(values.port);
 const app = path.join(repo, 'products/productline/app');
@@ -22,6 +22,8 @@ const mocks = `${site}frontline-mocks/`;
 // `site` holds the others, so it comes last.
 const parts = [
   { base: mocks, config: { configFile: false, root: path.join(repo, 'specs/068-frontline/mocks'), base: mocks, appType: 'mpa', cacheDir: path.join(repo, 'node_modules/.vite-frontline-mocks') } },
+  // eventline's new app at the address of today's, which eventline's own dev server still serves (spec 099). `root` holds it, so it comes first.
+  { base: eventlineApp, config: { configFile: path.join(app, 'vite.config.ts'), root: app, mode: 'eventline', cacheDir: path.join(app, 'node_modules/.vite-eventline') } },
   { base: root, config: { configFile: path.join(repo, 'products/eventline/vite.config.mjs') } },
   { base: archline, config: { configFile: path.join(app, 'vite.config.ts'), root: app } },
   // The app's productline mode, with its own cache so the two app servers do not share prebundled files (spec 071 FR-008).
@@ -61,6 +63,7 @@ server.on('error', (err) => {
 server.listen(port, () => {
   console.log(`productline  http://localhost:${port}${site}`);
   console.log(`eventline    http://localhost:${port}${root}`);
+  console.log(`its app      http://localhost:${port}${eventlineApp}`);
   console.log(`archline     http://localhost:${port}${archline}`);
   console.log(`app          http://localhost:${port}${productline}`);
   console.log(`frontline    http://localhost:${port}${frontline}`);

@@ -1,0 +1,27 @@
+/* eventline's look: its landing page's navy, near-white and yellow, as values over productline.css (spec 099 FR-030 to FR-035). Only the build of eventline's app imports it. */
+html:root[data-app][data-mode="dark"] {
+  --background: 225 44% 7%; /* #0a0e1a */
+  --foreground: 223 41% 97%; /* #f3f5fa */
+  --accent: 223 40% 22%;
+  --border: 222 26% 30%;
+  --input: 222 24% 48%;
+  --al-ink: #f3f5fa;
+}
+html:root[data-app][data-mode="dark"],
+html[data-app][data-mode="dark"] button[role="radio"][aria-checked="true"].bg-primary {
+  --muted: 222 44% 13%;
+  --muted-foreground: 221 30% 78%;
+}
+html:root[data-app]:not([data-mode="dark"]) {
+  --background: 216 42% 95%;
+  --pl-ink: 225 44% 7%;
+  --muted: 216 32% 90%;
+  --border: 217 22% 80%;
+}
+html[data-app] .board:not(.is-light) { background: #0a0e1a; }
+
+/* The one yellow that is no event: a line under the header (FR-035), and the dot of the mark, which has an edge on white. */
+html[data-app] .model-alone > header { border-bottom: 3px solid #ffd400; }
+html[data-app]:not([data-mode="dark"]) .model-alone > header { background: #fff; }
+.mark-dot { fill: #ffd400; }
+html:not([data-mode="dark"]) .mark-dot { stroke: #0a0e1a; stroke-width: 1.1; }

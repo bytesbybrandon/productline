@@ -1,8 +1,9 @@
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { APP } from "@/lib/words";
 
 /**
- * productline's page for an address it does not know, with one link back to the app's root.
+ * The page of productline and of eventline's app for an address it does not know, with one link back to the app's root.
  * archline's NotFound is not used: it brings the site header and a link to archline's docs.
  *
  * # Performance & Risk Budget
@@ -22,7 +23,7 @@ const ProductlineNotFound = () => (
         <span className="font-mono">{useLocation().pathname}</span> doesn't exist.
       </p>
       <Button asChild className="mt-8 rounded-xl">
-        <Link to="/">Open productline</Link>
+        <Link to="/">Open {APP}</Link>
       </Button>
     </main>
   </div>

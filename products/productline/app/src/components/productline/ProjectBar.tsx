@@ -14,10 +14,12 @@ import type { ModelView } from "@/hooks/use-model-view";
 import type { ProjectFiles } from "@/hooks/use-project-files";
 import type { ProjectRow, ProjectTab, SavedState } from "@/hooks/use-project";
 import { cn } from "@/lib/utils";
-import { THING } from "@/lib/words";
+import { MODEL_ONLY, THING } from "@/lib/words";
 import "./project-bar.css";
 
 const MAX_NAME = 120;
+/** Names what goes too and is not on screen here. */
+const also = (parts: string[]) => (parts.length ? ` Its ${parts.join(" and ")} ${parts.length > 1 ? "are" : "is"} deleted too.` : "");
 const UNDO_MS = 10_000;
 // The word on a phone; the whole state stays for screen readers (FR-054).
 const SHORT: Record<SavedState, string> = {
@@ -42,7 +44,9 @@ const SHORT: Record<SavedState, string> = {
  * - Caching: none
  */
 export function ProjectBar({ p, v, files, tight, downloads, more }: { p: ProjectTab; v: ModelView; files: ProjectFiles; tight?: "sm" } & OwnItems) {
-  const link = useCopyLink(p, v, files.projectFile);
+  // The project file holds every part, and a person must not send one that this app does not show (spec 099 FR-007).
+  const toSend = MODEL_ONLY ? files.textFiles : files.projectFile;
+  const link = useCopyLink(p, v, toSend);
   const [renaming, setRenaming] = useState<ProjectRow | null>(null);
   const [name, setName] = useState("");
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
@@ -89,7 +93,7 @@ export function ProjectBar({ p, v, files, tight, downloads, more }: { p: Project
           remove: (row) =>
             setConfirm({
               title: `Delete ${row.name}?`,
-              description: `The ${THING} and everything in it is removed from this browser. You can undo it for 10 seconds.`,
+              description: `The ${THING} and everything in it is removed from this browser.${also(p.unseenParts(row.id))} You can undo it for 10 seconds.`,
               confirmLabel: "Delete",
               onConfirm: () => remove(row),
             }),
@@ -136,7 +140,7 @@ export function ProjectBar({ p, v, files, tight, downloads, more }: { p: Project
         </DialogContent>
       </Dialog>
       <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />
-      <LinkDialog state={link.dialog} onClose={link.close} onFile={files.projectFile} />
+      <LinkDialog state={link.dialog} onClose={link.close} onFile={toSend} />
     </div>
   );
 }

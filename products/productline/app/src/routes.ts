@@ -15,5 +15,8 @@ export const ROUTES: readonly string[] = [
 // productline's known routes below its address (spec 071 research R2).
 export const PRODUCTLINE_ROUTES: readonly string[] = ["/"];
 
+// eventline's app has one page too; its route table also answers /index.html, which the build writes anyway (spec 099 FR-015).
+export const EVENTLINE_ROUTES: readonly string[] = ["/"];
+
 // frontline's known routes below its address (spec 075 FR-003): the landing page, the app (spec 076 FR-001) and the docs (spec 077).
 export const FRONTLINE_ROUTES: readonly string[] = ["/", "/app", "/docs"];

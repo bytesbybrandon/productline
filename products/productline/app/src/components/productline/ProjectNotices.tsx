@@ -69,6 +69,14 @@ export function LinkNotice({ p }: { p: ProjectTab }) {
       {p.refused && (
         <div role="alert" className={errorBox} data-testid="link-refused">
           <p>{REFUSED[p.refused]}</p>
+          {p.biggerPage && (
+            <p>
+              <a className="underline" href={p.biggerPage}>
+                Open it in the editor on eventline's page
+              </a>
+              , which has no limit.
+            </p>
+          )}
           <Button size="sm" variant="outline" className="mt-2 rounded-xl" onClick={p.dismissRefused}>
             OK
           </Button>

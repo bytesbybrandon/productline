@@ -37,7 +37,7 @@ import { START, type Profile } from "@/lib/model/findings";
 import type { Shown } from "@/lib/model/contexts-view";
 import { headOf, readLinkView, withSide, writeLinkView, type LinkView } from "@/lib/model/link-view";
 import { STARTER } from "@/lib/model/starter";
-import { THING } from "@/lib/words";
+import { BIG_LINKS, LAST_NOTED, MODEL_ONLY, THING } from "@/lib/words";
 
 // One parse per text for the status line, the diagram and its error (spec 074 FR-053, research R2); callers only read the model.
 const cachedParse = createParseCache(parse);
@@ -111,6 +111,8 @@ interface Tab {
   /** How the link asks to look at the project (spec 084 FR-005). */
   opensAt: Partial<LinkView>;
   refused: Refusal | null;
+  /** The refused link on a page that opens it. */
+  biggerPage: string | null;
   /** What was on screen when it was last downloaded: leaving that loses nothing. */
   downloaded: ProjectRecord | Draft | null;
 }
@@ -192,7 +194,8 @@ function takenFrom(mine: ProjectRecord): ProjectNotice {
 const DRAFT = "#draft";
 /** What the link, or else the address, says about how to look at this project; without either, the given look. */
 function askedFor(record: ProjectRecord | Draft, { link, look = {} }: { link?: string; look?: Partial<LinkView> }): ReturnType<typeof readLinkView> & { place: string; look: Pick<Tab, "profile" | "part"> } {
-  const { view, side } = readLinkView(link ?? window.location.hash);
+  const { view, side: asked } = readLinkView(link ?? window.location.hash);
+  const side = sideIn(asked);
   const start = { profile: START };
   if (link) return { view, side, place: placeIn(link), look: { ...start, ...view } };
   if (address().id !== record.id) return { view: {}, side: null, place: "", look: { ...start, ...look } };
@@ -223,7 +226,23 @@ const architectureOn = (r: ProjectRecord | Draft) => r.project?.architecture?.on
 const emptyDraft = (): Draft => ({ name: modelName(""), text: "" });
 // A browser with nothing saved starts from eventline's small model (spec 078 FR-018).
 const firstDraft = (): Draft => (store.list().length ? emptyDraft() : { name: modelName(STARTER), text: STARTER });
-const address = () => readAddress(window.location.hash);
+// An app that shows the model alone takes no side from an address, and so writes none (spec 099 FR-004).
+const sideIn = (side: string | null) => (MODEL_ONLY ? null : side);
+const address = () => {
+  const { id, side } = readAddress(window.location.hash);
+  return { id, side: sideIn(side) };
+};
+const ownLink = (link?: string) => (link && MODEL_ONLY ? withSide(link, null) : (link ?? null));
+/** What another app noted as the model it had open last, for a browser that never opened this one (spec 099 FR-011). */
+function lastNoted(): unknown {
+  try {
+    return LAST_NOTED && JSON.parse(localStorage.getItem(LAST_NOTED) ?? "null")?.lastOpenedId;
+  } catch {
+    return null; // Blocked or damaged: as if there was no note.
+  }
+}
+// The link again on a page that opens one of any size (spec 099 FR-012).
+const biggerPage = (hash: string, refused: unknown) => (BIG_LINKS && refused === "too-large" && hash.startsWith("#play=") ? BIG_LINKS + hash : null);
 const hashId = () => address().id;
 
 /**
@@ -369,9 +388,10 @@ export function useProject() {
         fixed: [],
         stepped: null,
         serial: ++serial.current,
-        link: saved(record) ? null : (opts.link ?? null),
+        link: saved(record) ? null : ownLink(opts.link),
         opensAt: asked.view,
         refused: null,
+        biggerPage: null,
         downloaded: null,
       };
       if (saved(record)) store.setMeta({ last: record.id });
@@ -414,11 +434,13 @@ export function useProject() {
   );
 
   if (!tab.current) {
-    const last = store.meta().last;
-    const opened = open(hashId(), true) || openLink(window.location.hash);
+    const last = store.meta().last ?? lastNoted();
+    const { hash } = window.location;
+    const opened = open(hashId(), true) || openLink(hash);
     if (opened !== true) {
       if (!open(typeof last === "string" ? last : null, false)) show(firstDraft(), { look: headOf(window.location.hash) === DRAFT ? readLinkView(window.location.hash).view : {} });
       tab.current!.refused = opened || null;
+      tab.current!.biggerPage = biggerPage(hash, opened);
     }
   }
 
@@ -754,6 +776,11 @@ export function useProject() {
     },
     [flushFirst, show, sync],
   );
+  /** The parts of a saved project that this app does not show, by name (spec 099 FR-008). */
+  const unseenParts = (id: string) => {
+    const { architecture, screens } = (MODEL_ONLY && store.get(id)?.project) || {};
+    return [...(architecture ? ["Architecture"] : []), ...(screens ? ["Screens"] : [])];
+  };
   const tookFocus = useCallback(() => {
     focus.current = false;
   }, []);
@@ -822,12 +849,12 @@ export function useProject() {
     sync();
     return !!record;
   }, [ensureSaved, sync]);
-  /** What is on screen now, the last key included, saved or not; `readable` leaves out an Architecture that cannot be read (spec 084 FR-001, FR-021). */
+  /** What is on screen now, the last key included, saved or not; `readable` leaves out an Architecture that cannot be read (spec 084 FR-001, FR-021), and whatever the app does not show (spec 099 FR-007). */
   const onScreen = useCallback(() => {
     flushFirst();
     sync();
     const { record, unreadable } = tab.current!;
-    return { record, readable: unreadable ? { ...record, project: undefined } : record };
+    return { record, readable: unreadable || MODEL_ONLY ? { ...record, project: undefined } : record };
   }, [flushFirst, sync]);
   const share = useCallback((view: string) => shareLink(onScreen().readable, { parse: cachedParse, view }), [onScreen]);
 
@@ -925,7 +952,7 @@ export function useProject() {
       if (t.link && headOf(hash) === headOf(t.link)) {
         // Back or Forward between the sides of a draft from a link.
         t.switched = false;
-        t.side = readLinkView(hash).side;
+        t.side = sideIn(readLinkView(hash).side);
         t.place = placeIn(hash);
         t.link = withSide(hash, t.side, lookOf(t)) + placeAfter(t.side, t.place);
         return showAddress(t);
@@ -937,6 +964,7 @@ export function useProject() {
       const refused = !flushFirst() || unkept(t) ? "unsaved" : openLink(hash);
       if (typeof refused !== "string") return;
       t.refused = refused;
+      t.biggerPage = biggerPage(hash, refused);
       showAddress(t);
     };
     // A #project= or a share link typed or followed in this tab opens (FR-020, spec 084 FR-006); the app's own address writes fire no event.
@@ -1021,7 +1049,9 @@ export function useProject() {
     serial: t.serial,
     fromLink: !!t.link,
     opensAt: t.opensAt,
+    unseenParts,
     refused: t.refused,
+    biggerPage: t.biggerPage,
     dismissRefused,
     save,
     share,
