@@ -238,7 +238,8 @@ for (const width of [320, 390, 768, 1024, 1440]) {
         await c.scrollIntoViewIfNeeded();
         const b = (await c.boundingBox())!;
         const name = (await c.getAttribute("aria-label")) ?? (await c.textContent()) ?? "";
-        expect(Math.min(b.width, b.height), name).toBeGreaterThanOrEqual(24);
+        // Rounded, because Firefox reports 23.99999 for a control of exactly 24 px.
+        expect(Math.round(Math.min(b.width, b.height) * 100) / 100, name).toBeGreaterThanOrEqual(24);
         expect(b.x, name).toBeGreaterThanOrEqual(-1);
         expect(b.x + b.width, name).toBeLessThanOrEqual(width + 1);
       }
