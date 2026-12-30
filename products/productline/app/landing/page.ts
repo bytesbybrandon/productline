@@ -76,7 +76,7 @@ function tour({ turn }: Room) {
 const three = get<HTMLElement>(".three");
 const line = get<SVGElement>(".line");
 /**
- * Goes from the command to the service and on to the form, between the service's two callers, so it crosses no other box.
+ * Goes from the command over the service's callers into the top of the service and on to the form, so it crosses no label and no other box.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (page script, run when the drawings change size)
@@ -96,14 +96,15 @@ function draw() {
   const command = box(get(".three [data-line=command]"));
   const service = box(get(".three [data-line=service]"));
   const form = box(get(".three [data-line=form]"));
-  const [upper, lower] = all(".three .f-arch .al-node-box").map(box).filter((b) => b.right < service.left).sort((a, b) => a.top - b.top);
-  const between = (upper.bottom + lower.top) / 2;
+  const [upper] = all(".three .f-arch .al-node-box").map(box).filter((b) => b.right < service.left).sort((a, b) => a.top - b.top);
+  const over = upper.top - 16;
+  const middle = (service.left + service.right) / 2;
   const end = { x: form.left - 8, y: form.top + 12 };
   const curve = (x: number, y: number, toX: number, toY: number) => `C${(x + toX) / 2} ${y} ${(x + toX) / 2} ${toY} ${toX} ${toY}`;
-  const d = `M${command.right} ${command.y}${curve(command.right, command.y, upper.left - 6, between)}H${upper.right}${curve(upper.right, between, service.left, service.y)}`
+  const d = `M${command.right} ${command.y}${curve(command.right, command.y, upper.left - 6, over)}H${upper.right}C${middle} ${over} ${middle} ${over} ${middle} ${service.top}`
     + `M${service.right} ${service.y}${curve(service.right, service.y, end.x, end.y)}`;
   for (const path of line.querySelectorAll("path")) path.setAttribute("d", d);
-  const dots = [[command.right, command.y], [service.left, service.y], [service.right, service.y], [end.x, end.y]];
+  const dots = [[command.right, command.y], [middle, service.top], [service.right, service.y], [end.x, end.y]];
   line.querySelectorAll("circle").forEach((dot, i) => { dot.setAttribute("cx", `${dots[i][0]}`); dot.setAttribute("cy", `${dots[i][1]}`); });
 }
 new ResizeObserver(draw).observe(three);

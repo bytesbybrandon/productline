@@ -147,7 +147,7 @@
     </div>
     <div class="caption">UserTimeline :18-28 (query :27, trigger :28); likeTweet :58-59</div>
   </div>
-  <div class="arrow" title="flow PostATweet">&#8594;<br><span class="cite">flow PostATweet :91</span></div>
+  <div class="arrow" title="flow PostATweet">&#8594;<br><span class="cite">flow PostATweet :96</span></div>
   <div class="screen">
     <div class="title">TweetScreen <small>actor user</small></div>
     <div class="body">
@@ -219,25 +219,25 @@
         <div class="state"><b>refused ALREADY_REFUNDED</b>reason: the invoice was refunded before<div class="gap" style="padding:2px">no message written</div></div>
       </div>
     </div>
-    <div class="caption">billing.dsl:29; :24-26</div>
+    <div class="caption">billing.dsl:35; :30-33</div>
   </div>
   <div class="screen suggested">
     <div class="title">OverdueInvoicesScreen <small>suggested</small></div>
     <div class="body">
-      <div class="part"><div class="pname">OverdueInvoices(accountId)</div><div class="field">invoiceId <i>id</i></div><div class="field">daysLate <i>number</i></div></div>
-      <div class="part gap">one, list or page not stated; also read by a timer policy (:34): meant for people?</div>
+      <div class="part"><div class="pname">OverdueInvoices(accountId)</div><div class="field">invoiceId <i>id</i></div><div class="field">daysLate <i>number</i></div><div class="field">remindedAt <i>time</i></div></div>
+      <div class="part gap">one, list or page not stated; also read by a timer policy (:41): meant for people?</div>
       <div class="part gap">who reads it not stated</div>
     </div>
-    <div class="caption">billing.dsl:31</div>
+    <div class="caption">billing.dsl:38</div>
   </div>
-  <div class="noscreen"><b>No screen</b><br>sendReminder (reminder-sender, every 1 hours, :33-35)<br>sendInvoiceEmail (mailer, :43-44)
+  <div class="noscreen"><b>No screen</b><br>recordPayment (endpoint, :24-28)<br>sendReminder (reminder-sender, every 1 hours, :40-42)<br>sendInvoiceEmail (mailer, :55-56)
     <div class="gap" style="margin-top:6px;padding:4px">no flow: the prototype has no path</div>
   </div>
 </div>
 <h2 style="font-size:15px">Coverage report for billing.dsl</h2>
 <ol class="report" id="report">
-  <li>Command a person starts that no screen offers: <b>refundInvoice</b> (Admin, planned) <span class="cite">billing.dsl:24</span></li>
-  <li>Read model meant for people that no screen shows: cannot tell for <b>InvoiceStatus</b> <span class="cite">:29</span> and <b>OverdueInvoices</b> <span class="cite">:31</span> (no trigger, @query or @projection)</li>
+  <li>Command a person starts that no screen offers: <b>refundInvoice</b> (Admin, planned) <span class="cite">billing.dsl:30</span></li>
+  <li>Read model meant for people that no screen shows: cannot tell for <b>InvoiceStatus</b> <span class="cite">:35</span> and <b>OverdueInvoices</b> <span class="cite">:38</span> (no trigger, @query or @projection)</li>
   <li>Refusal code with no message: <b>AMOUNT_INVALID</b> on InvoicesPage <span class="cite">:21</span></li>
   <li>List with no empty state: nothing to check (no returns=list or page)</li>
   <li>Screen element naming something the model no longer has: none</li>
