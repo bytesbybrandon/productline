@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { ConfirmDialog, type ConfirmRequest } from "@/components/archline/ConfirmDialog";
 import { ModelPage } from "@/components/model/ModelPage";
+import { CopyButton } from "@/components/productline/CopyForAi";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useAttempt, type Attempt as Held } from "@/hooks/use-attempt";
@@ -247,7 +248,7 @@ export function Attempt({ p, v, textless, onList }: { p: ProjectTab; v: ModelVie
   return (
     <>
       <Bar a={a} name={p.record.name} onList={onList} onCopy={() => p.addProjects([{ name: "", text: p.record.text }])} />
-      {compared ? <Reference p={p} v={v} text={reference} {...slots} /> : <ModelPage p={p} v={v} {...slots} />}
+      {compared ? <Reference p={p} v={v} text={reference} {...slots} /> : <ModelPage p={p} v={v} {...slots} overText={<>{slots.overText}<CopyButton p={p} v={v} className="mb-2 self-start" /></>} />}
     </>
   );
 }

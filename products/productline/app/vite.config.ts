@@ -397,6 +397,8 @@ export default defineConfig(({ mode }) => {
           { find: "@/components/productline/Logo", replacement: src("components/eventline/Logo.tsx") },
         ] : []),
         { find: "@/route-table", replacement: src(`route-tables/${build}.tsx`) },
+        // What "Copy for your AI" asks each app's own engines (spec 100).
+        { find: "@/copy/app", replacement: src(`copy/app-${build}.ts`) },
         { find: "@", replacement: path.resolve(import.meta.dirname, "./src") },
         // One file of each font: the tool library's, on frontline's landing page, is the one eventline's site serves (spec 076 FR-029).
         { find: "eventline-fonts", replacement: eventline("site/assets/fonts") },

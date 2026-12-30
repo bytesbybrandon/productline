@@ -1,7 +1,9 @@
 import { useRef, useState } from "react";
+import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/archline/ConfirmDialog";
 import { ClashDialog, OtherCopy } from "@/components/archline/TwoTabs";
 import { Workspace, type WorkspaceProps } from "@/components/archline/Workspace";
+import { useCopyForAi } from "@/hooks/use-copy-for-ai";
 import { useArchlineDocument } from "@/hooks/use-archline-document";
 
 type OnNotice = Parameters<WorkspaceProps["useDocument"]>[0];
@@ -24,6 +26,10 @@ const Index = () => {
   const [hidden, setHidden] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const { other } = d;
+  const forAi = useCopyForAi(
+    () => ({ model: d.model.text, architecture: d.archText }),
+    (title, description, failed) => void (failed ? toast.error : toast.success)(title, { description, duration: 10_000 }),
+  );
   return (
     <>
       <Workspace
@@ -32,6 +38,7 @@ const Index = () => {
           return d;
         }}
         documentActions
+        onCopyForAi={forAi.ask}
         canvasNotice={
           other !== null && other !== hidden && (
             <OtherCopy texts={d.otherTexts} onDownload={d.downloadOther} onHide={() => setHidden(other)} onDelete={() => setDeleting(other)} />
@@ -53,6 +60,7 @@ const Index = () => {
         onClose={() => setDeleting(null)}
       />
       <ClashDialog d={d} />
+      {forAi.dialog}
     </>
   );
 };

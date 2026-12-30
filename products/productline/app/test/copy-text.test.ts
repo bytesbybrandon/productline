@@ -8,7 +8,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import eventline from "eventline-axi";
 import { oneContext, type Parse } from "../src/copy/block.ts";
-import { copyText, fenced, notRun, type Parts } from "../src/copy/text.ts";
+import { copyText, countsOf, fenced, notRun, type Parts } from "../src/copy/text.ts";
 import { runFrontline } from "../src/lib/frontline.ts";
 import { ABOUT, TASKS, type App } from "../src/copy/tasks.ts";
 
@@ -92,6 +92,13 @@ test("an engine that did not load is said, with its side", () => {
   const text = copyText(parts({ findings }));
   assert.match(text, /The checks of the architecture could not be run, so their findings are missing here\./);
   assert.match(text, /The checks of the screens could not be run/);
+});
+
+test("the counts are of what is in the copy", () => {
+  const hint = { message: "h", severity: "info" as const };
+  assert.equal(countsOf({ findings: { model: [hint, hint, { message: "e", severity: "error" }], architecture: [{ message: "w", severity: "warn" }], screens: [hint] } }), "1 error, 1 warning, 2 hints, 1 gap");
+  assert.equal(countsOf({ findings: { model: [], screens: null } }), "");
+  assert.equal(countsOf({ findings: { model: [{ ...hint, line: 9 }, { ...hint, line: 2 }] }, context: { name: "A", blocks: [{ text: "", from: 1, to: 3 }], uses: [], used: [] } }), "1 hint");
 });
 
 test("an error is among the findings, and what the person accepted says why", () => {

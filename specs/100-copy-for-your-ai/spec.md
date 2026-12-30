@@ -39,6 +39,7 @@ It is in productline, eventline's app, archline and frontline.
 
 - **FR-011**: With one context chosen, only its block MUST be copied of the model, and the dialog MUST say so.
   A context written in several blocks is copied with all of them.
+  When whole lines cannot cut it out, the whole model is copied and the dialog MUST say so.
 - **FR-012**: The copy MUST list the names outside the block that it uses, each with its context, and ask to rename none of them.
 - **FR-013**: The task MUST ask for that context's block only, and the dialog and the message MUST say to paste it over that context.
 - **FR-014**: The architecture text and the tokens file then go in whole, to be read and not to be returned.

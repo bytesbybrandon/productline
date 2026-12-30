@@ -29,6 +29,8 @@ export interface MenuActions {
   duplicate: (row: Row) => void;
   remove: (row: Row) => void;
   copyLink: () => void;
+  /** On a phone, where nothing stands over the text; absent during a practice attempt (spec 100 FR-001, FR-002). */
+  copyForAi?: () => void;
   openFiles: () => void;
   exportAll: () => void;
   /** The list of practice prompts, in the app that has it. */
@@ -184,6 +186,11 @@ export function ProjectsMenu({ name, rows, actions: given, empty, exportedAt, do
         <ItemOr off={empty && "write a model first"} onSelect={actions.copyLink}>
           <Link2 className="mr-2 h-4 w-4" aria-hidden="true" /> Copy link
         </ItemOr>
+        {given.copyForAi && (
+          <DropdownMenuItem onSelect={given.copyForAi} className="rounded-lg md:hidden">
+            <Copy className="mr-2 h-4 w-4" aria-hidden="true" /> Copy for your AI
+          </DropdownMenuItem>
+        )}
         {downloads}
         <ItemOr off={!rows.length && `no saved ${THING}s`} onSelect={actions.exportAll}>
           <Archive className="mr-2 h-4 w-4 shrink-0" aria-hidden="true" />

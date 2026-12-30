@@ -1,8 +1,8 @@
 // The text that "Copy for your AI" copies (spec 100 FR-006 to FR-014). It is put together here and sent nowhere.
-import { wordOf, type Severity } from "../lib/model/findings.ts";
 import type { Block, OneContext, Tie } from "./block.ts";
 import { LAST, taskLines, type App, type Task } from "./tasks.ts";
 
+type Severity = "error" | "warn" | "info";
 /** What a check says, as each engine's findings have it. */
 export interface Said {
   message: string;
@@ -36,6 +36,7 @@ export function fenced(text: string, language = ""): string {
   return `${fence}${language}\n${text.replace(/\n+$/, "")}\n${fence}`;
 }
 
+const WORD: Record<Severity, string> = { error: "error", warn: "warning", info: "hint" };
 /** Where a line of the whole text is in what is copied: null for one that is left out. */
 function placeIn(blocks: Block[] | undefined, line: number): string | null {
   if (!blocks) return `line ${line}`;
@@ -47,18 +48,28 @@ function said({ message, severity, line, subject, accepted }: Said, context: One
   const at = line ?? subject?.line;
   const place = at ? placeIn(context?.blocks, at) : "";
   if (place === null || (!at && context && !message.includes(context.name))) return null;
-  const head = [severity && wordOf(severity), place].filter(Boolean).join(", ");
+  const head = [severity && WORD[severity], place].filter(Boolean).join(", ");
   return `- ${head && `${head}: `}${message}${accepted ? ` (kept on purpose: ${accepted.reason})` : ""}`.replace(/\s*\n\s*/g, " ");
 }
+
+/** What is said of one side. The architecture text is copied whole, so its lines are its own. */
+const linesOf = (found: Said[], side: Side, context: Parts["context"]) => found.map((f) => said(f, side === "architecture" ? null : context)).filter((l) => l !== null);
 
 function findingsPart({ findings, context }: Parts): string[] {
   return sidesOf(findings).map((side) => {
     const found = findings[side];
     if (!found) return `The checks of ${SIDES[side]} could not be run, so their findings are missing here.`;
-    // The architecture text is copied whole, so its lines are its own.
-    const lines = found.map((f) => said(f, side === "architecture" ? null : context)).filter((l) => l !== null);
+    const lines = linesOf(found, side, context);
     return lines.length ? `About ${SIDES[side]}:\n\n${fenced(lines.join("\n"))}` : `About ${SIDES[side]}: nothing.`;
   });
+}
+
+const some = (n: number, word: string) => (n ? [`${n} ${word}${n === 1 ? "" : "s"}`] : []);
+/** How much of what the checks found is in the copy, as "3 hints, 7 gaps"; what the screens leave out are gaps, as on their side. */
+export function countsOf({ findings, context }: Pick<Parts, "findings" | "context">): string {
+  const kept = (side: Side) => (findings[side] ?? []).filter((f) => linesOf([f], side, context).length);
+  const both = [...kept("model"), ...kept("architecture")];
+  return [...(["error", "warn", "info"] as const).flatMap((s) => some(both.filter((f) => f.severity === s).length, WORD[s])), ...some(kept("screens").length, "gap")].join(", ");
 }
 
 const tie = ({ name, context }: Tie) => `- ${name} (${context ? `context ${context}` : "outside any context"})`;

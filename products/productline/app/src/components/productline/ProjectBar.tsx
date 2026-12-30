@@ -10,6 +10,7 @@ import { LinkDialog } from "./LinkDialog";
 import { ModeButton } from "./ModeButton";
 import { ProjectsMenu, type OwnItems } from "./ProjectsMenu";
 import { useCopyLink } from "@/hooks/use-copy-link";
+import { useProjectCopy } from "@/hooks/use-project-copy";
 import type { ModelView } from "@/hooks/use-model-view";
 import type { ProjectFiles } from "@/hooks/use-project-files";
 import type { ProjectRow, ProjectTab, SavedState } from "@/hooks/use-project";
@@ -47,6 +48,7 @@ export function ProjectBar({ p, v, files, tight, downloads, more, practice }: { 
   // The project file holds every part, and a person must not send one that this app does not show (spec 099 FR-007).
   const toSend = MODEL_ONLY ? files.textFiles : files.projectFile;
   const link = useCopyLink(p, v, toSend);
+  const forAi = useProjectCopy(p, v);
   const [renaming, setRenaming] = useState<ProjectRow | null>(null);
   const [name, setName] = useState("");
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
@@ -83,6 +85,7 @@ export function ProjectBar({ p, v, files, tight, downloads, more, practice }: { 
           open: p.pick,
           create: p.newProject,
           copyLink: link.copy,
+          copyForAi: forAi?.ask,
           openFiles: files.choose,
           exportAll: files.exportAll,
           practice,
@@ -141,6 +144,7 @@ export function ProjectBar({ p, v, files, tight, downloads, more, practice }: { 
         </DialogContent>
       </Dialog>
       <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />
+      {forAi?.dialog}
       <LinkDialog state={link.dialog} onClose={link.close} onFile={toSend} />
     </div>
   );
