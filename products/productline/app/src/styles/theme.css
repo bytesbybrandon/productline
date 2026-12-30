@@ -425,3 +425,19 @@ button.al-demand:hover { color: #fff; border-color: #fff; }
 @media (max-width: 23rem) {
   [data-down] > [aria-hidden] { display: none; }
 }
+
+/* Forced colours replace every fill and turn a clear line solid. So what is chosen, or has the arrow keys, takes the system's own pair for that, and a button that was only a fill gets a line. */
+@media (forced-colors: active) {
+  :is(button:is([aria-pressed="true"], [aria-checked="true"]), label:has(> input[type="radio"]:checked), [role="tab"][aria-selected="true"], [role="option"]:is([aria-selected="true"], :focus), [role^="menuitem"]:focus) {
+    forced-color-adjust: none;
+    background: Highlight !important;
+    border-color: Highlight !important;
+    color: HighlightText !important;
+    & :not([role="switch"] > span) { background: none !important; color: inherit !important; }
+    &:is(:focus-visible, :has(> :focus-visible)) { outline: 2px solid Highlight !important; outline-offset: 2px !important; }
+  }
+  :is(a, button):is(.bg-primary, .bg-secondary, .bg-destructive) { border: 1px solid ButtonBorder; }
+  [role="switch"] > span { background: ButtonText; }
+  [role="switch"][aria-checked="true"] > span { background: HighlightText; }
+  .outline-none:not(:focus-visible) { outline-style: none; }
+}

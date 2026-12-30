@@ -85,6 +85,9 @@ function inputs(p, example) {
   return drawn.join('') + (used ? note(`Example from the scenario ${quote([example.scenario])}`) : '');
 }
 
+// A range is asked for as two values of its field's type.
+const filter = (f) => (f.type === 'range' ? ['from', 'to'].map((end) => input({ name: `${f.name} ${end}`, type: f.of, optional: f.optional })).join('') : input(f));
+
 const refusal = (r) => (r.message === null ? film(`${r.code} has no message`) : `<p class="g-error" role="alert">${esc(r.message)}</p>`);
 
 const refused = (p, state) => p.refusals.filter((r) => state === `reject:${r.code}`).map(refusal).join('');
@@ -151,7 +154,7 @@ function view(p, o) {
   const lag = p.async && o.state === `lag:${p.name}` ? '<p class="g-lag">Your last change is on its way. This will update shortly.</p>' : '';
   const title = `<h3>${esc(human(p.name))}</h3>`;
   // With its heading, before the filters: after them it reads as help for the last one.
-  return `<div class="g-head">${p.old ? `<div>${title}${note(p.old.text)}</div>` : title}${p.filters.map((f) => input(f)).join('')}</div>${lag}${rows(p, o)}`;
+  return `<div class="g-head">${p.old ? `<div>${title}${note(p.old.text)}</div>` : title}${p.filters.map(filter).join('')}</div>${lag}${rows(p, o)}`;
 }
 
 const indexes = new WeakMap();

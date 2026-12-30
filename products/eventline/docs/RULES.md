@@ -94,6 +94,7 @@ An `@accept` for a namespace that is not loaded is counted in `unchecked-namespa
 | [`trigger-name`](#trigger-name) | eventline | core | core | warn | triggers |
 | [`service-kind`](#service-kind) | eventline | core | core | warn | attributes |
 | [`repeated-attribute`](#repeated-attribute) | eventline | core | core | warn | attributes |
+| [`external-kind-conflict`](#external-kind-conflict) | eventline | core | core | warn | references |
 | [`worker-kind-conflict`](#worker-kind-conflict) | eventline | core | core | error | references |
 | [`flow-step`](#flow-step) | eventline | core | core | error | references |
 | [`ambiguous-name`](#ambiguous-name) | eventline | core | core | error | references |
@@ -132,6 +133,7 @@ An `@accept` for a namespace that is not loaded is counted in `unchecked-namespa
 | [`dependency-cycle`](#dependency-cycle) | eventline | core | core | info | order |
 | [`event-contract-mismatch`](#event-contract-mismatch) | eventline | core | core | warn | fields |
 | [`read-unknown-field`](#read-unknown-field) | eventline | core | core | warn | fields |
+| [`read-unknown-event`](#read-unknown-event) | eventline | core | core | warn | references |
 | [`unread-event`](#unread-event) | eventline | core | core | warn | references |
 | [`unknown-annotation`](#unknown-annotation) | eventline | core | core | warn | references |
 | [`unchecked-namespace`](#unchecked-namespace) | eventline | core | core | info | references |
@@ -139,6 +141,7 @@ An `@accept` for a namespace that is not loaded is counted in `unchecked-namespa
 | [`view-sources`](#view-sources) | eventline | core | eventmodeling | info | structure |
 | [`assumed-events`](#assumed-events) | eventline | core | eventmodeling | info | references |
 | [`unsourced-event-field`](#unsourced-event-field) | eventline | core | eventmodeling | info | fields |
+| [`unsourced-boundary-key`](#unsourced-boundary-key) | eventline | core | eventmodeling | info | fields |
 | [`unsourced-view-field`](#unsourced-view-field) | eventline | core | eventmodeling | info | fields |
 | [`slice-multiple-commands`](#slice-multiple-commands) | eventline | core | eventmodeling | info | slices |
 | [`slice-multiple-views`](#slice-multiple-views) | eventline | core | eventmodeling | info | slices |
@@ -706,6 +709,37 @@ write:
 
 ```text
 actor customer { auth: saml, tier: free }
+```
+
+### external-kind-conflict
+
+**A name is an external system and also an actor or service.**
+Severity: warn.
+Category: references.
+
+The external list of the system block names what your system depends on.
+A service is part of your own system, and an actor uses it.
+A name in two of these is drawn twice in the context diagram.
+Names are compared without regard to case.
+
+How to fix it: Keep one: the external list for a system you depend on or that pushes events to you, service Name for a part of your own system, actor Name for someone or something that uses it.
+
+Instead of:
+
+```text
+// counterexample
+system Shop {
+  external: stripe (payments)
+}
+service Stripe
+```
+
+write:
+
+```text
+system Shop {
+  external: stripe (payments)
+}
 ```
 
 ### worker-kind-conflict
@@ -1583,6 +1617,7 @@ The name before the colon is a field of the event, so a name it does not have ma
 A total names one too, after the dot in sum(paid*(id).amount).
 The argument window: is the time window and not a field.
 An event whose fields the model does not fully state is not checked, and neither is a name without a value.
+A filter, a parameter of a read model such as status? or amount?: range, is reported only when its name is close to a field.
 
 How to fix it: Fix the name, or add the field to the event.
 
@@ -1602,6 +1637,41 @@ user -> pay(id, status)
   --[default]--> [paid { id, status }]
 
 readmodel OpenPayments(id) = [paid*(id, status: "open")] => { id }
+```
+
+### read-unknown-event
+
+**A read names an event close to one the model has.**
+Severity: warn.
+Category: references.
+
+A command, a read model or a policy reads an event that nothing records or declares, and its name is close to an event of the model.
+A mistyped event never arrives, so a guard that counts it never matches.
+A name that is close to nothing is taken as a fact from outside.
+
+How to fix it: Write the name that was meant.
+When the event does come from outside, declare it with event name.
+
+Instead of:
+
+```text
+boundary Order(orderId)
+
+user -> pay(orderId) in Order(orderId)
+  on [order-payed*(orderId)]
+  --[count(order-payed) > 0]--> []
+  --[default]--> [order-paid { orderId }]
+```
+
+write:
+
+```text
+boundary Order(orderId)
+
+user -> pay(orderId) in Order(orderId)
+  on [order-paid*(orderId)]
+  --[count(order-paid) > 0]--> []
+  --[default]--> [order-paid { orderId }]
 ```
 
 ### unread-event
@@ -1732,6 +1802,38 @@ user -> addItem(cartId, sku) in Cart(cartId)
   --[default]--> [item-added { cartId, sku }]
 ```
 
+### unsourced-boundary-key
+
+**A command takes a set and decides in the boundary of one.**
+Severity: info.
+Category: fields.
+Origin: Event Modeling, [Completeness Check](https://eventmodeling.org/posts/what-is-event-modeling/#completeness-check).
+
+A command that takes orders and decides in Order(orderId) never says which order the decision is about.
+Only this case is reported: a parameter that is a set of the key by its name (orders, orderIds) or its type (list[Order]).
+A key that is only missing is not reported, because the server can give the id of something new and a session can give the user.
+
+How to fix it: List the things in a to-do read model and send the command once for each, with its key.
+When the whole set is one decision, decide in a boundary that holds the set.
+
+Instead of:
+
+```text
+boundary Order(orderId)
+
+user -> cancelLateOrders(orders) in Order(orderId)
+  --[default]--> [order-cancelled { orderId }]
+```
+
+write:
+
+```text
+boundary Order(orderId)
+
+user -> cancelOrder(orderId) in Order(orderId)
+  --[default]--> [order-cancelled { orderId }]
+```
+
 ### unsourced-view-field
 
 **A read model shows a field no event carries.**
@@ -1739,7 +1841,7 @@ Severity: info, warn with `--profile opinionated`.
 Category: fields.
 Origin: Event Modeling, [Completeness Check](https://eventmodeling.org/posts/what-is-event-modeling/#completeness-check).
 
-A read model is a fold over events, so every plain field must be in the payload of an event it projects from.
+A read model is a fold over events, so every plain field, also inside a nested { ... } or [{ ... }], must be in the payload of an event it projects from.
 Computed fields are exempt.
 A read model of an event whose fields the model does not state is not checked.
 For a declared event the payload is its field list and any field a recording computes.

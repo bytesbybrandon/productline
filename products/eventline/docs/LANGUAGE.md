@@ -79,6 +79,36 @@ user -> makeRequest(resourceId)
   ]
 ```
 
+#### `on` or `from`
+
+Ask of each thing a decision reads: if this changed just before the write, would the decision be wrong?
+
+| Answer | Read it with | Example |
+|---|---|---|
+| Yes | `on`, from the events | Is the show sold out? |
+| No, a slightly old value is fine | `from`, from a read model | Which tier does this user have? |
+| It needs both kinds | both | Count the requests with `on`, and read the limit of the tier with `from`. |
+| Nothing to decide | neither | Record a page view. |
+
+With `in Name(key)` or a tag query, a write also fails when what it read in `on` has changed since (see [Append conditions](#append-conditions)).
+
+```eventline
+actor user
+boundary RequestLimit(userId)
+event tier-assigned { userId, limit }
+readmodel UserTier(userId) = [tier-assigned*(userId)] => { limit: number }
+
+user -> makeRequest(userId, resourceId) in RequestLimit(userId)
+  on [request-logged*(userId, window: 60s)]
+  from [UserTier(userId) @eventual as tier]
+  --[count(request-logged) >= tier.limit]--> reject RATE_LIMITED
+  --[default]--> [request-logged { userId, resourceId }]
+```
+
+- "Does it exist already?" belongs in `on` (see [Absence checks](#absence-checks)).
+- Showing a caller their own write is no reason to read both ways: that is `@position` and `@awaits` (see [Read your own writes](#read-your-own-writes)).
+- What a policy reads with `from` may lag, so the command it starts checks again with `on`.
+
 #### Absence checks
 
 To decide on something that may not have happened yet, read it as a `*` fact and branch on its count:
@@ -608,12 +638,17 @@ context Billing {
 ```
 
 A context groups statements into a bounded context.
-Its attributes are `description`, `role` (`core` or `adapter`) and `publishes`, the events other contexts may rely on.
-Any other `key: value` line is kept, such as `infrastructure: Postgres`.
-`publishes` may take several lines, and a context several blocks: the events add up.
-When any other attribute is written twice in one block, the last one counts and [`repeated-attribute`](./RULES.md#repeated-attribute) says so.
+It is not a boundary: commands in several contexts can share one, and a context usually uses several.
 The `system` block stays outside any context.
-A context is not a boundary: commands in several contexts can share one, and a context usually uses several.
+
+| Attribute | What it states |
+|---|---|
+| `description` | What the context is for |
+| `role` | `core` or `adapter` |
+| `publishes` | The events other contexts may rely on; several lines, or several blocks of the context, add up |
+| any other, such as `infrastructure: Postgres` | Kept as written |
+
+When any attribute but `publishes` is written twice in one block, the last one counts ([`repeated-attribute`](./RULES.md#repeated-attribute)).
 
 #### Names in a context
 
@@ -1044,6 +1079,44 @@ readmodel Totals(accountId: id) = [invoice-opened*(accountId)] => { sum: number 
 ```
 
 `@query(returns, spec)` says how a read model is read: `returns` is `one`, `list` or `page` ([`query-returns`](./RULES.md#query-returns)), and `spec` is a line of plain words.
+With `list` or `page`, the fields between `=> {` and `}` describe one row, not the whole list.
+What is true of the whole list, such as its total, is a second read model with `returns=one`:
+
+```eventline
+actor customer
+
+customer -> placeOrder(orderId, customerId, amount: number)
+  --[default]--> [order-placed { orderId, customerId, amount }]
+
+readmodel Orders(customerId) = [order-placed*(customerId)] => { orderId, amount } @query(returns=page)
+
+readmodel OrderTotals(customerId) = [order-placed*(customerId)] => {
+  orders: count(order-placed*(customerId)),
+  amount: sum(order-placed*(customerId).amount)
+} @query(returns=one)
+```
+
+A parameter says which list is read, and a filter lets the reader narrow it:
+
+```eventline
+actor clerk
+
+clerk -> queuePayment(paymentId, payeeId, status, amount: number)
+  --[default]--> [payment-queued { paymentId, payeeId, status, amount }]
+
+readmodel Payments(payeeId, status?, amount?: range) = [payment-queued*(payeeId)] => { paymentId, status, amount } @query(returns=page)
+```
+
+| Written | Means |
+|---|---|
+| `payeeId` | The key, which the reader always gives |
+| `status?` | A filter on one value; left out, every row comes back |
+| `amount?: range` | A filter from one value to another, either of which may be left out |
+| `period: range` | The same, but the reader has to give it |
+
+A filter is not repeated between the brackets after `=`, which say what the read model holds.
+Its name may also be no field, such as `search?` or `limit?`; a name that is close to a field is reported as a typo ([`read-unknown-field`](./RULES.md#read-unknown-field)).
+
 `@projection` marks a read model that other parts of the model read and no screen shows ([`projection-trigger`](./RULES.md#projection-trigger)).
 A command guard should not read a field of a `list` or `page` read, because one key finds a set of rows ([`list-read-guard`](./RULES.md#list-read-guard)).
 
@@ -1129,6 +1202,7 @@ readmodel Orders(orderId) = [order-placed*(orderId)] => { status: text }
 A command that an outside system issues can arrive twice.
 `@dedupe(scanId)` on the command, read model or policy that consumes it names the field that tells a repeat from a new one.
 `@correlate(parcelRef)` names the field that ties the fact to something in your system.
+For a command of your own that a caller sends again, see [Surviving a retry](./CONSISTENCY.md#surviving-a-retry).
 Both can list several names ([`translation-no-dedupe`](./RULES.md#translation-no-dedupe), under `opinionated`).
 
 ### Accepting a finding, and open questions

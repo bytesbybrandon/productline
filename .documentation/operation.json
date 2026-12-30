@@ -1,23 +1,30 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "000e0454a85cf489f91c184b7c960fcb6c0ca53f0516fed3b1ac5f7152627f2a",
-  "source_fingerprint": "212c925c093043fea3077ade9d1d5b23d9d1ddfe96944ce66e568fb65ba5af67",
-  "checkpoint_hash": "8f54e1b005a32cdf70eca778b33066458854adfa70d979df031e5b762239820e",
+  "plan_hash": "932930b1fcba6015b53b219050375f4387c89a4c1e6a2e1b7fefda9476aa21bc",
+  "source_fingerprint": "e2b715309f98fd502713934e41d8ae5f509f7ec1a34d5add0bbfb79703936936",
+  "checkpoint_hash": "49bd1bc9b986a9f32168ee566872b8b1620482968e210885c6ebfe96f7037aae",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/eventline/docs/LANGUAGE.md",
+      "path": "specs/071-productline-app-shell/spec.md",
       "status": "completed",
-      "output_hash": "39734cba2aaf6a82485b949be285d0d37519d78ff1ed1d5e8596b77dc42b58b8"
+      "output_hash": "a5f46a21d692349fb1dad71ba7a72a91ba35f502debd584ad6dc75155381cb77"
     },
     {
       "id": "OP-002",
       "type": "edit",
-      "path": "products/eventline/docs/TWITTER-TRANSLATION.md",
+      "path": "products/archline/specs/010-archline-ui/spec.md",
       "status": "completed",
-      "output_hash": "12636fa67d8c69e54305ccd3b7905e85ade8d1146ba22cc08ce04bf8ef64d4bc"
+      "output_hash": "432c8638c6ccff6ef33f8a7e0ac8d9a69d7e3458dabd686fc88f1dec00511e8f"
+    },
+    {
+      "id": "OP-003",
+      "type": "edit",
+      "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
+      "status": "completed",
+      "output_hash": "c1efba1425a41e3eea52005b95287228415ab5e2511c6b8867e85d240bf6aced"
     }
   ]
 }

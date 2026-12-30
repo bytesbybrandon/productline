@@ -1032,6 +1032,11 @@ test('repeats: counts, Mermaid and DOT see one element each', () => {
   assert.ok(g.edges.some((e) => e.from === 'view:TierLimit' && e.to === 'cmd:makeRequest' && e.style === 'dashed'));
 });
 
+test('#370: a range is printed as one on the board, since it is not asked for as one value', () => {
+  const svg = render(parse('user -> pay(id, amount)\n  --[default]--> [paid { id, amount }]\nreadmodel Payments(id, status?: text, amount?: range, period: range) = [paid*(id)] => { id, amount }\n'), 'eventmodel');
+  assert.ok(svg.includes('Payments(id, status?, amount?: range, period: range)'));
+});
+
 test('a model without a system goes by the name its caller gives, and by each diagram\'s own word without one (#476)', () => {
   const text = 'context Shop {\n  user -> buy(id)\n    --[default]--> [bought { id }]\n}\nflow Buying { buy, bought }\n';
   const model = parse(text);
