@@ -28,15 +28,16 @@ context Billing {
 
   readmodel InvoiceStatus(invoiceId: id) = [invoice-opened(invoiceId), invoice-refunded*(invoiceId)] => { state: text }
 
-  readmodel OverdueInvoices(accountId: id) = [invoice-opened*(accountId)] => { invoiceId: id, daysLate: number }
+  // A reminder takes the account off this list for a week.
+  readmodel OverdueInvoices(accountId: id) = [invoice-opened*(accountId), reminder-sent*(accountId, window: 7d)] => { invoiceId: id, daysLate: number }
 
   every 1 hours
     from [OverdueInvoices(accountId) @fresh<5m>]
     -> reminder-sender -> sendReminder(accountId)
 
   reminder-sender -> sendReminder(accountId: id) @append(reminder-sent)
-    on [reminder-sent*(accountId, window: 1d)]
-    --[a reminder went out in the last day]--> reject ALREADY_REMINDED
+    on [reminder-sent*(accountId, window: 7d)]
+    --[a reminder went out in the last 7 days]--> reject REMINDED_THIS_WEEK
     --[default]--> [reminder-sent { accountId }]
 }
 
@@ -50,6 +51,6 @@ context Notifications {
 
   mailer -> sendInvoiceEmail(invoiceId: id) @append(invoice-email-sent)
     on [invoice-email-sent*(invoiceId)]
-    --[the email was sent before]--> reject ALREADY_SENT
+    --[the email for this invoice was sent before]--> reject ALREADY_SENT
     --[default]--> [invoice-email-sent { invoiceId }]
 }
