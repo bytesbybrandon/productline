@@ -134,7 +134,7 @@ The licence itself stays the same, FSL-1.1-MIT.
 | 4, new names of the sets | Done, in today's app too |
 | 8, productline takes release A | Done, so the switch no longer waits for it: the landing page and the new app know the same sets, and `&p=` in "Open in the app" means the same in both |
 | 9, a chosen set survives a reload | Done in both apps. The new app has productline's way |
-| 10, the start set | Done in the landing page and today's app. productline's comes with [#520](https://github.com/bytesbybrandon/productline/pull/520), **and the switch waits for that**: until then a link without `&p=` means Event Modeling on the landing page and Language in the shared code |
+| 10, the start set | Done in the landing page, in today's app and, with [#520](https://github.com/bytesbybrandon/productline/pull/520), in productline. A link without `&p=` means Event Modeling in all of them, and the new app has productline's |
 
 Nothing of it is left to do in today's app, so the two lanes build nothing twice.
 
@@ -151,7 +151,7 @@ Nothing of it is left to do in today's app, so the two lanes build nothing twice
 | 3 | The shared code is given its sides, its menu's items and its words | 2 | Nothing: productline's suite passes unchanged |
 | 4 | The eventline build with its look, its links, the last model, its suite and its ceilings | 3 | Nothing on the public site; `npm run dev` shows it |
 | 5 | Practice in the shared code, shown in eventline's build | 4, and spec 096's first three questions | The same |
-| 6 | **The switch**: the published copy, and the words that name the app | 5, the walk of FR-014, the measurement on a phone profile, #520, and the owner's look at the running build | The new app |
+| 6 | **The switch**: the published copy, and the words that name the app | 5, the walk of FR-014, the measurement on a phone profile, and the owner's look at the running build | The new app |
 | 7 | The deletion | 6, some days on the public site without a report of a lost model | Nothing |
 
 6 changes few files and is taken back by reverting one pull request.
