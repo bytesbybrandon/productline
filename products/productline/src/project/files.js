@@ -78,10 +78,29 @@ export function readFiles(files, { parse }) {
   };
 }
 
+// What a finished attempt's model does not say, as text beside it (spec 099, practice PR-011).
+function reviewText({ name, practice }, prompts) {
+  const { promptId, startedAt, elapsedSeconds = 0, covered = [], notes = '' } = practice;
+  const prompt = prompts.find((p) => p.id === promptId);
+  const met = prompt?.requirements.filter((r) => covered.includes(r.id)) ?? [];
+  return [
+    `Practice: ${prompt?.title ?? name}`,
+    `Date: ${new Date(startedAt).toDateString()}`,
+    `Time used: ${Math.floor(elapsedSeconds / 60)}${prompt ? ` of ${prompt.minutes}` : ''} minutes`,
+    '',
+    ...(prompt ? [`Requirements covered: ${met.length} of ${prompt.requirements.length}`, ...met.map((r) => `- ${r.text}`)] : ['The prompt for this attempt is no longer available.']),
+    '',
+    'Notes:',
+    notes,
+    '',
+  ].join('\n');
+}
+const isReviewed = (r) => r.practice?.status === 'finished' && typeof r.practice.promptId === 'string';
+
 // "Export all" (spec 084 FR-031 to FR-033): each project's file in `folder` and its text files in text/, under one base name
 // that no other project has, compared as a file system without case does. `unreadable` names those whose project part
-// this version cannot read: their file holds it as it is stored.
-export function exportFiles(records, folder = 'projects') {
+// this version cannot read: their file holds it as it is stored. `prompts` are practice's, for the finished attempts.
+export function exportFiles(records, folder = 'projects', prompts = []) {
   const used = new Set();
   const key = (base) => base.normalize('NFC').toLowerCase();
   const unreadable = [];
@@ -94,6 +113,7 @@ export function exportFiles(records, folder = 'projects') {
     const readable = !whole.project || checkProject(whole.project).ok;
     if (!readable) unreadable.push(r.name);
     const texts = cliFiles(readable ? whole : { ...whole, project: undefined });
+    if (isReviewed(r)) texts.push({ name: `${stem}.txt`, text: reviewText(r, prompts) });
     return [{ name: `${folder}/${base}.productline.json`, text: projectFile(whole).text }, ...texts.map((f) => ({ name: `text/${base}${f.name.slice(stem.length)}`, text: f.text }))];
   });
   return { files, unreadable };
