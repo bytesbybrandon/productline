@@ -137,7 +137,7 @@ code, pre, kbd { font-family: var(--sc-font-mono); font-variant-ligatures: none;
 .pf-asof { font-family: var(--sc-font-mono); font-size: var(--sc-t-xs); color: var(--sc-ink-soft); font-variant-numeric: tabular-nums; min-width: 9ch; text-align: right; }
 .pf-asof.is-live::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--sc-accent); margin-right: 0.6ch; vertical-align: 0.05em; animation: live-dot 1.6s var(--sc-ease-in-out) infinite; }
 @keyframes live-dot { 50% { opacity: 0.25; } }
-.btn--go[hidden], .pf-lane__cue[hidden] { display: none; }
+.pf-lane__cue[hidden] { display: none; }
 .pf-lane__view {
   position: relative; height: 12.5rem; contain: paint; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none;
   border-block: 1px solid var(--sc-hairline);

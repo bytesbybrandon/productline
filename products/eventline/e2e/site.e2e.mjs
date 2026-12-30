@@ -1,0 +1,36 @@
+// eventline's landing page and app in a real browser. Run after `npx playwright install chromium`: node --test products/eventline/e2e/site.e2e.mjs
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const { serve } = createRequire(import.meta.url)('../../../scripts/a11y.js');
+const server = http.createServer(serve(fileURLToPath(new URL('../site', import.meta.url)), '/'));
+let browser;
+before(async () => { await new Promise((done) => server.listen(0, '127.0.0.1', done)); browser = await chromium.launch(); });
+after(async () => { await browser.close(); server.close(); });
+
+for (const page of ['/', '/app/']) for (const width of [1280, 390]) {
+  test(`a link with .btn looks like the buttons beside it, and hidden still hides, on ${page} at ${width} px (#544)`, async () => {
+    const tab = await browser.newPage({ viewport: { width, height: 800 }, reducedMotion: 'reduce' });
+    await tab.goto(`http://127.0.0.1:${server.address().port}${page}`);
+    await tab.evaluate(() => document.fonts.ready);
+    const links = await tab.locator('a.btn').filter({ visible: true }).evaluateAll((all) => all.map((a) => {
+      const box = a.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(a);
+      const text = range.getBoundingClientRect();
+      return { name: a.textContent, above: text.top - box.top, below: box.bottom - text.bottom, line: getComputedStyle(a).textDecorationLine };
+    }));
+    assert.ok(links.length, 'no a.btn to look at');
+    for (const { name, above, below, line } of links) {
+      assert.ok(Math.abs(above - below) <= 3, `${name}: ${above} px above and ${below} px below`);
+      assert.equal(line, 'none', name);
+    }
+    const shown = await tab.locator('.btn').evaluateAll((all) => all.filter((b) => { b.hidden = true; return getComputedStyle(b).display !== 'none'; }).map((b) => b.id || b.textContent));
+    assert.deepEqual(shown, [], 'shown with hidden');
+    await tab.close();
+  });
+}
