@@ -2,6 +2,7 @@
 // is saved as its eventline text and translated again on opening, with the parser passed in (spec 009 B10, #229).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { encodeDocument, decodeDocument, encodeShare, decodeShare } from '../src/adapters/document-codec.js';
 import { initialState, DOC_VERSION } from '../src/domain/decider.js';
 import { MODULES } from '../src/domain/arch/extension.js';
@@ -132,4 +133,15 @@ test('spec 006 US3: a share link that is not base64 stays document-unreadable, s
 test('spec 006 US3: a share link holding a bad document gets the document\'s own rejection', () => {
   const text = JSON.stringify({ ...JSON.parse(encodeDocument(initialState())), mode: 'eda' });
   assert.equal(decodeShare(btoa(text)).error.message, decodeDocument(text).error.message);
+});
+
+// Never made again: it is what archline-axi 0.1.0 saved. A new DOC_VERSION needs an upgrade step that opens it (#465).
+test('a design saved by release 0.1.0 opens as it was saved', () => {
+  const text = fs.readFileSync(new URL('./fixtures/saved-0.1.0.json', import.meta.url), 'utf8');
+  const saved = JSON.parse(text);
+  const opened = decodeDocument(text, { parse });
+  assert.equal(opened.ok, true, opened.error?.message);
+  const now = JSON.parse(encodeDocument(opened.value));
+  for (const part of ['arch', 'source', 'positions', 'history']) assert.deepEqual(now[part], saved[part], part);
+  assert.equal(saved.history.length, 3);
 });
