@@ -249,3 +249,31 @@ test("a processor above the command that it sends is one box: found, chosen on A
   await finder.press("Enter");
   await expect.poll(() => selected(page)).toEqual(["actor:ship"]);
 });
+
+test("each sender of one command is found, and chosen on Architecture, by its own box (#502)", async ({ page }) => {
+  const text = `actor clerk
+actor manager
+context Rooms {
+  clerk -> addRoom
+    --> [room-added]
+  manager -> addRoom
+    --> [room-added]
+  Manager -> addRoom
+    --> [room-added]
+}
+`;
+  await withArchitecture(page, text);
+  const finder = page.getByRole("combobox", { name: "Find a name" });
+  for (const [name, id] of [["manager", "actor:addRoom@manager"], ["clerk", "actor:addRoom"]]) {
+    await side(page, "Architecture");
+    await nodeNamed(page, name).click();
+    await expect(traced(page)).toHaveText(name);
+    await side(page, "Model");
+    await expect.poll(() => selected(page)).toEqual([id]);
+  }
+  for (const [name, id] of [["manager", "actor:addRoom@manager"], ["clerk", "actor:addRoom"], ["Manager", "actor:addRoom@manager"]]) {
+    await finder.fill(name);
+    await finder.press("Enter");
+    await expect.poll(() => selected(page)).toEqual([id]);
+  }
+});

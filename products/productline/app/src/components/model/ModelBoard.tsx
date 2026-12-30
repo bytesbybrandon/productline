@@ -29,7 +29,7 @@ const zoomOf = (v: ModelView, scale: number) => ({
   fit: (mode: Zoom) => v.change({ zoom: v.zoom === mode ? 1 : mode }),
 });
 
-/** The zoom bar, over the bottom of the drawing as on Architecture. board.css takes it away where the drawing is very low. */
+/** The zoom bar. board.css puts it over the bottom of the drawing as on Architecture, but not where that is very low, or beside the line under a drawing that stands above the text. */
 function ZoomBar({ v, scale }: { v: ModelView; scale: number }) {
   const zoom = zoomOf(v, scale);
   const by = (label: string, step: number, icon: React.ReactNode) => (
@@ -288,6 +288,7 @@ export function ModelBoard({ engine, model, error, v, places, badges, onOpen, on
             <BoardCanvas
               key={drawnAt}
               svg={svg}
+              diagram={kind}
               light={theme === "light"}
               selected={v.selected}
               zoom={v.zoom}

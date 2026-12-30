@@ -273,7 +273,7 @@ test("Download SVG saves what the engine draws with the current choices, without
     await tab(page, name).click();
     const [download] = await Promise.all([page.waitForEvent("download"), pressOption(page, "Download SVG")]);
     expect(download.suggestedFilename()).toBe(file);
-    expect(fs.readFileSync(await download.path(), "utf8")).toBe(engine.render(engine.parse(both), kind, "svg", "dark", { showUnused: false, profile: "core" }));
+    expect(fs.readFileSync(await download.path(), "utf8")).toBe(engine.render(engine.parse(both), kind, "svg", "dark", { showUnused: false, profile: "eventmodeling" }));
   }
 });
 
@@ -294,8 +294,8 @@ for (const [width, height, hasTouch] of [[1280, 800, false], [768, 1024, true], 
   });
 }
 
-test("on a very low drawing the zoom is in the menu, which stays open for more steps", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 640 });
+test("on a very low drawing beside the text the zoom is in the menu, which stays open for more steps", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 400 });
   await open(page);
   await expect(page.getByRole("group", { name: "Zoom" })).toBeHidden();
   const menu = await options(page);
@@ -334,4 +334,90 @@ test("on a phone as low as 640 px a drawing that is behind keeps most of its roo
   await modelText(page).fill(`${both}\nUser -> \n`);
   await expect(page.getByTestId("board-status")).toContainText("Behind");
   expect(await height()).toBeGreaterThan(0.75 * before);
+  await expect(await options(page)).toContainText("Zoom in"); // its buttons have no room then
 });
+
+// Issue 503: above the text nothing lies over the drawing, and nothing jumps; 900 px is the first width with the text beside it.
+for (const mode of ["light", "dark"]) {
+  for (const [width, hasTouch] of [[390, true], [390, false], [320, true], [320, false], [899, false]] as const) {
+    test.describe(`${width} px${hasTouch ? " by touch" : ""} in ${mode}`, () => {
+      test.use({ viewport: { width, height: 844 }, hasTouch, isMobile: hasTouch });
+      test("the zoom buttons stand beside the line under the drawing, which keeps its size at every press", async ({ page }) => {
+        test.slow();
+        await page.addInitScript((m) => localStorage.setItem("productline.v1.ui.mode", m), mode);
+        await open(page, example("rate-limiter.dsl"));
+        const [bar, line] = [page.getByRole("group", { name: "Zoom" }), page.getByTestId("trace")];
+        const places = async () => [await board(page).boundingBox(), await bar.boundingBox()];
+        const before = await places();
+        const [pane, tools] = before as { x: number; y: number; width: number; height: number }[];
+        await expect(line).toHaveText(hasTouch ? "Press a box to find its lines." : "Point at a box to trace its lineage. Press it to find its lines.");
+        expect(tools.y).toBeGreaterThanOrEqual(pane.y + pane.height);
+        expect(tools.x + tools.width).toBeCloseTo(pane.x + pane.width, 0);
+        for (const name of ["Zoom out", "Zoom in"]) {
+          const b = (await button(page, name).boundingBox())!;
+          expect(Math.min(b.width, b.height), name).toBeGreaterThanOrEqual(hasTouch ? 44 : 32);
+        }
+        for (const el of await board(page).locator(".nd:not([data-of])").all()) {
+          await el.evaluate((e) => e.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+          await expect(line).toContainText(" is a");
+          expect(await places()).toEqual(before);
+          const said = (await line.boundingBox())!;
+          expect(said.y).toBeGreaterThanOrEqual(pane.y + pane.height);
+          expect(said.x + said.width).toBeLessThanOrEqual(tools.x);
+          expect(said.height).toBeLessThanOrEqual(40);
+          expect((await place(page)).page).toBe(0);
+        }
+        await board(page).locator(".nd").last().focus();
+        for (const name of ["Zoom out", "Zoom in"]) {
+          await page.keyboard.press("Tab");
+          await expect(button(page, name)).toBeFocused();
+        }
+        const was = (await size(page)).scale;
+        await page.keyboard.press("Enter");
+        expect((await size(page)).scale / was).toBeCloseTo(1.25, 2);
+      });
+    });
+  }
+}
+
+test("from 900 px the zoom bar lies over the drawing, as on Architecture", async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 844 });
+  await open(page);
+  const [pane, bar] = [(await board(page).boundingBox())!, (await page.getByRole("group", { name: "Zoom" }).boundingBox())!];
+  expect(bar.y + bar.height).toBeLessThan(pane.y + pane.height);
+  expect(Math.abs(bar.x + bar.width / 2 - pane.x - pane.width / 2)).toBeLessThan(1);
+});
+
+for (const [width, height] of [[844, 390], [667, 375]] as const) {
+  test.describe(`${width} by ${height} px, a phone held sideways`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
+    test("the drawing has room, and nothing under it overlaps, also while it is behind the text", async ({ page }) => {
+      await open(page);
+      const [bar, line, below] = [page.getByRole("group", { name: "Zoom" }), page.getByTestId("trace"), details(page)];
+      /** The drawing's height; what stands under it, from top to bottom, starts where the one above it ends. */
+      const room = async () => {
+        const pane = (await board(page).boundingBox())!;
+        const next = (await below.boundingBox())!;
+        for (const part of [line, bar]) {
+          if (!(await part.isVisible())) continue;
+          const b = (await part.boundingBox())!;
+          expect(b.y).toBeGreaterThanOrEqual(pane.y + pane.height);
+          expect(b.y + b.height).toBeLessThanOrEqual(next.y);
+        }
+        expect(next.y).toBeGreaterThanOrEqual(pane.y + pane.height);
+        expect((await modelText(page).boundingBox())!.y).toBeGreaterThanOrEqual(next.y + next.height);
+        expect((await place(page)).page).toBe(0);
+        return pane.height;
+      };
+      const before = await room();
+      expect(before).toBeGreaterThanOrEqual(160);
+      await expect(bar).toBeVisible();
+      await box(page, "cmd:openInvoice").tap();
+      await expect(line).toContainText("openInvoice");
+      expect(await room()).toBe(before);
+      await modelText(page).fill(`${both}\nUser -> \n`);
+      await expect(page.getByTestId("board-status")).toContainText("Behind");
+      expect(await room()).toBe(before);
+    });
+  });
+}

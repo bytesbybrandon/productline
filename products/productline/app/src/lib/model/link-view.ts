@@ -1,7 +1,7 @@
 // What a link says after the project: eventline's &d=, &n=, &links=1 and &p=, and productline's &c= and &side= (spec 084 FR-005).
 import { DIAGRAMS, type Diagram } from "./board-view.ts";
 import { EVERYTHING, OVERVIEW, type Shown } from "./contexts-view.ts";
-import { PROFILES, type Profile } from "./findings.ts";
+import { PROFILES, START, type Profile } from "./findings.ts";
 
 export interface LinkView {
   diagram: Diagram;
@@ -27,7 +27,7 @@ export function writeLinkView({ diagram, selected, links, profile, part }: Parti
   if (selected) view += `&n=${encodeURIComponent(selected)}`;
   if (links) view += "&links=1";
   if (part !== undefined) view += `&c=${wordOf(part)}`;
-  if (profile && profile !== "core") view += `&p=${profile}`;
+  if (profile && profile !== START) view += `&p=${profile}`;
   return side ? `${view}&side=${encodeURIComponent(side)}` : view;
 }
 
