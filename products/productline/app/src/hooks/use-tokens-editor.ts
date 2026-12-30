@@ -10,6 +10,8 @@ export function useTokensEditor(model: number, pane: { hidden: boolean; hide: (o
   const away = pane.hidden || open;
   /** The text in the editor is not applied, because it has a problem. */
   const unapplied = useRef(false);
+  /** The button that opened it, which gets the focus back. */
+  const by = useRef("edit-look");
   useEffect(() => {
     if (!open) return;
     const leaving = (e: BeforeUnloadEvent) => { if (unapplied.current) e.preventDefault(); };
@@ -26,13 +28,17 @@ export function useTokensEditor(model: number, pane: { hidden: boolean; hide: (o
     out: away || playing,
     unapplied,
     show: () => {
-      pane.hide(false);
-      setAt(model);
+      by.current = document.activeElement?.id === "tokens-button" ? "tokens-button" : "edit-look";
+      flushSync(() => {
+        pane.hide(false);
+        setAt(model);
+      });
+      document.getElementById("tokens-text")?.focus(); // it can be open already, and out of sight on a phone
     },
     close: () => {
       flushSync(() => setAt(null));
-      // The button is there only in the full design.
-      (document.getElementById("tokens-button") ?? document.querySelector<HTMLElement>("[aria-controls=model-pane], .pane-toggle"))?.focus();
+      // The tokens menu is there only in the full design.
+      (document.getElementById(by.current) ?? document.getElementById("edit-look"))?.focus();
     },
     /** Closes it without a press on it, for the text that has to be seen. */
     leave: () => setAt(null),

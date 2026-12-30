@@ -33,6 +33,7 @@
   .menu__acts .btn { padding: 0 0.8rem; font-size: 0.9375rem; }
   .menu p { margin-top: 0.5rem; font-size: 0.875rem; color: var(--soft); }
   .menu h2 { margin: 1rem 0 0.3rem; font-size: 0.9375rem; font-weight: 700; }
+  .menu h2:first-child { margin-top: 0; }
   .menu ul { margin: 0; padding: 0; }
   .menu li { display: flex; align-items: center; gap: 0.5rem; border-top: 1px solid var(--rule); list-style: none; }
   #tokens-menu li { display: list-item; border: 0; margin: 0.3rem 0 0 1.1rem; font-size: 0.875rem; list-style: disc; overflow-wrap: anywhere; }
