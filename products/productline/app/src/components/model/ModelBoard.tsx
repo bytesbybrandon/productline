@@ -11,6 +11,7 @@ import type { Places } from "@/components/model/use-places";
 import type { Profile } from "@/lib/model/findings";
 import billing from "@/examples/frontline/billing.dsl?raw";
 import start from "@/examples/start.dsl?raw";
+import { later } from "@/hooks/use-later";
 import { useNames } from "@/hooks/use-names";
 import { useMode } from "@/hooks/use-mode";
 import { useChoice, type ModelView } from "@/hooks/use-model-view";
@@ -19,6 +20,7 @@ import type { Box } from "@/lib/model/board-lines";
 import { diagramsOf, engineOptions, fileName, isEmpty, shownDiagram, type Diagram, type Drawable } from "@/lib/model/board-view";
 import { limit, STEP, zoomWords, type Zoom } from "@/lib/model/board-zoom";
 import { EVERYTHING, OVERVIEW, type Shown } from "@/lib/model/contexts-view";
+import { loadTimeline } from "@/lib/timeline-stub";
 
 const NO_LINKS = "Only when everything is drawn: choose Everything in the Context list first.";
 const FITS = [["fit", "Fit"], ["width", "Fit width"], ["height", "Fit height"]] as const;
@@ -165,6 +167,26 @@ function Notices({ behind, drawn, told }: { behind?: string | null; drawn: boole
   );
 }
 
+const useTimeline = later(loadTimeline, "the timeline couldn't be loaded");
+
+/** In the drawing's place while the timeline's own code is on its way, which is asked for when it is first drawn. */
+function Unloaded({ onLoaded }: { onLoaded: () => void }) {
+  const [timeline, retry] = useTimeline();
+  useEffect(() => {
+    if (typeof timeline === "object") onLoaded();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timeline]);
+  if (timeline !== "failed") return <p role="status" className="mp-note text-sm text-muted-foreground">Loading the timeline.</p>;
+  return (
+    <div role="alert" className="mp-note text-sm">
+      <p>The timeline did not load.</p>
+      <Button size="sm" className="mt-2 rounded-xl" onClick={retry}>
+        Try again
+      </Button>
+    </div>
+  );
+}
+
 interface Asked {
   engine: DrawingEngine;
   model: Drawable | null;
@@ -178,20 +200,24 @@ interface Asked {
 
 /** The engine's drawing of what is asked for: its SVG, why the engine refused, or what to say when there is none of it. */
 function useRendered({ engine, model, kind, theme, loose, shown, links, profile }: Asked) {
-  const drawing = useMemo((): { svg?: string; refused?: string; none?: string } => {
+  const [loads, setLoads] = useState(0);
+  const drawing = useMemo((): { svg?: string; refused?: string; none?: string; unloaded?: boolean } => {
     if (!model || isEmpty(model) || shown === OVERVIEW) return { svg: "" };
     try {
       return { svg: engine.render(model, kind, "svg", theme, engineOptions(loose, shown, links, profile)) };
     } catch (e) {
       const { code, message } = e as { code?: string; message: string };
+      if (code === "NOT_LOADED") return { svg: "", unloaded: true };
       return code === "NO_FLOWS" ? { svg: "", none: message } : { refused: message };
     }
-  }, [engine, model, kind, theme, loose, shown, links, profile]);
+    // `loads` draws again once the timeline's code is there.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [engine, model, kind, theme, loose, shown, links, profile, loads]);
   // The last drawing that worked stays when the engine refuses a model that was read.
   const [last, setLast] = useState("");
   if (drawing.svg !== undefined && drawing.svg !== last) setLast(drawing.svg);
   const svg = drawing.svg ?? last;
-  return { svg, refused: drawing.refused, none: drawing.none };
+  return { svg, refused: drawing.refused, none: drawing.none, unloaded: drawing.unloaded, onLoaded: () => setLoads((n) => n + 1) };
 }
 
 interface Props {
@@ -218,9 +244,9 @@ interface Props {
  * # Performance & Risk Budget
  * - Tier: P2 (app view)
  * - Complexity: O(M) per new model or choice, where M = its size: the engine's render; O(1) otherwise
- * - Cyclomatic Complexity (CC): 14 measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 15 measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e drawing.spec.ts, drawing-tools.spec.ts and contexts.spec.ts reach each branch; target >= 70%
- * - CRAP Score: 14.0 at full coverage; threshold <= 25
+ * - CRAP Score: 15.0 at full coverage; threshold <= 25
  * - Caching: the drawing, on the model and the choices
  */
 export function ModelBoard({ engine, model, error, v, places, badges, onOpen, onFind, onDrawn, onPress, onStart }: Props) {
@@ -232,12 +258,12 @@ export function ModelBoard({ engine, model, error, v, places, badges, onOpen, on
   const [scale, setScale] = useState(1);
   const kind = shownDiagram(v.diagram, model);
   const theme = light ? (light === "on" ? "light" : "dark") : mode;
-  const { svg, refused, none } = useRendered({ engine, model, kind, theme, loose: loose === "on", shown, links: v.links, profile: v.profile });
+  const { svg, refused, none, unloaded, onLoaded } = useRendered({ engine, model, kind, theme, loose: loose === "on", shown, links: v.links, profile: v.profile });
   const [names, askNames] = useNames(model);
   // With nothing drawn there is no box to select. The canvas reports the rest.
   useEffect(() => {
-    if (!svg) onDrawn([]);
-    // Only when the drawing goes.
+    if (!svg && !unloaded) onDrawn([]);
+    // Only when the drawing goes, not while the timeline's code is on its way.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [svg]);
   const behind = error ?? refused;
@@ -284,7 +310,9 @@ export function ModelBoard({ engine, model, error, v, places, badges, onOpen, on
         <ContextOverview rows={rows} onOpen={onOpen} />
       ) : (
         <TabsContent value={kind} tabIndex={-1} className="mb-panel mt-0">
-          {svg ? (
+          {unloaded ? (
+            <Unloaded onLoaded={onLoaded} />
+          ) : svg ? (
             <BoardCanvas
               key={drawnAt}
               svg={svg}

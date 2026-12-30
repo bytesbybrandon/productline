@@ -19,9 +19,9 @@ const size = (page: Page) => board(page).evaluate((el) => {
   return { w: r.width, h: r.height, scale: r.width / svg.viewBox.baseVal.width, pane: [el.clientWidth, el.clientHeight - parseFloat(getComputedStyle(el).paddingBottom)] }; // less the zoom bar's room
 });
 
-test("each diagram can be chosen, and Left and Right move between the four", async ({ page }) => {
+test("each diagram can be chosen, and Left and Right move between them", async ({ page }) => {
   await open(page);
-  for (const [name, id] of [["Context", "sys"], ["Context map", "ctx:Billing"], ["Flows", "flow:Refund:1"], ["Event model", "cmd:openInvoice"]]) {
+  for (const [name, id] of [["Timeline", "cmd:openInvoice"], ["Context", "sys"], ["Context map", "ctx:Billing"], ["Flows", "flow:Refund:1"], ["Event model", "cmd:openInvoice"]]) {
     await tab(page, name).click();
     await expect(box(page, id)).toBeAttached();
     await expect(tab(page, name)).toHaveAttribute("aria-selected", "true");
@@ -31,6 +31,25 @@ test("each diagram can be chosen, and Left and Right move between the four", asy
   await expect(box(page, "flow:Refund:1")).toBeAttached();
   await tab(page, "Flows").press("ArrowRight");
   await expect(box(page, "cmd:openInvoice")).toBeAttached();
+});
+
+test("the timeline's own code is asked for when it is first drawn, also by a link, and again after a failure", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (r) => void (/\/timeline-(?!stub)[^/]*\.js$/.test(r.url()) && asked.push(r.url())));
+  let blocked = true;
+  await page.route(/\/timeline-(?!stub)[^/]*\.js(\?.*)?$/, (route) => (blocked ? route.abort() : route.continue()));
+  await seed(page, [record("a", both)], "#project=a");
+  await expect(box(page, "cmd:openInvoice")).toBeAttached();
+  expect(asked).toEqual([]);
+  await tab(page, "Timeline").click();
+  await expect(page.getByRole("alert").filter({ hasText: "The timeline did not load." })).toBeVisible();
+  blocked = false;
+  await button(page, "Try again").click();
+  await expect(box(page, "cmd:openInvoice")).toBeAttached();
+  await page.goto("about:blank");
+  await seed(page, [record("a", both)], "#project=a&d=timeline&n=cmd:refundInvoice");
+  await expect(tab(page, "Timeline")).toHaveAttribute("aria-selected", "true");
+  await expect.poll(() => selected(page)).toEqual(["cmd:refundInvoice"]);
 });
 
 test("a diagram the model has nothing for says what to write, and leaves when its last part goes", async ({ page }) => {
@@ -64,7 +83,7 @@ for (const [width, small] of [[1280, false], [390, false], [1280, true]] as cons
   test(`each diagram${small ? " of a small model" : ""} opens at Fit height at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await open(page, small ? "User -> open(id)\n  --[default]--> [opened { id }]\n" : both);
-    for (const name of small ? ["Event model", "Context"] : ["Event model", "Context", "Context map", "Flows"]) {
+    for (const name of small ? ["Event model", "Timeline", "Context"] : ["Event model", "Timeline", "Context", "Context map", "Flows"]) {
       await tab(page, name).click();
       await expect(tab(page, name)).toHaveAttribute("aria-selected", "true");
       await atFitHeight(page);
@@ -269,7 +288,7 @@ test("Download SVG saves what the engine draws with the current choices, without
   await open(page);
   await box(page, "cmd:refundInvoice").click();
   await pressOption(page, "Light drawing");
-  for (const [name, kind, file] of [["Event model", "eventmodel", "event-model.svg"], ["Context map", "contextmap", "context-map.svg"]]) {
+  for (const [name, kind, file] of [["Event model", "eventmodel", "event-model.svg"], ["Timeline", "timeline", "timeline.svg"], ["Context map", "contextmap", "context-map.svg"]]) {
     await tab(page, name).click();
     const [download] = await Promise.all([page.waitForEvent("download"), pressOption(page, "Download SVG")]);
     expect(download.suggestedFilename()).toBe(file);

@@ -1,7 +1,7 @@
 // Which drawing of the model is asked of the engine (spec 078 FR-012, FR-015, FR-017).
 import type { Profile } from "./findings.ts";
 
-export type Diagram = "eventmodel" | "context" | "contextmap" | "flow";
+export type Diagram = "eventmodel" | "timeline" | "context" | "contextmap" | "flow";
 export type Theme = "dark" | "light";
 
 type Named = { name: string };
@@ -42,6 +42,7 @@ export interface Drawable {
 /** eventline's diagrams, in its order: its name for each, the name of its file, and what a model without one must write. */
 export const DIAGRAMS: { kind: Diagram; name: string; file: string; needs?: "contexts" | "flows"; reason?: string }[] = [
   { kind: "eventmodel", name: "Event model", file: "event-model" },
+  { kind: "timeline", name: "Timeline", file: "timeline" },
   { kind: "context", name: "Context", file: "context" },
   { kind: "contextmap", name: "Context map", file: "context-map", needs: "contexts", reason: "Wrap statements in context Name { ... } to draw this" },
   { kind: "flow", name: "Flows", file: "flow", needs: "flows", reason: "Write flow Name { first, second } to draw this" },

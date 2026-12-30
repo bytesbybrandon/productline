@@ -9,10 +9,10 @@ const root = new URL("../../../eventline/", import.meta.url);
 const playground = fs.readFileSync(new URL("site/playground.js", root), "utf8");
 const ev = eventline as unknown as { KINDS: string[]; parse: (t: string) => never; render: (m: unknown, k: string, f: string, t: string, o: unknown) => string };
 
-test("the four diagrams are the engine's, in its order, with eventline's reasons", () => {
+test("the diagrams are the engine's, in its order, with eventline's reasons", () => {
   assert.deepEqual(DIAGRAMS.map((d) => d.kind), ev.KINDS);
   const none = diagramsOf(ev.parse("A -> open(id)\n  --[default]--> [opened { id }]\n"));
-  assert.deepEqual(none.map((d) => !d.reason), [true, true, false, false]);
+  assert.deepEqual(none.map((d) => !d.reason), [true, true, true, false, false]);
   for (const d of none) if (d.reason) assert.ok(playground.includes(d.reason), d.reason);
   const all = ev.parse("context C {\n  A -> open(id)\n    --[default]--> [opened { id }]\n}\nflow F { open, opened }\n");
   assert.ok(diagramsOf(all).every((d) => !d.reason));
@@ -22,7 +22,7 @@ test("the four diagrams are the engine's, in its order, with eventline's reasons
 
 test("options and file names are eventline's", () => {
   assert.deepEqual(engineOptions(true, "", false, "core"), { showUnused: true, profile: "core" });
-  assert.deepEqual(DIAGRAMS.map((d) => fileName(d.kind)), ["event-model.svg", "context.svg", "context-map.svg", "flow.svg"]);
+  assert.deepEqual(DIAGRAMS.map((d) => fileName(d.kind)), ["event-model.svg", "timeline.svg", "context.svg", "context-map.svg", "flow.svg"]);
   assert.ok(isEmpty(ev.parse("system A {}\n")));
   assert.ok(!isEmpty(ev.parse("A -> open(id)\n  --[default]--> [opened { id }]\n")));
 });
