@@ -261,9 +261,9 @@ const isFilter = (p) => p.optional || p.type === 'range';
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(p + q·f·n²) where p = parameters of the read models, q = filters that are no field, f = fields a read model can show, n = the length of a name; statedFields only when there is a filter (derived by reading the code)
- * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 5.0 measured; threshold <= 10
+ * - CRAP Score: 2.0 measured; threshold <= 10
  * - Caching: none
  */
 function filterTypos(model) {

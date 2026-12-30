@@ -34,9 +34,9 @@ const SKIPPED = new Set(['NO_CONTEXTS', 'NO_FLOWS']);
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: the cost of building that one diagram (derived by reading the code)
- * - Cyclomatic Complexity (CC): 5 measured; target <= 8
- * - Branch Coverage: 85.7% measured; target >= 90%, below target (the rethrow is reached only by a builder bug)
- * - CRAP Score: 5.1 measured; threshold <= 10
+ * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 6.0 measured; threshold <= 10
  * - Caching: none
  */
 function entryOf(model, kind) {
@@ -199,7 +199,7 @@ const targetOf = (link) => ({ diagram: link.to || null, node: link.node || null,
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(I + ΣN + f·t + c + v + elements) where I = inventory cost, N = boxes per diagram, f·t = flow steps indexed once by linkIndex (derived by reading the code)
  * - Cyclomatic Complexity (CC): 10 measured; target <= 8, over budget
- * - Branch Coverage: 93.3% measured; target >= 90%
+ * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 10.0 measured; threshold <= 10
  * - Largest nested function: CC 11 measured (branch cov 92.9%, CRAP 11.0), `const resolve = (from, fromId, t) =>`
  * - Caching: none
@@ -246,7 +246,7 @@ function linkMap(model, only) {
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(I + elements) where I = inventory cost; each box appends with a spread, O(r²) for a box with r ranges (derived by reading the code)
+ * - Complexity: O(I + elements) where I = the cost of building that one diagram; each box appends with a spread, O(r²) for a box with r ranges (derived by reading the code)
  * - Cyclomatic Complexity (CC): 6 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 6.0 measured; threshold <= 10

@@ -24,9 +24,9 @@ module.exports = {
    * # Performance & Risk Budget
    * - Tier: P1 (< 300 ms)
    * - Complexity: O(render) for the chosen kind and format (derived by reading the code)
-   * - Cyclomatic Complexity (CC): 3 measured; target <= 12
-   * - Branch Coverage: 75% measured; target >= 80%
-   * - CRAP Score: 3.1 measured; threshold <= 15
+   * - Cyclomatic Complexity (CC): 5 measured; target <= 12
+   * - Branch Coverage: 100% measured; target >= 80%
+   * - CRAP Score: 5.0 measured; threshold <= 15
    * - Caching: none
    */
   run(model, opts, kind) {
@@ -44,10 +44,10 @@ module.exports = {
    *
    * # Performance & Risk Budget
    * - Tier: P2 (< 2 s)
-   * - Complexity: O(6·3·render): every kind in every format, each render rebuilding its diagram (derived by reading the code)
+   * - Complexity: O(k·3·render), k = kinds: every kind in every format it has, each render rebuilding its diagram (derived by reading the code)
    * - Cyclomatic Complexity (CC): 10 measured; target <= 15
-   * - Branch Coverage: 83.3% measured; target >= 70%
-   * - CRAP Score: 10.5 measured; threshold <= 25
+   * - Branch Coverage: 86.7% measured; target >= 70%
+   * - CRAP Score: 10.2 measured; threshold <= 25
    * - Caching: none
    */
   runAll(model, opts) {

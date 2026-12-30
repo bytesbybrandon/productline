@@ -36,9 +36,9 @@ function timeline(model, format, theme, opts) {
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(Build + Draw) for the chosen kind; with opts.links add a linkMap (all six diagrams); a system diagram SVG adds a sourceRanges (all six diagrams again) (derived by reading the code)
+ * - Complexity: O(Build + Draw) for the chosen kind; with opts.links add a linkMap (every diagram; the timeline only when it is drawn or an @link leads to it); a system diagram SVG adds a sourceRanges (that diagram again) (derived by reading the code)
  * - Cyclomatic Complexity (CC): 13 measured; target <= 8, over budget
- * - Branch Coverage: 95% measured; target >= 90%
+ * - Branch Coverage: 95.5% measured; target >= 90%
  * - CRAP Score: 13.0 measured; threshold <= 10, over budget
  * - Caching: none; the links and ranges inventories are rebuilt per call
  */
