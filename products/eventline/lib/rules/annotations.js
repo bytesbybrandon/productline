@@ -7,12 +7,9 @@ const { ANNOTATIONS } = require('../keywords');
 
 const KNOWN = new Set(ANNOTATIONS);
 const LISTS = ['contexts', 'actors', 'services', 'workers', 'boundaries', 'declarations', 'views', 'commands', 'policies'];
-// The tools that read a namespace of their own, and whether their check covers only its annotations: archline-axi skips blocks and @accepts.
-const READERS = new Map([['front', { annotationsOnly: false }], ['arch', { annotationsOnly: true }]]);
-function howToCheck(ns, [, blocks, accepts]) {
-  const reader = READERS.get(ns);
-  return reader && !(reader.annotationsOnly && blocks + accepts) ? `run ${ns}line-axi check` : `load the ${ns} extension`;
-}
+// The namespaces that a tool of ours reads, whose check answers for them.
+const READERS = new Set(['front', 'arch']);
+const howToCheck = (ns) => (READERS.has(ns) ? `run ${ns}line-axi check` : `load the ${ns} extension`);
 const finding = (severity, rule, message, line) => ({ severity, rule, message, line });
 
 /**
@@ -69,7 +66,7 @@ function uncheckedNamespaces(model, loaded) {
     if (ref && ref.namespace !== 'eventline' && ref.namespace !== 'kernel') tally(ref.namespace, el.line, 2);
   }
   const count = (n, word) => (n ? [`${n} ${word}${n === 1 ? '' : 's'}`] : []);
-  return [...unchecked].map(([ns, { n, line }]) => finding('info', 'unchecked-namespace', `not checked: ${ns} (${[...count(n[0], 'annotation'), ...count(n[1], 'block'), ...count(n[2], 'accept')].join(', ')}); ${howToCheck(ns, n)} to check them`, line));
+  return [...unchecked].map(([ns, { n, line }]) => finding('info', 'unchecked-namespace', `not checked: ${ns} (${[...count(n[0], 'annotation'), ...count(n[1], 'block'), ...count(n[2], 'accept')].join(', ')}); ${howToCheck(ns)} to check them`, line));
 }
 
 /* Both rules; loaded is the set of namespaces whose extension is loaded, if any. */

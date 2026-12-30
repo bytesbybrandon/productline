@@ -558,3 +558,57 @@ test('each catalogue bad example for the branch rules reports only its own rule 
     assert.deepEqual([r.profile, r.severity, r.category], ['core', 'warn', 'structure'], id);
   }
 });
+
+// ---- #370: the fields a read gives a value to ----
+
+const wrongReads = (text) => check(parse(text)).filter((f) => f.rule === 'read-unknown-field').map((f) => [f.severity, f.line, f.message]);
+const READS = ({ before = '', on = '', from = 'paid*(id)', emits = 'paid { id, status }' }) =>
+  `${before}clerk -> pay(id, status)\n${on && `  on [${on}]\n`}  --[default]--> [${emits}]\nreadmodel Payments(id) = [${from}] => { id }\n`;
+
+test('#370: a read model that gives a value to a field its event does not have', () => {
+  const says = (from) => wrongReads(READS({ from }));
+  const near = [['warn', 3, 'Read model "Payments" reads "paid" by "statuss", a field the event does not have; did you mean "status"?']];
+  assert.deepEqual(says('paid*(id, statuss: "open")'), near, 'a fixed value');
+  assert.deepEqual(says('paid*(id, statuss: wanted)'), near, 'a name');
+  assert.deepEqual(says('paid*(id, colour: "a, b: c")'), [['warn', 3, 'Read model "Payments" reads "paid" by "colour", a field the event does not have; it has "id", "status"']], 'no near name, and a value with a comma and a colon');
+  assert.deepEqual(says('paid*(id, colour: "red", size: 2)').length, 2);
+  for (const right of ['paid*(id: key, status: "open")', 'paid(status: wanted)', 'paid*(other)', 'paid*', 'paid*(other, "a: b")']) assert.deepEqual(says(right), [], right);
+});
+
+test('#370: a command that gives a value to a field its event does not have, beside a tag and an alias', () => {
+  const says = (on) => wrongReads(READS({ on, before: 'event paid { id, status } @tags(payment: id)\n' }));
+  const near = [['warn', 2, 'Command "clerk -> pay" reads "paid" by "statuss", a field the event does not have; did you mean "status"?']];
+  assert.deepEqual(says('paid*(id, statuss: "open") as open'), near);
+  assert.deepEqual(says('paid*(#payment: id, statuss: status) as open'), near);
+  assert.deepEqual(says('paid*(#payment: id, status: "open") as open'), [], 'a tag is not a field');
+  assert.deepEqual(says('Payments(key: id)'), [], 'a read model is not an event');
+});
+
+test('#370: window is the time window, whether or not the event has such a field', () => {
+  assert.deepEqual(wrongReads(READS({ on: 'paid*(id, window: 60s)', from: 'paid*(id, window: 1d)' })), []);
+  assert.deepEqual(wrongReads(READS({ from: 'paid*(id, windw: 60s)' })).length, 1, 'only the word itself');
+});
+
+test('#370: an event whose fields are not all stated is not checked', () => {
+  const from = 'paid*(id, colour: "red")';
+  assert.deepEqual(wrongReads(READS({ from, emits: 'paid' })), [], 'recorded with no payload');
+  assert.deepEqual(wrongReads(READS({ from, before: 'other -> pay(id)\n  --[default]--> [paid]\n' })), [], 'one of two recordings has none');
+  assert.deepEqual(wrongReads(READS({ from, before: 'event paid { id, ... }\n' })), [], 'and more');
+  assert.deepEqual(wrongReads('readmodel Payments(id) = [paid*(id, colour: "red")] => { id }'), [], 'only read');
+  assert.deepEqual(wrongReads(READS({ from, emits: 'paid', before: 'event paid { id }\n' })).length, 1, 'a declaration states them all');
+  assert.deepEqual(wrongReads(READS({ from, emits: 'paid {}' })).map(([, , m]) => m.split('have')[1]), [''], 'an empty payload states that there are none');
+});
+
+test('#370: an event that two contexts record has the fields of both', () => {
+  const text = (read) => `context Sales {
+  clerk -> pay(id, status)
+    --[default]--> [paid { id, status }]
+}
+context Refunds {
+  bank -> repay(id, reason)
+    --[default]--> [paid { id, reason }]
+  readmodel Payments(id) = [paid*(id, ${read})] => { id }
+}`;
+  assert.deepEqual(wrongReads(text('status: "open", reason: "late"')), []);
+  assert.deepEqual(wrongReads(text('reasn: "late"')), [['warn', 8, 'Read model "Payments" reads "paid" by "reasn", a field the event does not have; did you mean "reason"?']]);
+});
