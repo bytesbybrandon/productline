@@ -471,7 +471,7 @@
     { at: 0.42, blocks: ['likeTweet'], cmd: 'likeTweet' },
     { at: 0.52, blocks: ['retweet'], cmd: 'retweet' },
     { at: 0.62, blocks: ['deleteTweet'], cmd: 'deleteTweet' },
-    { at: 0.72, blocks: ['pol1', 'pol2'], note: 'Policies watch events and issue the next command.', run: policies },
+    { at: 0.72, blocks: ['pol1', 'pol2', 'sendLike'], note: 'Policies watch events and issue the next command.', run: policies },
   ];
   const ARGS = {
     postTweet: () => ({ userId: 'u1', content: 'hello, events' }),

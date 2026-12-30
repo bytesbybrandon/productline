@@ -5,7 +5,8 @@ import fs from "node:fs";
 // what the store wrote; the app itself never writes them outside the store.
 const examples = new URL("../../../eventline/examples/", import.meta.url);
 export const example = (name: string) => fs.readFileSync(new URL(name, examples), "utf8");
-export const billing = example("billing.dsl");
+/** The billing example as the app ships it: "Open the billing example" writes these lines. */
+export const billing = fs.readFileSync(new URL("../src/examples/frontline/billing.dsl", import.meta.url), "utf8");
 
 export const MODEL_KEY = "eventline.app.v1.model.";
 export const INDEX_KEY = "eventline.app.v1.index";
