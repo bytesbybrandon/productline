@@ -77,6 +77,11 @@ for (const [width, height] of [[1280, 800], [390, 844], [768, 1024], [1920, 1080
   });
 }
 
+test("the Room is there when its fonts fail to load", async ({ page }) => {
+  await page.route(/\.woff2$/, (route) => route.abort());
+  await open(page);
+});
+
 test("the Room loads after the page, and only when its place is about to be seen (FR-015)", async ({ page }) => {
   const asked: string[] = [];
   page.on("request", (r) => { if (/\/room-/.test(r.url())) asked.push(r.url()); });
