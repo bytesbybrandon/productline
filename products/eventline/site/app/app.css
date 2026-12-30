@@ -53,7 +53,9 @@
 .ap-findings summary { cursor: pointer; font-family: var(--sc-font-mono); font-size: var(--sc-t-xs); color: var(--sc-ink-soft); min-height: 24px; }
 .ap-findings__body { max-height: 30dvh; overflow: auto; padding-top: var(--sc-2); }
 .ap-read { min-width: 0; }
-.ap-read .pg__trace { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A fixed number of lines, so the board keeps its size while you point; what does not fit is cut only for the eye. */
+.ap-read .pg__trace { --lines: 2; height: calc(var(--lines) * 1.6em); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines); overflow: hidden; }
+@media (max-width: 1199.98px) { .ap-read .pg__trace { --lines: 3; } } /* the footer has three columns from 900px on, so its text column is narrow up to here */
 
 .ap-notices { position: fixed; left: 50%; bottom: var(--sc-4); transform: translateX(-50%); width: min(36rem, calc(100vw - 2rem)); display: grid; gap: var(--sc-2); z-index: 20; pointer-events: none; }
 .ap-notice { pointer-events: auto; display: flex; align-items: center; gap: var(--sc-3); padding: var(--sc-3) var(--sc-4); background: var(--sc-surface); border: 1px solid var(--sc-accent); border-radius: var(--r); box-shadow: var(--sc-e3); font-size: var(--sc-t-sm); }

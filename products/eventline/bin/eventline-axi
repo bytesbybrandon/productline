@@ -21,7 +21,6 @@ program
   .argument('[file]', 'DSL file to load')
   .option(EXTENSION, EXTENSION_HELP, collect, [])
   .option('-f, --format <fmt>', 'Output format (toon|json|text)', 'toon')
-  .option('--fields <cols>', 'Comma-separated fields for list output')
   .action((file, opts) => {
     const model = loadModel(file, opts);
     if (!model) {

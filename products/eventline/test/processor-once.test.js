@@ -93,3 +93,17 @@ test('the parser entry gives the box of a policy rule before the board is drawn'
   const drawn = new Set(board(text).nodes.map((n) => n.id));
   assert.deepEqual(ids.filter((id) => !drawn.has(id)), []);
 });
+
+test('the parser entry gives the box of the actor that sends a command (#502)', () => {
+  const ids = (text) => {
+    const model = entry.parse(text);
+    const out = model.commands.map((c) => entry.senderBoxId(model, c));
+    const drawn = new Map(board(text).nodes.map((n) => [n.id, n]));
+    model.commands.forEach((c, i) => assert.equal(drawn.get(out[i]).label.toLowerCase(), c.actor.toLowerCase(), `${out[i]} is the box of ${c.actor}`));
+    return out;
+  };
+  const sends = (...actors) => actors.map((a) => `${a} -> addRoom\n  --> [room-added]`).join('\n\n');
+  assert.deepEqual(ids(sends('clerk', 'manager')), ['actor:addRoom', 'actor:addRoom@manager']);
+  assert.deepEqual(ids(sends('clerk', 'Manager', 'manager', 'Clerk')), ['actor:addRoom', 'actor:addRoom@manager', 'actor:addRoom@manager', 'actor:addRoom'], 'two spellings that differ by case are one sender');
+  assert.deepEqual(ids(`context A {\n${sends('clerk')}\n}\ncontext B {\n${sends('clerk', 'manager')}\n}`), ['actor:A.addRoom', 'actor:B.addRoom', 'actor:B.addRoom@manager'], 'a name that two contexts share');
+});

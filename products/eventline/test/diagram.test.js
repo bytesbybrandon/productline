@@ -598,7 +598,7 @@ test('decides exports: dotted in the graph, DOT and Mermaid; reads stay dashed w
 });
 
 /* The playground's traceBoard over a rendered board, with just enough DOM to point at boxes and read the readout. */
-function traceHarness(svgText) {
+function traceHarness(svgText, kind) {
   const mk = (attrs) => {
     const cls = new Set(); const at = {};
     return { dataset: attrs, attrs: at, classList: { toggle: (c, on) => (on ? cls.add(c) : cls.delete(c)), add: (c) => cls.add(c), remove: (c) => cls.delete(c), contains: (c) => cls.has(c) }, addEventListener(t, f) { (this.on = this.on || {})[t] = f; }, setAttribute(k, v) { at[k] = v; }, querySelectorAll: () => [] };
@@ -611,7 +611,7 @@ function traceHarness(svgText) {
   const readout = { replaceChildren() { out.text = ''; }, append(...xs) { out.text += xs.map((x) => (typeof x === 'string' ? x : x.textContent)).join(''); }, set textContent(v) { out.text = v; } };
   const sandbox = { window: {}, requestAnimationFrame() {}, document: { createElement: () => ({ textContent: '' }) } };
   require('node:vm').runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'site', 'playground.js'), 'utf8'), sandbox);
-  const tracer = sandbox.window.EventlinePlayground.traceBoard(svg, readout, 'idle', { focusable: true, onSelect: (id) => { out.selected = id; } });
+  const tracer = sandbox.window.EventlinePlayground.traceBoard(svg, readout, 'idle', { kind, focusable: true, onSelect: (id) => { out.selected = id; } });
   const box = (id) => nodes.find((n) => n.dataset.id === id);
   return {
     out, tracer, nodes, box,
@@ -621,12 +621,52 @@ function traceHarness(svgText) {
   };
 }
 
-test('decides: playground tracing follows the arrows and lists the event under Fed by', () => {
+test('decides: playground tracing follows the arrows and lists the event under Checks', () => {
   const h = traceHarness(render(parse(CART), 'eventmodel', 'svg', 'dark'));
   h.point('cmd:closeCart');
   assert.ok(h.lit('evt:item-added'), 'the event it decides from lights');
   assert.ok(h.lit('cmd:addItem'), 'the command that recorded it lights');
-  assert.match(h.out.text, /Fed by [^.]*item-added/);
+  assert.match(h.out.text, /Checks [^.]*item-added/);
+});
+
+test('the line under the board has words that fit each kind of box (#500)', () => {
+  const text = `system Shop {\n  external: stripe (payments)\n}
+buyer -> order
+  --> [ordered]
+ordered -> shipper -> ship
+shipper -> ship
+on [ordered]
+from [Stock]
+  --> [shipped]
+stripe -> settle
+  --> [settled]
+readmodel Stock = [stock-counted, shipped] => { left }
+from [Stock] -> counter -> [recount-asked]
+every 5 minutes -> sweeper -> order`;
+  const h = traceHarness(render(parse(text), 'eventmodel', 'svg'));
+  const say = (label) => { h.point(h.nodes.find((n) => n.dataset.label === label).dataset.id); return h.out.text; };
+  assert.equal(say('shipper'), 'shipper is a policy. Starts on ordered. Sends ship().');
+  assert.equal(say('buyer'), 'buyer is an actor. Sends order().');
+  assert.equal(say('stripe'), 'stripe is an external. Sends settle().');
+  assert.equal(say('ship()'), 'ship() is a command. Reads Stock(). Sent by shipper. Checks ordered. Records shipped.');
+  assert.equal(say('ordered'), 'ordered is an event. Recorded by order(). Starts shipper. Checked by ship().');
+  assert.equal(say('stock-counted'), 'stock-counted is an event. Feeds Stock().');
+  assert.equal(say('Stock()'), 'Stock() is a read model. Fed by stock-counted, shipped. Read by ship(), counter.');
+  assert.equal(say('counter'), 'counter is a policy. Reads Stock(). Records recount-asked.');
+  const timer = h.nodes.find((n) => n.dataset.kind === 'timer').dataset.label;
+  assert.match(say(timer), / is a timer\. Starts sweeper\.$/);
+  assert.equal(say('sweeper'), `sweeper is a policy. Starts on ${timer}. Sends order().`);
+});
+
+test('every arrow on the board of every example has its own words, and the other diagrams have neutral ones (#500)', () => {
+  const dir = path.join(__dirname, '..', 'examples');
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.dsl'))) for (const profile of ['core', 'eventmodeling']) {
+    const h = traceHarness(render(parse(fs.readFileSync(path.join(dir, f), 'utf8')), 'eventmodel', 'svg', 'light', { profile }));
+    for (const n of h.nodes) { h.point(n.dataset.id); assert.doesNotMatch(h.out.text, /Link(s to|ed from)/, `${f} ${n.dataset.id}`); }
+  }
+  const h = traceHarness(render(parse('system Shop {}\nactor buyer\nbuyer -> order\n  --> [ordered]'), 'context', 'svg'), 'context');
+  h.point('actor:buyer');
+  assert.equal(h.out.text, 'buyer is an actor. Links to Shop.');
 });
 
 test('repeats: in the playground every copy acts as the element', () => {

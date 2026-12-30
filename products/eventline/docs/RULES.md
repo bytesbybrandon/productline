@@ -1720,8 +1720,10 @@ write:
 ```text
 user -> start(id)
   --[default]--> [x-happened { id }]
-readmodel Todo(id) = [x-happened*(id)] => { id }
+readmodel Todo(id) = [x-happened*(id), x-done*(id)] => { id }
 x-happened from [Todo] -> w -> go(id)
+w -> go(id)
+  --[default]--> [x-done { id }]
 ```
 
 ### translation-many-systems

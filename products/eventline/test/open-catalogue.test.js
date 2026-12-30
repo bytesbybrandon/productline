@@ -46,7 +46,8 @@ test('RULES equals 1.22 apart from namespace, tier, the set and level of the rul
     'rejection-as-event': opinion, 'command-inputs': opinion, 'command-boundary': opinion, boundaries: opinion, freshness: opinion, 'command-trigger': opinion, 'hotspot-open': opinion, 'slice-no-scenario': opinion,
     'id-coverage': opinion, 'translation-no-dedupe': opinion, 'many-events': opinion, 'event-declared-unused': opinion, 'worker-undeclared': opinion, 'view-many-sources': opinion,
   };
-  const keep = (r) => without(r, ...(reworded.has(r.id) ? ['why', 'fix'] : []));
+  // The to-do list in this rule's example got an end after 2.0.0.
+  const keep = (r) => without(r, ...(reworded.has(r.id) ? ['why', 'fix'] : []), ...(r.id === 'automation-reads-event' ? ['example'] : []));
   const byId = (a, b) => (a.id < b.id ? -1 : 1);
   assert.equal(JSON.stringify(RULES.filter((r) => !['always-repeated', 'flow-step', 'flow-gap', 'ambiguous-name', 'unknown-context', 'cross-context-read', 'scenario-unknown-field', 'translation-many-systems'].includes(r.id)).map((r) => keep(without(r, 'namespace', 'tier'))).sort(byId)), JSON.stringify(main.filter((r) => r.id !== 'policy-guard').map((r) => keep({ ...r, ...moved[r.id] })).sort(byId)));
   assert.deepEqual(without(RULES.find((r) => r.id === 'always-repeated'), 'why', 'fix', 'title'), { id: 'always-repeated', namespace: 'eventline', tier: 'core', profile: 'core', severity: 'warn', category: 'structure' });
