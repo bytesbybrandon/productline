@@ -7,6 +7,18 @@ export const RULES = {
     why: 'The line has no effect until the eventline model has an element with that name.',
     fix: 'Correct the name, or add the element to the eventline model.',
   },
+  'block-ignored': {
+    severity: 'warn', category: 'references',
+    title: 'The model has an extension arch block',
+    why: 'archline does not read these blocks, so what the block says has no effect.',
+    fix: 'Write it as .arch text, and remove the block.',
+  },
+  'accept-unknown': {
+    severity: 'warn', category: 'references',
+    title: 'An @accept names an arch rule that does not exist',
+    why: 'It accepts nothing, and a misspelled name is easy to miss.',
+    fix: 'Correct the name, or remove the @accept.',
+  },
   'scale-ignored': {
     severity: 'warn', category: 'sizing',
     title: 'A fixed count for something that runs on functions',

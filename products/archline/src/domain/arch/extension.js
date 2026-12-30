@@ -281,6 +281,14 @@ const rules = [...ruleIds.map((id) => ({
   check: (view) => slicesOf(view.overlay(NAMESPACE)).core.ambiguous.map(({ name, candidates, line, endLine }) => ({
     message: `${name} is the name of ${candidates.join(' and ')}, so this line isn't used. Write one of them`, line, endLine,
   })),
+}, {
+  // These two are about the model's text: a finding's own line is one of the .arch text, so the message names the model's.
+  id: 'block-ignored', tier: 'extension', ...RULES['block-ignored'],
+  check: ({ model }) => (model.unread?.blocks ?? []).map((line) => ({ message: `archline doesn't read extension arch blocks, so the one on line ${line} of the model isn't used. Write it as .arch text`, line: null })),
+}, {
+  id: 'accept-unknown', tier: 'extension', ...RULES['accept-unknown'],
+  check: ({ model }) => (model.unread?.accepts ?? []).filter(({ rule }) => !Object.hasOwn(RULES, rule.slice('arch.'.length)))
+    .map(({ rule, line }) => ({ message: `The @accept on line ${line} of the model names ${rule}, which is not one of archline's rules`, line: null })),
 }];
 
 // `requires: { eventline }` waits for eventline to load extensions: until then no host definition exists to check the

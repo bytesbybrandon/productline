@@ -28,6 +28,15 @@ test("the architecture text and the style toggles edit each other", async ({ pag
   await expect(page.getByTestId("style-label")).toHaveText("Request-response, state-stored, monolith");
 });
 
+test("the Arch tab names an extension arch block and a wrong @accept by their lines in the model (#548)", async ({ page }) => {
+  await page.goto("./app");
+  await page.getByRole("tab", { name: "Model" }).click();
+  await page.getByTestId("eventline-text").fill('actor user\nuser -> place(id) @accept(rule="arch.nonsense", reason="x")\n  --[default]--> [order-placed { id }]\nextension arch { nonsense }\n');
+  await page.getByRole("tab", { name: "Arch" }).click();
+  await expect(page.getByTestId("arch-diagnostic").filter({ hasText: "line 4 of the model" })).toHaveAttribute("data-severity", "warn");
+  await expect(page.getByTestId("arch-diagnostic").filter({ hasText: "line 2 of the model names arch.nonsense" })).toHaveAttribute("data-severity", "warn");
+});
+
 // Spec 091 User Story 1.
 const arch = async (page: Page) => {
   await page.goto("./app");
