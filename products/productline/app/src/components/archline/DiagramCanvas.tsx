@@ -103,14 +103,15 @@ export function DiagramCanvas({
     if (reveal) svgRef.current?.querySelector(`[data-node-id="${CSS.escape(reveal)}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [reveal, container]);
 
-  // On a phone the drawing goes from the top down, unless boxes have been moved: their places are for the other direction.
-  const down = container.w < DOWN_BELOW && Object.keys(positions).length === 0;
+  // On a phone the drawing goes from the top down. The places of moved boxes are for the other direction, so they wait for a wider canvas (#461).
+  const down = container.w < DOWN_BELOW;
   const moveNode = down ? undefined : onMoveNode;
   // The box the arrow keys are moving, and where it was. The others step aside when it loses the focus, as after a drop.
   const [held, setHeld] = useState<{ id: string; from?: Point } | null>(null);
   const autoPos = useMemo(() => {
+    if (down) return layoutNodes(view.nodes, {}, 2, view.edges);
     const { [held?.id ?? ""]: now, ...rest } = positions;
-    const placed = layoutNodes(view.nodes, held?.from ? { ...rest, [held.id]: held.from } : rest, down ? 2 : 0, view.edges);
+    const placed = layoutNodes(view.nodes, held?.from ? { ...rest, [held.id]: held.from } : rest, 0, view.edges);
     return held && now ? placed.set(held.id, now) : placed;
   }, [view.nodes, view.edges, positions, down, held]);
   const pos = useMemo(() => {
