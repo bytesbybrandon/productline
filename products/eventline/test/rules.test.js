@@ -704,12 +704,19 @@ test('#599: a field without a source inside a nested shape, and an optional fiel
   assert.deepEqual(at('note?'), []);
 });
 
+test('#596: a name with un, re, de or dis before one of its words is the other half of a pair, not a typo', () => {
+  const read = (known, name) => told(`user -> act(id)\n  --[default]--> [${known} { id }]\nreadmodel R(id) = [${name}*(id)] => { id }\n`, 'read-unknown-event', 'assumed-events').map((f) => f[0]);
+  const pairs = [['post-liked', 'post-unliked'], ['user-locked', 'user-unlocked'], ['card-linked', 'card-unlinked'], ['user-muted', 'user-unmuted'], ['order-opened', 'order-reopened'], ['invoice-sent', 'invoice-resent'], ['user-activated', 'user-deactivated'], ['card-connected', 'card-disconnected'], ['PostLiked', 'PostUnliked']];
+  for (const [a, b] of pairs) for (const [known, name] of [[a, b], [b, a]]) assert.deepEqual(read(known, name), ['info'], `${name}, with ${known} recorded`);
+  for (const [known, name] of [['order-paid', 'order-payed'], ['order-reopened', 'order-repoened'], ['post-unliked', 'post-unlikd'], ['OrderPaid', 'OrderPayed']]) assert.deepEqual(read(known, name), ['warn'], `${name}, with ${known} recorded`);
+});
+
 test('#596: skipping names that cannot be close changes no answer', () => {
   const { eventTypos } = require('../lib/rules/profile');
   const { nearest } = require('@productline/kernel/nearest');
   let seed = 7; // fixed, so a failure repeats
   const pick = (n) => { seed = (seed * 48271) % 2147483647; return seed % n; };
-  const letter = () => 'abcdeorst-19'[pick(12)];
+  const letter = () => 'abcdnorst-19'[pick(12)]; // no e, i or u, so no name is another with un, re, de or dis before it
   let hits = 0;
   for (let i = 0; i < 500; i++) {
     const names = [...new Set(Array.from({ length: 12 }, () => Array.from({ length: 5 + pick(5) }, letter).join('')))];
