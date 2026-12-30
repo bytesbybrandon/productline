@@ -188,6 +188,22 @@ const drawnOf = ({ part }: Part, view: View) => part?.view ?? view;
 /** Says in a tab that it is not only about the drawn part. */
 const Whole = ({ part }: Part) => part && <p className="mb-4 text-xs text-muted-foreground">About the whole design, not only {part.name}.</p>;
 
+/** The line of the architecture text to open: the page's, or the one Trace gives as the reason of a box. */
+function useShownLine(asked: number | null | undefined, onSelected: (() => void) | undefined, open: () => void) {
+  const [own, setOwn] = useState<number | null>(null);
+  const line = asked || own;
+  useEffect(() => {
+    if (line) open();
+    // Once for each line asked for.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [line]);
+  const done = () => {
+    setOwn(null);
+    onSelected?.();
+  };
+  return { line, show: setOwn, done };
+}
+
 /**
  * archline's workspace: the drawers, the canvas and every action on the document the page hands it (spec 071 research R3).
  *
@@ -233,11 +249,12 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
   const [share, setShare] = useState<ShareState>(null);
   const jsonInput = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (!selectsLine) return;
+  const shown = useShownLine(selectsLine, onSelected, () => {
     setLeftOpen(true);
     setLeftTab("arch");
-  }, [selectsLine]);
+    // On a small screen one drawer covers the other.
+    if (window.innerWidth < 1024) setRightOpen(false);
+  });
 
   // Drop selections that no longer exist after undo, reset or import.
   useEffect(() => {
@@ -636,8 +653,8 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
                     typeArch(text);
                   }}
                   onLeave={leaveArch}
-                  selectsLine={selectsLine}
-                  onSelected={onSelected}
+                  selectsLine={shown.line}
+                  onSelected={shown.done}
                 />
               </TabsContent>
               <TabsContent value="services" className="mt-0 space-y-6 p-4">
@@ -753,6 +770,8 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
                   onSelectNode={(id) => pressNode(id ?? selectedNodeId!)}
                   onSelectRef={selectRef}
                   onClear={clearSelection}
+                  onSelectLine={shown.show}
+                  linked={!archProblem}
                 />
               </TabsContent>
               <TabsContent value="timeline" className="mt-0 p-4">

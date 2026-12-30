@@ -57,6 +57,10 @@ export default function ReadingTheDiagram() {
         A count on a label, such as <C>TweetFeed Service ×3</C>, is how many instances it runs. <C>×2–6</C> means it runs two
         and bursts up to six.
       </P>
+      <P>
+        A service or function that says <C>not modeled</C> stands for commands that only a policy names. The model doesn't
+        write them out, so nothing is recorded there. It stays in the context of the policy that sends them.
+      </P>
 
       <H2>Edges</H2>
       <P>An arrow always points from where the data is to where it goes. The line says who starts the transfer.</P>
@@ -87,6 +91,10 @@ export default function ReadingTheDiagram() {
         Select a node and the <strong>Trace</strong> tab shows what it pushes to and pulls from, and the names from the model it
         stands for. Select one of those names, or one in the bar above the diagram, to highlight every node that carries it.
       </P>
+      <P>
+        A node without such names is there for another reason, and Trace says which. Often it is a line of the <C>.arch</C>{" "}
+        text, such as a load or <C>zones 3</C>. Press the line to open the text there.
+      </P>
 
       <H2>Workflows</H2>
       <P>
@@ -112,7 +120,8 @@ export default function ReadingTheDiagram() {
       <H2>Metrics</H2>
       <P>
         The <strong>Metrics</strong> tab sums up the design: target traffic, response time, availability, zones, services,
-        database replicas, component count, and whether it has a cache, a queue and burst handling.
+        database replicas, component count, and whether it has a cache, a queue and burst handling. When a sharded store has loads,
+        it also says about how many shards the reads need.
       </P>
 
       <H2>Layout</H2>
@@ -134,6 +143,10 @@ export default function ReadingTheDiagram() {
           When part of the diagram is off screen, a <strong>minimap</strong> shows all of it, with a frame around the part you
           can see. Drag the frame, or click anywhere on the map to go there. It stays hidden where there's little room, such as
           on a phone.
+        </li>
+        <li>
+          A sign at an edge, such as <strong>7 more</strong>, says how many nodes are out of sight on that side. Press it to
+          bring them into view.
         </li>
         <li><strong>Snap</strong> aligns them to the grid.</li>
         <li><strong>Auto-layout</strong> clears manual positions.</li>

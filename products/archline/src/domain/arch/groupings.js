@@ -97,6 +97,9 @@ export function groupingConflicts(list) {
   return out;
 }
 
+// Why a line for Core does nothing in a design whose commands all have a service (spec 015 A12).
+export const NO_CORE = 'every command stands in a service, so there is no Core Service';
+
 /**
  * The lowercase names of the model's services.
  *

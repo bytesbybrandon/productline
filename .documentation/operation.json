@@ -1,16 +1,100 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "99da4e53cccbad74ae31a5b498a904ddd47fdf4374b7d31d061a26512144d86d",
-  "source_fingerprint": "f0172be0f5e66c28f7c2959e0c07503258ede241f817166f2033465901cc7efa",
-  "checkpoint_hash": "8d8914d3ca00864c4fbc2595adc2e955cb34bdd262efc5ee740fcb5d0973e0e9",
+  "plan_hash": "717497ebe103eb3ee4b2e28e282749b1baa5b9c1e318f8f0a3e4886a90255d4d",
+  "source_fingerprint": "3c44d71fa7832c86044cbe7970a6ea1324f4fb1ca9fdc47a9deef4d41807cbf1",
+  "checkpoint_hash": "8ba725ead462674fa4f031fa68517f4a8b53406fb1747ae93bba47bccd8507a5",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/eventline/docs/EXAMPLES.md",
+      "path": "products/productline/app/src/docs/ReadingTheDiagram.tsx",
       "status": "completed",
-      "output_hash": "f1f636351285732d49fdb4a12660eff6a2551c6a01ea5e6e6e684eaa5d47ed48"
+      "output_hash": "9f87f19c042ed7493459991d6938090b5f901554c13ee0a2e8359bb88c615ae6"
+    },
+    {
+      "id": "OP-002",
+      "type": "edit",
+      "path": "products/productline/app/src/docs/LoadsAndPromises.tsx",
+      "status": "completed",
+      "output_hash": "aa1ab8ac8fe8f130eba241d5cecbd5d1c9182dd9906eb05042bb110da3de55bc"
+    },
+    {
+      "id": "OP-003",
+      "type": "edit",
+      "path": "products/productline/app/src/docs/ArchLanguage.tsx",
+      "status": "completed",
+      "output_hash": "24fdb058bd779a23a9218175899cd843b6175f320e48141a7ead913c71f5ed5b"
+    },
+    {
+      "id": "OP-004",
+      "type": "edit",
+      "path": "products/archline/ARCHLINE-AXI.md",
+      "status": "completed",
+      "output_hash": "172d353a05cef052e848a54be7521f7c92e2de6fa02e2e9a2b99f2d778c70e2f"
+    },
+    {
+      "id": "OP-005",
+      "type": "edit",
+      "path": "products/archline/docs/design/archline-extension.md",
+      "status": "completed",
+      "output_hash": "b671a8f9ed48b66d5d97928eca4f6be9ea50aec7b68dbbcaad44bc040306cfce"
+    },
+    {
+      "id": "OP-006",
+      "type": "edit",
+      "path": "products/archline/docs/architecture/README.md",
+      "status": "completed",
+      "output_hash": "4e7e2f58b8a88da8a2119efff62685aa17c345bfdb7e40a1d4e0809eef9cbcfc"
+    },
+    {
+      "id": "OP-007",
+      "type": "edit",
+      "path": "products/archline/docs/adr/0009-style-axes-and-topology.md",
+      "status": "completed",
+      "output_hash": "fdd2d7bacd358a8f96dc3ff9a78d12c220930ff3797e454c6921744f9a4bc945"
+    },
+    {
+      "id": "OP-008",
+      "type": "edit",
+      "path": "products/archline/specs/002-engine-findings/spec.md",
+      "status": "completed",
+      "output_hash": "2b5b603f101399534959a42d490c907613815370c98bf7e5f2552404a0959e52"
+    },
+    {
+      "id": "OP-009",
+      "type": "edit",
+      "path": "products/archline/specs/009-dyad-engine/spec.md",
+      "status": "completed",
+      "output_hash": "1de769d5a8d7da91650dec40cc4e20feba2d66df997e0f8554306213c4e8a6cc"
+    },
+    {
+      "id": "OP-010",
+      "type": "edit",
+      "path": "products/archline/specs/013-archline-axi/walkthrough.md",
+      "status": "completed",
+      "output_hash": "79c77704781a536fc8a66ce65abf5fc1cedbfd3ff68c8d50094d176f1e152b49"
+    },
+    {
+      "id": "OP-011",
+      "type": "edit",
+      "path": "products/archline/specs/015-box-origins/spec.md",
+      "status": "completed",
+      "output_hash": "d555a839fef3abd81faa898ad3f6f51e248a052432fde93f6ff90be85de40a33"
+    },
+    {
+      "id": "OP-012",
+      "type": "edit",
+      "path": "products/archline/STATE.md",
+      "status": "completed",
+      "output_hash": "04f12a560585f0a766fd4d008b90c5ad0ae513b65c4db8bc442441294e87a6be"
+    },
+    {
+      "id": "OP-013",
+      "type": "edit",
+      "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
+      "status": "completed",
+      "output_hash": "2405f5baba24b037445308e764549f911a6912a9c2a0e9bc9a5fb6c6ce2f0cf6"
     }
   ]
 }

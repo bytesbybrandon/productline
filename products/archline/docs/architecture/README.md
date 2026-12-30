@@ -5,7 +5,7 @@ An imported eventline model and the `.arch` text of architecture choices are fol
 
 ## Durable boundaries
 
-- `src/domain/` - pure decider (`decide`, `evolve`, `initialState`), graph helpers (`graph.js`, the only module that changes nodes, edges and groups), write ownership (`writes.js`: which services record each event and write which store, the one answer `graph.js` and the rules share; spec 009 B16, #280), the projection (`projection.js`) and its steps (`data`, `compute`, `ops`, `availability`, `tenancy`, `cdn`, `failure`, `flow`, `load`, `entry`), the timeline (`history.js`), draft keys (`keys.js`) and typed results (`result.js`).
+- `src/domain/` - pure decider (`decide`, `evolve`, `initialState`), graph helpers (`graph.js`, the only module that changes nodes, edges and groups), write ownership (`writes.js`: which services record each event and write which store, the one answer `graph.js` and the rules share; spec 009 B16, #280), the projection (`projection.js`) and its steps (`data`, `compute`, `ops`, `availability`, `tenancy`, `cdn`, `failure`, `flow`, `load`, `entry`, and `reasons`: why each box without names is there), the timeline (`history.js`), draft keys (`keys.js`) and typed results (`result.js`).
 - `src/domain/arch/` - the `.arch` text language: lexer, the `arch` extension on `@productline/kernel` (ADR-0015), the modules `style`, `deploy`, `data`, `ops` and `flow` (ADR-0017), the rules and the line edits commands make (ADR-0008, ADR-0016).
 - `src/domain/commands/` - one slice per command, 26 in all, each deciding one command, with its scenarios in `test/commands/` under the same name; `decide` dispatches to them through a `Map` (ADR-0014).
 - `src/features/archline.js` - `createArchline`: handlers that stamp commands from the clock and id ports, fold decider events and record the timeline.
@@ -40,7 +40,7 @@ Draft keys come from eventline `@id`s and contexts, so a renamed element keeps i
 Event-driven split topologies (microservices and serverless) always have one bus, in both persistences; request-response split topologies have none, and services call each other directly.
 A monolith has a bus only when it is event-driven over a state store.
 Where a bus exists, event stores publish to it directly and state stores through their outbox relay; with no bus there is no relay (ADR-0009).
-A state store that no command or policy writes has no relay either, and `arch.relay-unwritten` warns about a relay chosen for it (spec 009 B16, #273, #275).
+In an imported split design, a service in which no command or policy records events has no store, and so no relay; `arch.unknown-reference` warns about a `primary` line for it (spec 015 A9 and A12).
 
 ## Event naming
 

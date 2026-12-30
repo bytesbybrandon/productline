@@ -1,7 +1,7 @@
 // Where data lives: the kind, shard key and replicas of each store, the stores read models are placed on, and their
 // caches. The document's .arch text decides; what it leaves out comes from the eventline model's @arch annotations.
 import { addNode, addEdge, addScaled, dropEdges, apis, stores, scoped, isMicro } from './graph.js';
-import { tenantShard } from './tenancy.js';
+import { shardOf, tenantShard } from './tenancy.js';
 import { edgesOf } from './draft.js';
 import { writeOwnership } from './writes.js';
 
@@ -198,14 +198,14 @@ function applyPrimaries(g, { draft, primaries, tenancy }) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(D · N · m) where D = read stores, m = read models per store, a filter over nodes per store
- * - Cyclomatic Complexity (CC): 8 measured, its callbacks at most 2; target <= 8
- * - Branch Coverage: 77.8% measured; target >= 90%, below target
- * - CRAP Score: 8.7 measured; threshold <= 10
+ * - Cyclomatic Complexity (CC): 6 measured (npm run measure), its callbacks at most 2; target <= 8
+ * - Branch Coverage: 85.7% measured (npm run measure, from lcov); target >= 90%, below target
+ * - CRAP Score: 6.1 measured (npm run measure); threshold <= 10
  * - Caching: none
  */
 function applyReadStores(g, { stores: placed, tenancy }) {
   for (const s of placed) {
-    const shard = s.shard === 'none' ? null : s.shard ?? tenantShard(tenancy);
+    const shard = shardOf(s, tenancy);
     const members = g.nodes.filter((n) => n.role === 'read-model' && s.readModels.includes(n.id));
     if (!members.length) continue; // none of them is in the model; the line stays in case they return
     const id = `ds:${s.id}`;

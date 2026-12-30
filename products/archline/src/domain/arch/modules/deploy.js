@@ -5,7 +5,7 @@ import { TARGET_HINT, ZONES_HINT, isZones, minimumFor, parseTarget } from '../..
 import { RUNTIMES, MAX_CONCURRENCY, defaultRuntime, computeKey } from '../../compute.js';
 import { namedKey } from '../../keys.js';
 import { isName } from '../lexer.js';
-import { parseGrouping, groupingConflicts, unknownServices, toGrouping, serviceKey, knownServices, servicesHint } from '../groupings.js';
+import { parseGrouping, groupingConflicts, unknownServices, toGrouping, serviceKey, knownServices, servicesHint, NO_CORE } from '../groupings.js';
 
 /**
  * The unit with this name, ignoring case, or undefined.
@@ -285,9 +285,9 @@ export default {
        * # Performance & Risk Budget
        * - Tier: P0 (edit loop < 50 ms at 10x)
        * - Complexity: O(S + F · (g + Q · U)) where S = services, F = scale lines, g = unit services, Q = run lines, U = units
-       * - Cyclomatic Complexity (CC): 13 measured, its callbacks at most 4; target <= 8, over target
-       * - Branch Coverage: 94.1% measured; target >= 90%
-       * - CRAP Score: 13.0 measured; threshold <= 10, over threshold
+       * - Cyclomatic Complexity (CC): 13 measured (npm run measure), its callbacks at most 4; target <= 8, over target
+       * - Branch Coverage: 100% measured (npm run measure, from lcov); target >= 90%
+       * - CRAP Score: 13.0 measured (npm run measure); threshold <= 10, over threshold
        * - Caching: none
        */
       check: ({ own, required, services }) => {
@@ -315,17 +315,20 @@ export default {
        * - CRAP Score: 3.0 measured; threshold <= 10
        * - Caching: none
        */
-      check: ({ own, services, workers }) => {
+      check: ({ own, required, services, workers, core }) => {
         if (!services) return [];
         const known = knownServices(services);
         const scales = own.scales
           .filter((s) => !unitNamed(own.units, s.target) && !known.has(s.target.toLowerCase()))
           .map((s) => ({ at: s, message: `${s.target} is neither a unit nor a service of the imported model. ${servicesHint(services)}` }));
         const runnable = new Set([...known, ...(workers || []).map((w) => w.toLowerCase()), 'api', 'core']);
+        // Only a split design runs its commands in a Core Service or in none (spec 015 A12).
+        const split = (required.style.style?.topology ?? 'monolith') !== 'monolith';
         const runs = own.runs
           .filter((r) => !unitNamed(own.units, r.target) && !runnable.has(r.target.toLowerCase()))
           .map((r) => ({ at: r, message: `${r.target} is not a unit, service or worker of the imported model` }));
-        return [...unknownServices(own.units, services), ...scales, ...runs];
+        const idle = split && !core ? own.runs.filter((r) => r.target.toLowerCase() === 'core').map((r) => ({ at: r, message: `${NO_CORE}, and this line isn't used` })) : [];
+        return [...unknownServices(own.units, services), ...scales, ...runs, ...idle];
       },
     },
   ],

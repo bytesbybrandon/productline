@@ -1,6 +1,6 @@
 // What the whole system promises: an availability target and the zones it runs in, from the .arch text's `target` and
 // `zones` lines.
-import { addNode } from './graph.js';
+import { addNode, noteCause } from './graph.js';
 import { addZones, ensureLoadBalancer, scaleApi } from './entry.js';
 
 export const MAX_ZONES = 10;
@@ -58,9 +58,9 @@ export function minimumFor(target, zones) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(N + E + z) where z = zones
- * - Cyclomatic Complexity (CC): 4 measured; target <= 8
- * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 4.0 measured; threshold <= 10
+ * - Cyclomatic Complexity (CC): 4 measured (npm run measure); target <= 8
+ * - Branch Coverage: 100% measured (npm run measure, from lcov); target >= 90%
+ * - CRAP Score: 4.0 measured (npm run measure); threshold <= 10
  * - Caching: none
  */
 export function applyAvailability(g, { target, zones }) {
@@ -68,6 +68,7 @@ export function applyAvailability(g, { target, zones }) {
   if (target) addNode(g, { id: 'r:health', role: 'health', kind: 'ops', label: 'Health Checks / Failover', detail: `target ${target}%` });
   if (minimum.instances > 1) {
     ensureLoadBalancer(g);
+    noteCause(g, 'r:lb', { nodes: minimum.instances });
     scaleApi(g, minimum.instances);
   }
   if (minimum.zones > 1) addZones(g, minimum.zones);

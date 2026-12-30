@@ -17,6 +17,19 @@ export const TENANCIES = ['shared', 'per-tenant', 'hybrid'];
  */
 export const tenantShard = (tenancy) => (tenancy && tenancy.model !== 'per-tenant' ? tenancy.field : null);
 
+/**
+ * The field a read store is sharded by: its own, else the tenant field; null for `shard: none`.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 3 measured (npm run measure); target <= 8
+ * - Branch Coverage: 100% measured (npm run measure, from lcov); target >= 90%
+ * - CRAP Score: 3.0 measured (npm run measure); threshold <= 10
+ * - Caching: none
+ */
+export const shardOf = (store, tenancy) => (store.shard === 'none' ? null : store.shard ?? tenantShard(tenancy));
+
 const KIND_WORDS = { 'event-store': 'event store', database: 'database' };
 
 /**
@@ -53,9 +66,9 @@ function addDedicated(g, store, names) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(N + T · (E + p · N)) when hybrid, T = stores and read stores, p = replicas per store, O(N) otherwise
- * - Cyclomatic Complexity (CC): 8 measured; target <= 8
- * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 8.0 measured; threshold <= 10
+ * - Cyclomatic Complexity (CC): 9 measured (npm run measure); target <= 8, over target
+ * - Branch Coverage: 100% measured (npm run measure, from lcov); target >= 90%
+ * - CRAP Score: 9.0 measured (npm run measure); threshold <= 10
  * - Caching: none
  */
 export function applyTenancy(g, { tenancy }) {
@@ -65,5 +78,8 @@ export function applyTenancy(g, { tenancy }) {
   else for (const s of all) addDedicated(g, s, tenancy.dedicated);
   // With more than one place to look, something has to say which store holds a tenant.
   addNode(g, { id: 't:catalog', role: 'tenant-catalog', kind: 'database', label: 'Tenant Catalog', detail: `${tenancy.field} → store` });
-  for (const b of backends(g)) addEdge(g, b.id, 't:catalog', 'find store');
+  // A service without a store or read model has none to find (spec 015 A9).
+  const kept = new Set(all.map((s) => s.id));
+  const users = new Set(g.edges.filter((e) => kept.has(e.to)).map((e) => e.from));
+  for (const b of backends(g)) if (users.has(b.id)) addEdge(g, b.id, 't:catalog', 'find store');
 }
