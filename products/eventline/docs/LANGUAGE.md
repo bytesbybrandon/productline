@@ -577,6 +577,8 @@ context Billing {
 A context groups statements into a bounded context.
 Its attributes are `description`, `role` (`core` or `adapter`) and `publishes`, the events other contexts may rely on.
 Any other `key: value` line is kept, such as `infrastructure: Postgres`.
+`publishes` may take several lines, and a context several blocks: the events add up.
+When any other attribute is written twice in one block, the last one counts and [`repeated-attribute`](./RULES.md#repeated-attribute) says so.
 The `system` block stays outside any context.
 A context is not a boundary: commands in several contexts can share one, and a context usually uses several.
 

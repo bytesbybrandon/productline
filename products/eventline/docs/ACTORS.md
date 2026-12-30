@@ -33,6 +33,8 @@ The braces are optional.
 | `kind` | `api`, `worker`, `scheduler`, `gateway` | The sort of component the service is |
 | `team` | any name | The team that owns the service |
 
+When one declaration writes an attribute twice, the last one counts and [`repeated-attribute`](./RULES.md#repeated-attribute) says so.
+
 ---
 
 ## Actor, service or external
