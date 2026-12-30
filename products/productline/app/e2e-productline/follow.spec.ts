@@ -38,6 +38,43 @@ test("a moved box stays put through a model edit", async ({ page }) => {
   await expect(nodeNamed(page, "InvoiceStatus")).toBeVisible();
 });
 
+test("while Architecture is narrower than 480 px the drawing goes from the top down, and then a moved box is back in its place, with nothing written", async ({ page }) => {
+  const id = await withArchitecture(page);
+  const places = () => page.locator("[data-node-id] .al-node-box").evaluateAll((all) => all.map((el) => [el.getAttribute("x"), el.getAttribute("y")]));
+  const edge = page.getByRole("separator", { name: "Resize Model and design" });
+  const drag = async (dx: number) => {
+    const at = (await edge.boundingBox())!, x = at.x + at.width / 2, y = at.y + at.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y, { steps: 8 });
+    await page.mouse.up();
+  };
+  const [box, scroller] = [nodeNamed(page, "InvoiceStatus"), page.getByTestId("diagram-scroll")];
+  const width = async () => (await scroller.boundingBox())!.width;
+  expect(await width()).toBeGreaterThan(480);
+  await box.focus();
+  await box.press("ArrowDown");
+  await box.press("ArrowRight");
+  const key = (await box.getAttribute("data-node-id"))!;
+  await expect.poll(async () => (await stored(page, id)).project.architecture.positions?.[key]).toBeTruthy();
+  await box.blur();
+  const [wide, before] = [await places(), await stored(page, id)];
+
+  await drag(150);
+  await expect.poll(width).toBeLessThan(480);
+  await expect.poll(places).not.toEqual(wide);
+  expect(await scroller.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  await expect(page.getByRole("button", { name: "Auto-layout" })).toBeHidden();
+  const narrow = await places();
+  await box.focus();
+  await box.press("ArrowRight");
+  expect(await places()).toEqual(narrow);
+
+  await drag(-150);
+  await expect.poll(places).toEqual(wide);
+  expect((await stored(page, id)).project).toEqual(before.project);
+});
+
 test("a half-typed line shows the diagram behind, with the line, and finishing it catches up", async ({ page }) => {
   await withArchitecture(page);
   const count = await page.locator("[data-node-id]").count();
