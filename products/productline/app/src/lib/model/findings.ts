@@ -1,4 +1,5 @@
 // What eventline's checks found, in the order and words of its playground (spec 078 User Story 7).
+import { ANNOTATIONS } from "frontline-axi/annotations";
 import { lineBefore, type Box } from "./board-lines.ts";
 
 export type Severity = "error" | "warn" | "info";
@@ -26,6 +27,15 @@ export const PROFILES: { id: Profile; name: string; about: string }[] = [
   { id: "opinionated", name: "Opinionated", about: "eventline's own opinions on top: consistency, freshness, loops, scenarios" },
   { id: "slicerm", name: "Stricter", about: "Stricter: a slice is one unit of delivery" },
 ];
+
+const FRONT = new Set(ANNOTATIONS.map((a) => a.name));
+interface Noted { namespaced?: { namespace: string; name: string }[] }
+
+/** The findings without the note that `front` is not checked, since the Screens side reads those annotations. A misspelled one keeps the note. */
+export function withoutFront(findings: Finding[], model: { commands: object[]; views: object[] }): Finding[] {
+  const misspelled = ([...model.commands, ...model.views] as Noted[]).some((el) => el.namespaced?.some((a) => a.namespace === "front" && !FRONT.has(a.name)));
+  return misspelled ? findings : findings.filter((f) => f.rule !== "unchecked-namespace" || !f.message.startsWith("not checked: front ("));
+}
 
 const RANK: Record<Severity, number> = { error: 0, warn: 1, info: 2 };
 export const GLYPH: Record<Severity, string> = { error: "●", warn: "▲", info: "·" };

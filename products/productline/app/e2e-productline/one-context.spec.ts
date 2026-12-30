@@ -76,7 +76,7 @@ test("scenario 1: a chosen context is the only one on every side, and scenario 3
   await expect.poll(() => textAt(page, "Stock")).toBe(true);
   // The list is the context's; the numbers and their cells are the project's, so the cells stay away.
   await expect(page.locator("#cover-h")).toHaveText(/gaps in Stock$/);
-  await expect(page.locator(".cover .score")).toHaveText(/ of 540 checks pass/);
+  await expect(page.locator(".cover .score")).toHaveText("240 of 540 checks pass, 300 fail; 241 other gaps."); // 12 of them in Stock (#538)
   await expect(page.locator(".cover .cells")).toHaveCount(0);
   await side(page, "Model");
   await expect(contextList(page)).toHaveValue("in:Stock");
