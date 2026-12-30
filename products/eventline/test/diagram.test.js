@@ -11,6 +11,8 @@ const { render, KINDS } = require('../lib/diagram');
 const { check } = require('../lib/commands/validate');
 
 const load = (name) => parse(fs.readFileSync(path.join(__dirname, '..', 'examples', name), 'utf8'));
+/* twitter-pure without the command its notification-worker sends: that command is then not modeled, and the worker has a box of its own. */
+const unwritten = () => parse(fs.readFileSync(path.join(__dirname, '..', 'examples', 'twitter-pure.dsl'), 'utf8').replace(/\nnotification-worker -> [\s\S]*$/, ''));
 const byId = (board, id) => board.nodes.find((n) => n.id === id);
 /* A read model drawn twice on purpose: look reads V, whose event add records, and add checks what look records, so look comes first (#205). */
 const READ_BEFORE_WRITTEN = 'readmodel V(x) = [ added(x) ] => { x }\nuser -> add(x)\non [ looked(x) ]\n  --[default]--> [ added { x } ]\nuser -> look(x)\nfrom [ V(x) @fresh<24h> as v ]\n  --[default]--> [ looked { x } ]';
@@ -49,7 +51,7 @@ test('board: order follows causality, so a command comes after the command whose
 });
 
 test('board: a read model sits right of the events that feed it; a worker right of the implied read model', () => {
-  const b = buildBoard(load('twitter-pure.dsl'), EM);
+  const b = buildBoard(unwritten(), EM);
   const details = byId(b, 'view:TweetDetails');
   assert.ok(details.col > byId(b, 'evt:tweet-created').col);
   assert.ok(byId(b, 'implied:tweet-created').col > byId(b, 'evt:tweet-created').col);
@@ -60,14 +62,14 @@ test('board: a read model sits right of the events that feed it; a worker right 
 });
 
 test('board: facts nobody emits become a note, and a command nobody declared is marked as not modeled', () => {
-  const b = buildBoard(load('twitter-pure.dsl'));
+  const b = buildBoard(unwritten());
   assert.match(byId(b, 'cmd:likeTweet').notes[0], /^checks .*tweet-exists \(assumed\)/);
   assert.equal(b.nodes.some((n) => n.id.startsWith('evt:tweet-exists')), false);
   assert.equal(byId(b, 'cmd:sendLikeNotification').declared, false);
 });
 
 test('board: three rows, with read models beside commands and processors beside actors', () => {
-  const b = buildBoard(load('twitter-pure.dsl'));
+  const b = buildBoard(unwritten());
   assert.deepEqual(LANES, ['actor', 'command', 'event']);
   assert.equal(LANE_LABELS.command, 'COMMAND · READ MODEL');
   assert.equal(byId(b, 'view:TweetDetails').lane, 'command');
@@ -75,7 +77,7 @@ test('board: three rows, with read models beside commands and processors beside 
 });
 
 test('board (eventmodeling): an event reaches an automation only through a read model', () => {
-  const b = buildBoard(load('twitter-pure.dsl'), EM);
+  const b = buildBoard(unwritten(), EM);
   const imp = byId(b, 'implied:tweet-liked');
   assert.equal(imp.implied, true); assert.equal(imp.sub, 'implied read model');
   assert.ok(b.edges.some((e) => e.from === 'evt:tweet-liked' && e.to === imp.id && e.kind === 'projects'));
@@ -161,7 +163,7 @@ test('board: slices follow the four Event Modeling patterns', () => {
 test('board: boundaries bracket the commands that state them, and only those', () => {
   const b = buildBoard(load('twitter-pure.dsl'));
   const feed = b.groups.find((g) => g.id === 'bnd:TweetFeed');
-  assert.deepEqual(feed.members.filter((m) => m.startsWith('cmd:')).sort(), ['cmd:deleteTweet', 'cmd:likeTweet', 'cmd:retweet']);
+  assert.deepEqual(feed.members.filter((m) => m.startsWith('cmd:')).sort(), ['cmd:deleteTweet', 'cmd:likeTweet', 'cmd:retweet', 'cmd:sendLikeNotification']);
   const noBoundary = parse('user -> a() on [x-y] --[default]--> [a-b]\n');
   assert.equal(buildBoard(noBoundary).groups.length, 0);
 });
@@ -697,7 +699,7 @@ const edge = (b, from, to, kind) => b.edges.find((e) => e.from === from && e.to 
 const implied = (b) => b.nodes.filter((n) => n.id.startsWith('implied:'));
 
 test('core board: an event goes straight into its processor, in the next column', () => {
-  const b = buildBoard(load('twitter-pure.dsl'));
+  const b = buildBoard(unwritten());
   assert.equal(implied(b).length, 0);
   assert.ok(edge(b, 'evt:tweet-liked', 'pol:notification-worker', 'triggers'));
   assert.equal(byId(b, 'pol:notification-worker').col, byId(b, 'evt:tweet-liked').col + 1);
@@ -742,13 +744,13 @@ test('a fed read model, a timer and a from-only policy draw the same under every
 
 test('eventmodeling, opinionated and slicerm draw the implied read model between the event and the processor', () => {
   for (const profile of ['eventmodeling', 'opinionated', 'slicerm']) {
-    const b = buildBoard(load('twitter-pure.dsl'), { profile });
+    const b = buildBoard(unwritten(), { profile });
     const imp = byId(b, 'implied:tweet-liked');
     assert.ok(imp && imp.implied && imp.sub === 'implied read model', profile);
     assert.ok(edge(b, 'evt:tweet-liked', imp.id, 'projects') && edge(b, imp.id, 'pol:notification-worker', 'reads'), profile);
     assert.ok(!edge(b, 'evt:tweet-liked', 'pol:notification-worker'), profile);
     assert.ok(byId(b, 'pol:notification-worker').col > imp.col, profile);
-    assert.match(render(load('twitter-pure.dsl'), 'eventmodel', 'svg', 'light', { profile }), /data-id="implied:tweet-liked"/);
+    assert.match(render(unwritten(), 'eventmodel', 'svg', 'light', { profile }), /data-id="implied:tweet-liked"/);
   }
 });
 
@@ -776,7 +778,7 @@ test('legend: "implied read model" only when drawn; the event arrow entry only w
 });
 
 test('mermaid and dot follow the rule set', () => {
-  const m = load('twitter-pure.dsl');
+  const m = unwritten();
   for (const f of ['mermaid', 'dot']) {
     const core = render(m, 'eventmodel', f); const em = render(m, 'eventmodel', f, 'light', EM);
     assert.doesNotMatch(core, /implied/, f); assert.match(em, /implied/, f);
@@ -971,7 +973,7 @@ test('repeats svg: the mark, the attributes, the original link, and the legend e
   assert.doesNotMatch(svg, / id="rep:/, 'no DOM id on a repeat');
   assert.doesNotMatch(svg, /data-id="rep:[^"]*"[^>]*data-lines/);
   assert.match(svg, /↻ = repeat of an element drawn elsewhere/);
-  assert.doesNotMatch(render(load('billing.dsl'), 'eventmodel', 'svg', 'dark'), /↻/);
+  assert.doesNotMatch(render(load('payment-webhook.dsl'), 'eventmodel', 'svg', 'dark'), /↻/);
 });
 
 /* #205: a read model no recorded event feeds sits just before its first reader, drawn once. */

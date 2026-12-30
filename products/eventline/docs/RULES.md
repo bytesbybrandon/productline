@@ -155,6 +155,7 @@ An `@accept` for a namespace that is not loaded is counted in `unchecked-namespa
 | [`event-declared-unused`](#event-declared-unused) | eventline | core | opinionated | info | hints |
 | [`cross-context-read`](#cross-context-read) | eventline | core | opinionated | info | references |
 | [`worker-undeclared`](#worker-undeclared) | eventline | core | opinionated | info | references |
+| [`unwritten-command`](#unwritten-command) | eventline | core | opinionated | info | references |
 | [`view-many-sources`](#view-many-sources) | eventline | core | opinionated | info | hints |
 | [`rejection-uncovered`](#rejection-uncovered) | eventline | core | slicerm | warn | scenarios |
 | [`route-duplicate`](#route-duplicate) | eventline | core | slicerm | warn | routes |
@@ -2007,6 +2008,33 @@ worker fanout-worker
 
 invoice-paid { invoiceId } -> notification-worker -> sendReceipt(invoiceId)
 invoice-paid { invoiceId } -> fanout-worker -> fanOut(invoiceId)
+```
+
+### unwritten-command
+
+**A policy sends a command that nobody wrote out.**
+Severity: info.
+Category: references.
+
+A policy can name a command that no statement writes, and the model then does not say what that command records or when it refuses.
+Reported once for each command.
+A @planned policy and a worker that is an outside system of the system block are left alone.
+
+How to fix it: Write the command with the worker as its actor, or name the outside system as the worker.
+
+Instead of:
+
+```text
+invoice-opened { invoiceId } -> mailer -> sendInvoice(invoiceId)
+```
+
+write:
+
+```text
+invoice-opened { invoiceId } -> mailer -> sendInvoice(invoiceId)
+
+mailer -> sendInvoice(invoiceId)
+  --[default]--> [invoice-sent { invoiceId }]
 ```
 
 ### view-many-sources

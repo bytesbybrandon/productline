@@ -631,6 +631,33 @@ function workerUndeclared(model) {
   return out;
 }
 
+/**
+ * unwritten-command: a command that policies send and no statement writes, once per command. Quiet for a @planned policy and for
+ * a worker of an outside system, whose command is the system's own.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(p·r + u·(a + s + x)) where p·r = policy rules, u = rules with an unwritten command, a = actors, s = services, x = system externals (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 4 derived; target <= 8
+ * - Branch Coverage: 100% derived; target >= 90%
+ * - CRAP Score: 4.0 derived; threshold <= 10
+ * - Caching: none
+ */
+function unwrittenCommands(model) {
+  const unwritten = (c) => c && c.target && !c.target.els.length; // no target: the name is ambiguous or its context unknown, which other rules report
+  const outside = (worker) => Model.prototype.actorKind.call(model, worker) === 'external'; // through the prototype, as in dedupeCoverage
+  const seen = new Set();
+  const out = [];
+  for (const p of model.policies.filter((x) => !(x.annotations || {}).planned)) {
+    for (const r of p.rules.filter((x) => unwritten(x.command) && !outside(x.worker))) {
+      const { name } = r.command;
+      if (!seen.has(name)) out.push(issue('unwritten-command', `policy ${policyWho(p)} sends "${name}", which no statement writes out, so the model does not say what it records. Write it: ${r.worker} -> ${name}(...) with its --[default]--> [event] branch`, r.line));
+      seen.add(name);
+    }
+  }
+  return out;
+}
+
 /* ---------------------------------------------------------------- slicerm */
 
 function rejectionCoverage(model) {
@@ -772,7 +799,7 @@ module.exports = {
    * - CRAP Score: 1.0 measured; threshold <= 10
    * - Caching: none
    */
-  opinionatedIssues: (model) => [...hotspotOpen(model), ...scenarioCoverage(model), ...dedupeCoverage(model), ...workerUndeclared(model), ...crossContextReads(model), ...hints(model), ...idCoverage(model)],
+  opinionatedIssues: (model) => [...hotspotOpen(model), ...scenarioCoverage(model), ...dedupeCoverage(model), ...workerUndeclared(model), ...unwrittenCommands(model), ...crossContextReads(model), ...hints(model), ...idCoverage(model)],
   /**
    * All slicerm-profile rules.
    *

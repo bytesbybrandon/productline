@@ -12,7 +12,7 @@ const emitted = (cmd, branch) => cmd.branches.find((b) => (branch === 'default' 
 
 test('twitter-pure: every command keeps its default branch and the events it emits', () => {
   const m = load('twitter-pure.dsl');
-  assert.equal(m.commands.length, 5);
+  assert.equal(m.commands.length, 6);
   for (const c of m.commands) assert.ok(c.branches.some((b) => b.default && b.emits.length), `${c.name} lost its default branch`);
   const post = m.commands.find((c) => c.name === 'postTweet');
   assert.deepEqual(emitted(post, 'default'), ['tweet-created']);
@@ -23,7 +23,7 @@ test('twitter-pure: every command keeps its default branch and the events it emi
 
 test('twitter-pure: the event index counts emitted and assumed events', () => {
   const m = load('twitter-pure.dsl');
-  assert.equal(m.events.size, 16);
+  assert.equal(m.events.size, 17);
   assert.deepEqual(m.assumedEvents().sort(), ['tweet-exists', 'user-authenticated', 'user-created', 'user-exists', 'user-updated']);
   assert.deepEqual(m.events.get('tweet-created').emittedBy.map((e) => e.name), ['postTweet']);
   assert.ok(m.events.get('tweet-created').consumedBy.some((c) => c.kind === 'view' && c.name === 'UserTimeline'));

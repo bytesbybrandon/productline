@@ -370,6 +370,77 @@
     "endLine": 57,
     "triggers": [],
     "source": null
+   },
+   {
+    "actor": "waf-bot",
+    "name": "applyTemporaryBan",
+    "params": [
+     "userId",
+     "duration"
+    ],
+    "paramDefs": [
+     {
+      "name": "userId",
+      "optional": false,
+      "type": null
+     },
+     {
+      "name": "duration",
+      "optional": false,
+      "type": null
+     }
+    ],
+    "boundary": null,
+    "on": [
+     {
+      "name": "user-banned",
+      "wildcard": true,
+      "args": "userId",
+      "alias": "bans"
+     }
+    ],
+    "from": [],
+    "branches": [
+     {
+      "guard": "bans.latest.until > clock.wall()",
+      "default": false,
+      "emits": [],
+      "reject": "ALREADY_BANNED",
+      "line": 72
+     },
+     {
+      "guard": null,
+      "default": true,
+      "emits": [
+       {
+        "event": "user-banned",
+        "fields": [
+         {
+          "name": "userId"
+         },
+         {
+          "name": "until",
+          "expr": "clock.wall() + duration"
+         }
+        ],
+        "payload": "userId, until: clock.wall() + duration"
+       }
+      ],
+      "reject": null,
+      "line": 73
+     }
+    ],
+    "always": null,
+    "annotations": {},
+    "notes": [],
+    "scenarios": [],
+    "line": 70,
+    "endLine": 73,
+    "triggers": [],
+    "source": null,
+    "append": [
+     "user-banned"
+    ]
    }
   ],
   "policies": [
@@ -452,11 +523,11 @@
         }
        }
       ],
-      "line": 72
+      "line": 77
      }
     ],
-    "line": 71,
-    "endLine": 78
+    "line": 76,
+    "endLine": 83
    }
   ],
   "events": [
@@ -619,6 +690,32 @@
      {
       "name": "retryAfter",
       "expr": "60s"
+     }
+    ],
+    "declared": null
+   },
+   {
+    "name": "user-banned",
+    "emittedBy": [
+     {
+      "kind": "command",
+      "name": "applyTemporaryBan",
+      "branch": "default"
+     }
+    ],
+    "consumedBy": [
+     {
+      "kind": "command",
+      "name": "applyTemporaryBan"
+     }
+    ],
+    "fields": [
+     {
+      "name": "userId"
+     },
+     {
+      "name": "until",
+      "expr": "clock.wall() + duration"
      }
     ],
     "declared": null
@@ -814,7 +911,7 @@
     "rule": "slice-no-scenario",
     "category": "scenarios",
     "profile": "opinionated",
-    "message": "4 of 4 commands and read models have no scenario, starting with \"authenticate\"",
+    "message": "5 of 5 commands and read models have no scenario, starting with \"authenticate\"",
     "line": 16,
     "endLine": 23,
     "subject": {
@@ -906,7 +1003,7 @@
     "rule": "slice-no-scenario",
     "category": "scenarios",
     "profile": "opinionated",
-    "message": "4 of 4 commands and read models have no scenario, starting with \"authenticate\"",
+    "message": "5 of 5 commands and read models have no scenario, starting with \"authenticate\"",
     "line": 16,
     "endLine": 23,
     "subject": {
@@ -970,6 +1067,50 @@
      ]
     },
     {
+     "id": "actor:applyTemporaryBan",
+     "lane": "actor",
+     "label": "waf-bot",
+     "col": 4,
+     "row": 0,
+     "kind": "policy",
+     "ranges": [
+      [
+       67,
+       68
+      ]
+     ],
+     "sub": "automation",
+     "slice": "automation",
+     "planned": false,
+     "fullNotes": [],
+     "notes": []
+    },
+    {
+     "id": "cmd:applyTemporaryBan",
+     "lane": "command",
+     "label": "applyTemporaryBan(userId, duration)",
+     "col": 4,
+     "row": 0,
+     "kind": "command",
+     "sub": "state change",
+     "slice": "state change",
+     "planned": false,
+     "ranges": [
+      [
+       70,
+       73
+      ]
+     ],
+     "notes": [
+      "append user-banned"
+     ],
+     "refusals": [
+      "rejects ALREADY_BANNED if bans.latest.until > clo…"
+     ],
+     "fullNotes": [],
+     "checks": []
+    },
+    {
      "id": "actor:makeRequest",
      "lane": "actor",
      "label": "User",
@@ -1024,6 +1165,17 @@
      "indent": 26,
      "sub": "",
      "owner": "cmd:authenticate"
+    },
+    {
+     "id": "evt:user-banned",
+     "lane": "event",
+     "label": "user-banned",
+     "col": 4,
+     "row": 0,
+     "kind": "event",
+     "indent": 26,
+     "sub": "",
+     "owner": "cmd:applyTemporaryBan"
     },
     {
      "id": "evt:request-failed",
@@ -1111,7 +1263,7 @@
      "id": "view:UserQuota",
      "lane": "command",
      "label": "UserQuota(userId)",
-     "col": 4,
+     "col": 5,
      "row": 0,
      "kind": "view",
      "sub": "state view",
@@ -1127,35 +1279,6 @@
      "notes": []
     },
     {
-     "id": "pol:waf-bot",
-     "lane": "actor",
-     "label": "waf-bot",
-     "col": 4,
-     "row": 0,
-     "kind": "policy",
-     "sub": "automation",
-     "slice": "automation",
-     "planned": false,
-     "fullNotes": [],
-     "notes": [],
-     "ranges": [
-      [
-       67,
-       68
-      ]
-     ]
-    },
-    {
-     "id": "cmd:applyTemporaryBan",
-     "lane": "command",
-     "label": "applyTemporaryBan()",
-     "col": 5,
-     "row": 0,
-     "kind": "command",
-     "declared": false,
-     "sub": "not modeled"
-    },
-    {
      "id": "evt:unavailable-shard-request-received",
      "lane": "event",
      "label": "unavailable-shard-request-received",
@@ -1166,7 +1289,7 @@
      "sub": "assumed"
     },
     {
-     "id": "auto:71:0",
+     "id": "auto:76:0",
      "lane": "actor",
      "label": "automation",
      "col": 7,
@@ -1179,8 +1302,8 @@
      "notes": [],
      "ranges": [
       [
-       71,
-       78
+       76,
+       83
       ]
      ]
     },
@@ -1217,6 +1340,12 @@
     {
      "from": "cmd:authenticate",
      "to": "evt:user-auth-succeeded",
+     "kind": "tree",
+     "label": ""
+    },
+    {
+     "from": "cmd:applyTemporaryBan",
+     "to": "evt:user-banned",
      "kind": "tree",
      "label": ""
     },
@@ -1276,27 +1405,33 @@
     },
     {
      "from": "evt:rate-limit-reached",
-     "to": "pol:waf-bot",
+     "to": "actor:applyTemporaryBan",
      "kind": "triggers",
      "label": "violationsLastHour > 50"
     },
     {
-     "from": "pol:waf-bot",
+     "from": "actor:applyTemporaryBan",
      "to": "cmd:applyTemporaryBan",
      "kind": "invokes",
      "label": "userId, duration=15m"
     },
     {
      "from": "evt:unavailable-shard-request-received",
-     "to": "auto:71:0",
+     "to": "auto:76:0",
      "kind": "triggers",
      "label": "staleCacheExists"
     },
     {
-     "from": "auto:71:0",
+     "from": "auto:76:0",
      "to": "rep:0:evt:request-logged",
      "kind": "emits",
      "label": ""
+    },
+    {
+     "from": "evt:user-banned",
+     "to": "cmd:applyTemporaryBan",
+     "kind": "decides",
+     "label": "*, as bans"
     },
     {
      "from": "evt:user-auth-succeeded",
@@ -1336,7 +1471,7 @@
      "name": "waf-bot",
      "nodes": [
       "evt:rate-limit-reached",
-      "pol:waf-bot",
+      "actor:applyTemporaryBan",
       "cmd:applyTemporaryBan"
      ]
     },
@@ -1345,7 +1480,7 @@
      "name": "unavailable-shard-request-received",
      "nodes": [
       "evt:unavailable-shard-request-received",
-      "auto:71:0",
+      "auto:76:0",
       "evt:request-logged"
      ]
     },
@@ -1357,6 +1492,15 @@
       "cmd:authenticate",
       "evt:user-auth-failed",
       "evt:user-auth-succeeded"
+     ]
+    },
+    {
+     "type": "state change",
+     "name": "applyTemporaryBan",
+     "nodes": [
+      "actor:applyTemporaryBan",
+      "cmd:applyTemporaryBan",
+      "evt:user-banned"
      ]
     },
     {
@@ -1416,6 +1560,12 @@
      "kind": "actor"
     },
     {
+     "id": "actor:waf-bot",
+     "label": "waf-bot",
+     "sub": "not declared",
+     "kind": "actor"
+    },
+    {
      "id": "ext:stripe",
      "label": "stripe",
      "sub": "payment-gateway",
@@ -1443,6 +1593,11 @@
      "from": "actor:visitor",
      "to": "sys",
      "label": "no commands"
+    },
+    {
+     "from": "actor:waf-bot",
+     "to": "sys",
+     "label": "applyTemporaryBan"
     },
     {
      "from": "sys",
@@ -1496,6 +1651,12 @@
      57
     ]
    ],
+   "cmd:applyTemporaryBan": [
+    [
+     70,
+     73
+    ]
+   ],
    "view:TierLimit": [
     [
      26,
@@ -1508,7 +1669,7 @@
      64
     ]
    ],
-   "pol:waf-bot": [
+   "actor:applyTemporaryBan": [
     [
      67,
      68

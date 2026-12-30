@@ -12,9 +12,9 @@ const run = (...args) => spawnSync(process.execPath, [bin, ...args], { encoding:
 test('-f after a subcommand is honored', () => {
   assert.match(run('diagram', 'context', file, '-f', 'mermaid').stdout, /^flowchart LR/);
   assert.match(run('diagram', 'context', file, '-f', 'dot').stdout, /^digraph/);
-  assert.equal(JSON.parse(run('events', file, '-f', 'json').stdout).length, 16);
+  assert.equal(JSON.parse(run('events', file, '-f', 'json').stdout).length, 17);
   assert.equal(JSON.parse(run('validate', file, '-p', 'eventmodeling', '-f', 'json').stdout).some((i) => i.rule === 'assumed-events'), true);
-  assert.equal(JSON.parse(run('parse', file, '-f', 'json').stdout).commands.length, 5);
+  assert.equal(JSON.parse(run('parse', file, '-f', 'json').stdout).commands.length, 6);
 });
 
 test('a missing file or unknown diagram fails with a message and a non-zero exit', () => {

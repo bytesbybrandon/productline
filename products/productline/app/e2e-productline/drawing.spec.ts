@@ -5,7 +5,7 @@ import { billing, blank, board, box, burstWritten, modelText, projectId, record,
 
 // Spec 078 User Story 1 and its edge cases: the drawing beside the text.
 const cli = fileURLToPath(new URL("../../node_modules/eventline-axi/bin/eventline-axi", import.meta.url));
-const file = (name: string) => fileURLToPath(new URL(`../../../eventline/examples/${name}`, import.meta.url));
+const file = (name: string) => fileURLToPath(new URL(`../src/examples/frontline/${name}`, import.meta.url));
 const ids = (svg: string) => [...svg.matchAll(/<g class="nd" data-id="([^"]*)"/g)].map((m) => m[1]);
 const drawnIds = (page: Page) => board(page).locator(".nd").evaluateAll((els) => els.map((e) => (e as SVGGElement).dataset.id));
 const behind = (page: Page) => page.getByTestId("board-status");
