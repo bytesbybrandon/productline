@@ -15,22 +15,28 @@ const JOBS = [
   ...split('archline', 'e2e'),
   ...split('productline', 'e2e:productline'),
   { suite: 'frontline', name: 'frontline', run: 'npm run e2e:frontline' },
+  { suite: 'eventline', name: 'eventline', run: 'npm run e2e:eventline' },
   // Undo, focus and saving, where the browsers differ.
-  ...['productline', 'frontline'].map((suite) => ({ suite, name: `${suite}-firefox-webkit`, run: `npm run e2e:firefox-webkit -- --project='${suite}-*'` })),
+  ...['productline', 'frontline', 'eventline'].map((suite) => ({ suite, name: `${suite}-firefox-webkit`, run: `npm run e2e:firefox-webkit -- --project='${suite}-*'` })),
 ];
 
-// What only one app's build holds: FORBIDDEN in the app's vite.config.ts keeps each path out of the other two builds,
+// What only one app's build holds: FORBIDDEN in the app's vite.config.ts keeps each path out of the other builds,
 // and test/app-suites.test.js checks this list against it. A path ending in / is a folder.
 const ONLY = {
   archline: ['src/route-tables/archline.tsx', 'src/pages/Landing.tsx', 'src/pages/Docs.tsx'],
   productline: [
     'src/route-tables/productline.tsx',
     'src/pages/Project.tsx',
-    'src/hooks/use-project.ts',
-    'src/hooks/use-model-view.ts',
-    'src/lib/project.ts',
-    'src/lib/project-store.ts',
-    'src/components/productline/',
+    'src/lib/words.ts',
+    ...['ArchitecturePage', 'ArchitectureSide', 'Logo', 'OnScreens', 'ProductlineBar', 'ScreensPage', 'ScreensSide', 'SideSwitch', 'SidesPanel', 'SidesSay', 'TextFiles'].map((name) => `src/components/productline/${name}.tsx`),
+  ],
+  eventline: [
+    'src/route-tables/eventline.tsx',
+    'src/pages/Eventline.tsx',
+    'src/lib/eventline-words.ts',
+    'src/components/eventline/',
+    'src/styles/eventline.css',
+    'src/icons/eventline.svg',
   ],
   frontline: [
     'src/route-tables/frontline.tsx',
@@ -59,22 +65,37 @@ const ONLY = {
     'src/styles/frontline-docs.css',
   ],
 };
-// What productline and frontline share: the model editor, and frontline's parts that the Screens side shows (spec 086).
-// A change starts both of their suites, and archline's build may not hold it.
+// What some of the apps share, and which: a change starts the suites of those, and the other builds may not hold it.
 const SHARED = [
-  'src/lib/eventline-app.ts', 'src/lib/model/', 'src/components/model/',
-  ...['Board', 'Coverage', 'Design', 'Fix', 'ModelLines', 'Numbered', 'Pick', 'Play', 'Screen', 'Stage', 'Tokens'].map((name) => `src/components/frontline/${name}.tsx`),
-  ...['fixes', 'full', 'light', 'look', 'menu', 'play', 'run', 'size'].map((name) => `src/hooks/use-${name}.ts`),
-  ...['', '-design', '-fix', '-gaps', '-lines', '-play', '-view'].map((name) => `src/lib/frontline${name}.ts`),
-  'src/styles/frontline-parts.css',
+  // The Model side, which is all of eventline's app (spec 099).
+  {
+    suites: ['productline', 'eventline'],
+    paths: ['src/hooks/use-project.ts', 'src/hooks/use-model-view.ts', 'src/lib/project.ts', 'src/lib/project-store.ts', 'src/components/productline/'],
+  },
+  // The model editor.
+  { suites: ['productline', 'frontline', 'eventline'], paths: ['src/lib/eventline-app.ts', 'src/lib/model/', 'src/components/model/'] },
+  // frontline's parts that the Screens side shows (spec 086).
+  {
+    suites: ['productline', 'frontline'],
+    paths: [
+      ...['Board', 'Coverage', 'Design', 'Fix', 'ModelLines', 'Numbered', 'Pick', 'Play', 'Screen', 'Stage', 'Tokens'].map((name) => `src/components/frontline/${name}.tsx`),
+      ...['fixes', 'full', 'light', 'look', 'menu', 'play', 'run', 'size'].map((name) => `src/hooks/use-${name}.ts`),
+      ...['', '-design', '-fix', '-gaps', '-lines', '-play', '-view'].map((name) => `src/lib/frontline${name}.ts`),
+      'src/styles/frontline-parts.css',
+    ],
+  },
 ];
 // Each suite's own tests. e2e/serve.mjs is not here: every suite runs it.
-const TESTS = { archline: /^e2e\/([^/]+\.spec\.ts$|visual\/)/, productline: /^e2e-productline\//, frontline: /^e2e-frontline\// };
+const TESTS = { archline: /^e2e\/([^/]+\.spec\.ts$|visual\/)/, productline: /^e2e-productline\//, frontline: /^e2e-frontline\//, eventline: /^e2e-eventline\// };
 // Prose and the docs records, which no build reads.
 const DOCS = /^(?!products\/productline\/app\/(src|public)\/).*\.md$|(^|\/)\.documentation\//;
 
 const under = (paths, file) => paths.some((p) => (p.endsWith('/') ? file.startsWith(p) : file === p));
-const owns = (suite, file) => TESTS[suite].test(file) || under(ONLY[suite], file) || (suite !== 'archline' && under(SHARED, file));
+// What one app alone holds comes first, because it may lie in a folder that others share.
+function ownersOf(file) {
+  const only = Object.keys(ONLY).filter((suite) => TESTS[suite].test(file) || (under(ONLY[suite], file) && !SHARED.some((s) => s.paths.includes(file))));
+  return only.length ? only : (SHARED.find((s) => under(s.paths, file))?.suites ?? []);
+}
 
 /**
  * The matrix entries to run for the changed paths; every entry when there are none to judge by.
@@ -91,7 +112,7 @@ function jobsFor(paths) {
   if (!paths.length) return JOBS;
   const needed = new Set();
   for (const p of paths.filter((x) => !DOCS.test(x))) {
-    const owners = p.startsWith(APP) ? Object.keys(ONLY).filter((suite) => owns(suite, p.slice(APP.length))) : [];
+    const owners = p.startsWith(APP) ? ownersOf(p.slice(APP.length)) : [];
     if (!owners.length) return JOBS;
     owners.forEach((suite) => needed.add(suite));
   }

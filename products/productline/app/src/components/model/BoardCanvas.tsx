@@ -385,7 +385,7 @@ export function BoardCanvas(props: Props) {
       />
       {props.bar}
       </div>
-      <p key={traced?.id} className="board-trace text-xs text-muted-foreground" data-testid="trace" tabIndex={traced ? 0 : undefined /* a long one scrolls */}>
+      <p key={traced?.id} className="board-trace text-xs text-muted-foreground" data-testid="trace" tabIndex={0 /* a long one scrolls */}>
         {traced ? (
           <>
             <b className="text-foreground">{traced.label}</b>

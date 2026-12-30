@@ -5,7 +5,7 @@ import type { ProjectTab } from "@/hooks/use-project";
 import { storeDeps } from "@/lib/project-store";
 import { reportError } from "@/lib/report-error";
 import { saveFile } from "@/lib/save-file";
-import { APP, FILE, THING, TOKENS, WRONG_FILE, ZIP } from "@/lib/words";
+import { APP, MODEL_ONLY, FILE, NEWER, THING, TOKENS, WRONG_FILE, ZIP } from "@/lib/words";
 
 const READ_MS = 10_000;
 // acceptImport's own limit, for all but project files.
@@ -14,8 +14,7 @@ const WHY: Record<string, string> = {
   empty: "it is empty",
   binary: "it is not text",
   ...WRONG_FILE,
-  "archline-refused": "archline cannot open it",
-  newer: "a newer productline made it",
+  newer: `${NEWER} made it`,
   damaged: "its saved data is damaged",
   storage: "browser storage is full or blocked",
 };
@@ -84,13 +83,13 @@ export function useProjectFiles(p: ProjectTab) {
 
   const exportAll = attempt("Nothing was exported.", async () => {
     const { exportFiles, zip } = await load();
-    const { files, unreadable } = exportFiles(p.everyProject());
+    const { files, unreadable } = exportFiles(p.everyProject(), `${THING}s`);
     saveFile(ZIP, zip(files), "application/zip");
     p.exported();
-    if (!unreadable.length) return void toast.success(`Every ${THING} is in ${ZIP}.`, { description: "To bring them back, unpack it and open the files in its projects folder.", duration: READ_MS });
+    if (!unreadable.length) return void toast.success(`Every ${THING} is in ${ZIP}.`, { description: `To bring them back, unpack it and open the files in its ${THING}s folder.`, duration: READ_MS });
     setReport({
       title: "Exported, with something to know",
-      about: `Every ${THING} is in ${ZIP}. This ${APP} cannot read all of these, so their project files hold the data as it is stored, and their models are in the text folder.`,
+      about: `Every ${THING} is in ${ZIP}. This ${APP} cannot read all of these, so their ${FILE}s hold the data as it is stored, and their models are in the text folder.`,
       lines: unreadable,
     });
   });
@@ -102,6 +101,7 @@ export function useProjectFiles(p: ProjectTab) {
       const why = (w: { file: string; reason: string }) => (w.reason === "too-large" ? `it is over ${isJson(w.file) ? 16 : 1} MB` : (WHY[w.reason] ?? w.reason));
       const read = await Promise.all(
         chosen.map(async (f) => {
+          if (MODEL_ONLY && /\.arch$/i.test(f.name)) return { file: f.name, ok: false as const, reason: "arch-alone" };
           // A file that cannot be read, such as a folder, counts as empty.
           // One byte more than is taken, so a file of any size is refused without being read whole.
           const bytes = await f.slice(0, mostOf(f.name) + 1).arrayBuffer().catch(() => new ArrayBuffer(0));
@@ -121,7 +121,7 @@ export function useProjectFiles(p: ProjectTab) {
         setReport({
           title: wrong.length === 1 ? "A file was not opened" : `${wrong.length} files were not opened`,
           about: added.length ? `${added.length === 1 ? `One ${THING} was` : `${added.length} ${THING}s were`} opened.` : `No ${THING} was opened.`,
-          lines: wrong.map((w) => `${w.file}: ${w.message ?? why(w)}`),
+          lines: wrong.map((w) => `${w.file}: ${(MODEL_ONLY && w.reason in WRONG_FILE ? null : w.message) ?? why(w)}`),
         });
     })();
 

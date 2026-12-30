@@ -195,7 +195,7 @@ export function ModelPage({ p, v, textless, overText, sideSwitch, underDrawing }
       </section>
       {!textless && <Edge value={percent} onChange={(n) => saveSplit(String(n))} controls="model" />}
       <section aria-labelledby={`${textId}-title`} className="mp-drawing">
-        <div className="mp-head">
+        <div className={sideSwitch ? "mp-head" : "sr-only"}>
           <h1 id={`${textId}-title`} className="text-sm font-semibold">
             Model
           </h1>
