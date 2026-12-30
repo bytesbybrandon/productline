@@ -12,6 +12,7 @@ import { boxAt, linesOf, litLines, type Box } from "@/lib/model/board-lines";
 import type { Drawable } from "@/lib/model/board-view";
 import { foundIn, marksOf, type Finding } from "@/lib/model/findings";
 import { contextAt, EVERYTHING, lineOfContext, type Shown } from "@/lib/model/contexts-view";
+import { readLinkView } from "@/lib/model/link-view";
 import type { Status } from "@/lib/model/status";
 import { SPLIT, splitKey, splitOf, type Range } from "@/lib/model/split";
 import "./model-page.css";
@@ -19,6 +20,8 @@ import "./model-page.css";
 // The drawing and eventline's engine, once per page and after it (spec 078 FR-003); after a failure, again when asked.
 const fetchDrawing = () => Promise.all([import("@/components/model/ModelBoard"), import("@/components/model/Findings"), loadEngine()]).then(([m, f, engine]) => ({ Board: m.ModelBoard, Findings: f.Findings, engine }));
 const useDrawing = later(fetchDrawing, "the drawing couldn't be loaded");
+// Asked for before React draws the page, which takes a phone half a second (#571); another side has files of its own.
+if (!readLinkView(window.location.hash).side) useDrawing.ahead();
 
 /** An example never takes the place of something written, and is written where it can be seen. */
 const canStart = (p: ProjectTab, textless: boolean) => !textless && !p.readOnly && p.record.text.trim() === "";

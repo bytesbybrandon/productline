@@ -256,3 +256,34 @@ test("a context of the large model is drawn within 100 ms of the press", async (
   console.log(`a context of model-large.dsl: ${runs.map((r) => r.toFixed(1))} ms`);
   expect(runs.slice(1).sort((a, b) => a - b)[1]).toBeLessThanOrEqual(100); // the first warms up
 });
+
+// Issue 572: on a phone a context could open on an empty corner of its drawing.
+test("on a phone every context opens with a whole box in sight, and one that has it anyway starts at the corner", async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 390, height: 800 });
+  await open(page, large);
+  const opened = async () => {
+    await expect(board(page).locator(".nd").first()).toBeAttached();
+    return board(page).evaluate((pane) => {
+      const b = pane.getBoundingClientRect();
+      /** The whole boxes in the pane when it is scrolled by this much from where it is. */
+      const whole = (x: number, y: number) =>
+        [...pane.querySelectorAll(".nd")].map((n) => n.getBoundingClientRect())
+          .filter((r) => r.left - x >= b.left && r.right - x <= b.right && r.top - y >= b.top && r.bottom - y <= b.bottom).length;
+      return { now: whole(0, 0), atCorner: whole(-pane.scrollLeft, -pane.scrollTop), left: pane.scrollLeft, top: pane.scrollTop };
+    });
+  };
+  await expect(overview(page).getByRole("button")).toHaveCount(20);
+  const contexts = (await contextList(page).locator("option").allTextContents()).filter((c) => c !== "Overview" && c !== "Everything");
+  const moved: string[] = [];
+  for (const name of contexts) {
+    await contextList(page).selectOption(name);
+    await expect(page.getByTestId("board").locator("svg").first()).toContainText(name);
+    const o = await opened();
+    expect(o.now, name).toBeGreaterThan(0);
+    if (o.atCorner) expect([o.left, o.top], name).toEqual([0, 0]);
+    else moved.push(name);
+  }
+  expect(moved).toContain("Payments");
+  expect(moved.length, "some contexts show a box from the corner").toBeLessThan(contexts.length);
+});
