@@ -29,7 +29,8 @@ The [plan](plan.md) has the build, the tests, what is deleted and the order of p
   The switch between the sides, the panel "What each side says", "Bring in from archline", and opening `.arch` and design tokens files are left out.
   The title above the drawing, "Model" with "What does it do?", is not shown either, because the app has one side.
   It stays as a heading for screen readers.
-- **FR-004**: The address MUST hold what it holds in productline: the model, the diagram, the box, links between diagrams, the context and the checks.
+- **FR-004**: The address MUST hold what it holds in productline: the model, the diagram, links between diagrams, the context and the checks.
+  A link that names a box opens with it, and the address of a saved model then leaves it out, because the box follows the caret.
   It never holds a side.
 - **FR-005**: The browser tab says "*name* - eventline", the logo leads to eventline's landing page, and Docs leads to eventline's docs.
 
@@ -61,13 +62,13 @@ All of them are after `/productline/eventline/app/`.
 | `#m=<id>` of a saved model | Opens it | Same; the address then becomes `#project=<id>` |
 | `#m=<id>` of a finished attempt | Its model, read-only | Its review |
 | `#m=<id>` of an attempt that is running or paused | Goes on with it | Same |
-| `#m=<id>` that is not in this browser | An empty model and a message | Same |
+| `#m=<id>` that is not in this browser | An empty model and a message | Same. An id that was cut off is said to be a damaged link, over the last model |
 | `#play=<text>` | An unsaved model with that text | Same, with "came from a link and is not saved" and Save |
 | `#play=<text>` that is saved here | Opens the saved model | Same, if its name is the one in the text. A model that was given another name stays saved, and the link opens beside it as unsaved |
-| `#play=` that is damaged | An empty model and a message | Same |
-| `&d=`, `&n=`, `&links=1`, `&p=` | Diagram, box, links between diagrams, checks | Same; `&c=` for a context is new. A set of checks that no longer exists opens as the start set |
+| `#play=` that is damaged | An empty model and a message | The last model and a message |
+| `&d=`, `&n=`, `&links=1`, `&p=` | Diagram, box, links between diagrams, checks | Same, after `#m=` too; `&c=` for a context is new. A set of checks that no longer exists opens as the start set. The address of a saved model then keeps all of them but the box |
 | `#play=` with more than 1 MiB | Opens | **Refused, with a message** (FR-012) |
-| `#draft` with `&c=` or `&p=` | Not known: as with nothing | In a browser where no model was open before, the first example with that context and those checks. Else the last model, as with nothing. It holds no text, so a copied `#draft` address carries no work |
+| `#draft` with `&c=`, `&p=`, `&d=` or `&links=1` | Not known: as with nothing | In a browser where no model was open before, the first example, looked at in that way. Else the last model, as with nothing. It holds no text, so a copied `#draft` address carries no work |
 | `#project=<id>`, made by either app | Not known: as with nothing | Opens the model; its other parts are kept |
 | `#share=`, which productline makes for a project with more sides or a name of its own, and the new app for the latter | Not known: as with nothing | The same, unsaved until the person saves it |
 
@@ -95,10 +96,11 @@ To be built are: the last model, attempts, the message for a large link, and `in
 | The last opened model (`eventline.app.v1.meta`) | Read once (FR-011) |
 | The date of the last export, in the same place | Not read; the menu says "Not exported yet" until the next one |
 | The width of the text (`eventline.app.split`) | Kept: the new app writes the same key, in the same unit and range |
-| Light board, layout (`eventline.app.theme`, `eventline.app.layout`) | Not read: the light board was about the drawing only, and there are no layouts |
-| "Show loose ends" (`eventline.showUnused`) | Not read; the landing page still uses it |
+| Light board (`eventline.app.theme`) | Read as "Light drawing" until the person chooses that or switches the mode |
+| "Show loose ends" (`eventline.showUnused`) | Read until the person chooses it here; the landing page still uses it |
+| The layout (`eventline.app.layout`) | Not read: there are no layouts |
 
-Everything in the last four rows is a choice or a date, and no work.
+Everything in the last five rows is a choice or a date, and no work.
 The new app and productline share the list of records and the note of the last one opened.
 
 - **FR-013**: Nothing under today's keys may be deleted by the switch.
@@ -118,7 +120,7 @@ Read from the code of both and from the comparisons in specs [074](../074-produc
 | Uses the engine of this repository at once | The new app uses the published engine that productline uses, so a new rule reaches it with a release. The [plan](plan.md#which-engine) has the reason |
 | "Editor" layout: the text alone, without the drawing | Leave out: the edge gives the text up to 70% of the window. "Board" is Hide text |
 | Alt+1, Alt+2, Alt+3 for the layouts | Leave out, as productline decided (spec 078 D6) |
-| Light board: a light drawing in a dark app | Leave out: a light and a dark mode for the whole page |
+| Light board: a light drawing in a dark app | "Light drawing" under Options, beside a light and a dark mode for the whole page |
 | On a phone, the text first | productline's way: the drawing first, then the text |
 | A text with an error clears the drawing | productline's way: the last good drawing stays, and says that it is behind |
 | An empty model at the start, with "Continue with *name*" | productline's way: the last model opens |
@@ -189,7 +191,7 @@ All are decided as recommended: 2, 4, 6 and 7 on 2026-12-29, and 1, 3 and 5 by t
    Today's app and eventline's landing page are dark, and it tells the app from productline, which opens light.
    The mode that a person chooses is kept.
 5. **Are the smaller losses all right?** Decided: yes.
-   No layout with the text alone, no Alt+1 to Alt+3, no light board inside a dark app, the drawing above the text on a phone, and the last model at the start instead of an empty one.
+   No layout with the text alone, no Alt+1 to Alt+3, the drawing above the text on a phone, and the last model at the start instead of an empty one.
    productline made the same choices.
 6. **Is a heavier first load all right?** Decided: yes, with a measurement on a phone profile before the switch.
    The app loads about 224 kB of compressed script before the first drawing, and today's about 124 kB for everything.

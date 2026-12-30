@@ -36,6 +36,7 @@ Under the text, eventline's checks say what they find and how to fix it, and eac
 Once Architecture or Screens is added, a switch shows one side at a time, and the address keeps it as `&side=model`, `&side=architecture` or `&side=screens`.
 A chosen set of checks other than Event Modeling, which every model starts with, stands there too, as `&p=`.
 So does the chosen context, in a copied link too: `&c=Stock` is the context Stock, and `&c=*overview` and `&c=*everything` are the overview and everything.
+So do the diagram, as `&d=`, and Links, as `&links=1`; the chosen box stands only in a copied link.
 Screens draws every screen the model states as a wireframe or a full design, lists what is missing, writes corrections into the model's text and plays a flow.
 A design tokens file gives the full design its look, and is saved with the project: open or drop one while Screens is open, or write and edit it there, where the text stands.
 A tokens file with a problem is refused, or waits in the editor until it is fixed, and the look stays as it was.

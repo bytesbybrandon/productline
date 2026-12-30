@@ -16,6 +16,8 @@ export const NOT_HERE = "it is a practice attempt, or it is not saved in this br
 export const WHY_PRACTICE = "it is a practice attempt";
 /** A key under which another app noted the model it had open last, for a browser that never opened this one (spec 099 FR-011). */
 export const LAST_NOTED: string | null = null;
+/** A display choice that the app at this address kept before this one, for a browser that has not chosen here (spec 099). */
+export const CHOSEN_BEFORE = (_name: string, _get: (key: string) => string | null): string | null => null;
 /** A page that opens a #play= link of any size (spec 099 FR-012). */
 export const BIG_LINKS: string | null = null;
 /** What a saved record is called; the plural adds an s. */

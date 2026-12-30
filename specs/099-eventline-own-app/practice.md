@@ -50,7 +50,8 @@ The two other questions of spec 096 fall away: this app has no other sides, and 
 | Requirements to tick, and notes saved while typing | The same |
 | "Continue in a copy" | The same |
 | "Open read-only", from the review to the page | Not needed: the review is the page |
-| Findings always by the Event Modeling checks | The set that is chosen; the app starts with Event Modeling |
+| Language checks during an attempt, unless the address names another set | The same, and Event Modeling after Finish or Give up; a set that the person chose during the attempt holds |
+| The review's findings always by the Opinionated checks | The set that is chosen |
 | Finished attempts can be renamed and deleted in the menu | The same |
 
 The list of prompts has no address of its own, as today.

@@ -36,6 +36,7 @@ import { statusOf, type Status } from "@/lib/model/status";
 import { placeAfter, placeIn, readAddress, writeAddress, type Side } from "@/lib/model/side";
 import { START, type Profile } from "@/lib/model/findings";
 import type { Shown } from "@/lib/model/contexts-view";
+import type { Diagram } from "@/lib/model/board-view";
 import { headOf, readLinkView, withSide, writeLinkView, type LinkView } from "@/lib/model/link-view";
 import { STARTER } from "@/lib/model/starter";
 import { ATTEMPTS, BIG_LINKS, LAST_NOTED, MODEL_ONLY, NEWER, THING, WHY_PRACTICE } from "@/lib/words";
@@ -100,6 +101,9 @@ interface Tab {
   profile: Profile;
   /** The part of the model that is shown, where it is not what the model opens on: from the address, then kept in it. */
   part?: Shown;
+  /** The diagram and "Links", which the address keeps; the drawing has them from the view. */
+  diagram: Diagram;
+  links: boolean;
   /** The switch opened the side, so it goes to the chosen name; an address opens its own place (spec 091 FR-016). */
   switched: boolean;
   /** The text before each correction made since anything else changed the project (spec 086 FR-014). */
@@ -204,29 +208,42 @@ function takenFrom(mine: ProjectRecord): ProjectNotice {
   return parts.length ? { kind: "conflict", parts, mine } : null;
 }
 const DRAFT = "#draft";
+/** The checks a project opens with: during an attempt only the language's, so that no hint helps (spec 099, practice). */
+const startOf = (r: ProjectRecord | Draft): Profile => (attemptIn(r) === "active" ? "core" : START);
 /** What the link, or else the address, says about how to look at this project; without either, the given look. */
-function askedFor(record: ProjectRecord | Draft, { link, look = {} }: { link?: string; look?: Partial<LinkView> }): ReturnType<typeof readLinkView> & { place: string; look: Pick<Tab, "profile" | "part"> } {
+function askedFor(record: ProjectRecord | Draft, { link, look = {} }: { link?: string; look?: Partial<LinkView> }): { side: string | null; place: string; look: Look & Partial<LinkView> } {
   const { view, side: asked } = readLinkView(link ?? window.location.hash);
   const side = sideIn(asked);
-  const start = { profile: START };
-  if (link) return { view, side, place: placeIn(link), look: { ...start, ...view } };
-  if (address().id !== record.id) return { view: {}, side: null, place: "", look: { ...start, ...look } };
-  return { view: {}, side, place: placeIn(window.location.hash), look: { ...start, ...view } };
+  const start = { profile: startOf(record), diagram: "eventmodel" as const, links: false };
+  if (link) return { side, place: placeIn(link), look: { ...start, ...view } };
+  if (address().id !== record.id) return { side: null, place: "", look: { ...start, ...look } };
+  return { side, place: placeIn(window.location.hash), look: { ...start, ...view } };
 }
 // What is on screen is not in storage, and only the person can settle it.
 const unsaved = (t: Tab | null) => ["conflict", "deleted", "storage"].includes(t?.notice?.kind ?? "");
 // Nor has the person a file of it, so leaving it would lose it.
 const unkept = (t: Tab | null) => unsaved(t) && t!.downloaded !== t!.record;
-const lookOf = ({ profile, part }: Tab) => ({ profile, part });
+/** What the address keeps of how the project is looked at; not the box, which follows the caret. */
+type Look = Pick<Tab, "profile" | "part" | "diagram" | "links">;
+const lookOf = ({ profile, part, diagram, links }: Tab): Look => ({ profile, part, diagram, links });
 /** The address of what is on screen. */
 function addressOf(t: Tab): string {
-  if (saved(t.record)) return writeAddress(t.record.id, t.side, t.place, lookOf(t));
+  if (saved(t.record)) return writeAddress(t.record.id, t.side, t.place, lookOf(t), startOf(t.record));
   if (t.link) return t.link;
   // A draft of this page's own has no address but its look, which only the first draft reads again.
   const look = writeLinkView(lookOf(t), null);
   return window.location.pathname + window.location.search + (look && `${DRAFT}${look}`);
 }
 const showAddress = (t: Tab) => window.history.replaceState(null, "", addressOf(t));
+/** Puts a newer state of the open project on screen; when its attempt starts or ends, the checks follow unless the person chose others. */
+function take(t: Tab, record: ProjectRecord) {
+  const [was, now] = [startOf(t.record), startOf(record)];
+  t.record = record;
+  t.readOnly = attemptIn(record) === "finished";
+  if (was === now) return;
+  if (t.profile === was) t.profile = now;
+  showAddress(t);
+}
 /** The part another tab changed; a text or a tokens file clears the undo list here, and moved boxes do not. */
 function changedIn(before: ProjectRecord, stored: ProjectRecord): Part {
   const [a, b] = [before.project, stored.project];
@@ -341,9 +358,8 @@ export function useProject() {
   const adopt = useCallback(
     (record: ProjectRecord) => {
       const t = tab.current!;
-      t.record = record;
+      take(t, record);
       t.base = record;
-      t.readOnly = attemptIn(record) === "finished";
       t.storageOk = true;
       if (t.notice?.kind === "storage") t.notice = null;
       redraw();
@@ -397,12 +413,14 @@ export function useProject() {
         place: asked.place,
         profile: asked.look.profile,
         part: asked.look.part,
+        diagram: asked.look.diagram,
+        links: asked.look.links,
         switched: false,
         fixed: [],
         stepped: null,
         serial: ++serial.current,
         link: saved(record) ? null : ownLink(opts.link),
-        opensAt: asked.view,
+        opensAt: asked.look,
         refused: null,
         linked: false,
         biggerPage: null,
@@ -418,10 +436,10 @@ export function useProject() {
 
   // FR-020: the project #project= names, else the last one opened here, else a new one.
   const open = useCallback(
-    (id: string | null, fromHash: boolean) => {
+    (id: string | null, fromHash: boolean, link?: string) => {
       const r = id ? store.open(id) : null;
       if (r?.ok) {
-        show(r.record, { readOnly: r.readOnly, unreadable: r.project && !r.project.ok ? r.project.reason : null });
+        show(r.record, { readOnly: r.readOnly, unreadable: r.project && !r.project.ok ? r.project.reason : null, link });
         return true;
       }
       if (fromHash && id) {
@@ -440,7 +458,7 @@ export function useProject() {
       const link = readLink(hash, { parse: cachedParse });
       if (link.kind === "none") return false;
       if (link.kind === "invalid") return link.reason === "too-large" ? "too-large" : "damaged";
-      if (link.kind === "project") return open(link.id, true);
+      if (link.kind === "project") return open(link.id, true, hash);
       show(store.findSame(link.record) ?? link.record, { link: hash });
       return true;
     },
@@ -489,9 +507,8 @@ export function useProject() {
       if (r.ok && isOpen) {
         const { practice } = r.record;
         // The text on screen may be ahead of the stored one.
-        t.record = { ...(t.record as ProjectRecord), practice };
+        take(t, { ...(t.record as ProjectRecord), practice });
         t.base = { ...t.base!, practice };
-        t.readOnly = attemptIn(r.record) === "finished";
         if (!practice) focus.current = true;
       }
       sync();
@@ -634,11 +651,15 @@ export function useProject() {
     [sync],
   );
 
-  // Chooses which checks run, or says which part of the model is shown: no new stop for Back.
+  // Chooses which checks run, or says which part, diagram or links are shown: no new stop for Back.
   const setLook = useCallback(
-    (look: Partial<Pick<Tab, "profile" | "part">>) => {
-      const t = Object.assign(tab.current!, look);
-      t.link &&= withSide(t.link, t.side, lookOf(t)) + placeAfter(t.side, t.place);
+    (look: Partial<Look>) => {
+      const t = tab.current!;
+      if ((Object.keys(look) as (keyof Look)[]).every((k) => t[k] === look[k])) return;
+      // The box that a link names is in the diagram it names.
+      const left = look.diagram && look.diagram !== t.diagram && { selected: null };
+      Object.assign(t, look);
+      t.link &&= withSide(t.link, t.side, { ...lookOf(t), ...left }) + placeAfter(t.side, t.place);
       showAddress(t);
       sync();
     },

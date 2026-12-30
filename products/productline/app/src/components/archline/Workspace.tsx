@@ -716,6 +716,21 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
               addedGroups={addedGroups}
             />
           )}
+          {focus && (
+            <div className="flex items-start justify-between gap-3 p-3">
+              <div className="rounded-2xl border bg-card/95 px-4 py-2 shadow-sm">
+                <p className="font-mono text-sm font-semibold">{view.sources[0]?.name ?? "baseline"}</p>
+                <p className="text-xs text-muted-foreground">
+                  {styleLabel(doc)} · {stats.traffic} · {stats.availability}% ·{" "}
+                  {stats.components} components{stats.zones ? ` · ${stats.zones} zones` : ""}
+                </p>
+              </div>
+              <Button onClick={toggleFocus} className="rounded-xl shadow-md" autoFocus>
+                <Minimize2 className="mr-1.5 h-4 w-4" />
+                Exit focus <span className="ml-1.5 hidden font-mono text-xs opacity-80 sm:inline">Esc</span>
+              </Button>
+            </div>
+          )}
           <div className="relative min-h-0 flex-1">
             <Canvas
               part={part}
@@ -733,21 +748,6 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
               onSelectNode={pressNode}
               onMoveNode={moveNode}
             />
-            {focus && (
-              <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-3">
-                <div className="pointer-events-auto rounded-2xl border bg-card/95 px-4 py-2 shadow-sm">
-                  <p className="font-mono text-sm font-semibold">{view.sources[0]?.name ?? "baseline"}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {styleLabel(doc)} · {stats.traffic} · {stats.availability}% ·{" "}
-                    {stats.components} components{stats.zones ? ` · ${stats.zones} zones` : ""}
-                  </p>
-                </div>
-                <Button onClick={toggleFocus} className="pointer-events-auto rounded-xl shadow-md" autoFocus>
-                  <Minimize2 className="mr-1.5 h-4 w-4" />
-                  Exit focus <span className="ml-1.5 hidden font-mono text-xs opacity-80 sm:inline">Esc</span>
-                </Button>
-              </div>
-            )}
           </div>
           <div hidden={focus}>{underCanvas}</div>
         </section>

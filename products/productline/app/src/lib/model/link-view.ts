@@ -21,13 +21,14 @@ const partOf = (word: string | null): Shown | undefined => (VIEWS.has(word!) ? V
 
 export const headOf = (hash: string) => hash.split("&")[0];
 
-export function writeLinkView({ diagram, selected, links, profile, part }: Partial<LinkView>, side: string | null): string {
+/** `start` is the set of checks that opens without `&p=`. */
+export function writeLinkView({ diagram, selected, links, profile, part }: Partial<LinkView>, side: string | null, start: Profile = START): string {
   let view = "";
   if (diagram && diagram !== "eventmodel") view += `&d=${diagram}`;
   if (selected) view += `&n=${encodeURIComponent(selected)}`;
   if (links) view += "&links=1";
   if (part !== undefined) view += `&c=${wordOf(part)}`;
-  if (profile && profile !== START) view += `&p=${profile}`;
+  if (profile && profile !== start) view += `&p=${profile}`;
   return side ? `${view}&side=${encodeURIComponent(side)}` : view;
 }
 
