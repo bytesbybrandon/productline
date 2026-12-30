@@ -60,6 +60,7 @@ code, pre { font-family: var(--font-mono); font-size: 0.92em; }
 .hero h1 { font-size: min(8.3vw, 17svh); line-height: 0.86; }
 .hero__say p { max-width: 26rem; margin-top: 1.2rem; font-size: 1.1875rem; line-height: 1.45; }
 .stand { grid-area: stand; min-height: 18rem; }
+.part { grid-area: turn; place-self: start end; margin: 0; font-size: 0.9rem; color: var(--soft); white-space: nowrap; }
 .hero .room { display: contents; }
 .hero .room[hidden] { display: none; }
 .room canvas[role] { animation: appear 300ms; }
@@ -68,7 +69,8 @@ code, pre { font-family: var(--font-mono); font-size: 0.92em; }
 .pause { grid-area: pause; place-self: end; display: grid; place-items: center; width: 3rem; height: 3rem; margin-right: -2px; border: 2px solid var(--ink); background: var(--page); cursor: pointer; }
 .pause:hover { background: var(--tint); }
 .pause:not(.is-playing) .is-pause, .pause.is-playing .is-play { display: none; }
-.room[hidden] ~ .pause { visibility: hidden; }
+.room[hidden] ~ :is(.pause, .part) { visibility: hidden; }
+.no-room .part, :root:not(.js) .part { display: none; }
 .no-room .hero, :root:not(.js) .hero { min-height: 0; }
 .no-room .stand, :root:not(.js) .stand { min-height: 0; }
 
@@ -177,7 +179,8 @@ code, pre { font-family: var(--font-mono); font-size: 0.92em; }
   .face > :is(h2, p), .f-screens .art { padding-inline: var(--pad); }
   .three { height: auto; }
   .art { flex: none; height: 17rem; }
-  .hero { grid-template: "say say" auto "stand stand" minmax(0, 1fr) "pause turn" auto "name name" auto / auto minmax(0, 1fr); gap: 0.8rem 0; padding-top: 4.6rem; }
+  .hero { grid-template: "say say" auto "stand stand" minmax(0, 1fr) "pause turn" auto "part part" auto "name name" auto / auto minmax(0, 1fr); gap: 0.8rem 0; padding-top: 4.6rem; }
+  .part { grid-area: part; justify-self: start; }
   .stand { min-height: 16rem; }
   .hero h1 { font-size: min(14.5vw, 5rem); }
   .hero__say p { margin-top: 0.7rem; font-size: 1.0625rem; line-height: 1.4; }
