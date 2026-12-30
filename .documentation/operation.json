@@ -1,30 +1,23 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "f7a941463ad15f70d01c030e42bff18d4a8e4a893d17535c357b9d65e0db13b8",
-  "source_fingerprint": "b06a6ee491e5a4b6acdb999552a48cede2e6a1ee8bbf83a26ba05f6267d51bf4",
+  "plan_hash": "e939e928f003b61da6d8dc4cb492c366ad829f60b2eb591bfd21bd1ea3597fb8",
+  "source_fingerprint": "c802c0c1d1870b3db6c2f7d5973cfcf58972bd556b3ea51607052831b75156f0",
   "checkpoint_hash": "491f7f5b2f4f162a2a621edfee1d7f6584847ca40e39b37961d4829b5d8d2892",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "specs/071-productline-app-shell/spec.md",
+      "path": "products/eventline/docs/ACTORS.md",
       "status": "completed",
-      "output_hash": "a5f46a21d692349fb1dad71ba7a72a91ba35f502debd584ad6dc75155381cb77"
+      "output_hash": "edb522da6d665ed039cb94c9d9470335e17d5f1c60a832d7ab66134d6129cf58"
     },
     {
       "id": "OP-002",
       "type": "edit",
-      "path": "products/archline/specs/010-archline-ui/spec.md",
+      "path": "products/eventline/docs/EVENT-MODELING.md",
       "status": "completed",
-      "output_hash": "432c8638c6ccff6ef33f8a7e0ac8d9a69d7e3458dabd686fc88f1dec00511e8f"
-    },
-    {
-      "id": "OP-003",
-      "type": "edit",
-      "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
-      "status": "completed",
-      "output_hash": "735a41283ad2f29f1c7d3de05aa4327a7cddac6e5d58eb6c05b992d14583ee9b"
+      "output_hash": "7dc56872b6582a47b6cc3387df7c7c237a9963b5548b496df50bf2fa079d03e8"
     }
   ]
 }

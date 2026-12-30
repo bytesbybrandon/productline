@@ -136,6 +136,7 @@ const PAIRS = {
   'view-sources': [`${LOOK}readmodel Rooms() = [opened*] => {}\n`, `${LOOK}readmodel Rooms() = [] => {}\n`],
   'assumed-events': [`${LOOK}event cleaned\nreadmodel Rooms() = [opened*, cleaned*] => {}\n`, `${LOOK}readmodel Rooms() = [opened*, cleaned*] => {}\n`],
   'unsourced-event-field': [`actor guest\nguest -> pay(amount)${OUT}[paid { amount }]\n`, `actor guest\nguest -> pay(amount)${OUT}[paid { amount, day }]\n`],
+  'unsourced-boundary-key': [['cancelOrder(orderId)', 'cancelLate(orders)'].map((c) => `actor clerk\nboundary Order(orderId)\nclerk -> ${c} in Order(orderId)${OUT}[cancelled { orderId }]\n`)][0],
   'unsourced-view-field': [`actor guest\nguest -> pay(amount)${OUT}[paid { amount }]\nreadmodel Sales() = [paid*] => { amount }\n`, `actor guest\nguest -> pay(amount)${OUT}[paid { amount }]\nreadmodel Sales() = [paid*] => { amount, day }\n`],
   'automation-reads-event': [`${LOOK}readmodel ToClean() = [opened*, cleaned*] => {}\nfrom [ToClean] -> cleaner -> clean()\ncleaner -> clean()${OUT}[cleaned]\n`, `${LOOK}opened -> cleaner -> clean()\ncleaner -> clean()${OUT}[cleaned]\n`],
   'slice-multiple-commands': [`actor guest\nguest -> open() @slice("Open")${OUT}[opened]\nguest -> close() @slice("Close")${OUT}[closed]\n`, `actor guest\nguest -> open() @slice("Door")${OUT}[opened]\nguest -> close() @slice("Door")${OUT}[closed]\n`],
