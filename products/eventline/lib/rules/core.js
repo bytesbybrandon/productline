@@ -22,7 +22,7 @@ const hasTagQuery = (cmd) => cmd.on.some((f) => f.tags);
 /* A command states its consistency scope with a tag query or a written append condition (its in boundary is checked apart). */
 const statesScope = (cmd) => hasTagQuery(cmd) || Boolean(cmd.append);
 
-/* What every rule may look up: read model names, whether any trigger is stated, the commands a policy invokes, the workers policies run, which commands have a default branch, and each boundary's key counts. */
+/* What every rule may look up: read model names, whether any trigger is stated, the commands a policy invokes, the workers policies run, which commands have a default branch, and the events recorded in each declared boundary (#540). */
 function facts(model) {
   return {
     viewNames: new Set(model.views.map((v) => v.name)),
@@ -30,6 +30,7 @@ function facts(model) {
     cmdBox: (c) => Model.box(model, 'command', c), // commands of one name in two contexts are two commands (#51)
     invoked: new Set(model.policies.flatMap((p) => p.rules.map((r) => r.command && Model.refBox(r.command)).filter(Boolean))),
     workers: Model.runWorkers(model),
+    kept: model.boundaries.length ? [...Model.boundaryEvents(model)].filter(([b]) => b.box) : [],
     withDefault: new Set(model.commands.filter((c) => c.branches.some((b) => b.default)).map((c) => `${c.actor}>${Model.box(model, 'command', c)}`)),
   };
 }
@@ -208,8 +209,16 @@ function arityIssue(cmd, id, keys) {
   return [finding('warn', 'boundary-arity', `Command "${id}" binds boundary ${name} with ${plural(n, 'argument')}, but ${name} declares ${plural(keys, 'key')}`, cmd.line)];
 }
 
+/* A command that states no condition: boundary-left-out (#540) when it decides from events that commands in a declared boundary record, else command-boundary. */
+function scopeHint(cmd, id, kept) {
+  const read = (events) => [...new Set(cmd.on.map((f) => f.name).filter((name) => events.has(name)))];
+  const hit = kept.find(([, events]) => read(events).length);
+  if (!hit) return finding('info', 'command-boundary', `Command "${id}" does not state a boundary, a tag query or an append condition (add: in BoundaryName(key), a #tag: value query in on [...], or @append(...))`, cmd.line);
+  return finding('info', 'boundary-left-out', `Command "${id}" decides from ${read(hit[1]).join(', ')}, which commands in boundary ${hit[0].box} record, but names no boundary or condition of its own, so two decisions can both pass`, cmd.line);
+}
+
 /**
- * unknown-actor, unknown-boundary, boundary-arity and command-boundary.
+ * unknown-actor, unknown-boundary, boundary-arity, and boundary-left-out or else command-boundary.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
@@ -226,7 +235,7 @@ function placementIssues(model, cmd, id, f) {
     const b = cmd.boundary.target;
     if (b) out.push(...arityIssue(cmd, id, b.els[0].params.length));
     else if (!cmd.boundary.matches.length && !cmd.boundary.lost) out.push(finding('error', 'unknown-boundary', `Command "${id}" is in boundary "${cmd.boundary.name}", which is not declared`, cmd.line));
-  } else if (model.boundaries.length && !statesScope(cmd)) out.push(finding('info', 'command-boundary', `Command "${id}" does not state a boundary, a tag query or an append condition (add: in BoundaryName(key), a #tag: value query in on [...], or @append(...))`, cmd.line));
+  } else if (model.boundaries.length && !statesScope(cmd)) out.push(scopeHint(cmd, id, f.kept));
   return out;
 }
 

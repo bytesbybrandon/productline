@@ -90,3 +90,18 @@ test('US2: no shipped example and no docs eventline block gives a boundary-arity
   }
   assert.ok(checked > 10, `checked ${checked} models`);
 });
+
+test('a command that decides from the events of a declared boundary and states no condition gets one hint, in every set (#540)', () => {
+  const model = (head, extra = '', on = 'seat-held*(seatId), seat-sold*(seatId)') => parse(`actor Fan\n${head}Fan -> holdSeat(seatId)${head ? ' in Seat(seatId)' : ''}\n  on [seat-held*(seatId)]\n  --[count(seat-held) > 0]--> reject SEAT_TAKEN\n  --[default]--> [seat-held { seatId }]\nFan -> buySeat(seatId)${extra}\n  on [${on}]\n  --[count(seat-sold) > 0]--> reject ALREADY_SOLD\n  --[default]--> [seat-sold { seatId }]\n`);
+  const found = (m, profile) => check(m, { profile }).filter((i) => ['boundary-left-out', 'command-boundary'].includes(i.rule)).map((i) => [i.rule, i.severity, i.line, i.message]);
+  const seat = 'boundary Seat(seatId)\n';
+  const hint = [['boundary-left-out', 'info', 7, 'Command "Fan -> buySeat" decides from seat-held, which commands in boundary Seat record, but names no boundary or condition of its own, so two decisions can both pass']];
+  for (const profile of ['core', 'eventmodeling', 'opinionated', 'slicerm']) assert.deepEqual(found(model(seat), profile), hint, profile);
+  assert.deepEqual(found(model(''), 'slicerm'), [], 'a model without a boundary');
+  assert.deepEqual(found(model(seat, ' in Seat(seatId)'), 'slicerm'), []);
+  assert.deepEqual(found(model(seat, ' @append(seat-sold)'), 'slicerm'), []);
+  assert.deepEqual(found(model(seat, '', 'seat-held*(#seat: seatId), seat-sold*(seatId)'), 'slicerm'), []);
+  // Events of its own only: the hint stays silent, and the opinion speaks as before.
+  assert.deepEqual(found(model(seat, '', 'seat-sold*(seatId)'), 'core'), []);
+  assert.deepEqual(found(model(seat, '', 'seat-sold*(seatId)'), 'opinionated').map((i) => i[0]), ['command-boundary']);
+});
