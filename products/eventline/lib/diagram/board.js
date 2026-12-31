@@ -150,11 +150,11 @@ function orderCommands(model, part, cmds) {
 function grid() {
   const g = { nodes: new Map(), edges: [], slices: [], occupied: new Map(), colOf: new Map(), asked: new Map(), end: 0 }; // occupied: lane -> rows used per column; asked: what the arrow of a processor above its own command says; end: first column past everything placed
   const edgeKeys = new Set();
-  g.addEdge = (from, to, kind, label = '') => {
+  g.addEdge = (from, to, kind, label = '', extra = {}) => {
     const key = `${from}\u0000${to}\u0000${kind}\u0000${label}`;
     if (edgeKeys.has(key)) return;
     edgeKeys.add(key);
-    g.edges.push({ from, to, kind, label });
+    g.edges.push({ from, to, kind, label, ...extra });
   };
   const cells = (lane) => g.occupied.get(lane) || g.occupied.set(lane, []).get(lane);
   g.taken = (lane, col) => !!cells(lane)[col];
@@ -523,7 +523,7 @@ function placeReads(g, h, cmds) {
   for (const cmd of cmds) for (const f of cmd.from) if (Model.refBox(f)) g.addEdge(readModel(g, h, Model.refBox(f)).id, `cmd:${cmd.name}`, 'reads', readLabel(f)); // an ambiguous read draws nothing (#51)
 }
 
-/* An on [...] fact as its decides-from arrow shows it: *, the tags it queries, its window, its alias, and not in append when its line's written
+/* An on [...] fact as its decides-from arrow says it: * (the SVG board draws that at the arrow's head instead), the tags it queries, its window, its alias, and not in append when its line's written
    @append leaves it out. Freshness and @optional are not shown. */
 const decideLabel = (f, outside = false) => {
   const w = /(?:^|,)\s*window:\s*([^,]+)/.exec(f.args || '');
@@ -533,14 +533,15 @@ const decideLabel = (f, outside = false) => {
 /**
  * Phase 4: a command decides from the events in its on [...]. Each event with a box gets one dotted
  * arrow, its facts' labels joined with "; "; facts with no box stay in the checks note.
+ * An arrow with a * fact keeps its label as written in `starred`; its `label` leaves the * out, because it is drawn at the head (#667).
  * Runs after the policies, because a policy can give an assumed or declared event its box.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(c·o) where c = commands, o = on facts (derived by reading the code)
- * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 7 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 6.0 measured; threshold <= 10
+ * - CRAP Score: 7.0 measured; threshold <= 10
  * - Caching: none
  */
 function placeDecides(g, h, cmds) {
@@ -548,7 +549,11 @@ function placeDecides(g, h, cmds) {
     const c = g.nodes.get(`cmd:${cmd.name}`);
     const byEvent = new Map();
     for (const f of cmd.on) (byEvent.get(f.name) || byEvent.set(f.name, []).get(f.name)).push(decideLabel(f, cmd.outside.has(f)));
-    for (const [name, labels] of byEvent) if (g.nodes.has(`evt:${name}`)) g.addEdge(`evt:${name}`, c.id, 'decides', [...new Set(labels.filter(Boolean))].join('; '));
+    for (const [name, labels] of byEvent) {
+      const said = (list) => [...new Set(list.filter(Boolean))].join('; ');
+      const plain = labels.map((l) => l.replace(/^\*(, )?/, ''));
+      if (g.nodes.has(`evt:${name}`)) g.addEdge(`evt:${name}`, c.id, 'decides', said(plain), said(plain) === said(labels) ? {} : { starred: said(labels) });
+    }
     c.checks = [...new Set(cmd.on.filter((f) => !g.nodes.has(`evt:${f.name}`)).map((f) => checkLabel(h, f, cmd.outside.has(f))))];
     c.notes = commandNotes(cmd, c.checks);
   }
@@ -999,18 +1004,23 @@ const repeatSub = (o) => (o.sub && Object.keys(dashFlags(o)).length ? `repeat ·
 /* The flags that draw a box dashed, copied onto its repeats. */
 const dashFlags = (o) => Object.fromEntries(['assumed', 'declared', 'implied', 'planned', 'elsewhere'].filter((k) => o[k] || (k === 'declared' && o[k] === false)).map((k) => [k, o[k]])); // declared: false is "not declared"
 
-/* The arrows that run from a later column to an earlier one, grouped by the box they leave. */
+/* The arrows that run from a later column to an earlier one, grouped by the box they leave; the events of one column, under one command, count as one box (#666). */
 function backwardGroups(g) {
   const col = (id) => g.nodes.get(id).col;
   const groups = new Map();
-  for (const e of g.edges) if (col(e.from) > col(e.to)) (groups.get(e.from) || groups.set(e.from, []).get(e.from)).push(e);
+  for (const e of g.edges) {
+    if (col(e.from) <= col(e.to)) continue;
+    const from = g.nodes.get(e.from);
+    const key = from.kind === 'event' ? from.col : e.from;
+    (groups.get(key) || groups.set(key, []).get(key)).push(e);
+  }
   return [...groups.values()];
 }
 
 /* A repeat box: its original's kind, label and dashed look, marked as a repeat, with no notes or lines of its own. */
 const repeatFields = (o, hang) => ({ kind: o.kind, repeatOf: o.id, sub: repeatSub(o), ...dashFlags(o), ...(hang ? { indent: 26 } : {}) });
 
-/* One box's repeats: under it for a command, whose only backward arrows go to events another command owns, else in a new column right of it;
+/* The repeats of one box, or of the events under one command: under it for a command, whose only backward arrows go to events another command owns, else in a new column right of it;
    one repeat per original, the arrows rewired to them. */
 function placeGroup(g, list, repeatId) {
   const anchor = g.nodes.get(list[0].from);
@@ -1030,7 +1040,7 @@ function placeGroup(g, list, repeatId) {
  * Last phase: no arrow runs back in time. Each arrow from a later column to an earlier one is rewired, one for one,
  * to a repeat of its target in a new column just right of its source, so a repeat is never left of its original.
  * A command's emit into an event another command owns hangs the repeat under the command.
- * One repeat per original per box it sits beside; one new column per such box.
+ * One repeat per original per box it sits beside; one new column per such box. The events under one command are one such box.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
@@ -1306,7 +1316,7 @@ function boardToGraph(board) {
     title: `${board.title} event model${board.context ? ` · ${board.context}` : ''}`,
     direction: 'LR',
     nodes: board.nodes.filter((n) => !n.repeatOf).map((n) => ({ id: n.id, label: n.label, kind: n.kind, sub: n.sub || '', ...withNotes(noteOrder(n)) })), // Mermaid and DOT lay out without a time axis: one node per element
-    edges: board.edges.map((e) => ({ from: originalId(e.from), to: originalId(e.to), label: e.label || '', style: e.kind === 'reads' ? 'dashed' : e.kind === 'decides' ? 'dotted' : 'solid' })),
+    edges: board.edges.map((e) => ({ from: originalId(e.from), to: originalId(e.to), label: e.starred || e.label || '', style: e.kind === 'reads' ? 'dashed' : e.kind === 'decides' ? 'dotted' : 'solid' })),
     groups: board.groups.map((g) => ({ id: g.id, label: g.label, members: g.members })),
   };
 }
