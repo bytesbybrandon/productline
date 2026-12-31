@@ -7,7 +7,6 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SkipLink } from "@/components/SkipLink";
 import { AppToaster } from "@/components/AppToaster";
-import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppHeader } from "@/components/archline/AppHeader";
 import { ArchPanel, type ArchFrame } from "@/components/archline/ArchPanel";
@@ -847,7 +846,6 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, onCopyForAi, 
  */
 export const Workspace = ({ ownMessages = true, ...props }: WorkspaceProps & { /** Off for a page that shows the messages itself. */ ownMessages?: boolean }) => (
   <TooltipProvider>
-    <Toaster />
     {ownMessages && <AppToaster />}
     <WorkspaceBody {...props} />
   </TooltipProvider>
