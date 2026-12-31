@@ -1,6 +1,6 @@
 # Feature Specification: Copy for your AI
 
-**Branch**: `feat/copy-for-your-ai` | **Created**: 2026-12-30 | **Status**: Built; the owner approved the feature from its pictures on 2026-12-30; #654 built; the owner has not seen its final pictures yet
+**Branch**: `feat/copy-for-your-ai` | **Created**: 2026-12-30 | **Status**: Built; the owner approved the feature from its pictures on 2026-12-30; the owner approved #654, "Paste the answer", from its pictures on 2026-12-31
 
 **Input**: [#517](https://github.com/bytesbybrandon/productline/issues/517).
 A person copies their model with a task and a short guide to the language, pastes it into the AI they use, and pastes the answer back.
@@ -67,6 +67,7 @@ It is in productline, eventline's app, archline and frontline.
 - **FR-022**: An answer that does not parse MUST NOT be taken.
   The dialog MUST show the line and the problem, keep the pasted text, and offer to correct it there or to copy the problem for the AI.
   A reply without a model MUST be said to have none.
+  When the answer has one thing twice, the dialog MUST name it and take neither.
 - **FR-023**: When the model changed after the answer was compared, "Take it" MUST compare again first.
 - **FR-024**: What takes the answer MUST load when "Paste the answer" is opened, with a ceiling of its own.
 
