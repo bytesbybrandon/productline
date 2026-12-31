@@ -183,3 +183,13 @@ test('a box is called what the event model calls it: a person an actor, an outsi
   for (const [id, kind] of line) if (board.has(id)) assert.equal(kind, board.get(id), id);
   assert.deepEqual(new Set(buildTimeline(model).nodes.map((n) => n.kind)), new Set(line.values()), 'the links see the same kinds');
 });
+
+test('a command and a read model are told with their parameters, as on the event model, and drawn with the short name (#635)', () => {
+  const model = parse(`clerk -> open(id, note?)\n  --> [opened { id, at }]\nreadmodel Daily(id, day: range) = [opened(id)] => { id, day: at }\nfrom [Daily(id, day)] -> sweeper -> open(id, note)\nopened -> mailer -> send()\n`);
+  const boxes = (diagram) => [...render(model, diagram).matchAll(/<g class="nd"[^>]*? data-id="((?:cmd|view):[^"~]*)[^"]*"[^>]* data-label="([^"]*)"[^>]*>(.*?)<\/g>/g)];
+  const labels = (diagram) => new Map(boxes(diagram).map(([, id, label]) => [id, label]));
+  const line = labels('timeline'), board = labels('eventmodel');
+  assert.deepEqual([...line], [['cmd:open', 'open(id, note?)'], ['view:Daily', 'Daily(id, day: range)'], ['cmd:send', 'send']]);
+  for (const id of ['cmd:open', 'view:Daily']) assert.equal(line.get(id), board.get(id), id);
+  for (const [, id, , drawn] of boxes('timeline')) assert.match(drawn, new RegExp(`>${id.split(':')[1]}</text>`), id);
+});

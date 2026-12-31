@@ -375,6 +375,9 @@ Model.isUsed = (model, name) => {
  */
 Model.paramKey = (cmd) => cmd.paramDefs.map((p) => `${p.name}${p.optional ? '?' : ''}:${p.type || ''}`).join(',');
 
+/* How the diagrams name a command or read model in full: with its parameters, and which of them is a range. */
+Model.signature = (name, { params, paramDefs }) => `${name}(${params.map((p, i) => (paramDefs[i].type === 'range' ? `${p}: range` : p)).join(', ')})`;
+
 /* Whether a from [...] fact reads a read model that this event feeds. */
 Model.readsEvent = (f, event) => !!f.target && f.target.els.some((v) => v.sources.some((s) => s.name === event));
 
