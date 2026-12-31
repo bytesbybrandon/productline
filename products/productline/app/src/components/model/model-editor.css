@@ -51,7 +51,7 @@
 }
 .model-editor .me-hl > div { will-change: transform; }
 /* The bold face is taller than the plain one; without this its lines grow and the copy drifts from the text and its caret. */
-.model-editor .me-hl > div *, .model-editor .me-lit mark { line-height: 0; }
+.model-editor .me-hl span, .model-editor .me-lit mark { line-height: 0; }
 .model-editor .me-probe { position: absolute; top: 0; left: 0; visibility: hidden; height: auto; }
 .model-editor .me-marks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .model-editor .me-err {

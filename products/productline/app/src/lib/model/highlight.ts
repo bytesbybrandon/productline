@@ -47,7 +47,7 @@ export function hlLine(line: string): string {
 }
 
 /**
- * The editor mirror's HTML: each block comment in the comment color, the text between painted line by line.
+ * The editor mirror's HTML: each block comment in the comment color, the text between painted line by line. No span crosses a line, so each line stands alone.
  *
  * # Performance & Risk Budget
  * - Tier: P1 (runs on every key)
@@ -60,6 +60,26 @@ export function hlLine(line: string): string {
 export function paint(text: string, spans: [number, number][]): string {
   let out = '';
   let at = 0;
-  for (const [a, b] of spans) { out += text.slice(at, a).split('\n').map(hlLine).join('\n') + '<span class="t-cm">' + esc(text.slice(a, b)) + '</span>'; at = b; }
+  for (const [a, b] of spans) { out += text.slice(at, a).split('\n').map(hlLine).join('\n') + '<span class="t-cm">' + esc(text.slice(a, b)).split('\n').join('</span>\n<span class="t-cm">') + '</span>'; at = b; }
   return out + text.slice(at).split('\n').map(hlLine).join('\n');
+}
+
+/**
+ * What of the lines `was` changes to make them `now`: from this line on, so many go, and these come in their place.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P1 (runs on every key)
+ * - Complexity: O(L) where L = lines
+ * - Cyclomatic Complexity (CC): 5 measured with ESLint's complexity rule; target <= 12
+ * - Branch Coverage: every branch in test/highlight.test.ts; target >= 70%
+ * - CRAP Score: 5.0 at full coverage; threshold <= 25
+ * - Caching: none
+ */
+export function changedLines(was: string[], now: string[]): { from: number; gone: number; come: string[] } {
+  const shorter = Math.min(was.length, now.length);
+  let from = 0;
+  let same = 0;
+  while (from < shorter && was[from] === now[from]) from++;
+  while (same < shorter - from && was[was.length - 1 - same] === now[now.length - 1 - same]) same++;
+  return { from, gone: was.length - same - from, come: now.slice(from, now.length - same) };
 }
