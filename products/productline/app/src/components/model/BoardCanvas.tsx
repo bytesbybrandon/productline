@@ -66,7 +66,7 @@ function takeLinks(svg: SVGSVGElement) {
 }
 
 /**
- * The engine's SVG as a document of its own, never as page HTML (spec 078 FR-015), with its ids made this drawing's own.
+ * The engine's SVG as a document of its own, never as page HTML (spec 078 FR-015).
  *
  * # Performance & Risk Budget
  * - Tier: P2 (app view)
@@ -76,9 +76,8 @@ function takeLinks(svg: SVGSVGElement) {
  * - CRAP Score: 9.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-function read(text: string, seq: number): Drawn {
-  const own = text.replace(/(id="|url\(#)(arr|t|d)([")])/g, `$1b${seq}-$2$3`).replace('aria-labelledby="t d"', `aria-labelledby="b${seq}-t b${seq}-d"`);
-  const svg = document.adoptNode(new DOMParser().parseFromString(own, "image/svg+xml").documentElement) as unknown as SVGSVGElement;
+function read(text: string): Drawn {
+  const svg = document.adoptNode(new DOMParser().parseFromString(text, "image/svg+xml").documentElement) as unknown as SVGSVGElement;
   svg.setAttribute("role", "group"); // an image cannot hold buttons
   const links = takeLinks(svg);
   const els = [...svg.querySelectorAll<SVGGElement>(".nd")];
@@ -96,7 +95,6 @@ function read(text: string, seq: number): Drawn {
   });
   return { svg, els, boxes, arrows, links };
 }
-let seq = 0;
 
 /** Puts the number of its findings on a box, with their messages, as eventline's playground does (spec 078 User Story 7). */
 function addBadge(el: SVGGElement, messages: string[]) {
@@ -158,7 +156,7 @@ export function BoardCanvas(props: Props) {
   const pane = useRef<HTMLDivElement>(null);
   const line = useRef<HTMLParagraphElement>(null);
   const lineId = useId();
-  const drawn = useMemo(() => read(text, ++seq), [text]);
+  const drawn = useMemo(() => read(text), [text]);
   const [over, setOver] = useState<{ id: string; repeat: boolean } | null>(null);
   const size = drawn.svg.viewBox.baseVal;
   const scale = useRef(0);

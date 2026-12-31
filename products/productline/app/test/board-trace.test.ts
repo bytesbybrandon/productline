@@ -45,11 +45,11 @@ from [Orders(id)] -> shipper -> ship(id)
 ordered -> mailer -> [mail-sent { id }]
 `), "timeline");
   assert.equal(shop.say("Orders"), "Orders is a read model. Fed by ordered. Shown on ShopPage. Read by shipper.");
-  assert.match(shop.say("ShopPage").replace("(id)", ""), / Shows Orders\.$/); // with its parameters from the next pinned eventline (#635)
+  assert.equal(shop.say("ShopPage"), "ShopPage is a screen. Shows Orders(id).");
   assert.equal(shop.say("mailer"), "mailer is a policy. Starts on ordered. Records mail-sent.");
 });
 
-test("a read model's screen has the same words once the engine calls it a screen (#635)", () => {
+test("a read model's screen has the same words as an actor has (#635)", () => {
   const view: Box = { id: "view:Orders", kind: "view", label: "Orders", lines: [] }, screen: Box = { id: "screen:Orders", kind: "screen", label: "OrdersPage", lines: [] };
   const boxes = new Map([view, screen].map((b) => [b.id, b]));
   const arrows = [{ from: view.id, to: screen.id }];
@@ -92,7 +92,7 @@ every 1 hours -> sweeper -> order(id)
   for (const [, id, kind, label] of svg.matchAll(/<g class="nd" data-id="([^"]*)" data-kind="([^"]*)" data-label="([^"]*)"/g)) boxes.set(id, { id, kind, label, lines: [] });
   const drawn = [...svg.matchAll(/<g class="ed" data-from="([^"]*)" data-to="([^"]*)"/g)].map(([, from, to]) => ({ from, to }));
   const say = (name: string, repeat = false, diagram: Diagram = "eventmodel", arrows = drawn) => {
-    const box = [...boxes.values()].find((b) => b.label.startsWith(name))!;
+    const box = [...boxes.values()].find((b) => new RegExp(`^${name}\\b`).test(b.label))!;
     return name + traceWords(box, repeat, arrows, boxes, diagram);
   };
   assert.equal(say("buyer"), "buyer is an actor. Sends order(id).");
