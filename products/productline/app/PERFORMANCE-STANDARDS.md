@@ -13,26 +13,26 @@ The compressed JavaScript each route loads, counted by `scripts/check-route-weig
 
 | Build | Route | Kind | Ceiling | Measured 2026-12-30 |
 |---|---|---|---|---|
-| archline | `/` | public page | 200 kB | 172.68 kB |
-| archline | `/docs/<slug>` | public page | 200 kB | 186.48 kB |
-| archline | `/app` | tool page | 285 kB | 279.35 kB |
+| archline | `/` | public page | 200 kB | 172.87 kB |
+| archline | `/docs/<slug>` | public page | 200 kB | 186.66 kB |
+| archline | `/app` | tool page | 285 kB | 279.53 kB |
 | archline | "Copy for your AI": the dialog, the tasks and the guide, loaded on the press | chunk | 12 kB | 9.05 kB |
-| productline | `/` | tool page | 285 kB | 244.62 kB |
+| productline | `/` | tool page | 285 kB | 244.63 kB |
 | productline | completion, loaded after `/` with the drawing | chunk | 14 kB | 10.72 kB |
-| productline | the drawing with the Context row, loaded after `/` | chunk | 80 kB | 76.85 kB |
+| productline | the drawing with the Context row, loaded after `/` | chunk | 80 kB | 76.84 kB |
 | productline | the timeline, loaded when it is first drawn | chunk | 6 kB | 5.15 kB |
 | productline | Screens, loaded when that side opens | chunk | 55 kB | 53.54 kB |
 | productline | Architecture, loaded after `/` | chunk | 65 kB | 61.15 kB |
-| productline | frontline's engine for a name's screen, loaded at the first chosen name that can be on one, while Screens is on | chunk | 25 kB | 21.62 kB |
+| productline | frontline's engine for a name's screen, loaded at the first chosen name that can be on one, while Screens is on | chunk | 25 kB | 21.61 kB |
 | productline | the code for files, loaded when one is opened, dropped or downloaded | chunk | 5 kB | 4.37 kB |
 | productline | "Copy for your AI": the dialog, the tasks and the guide, loaded on the press | chunk | 12 kB | 11.46 kB |
 | eventline's own app | `/` | tool page | 245 kB | 237.82 kB |
 | eventline's own app | completion, loaded after `/` with the drawing | chunk | 14 kB | 10.72 kB |
-| eventline's own app | the drawing with the Context row, loaded after `/` | chunk | 80 kB | 71.70 kB |
+| eventline's own app | the drawing with the Context row, loaded after `/` | chunk | 80 kB | 71.72 kB |
 | eventline's own app | the timeline, loaded when it is first drawn | chunk | 6 kB | 5.14 kB |
 | eventline's own app | the code for files, loaded when one is opened, dropped or downloaded | chunk | 5 kB | 4.43 kB |
 | eventline's own app | practice with its prompts, loaded when the list or an attempt opens | chunk | 8 kB | 7.40 kB |
-| eventline's own app | "Copy for your AI": the dialog, the tasks and the guide, loaded on the press | chunk | 12 kB | 8.82 kB |
+| eventline's own app | "Copy for your AI": the dialog, the tasks and the guide, loaded on the press | chunk | 12 kB | 8.83 kB |
 | frontline | `/` | public page | 200 kB | 185.16 kB |
 | frontline | `/docs` | public page | 200 kB | 189.23 kB |
 | frontline | `/app` | tool page | 285 kB | 233.76 kB |
