@@ -73,7 +73,7 @@ context Lending {
   readmodel MemberStanding(memberId: id) = [tool-returned*(memberId)] => { lateReturns: number }
     @query(returns=one)
 
-  readmodel LoanDetails(reservationId: id, toolId: id) = [tool-reserved(reservationId), tool-handed-over(reservationId)] => {
+  readmodel LoanDetails(reservationId: id, toolId: id) = [tool-reserved(reservationId, toolId), tool-handed-over(reservationId, toolId)] => {
     name: text, pickupOn: date, dueOn: date
   } @query(returns=one)
     @trigger(type=ui, name="LoanPage", part="Loan")
