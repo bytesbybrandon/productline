@@ -1,6 +1,6 @@
 'use strict';
 
-const { THEMES, SANS, esc, n1, rangesAttr, wrap, idAttr, anchored, badges } = require('./svg');
+const { THEMES, SANS, esc, n1, rangesAttr, defs, headId, wrap, idAttr, anchored, badges } = require('./svg');
 
 /* The timeline (#478) as SVG. Every size is known before anything is placed. */
 
@@ -219,9 +219,6 @@ function readArrows(g, arrow) {
 const bandsOf = (g, t) => [[g.y1 - 8, WHO + 16, ['Screens,', 'processors']], [g.y2 - 8, BOX + 16, ['Commands,', 'read models']], [g.y3 - 8, g.rows * STACK + 8, ['Events']]].map(([y, h, label]) => `<rect x="${M}" y="${n1(y)}" width="${n1(g.width - 2 * M)}" height="${n1(h)}" fill="${t.band}"/>`
   + label.map((l, i) => text(M + 8, y + 20 + i * 13, 10.5, t.soft, l)).join('')).join('');
 
-/* An arrowhead is named after its colour: drawings on one page share ids, and the first one's head is drawn for all. */
-const headId = (ink) => `head-${ink.slice(1)}`;
-
 const count = (k, one) => `${k} ${one}${k === 1 ? '' : 's'}`;
 
 /**
@@ -243,10 +240,9 @@ function renderTimeline(d, opts = {}) {
   for (const s of d.slices) { frames += frame(s, g.x(at) + 4, s.steps.length * g.cw - 8, g.bottom - TOP, t); at += s.steps.length; }
   d.steps.forEach((s, i) => { drawStep(s, g.x(i) + PAD, g, pen); stepArrows(s, g.x(i) + g.cw / 2, g, arrow); });
   readArrows(g, arrow);
-  const marker = `<defs>${[t.ink, t.line].map((ink) => `<marker id="${headId(ink)}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="${ink}"/></marker>`).join('')}</defs>`;
   const title = `${d.title} \u00b7 timeline${d.context ? ` \u00b7 ${d.context}` : ''}`;
   return wrap(g.width, g.height, title, `Timeline with rows for screen or processor, command or read model, and event. ${count(d.steps.length, 'step')}, ${count(d.slices.filter((s) => s.named).length, 'named slice')}.`, t,
-    `${marker}${text(M, 32, 16, t.ink, title, ' font-weight="700"')}${bandsOf(g, t)}${frames}${lines}${pen.svg}`);
+    `${defs(t.ink)}${text(M, 32, 16, t.ink, title, ' font-weight="700"')}${bandsOf(g, t)}${frames}${lines}${pen.svg}`);
 }
 
 module.exports = { renderTimeline };

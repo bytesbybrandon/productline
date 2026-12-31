@@ -133,7 +133,7 @@ test('what another context states is drawn marked with that context, never as mi
   assert.ok(words.includes('Shop · event model · Stock'));
   assert.ok(words.includes('stated in another context'));
   for (const w of words) assert.ok(!/^(assumed|not declared|not modeled)$|repeat · (assumed|not declared|not modeled)/.test(w), w);
-  assert.match(svg, /<title id="t">Shop event model · Stock<\/title>/);
+  assert.match(svg, /<title id="[^"]+">Shop event model · Stock<\/title>/);
   assert.ok(!texts(lib.render(shop(), 'eventmodel')).includes('stated in another context'), 'the whole board has no such legend item');
 });
 

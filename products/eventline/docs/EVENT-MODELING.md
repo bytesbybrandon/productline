@@ -75,6 +75,7 @@ See [Read models and screens](./LANGUAGE.md#read-models-and-screens).
 ## How eventline differs from Event Modeling
 
 eventline draws on Event Modeling and is not an implementation of it.
+It borrows from Dynamic Consistency Boundaries too, and is not affiliated with or endorsed by the people behind either.
 This section describes eventline as it is today.
 What it says about Event Modeling comes from two pages on eventmodeling.org: [What is Event Modeling?](https://eventmodeling.org/posts/what-is-event-modeling/) and the [cheat sheet](https://eventmodeling.org/posts/event-modeling-cheatsheet/).
 
