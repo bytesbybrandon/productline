@@ -1,6 +1,6 @@
 {
   "name": "frontline-axi",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "type": "module",
   "main": "src/index.js",
   "exports": {
@@ -45,7 +45,7 @@
   },
   "dependencies": {
     "@productline/kernel": "https://registry.npmjs.org/@productline/kernel/-/kernel-0.1.4.tgz",
-    "eventline-axi": "https://registry.npmjs.org/eventline-axi/-/eventline-axi-3.0.0.tgz"
+    "eventline-axi": "https://registry.npmjs.org/eventline-axi/-/eventline-axi-3.1.0.tgz"
   },
   "measure": {
     "paths": [
