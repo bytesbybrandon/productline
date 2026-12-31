@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "761547a815fb3b5c2c58f6cdb727000d33a1817475f08b0bb5f3f6c290aa0ad1",
+  "plan_hash": "ad5b01909b5938bfa785186c1e2f2614b0d757f6a7df5f725a9c5657e0ec9f15",
   "source_fingerprint": "7968cf90c347575cc30ef44b7d9817d6741c73f2a545a60f816a3df6f7ce8d14",
   "checkpoint_hash": "6bc93ba88d1aa2d554e025bbe7047feea65c70c815d849a403abb786c9fb7bec",
   "status": "verified",
@@ -8,30 +8,9 @@
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/eventline/docs/ARCHITECTURE.md",
+      "path": "specs/078-productline-model-diagrams/spec.md",
       "status": "completed",
-      "output_hash": "9a9a3425b5675eb6611afcf537a3c53c88079bf16b7aa5974bb7481214d86a05"
-    },
-    {
-      "id": "OP-002",
-      "type": "edit",
-      "path": "products/eventline/docs/EVENT-MODELING.md",
-      "status": "completed",
-      "output_hash": "77ff45fa7dff286f8b802d5121810c1035584c661ce0aa09569daff93b961729"
-    },
-    {
-      "id": "OP-003",
-      "type": "edit",
-      "path": "products/eventline/docs/GLOSSARY.md",
-      "status": "completed",
-      "output_hash": "9a305bf525208eb7550aaad34a2f72e541d7421c6e16a7c3809e4a66efb3e1fb"
-    },
-    {
-      "id": "OP-004",
-      "type": "edit",
-      "path": "products/eventline/docs/LANGUAGE.md",
-      "status": "completed",
-      "output_hash": "246f8927634866749b7b58ef718071d7bf779a99a07678a0edac9dbff3549580"
+      "output_hash": "3f9148e8a286e257193cb1381e35de9d330d0af458b84bb33ee9d1b35eba3304"
     }
   ]
 }
