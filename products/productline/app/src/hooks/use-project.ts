@@ -224,7 +224,7 @@ function heardIn(e: StorageEvent): ProjectRecord | null {
     return null;
   }
 }
-const textsOf = (r: ProjectRecord) => [r.text, r.project?.architecture?.text];
+const textsOf = (r: ProjectRecord) => [r.text, r.project?.architecture?.text, tokensOf(r)];
 const sameTexts = (a: ProjectRecord, b: ProjectRecord) => textsOf(a).every((text, i) => text === textsOf(b)[i]);
 // A newer text is taken only with the event that brings it: until then an earlier one may still say that it was not built on this tab's.
 const broughtBy = (heard: ProjectRecord | null, mine: ProjectRecord, stored: ProjectRecord | null): stored is ProjectRecord =>
