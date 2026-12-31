@@ -19,9 +19,9 @@ const INSTEAD = '[data-testid="projects-menu"], #diagram-region';
  * # Performance & Risk Budget
  * - Tier: P2 (app view)
  * - Complexity: O(1) per opening and closing
- * - Cyclomatic Complexity (CC): 4 at most, in useFocusBack's handler, counted by hand; target <= 15
+ * - Cyclomatic Complexity (CC): 5 at most, in useFocusBack's handler, measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e focus-back.spec.ts of archline and productline reach each branch; target >= 70%
- * - CRAP Score: 4.0 at full coverage; threshold <= 25
+ * - CRAP Score: 5.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 export function RemembersOpener({ open, children }: { open?: boolean; children: ReactNode }) {

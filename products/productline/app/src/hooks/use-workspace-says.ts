@@ -26,9 +26,9 @@ interface Options extends Pick<DocumentController, "model" | "archProblem"> {
  * # Performance & Risk Budget
  * - Tier: P2 (app view hook)
  * - Complexity: O(N) per press where N = nodes
- * - Cyclomatic Complexity (CC): 4 at most, counted by hand; target <= 15
+ * - Cyclomatic Complexity (CC): 5 at most, measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's hooks; e2e heard.spec.ts reaches each branch; target >= 70%
- * - CRAP Score: 4.0 at full coverage; threshold <= 25
+ * - CRAP Score: 5.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 export function useWorkspaceSays({ model, archProblem, drawn, selectedNodeId, selectedRef, lit }: Options) {

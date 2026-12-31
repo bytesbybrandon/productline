@@ -220,9 +220,9 @@ function useOnly(where: Where, chosen: boolean, { shown, pending, ui, playing, g
  * # Performance & Risk Budget
  * - Tier: P2 (app view hook)
  * - Complexity: O(s) per render where s = screens
- * - Cyclomatic Complexity (CC): 12 measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 13 measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e screens.spec.ts reaches each branch; target >= 70%
- * - CRAP Score: 12.0 at full coverage; threshold <= 25
+ * - CRAP Score: 13.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 function useScreens(side: SideProps) {

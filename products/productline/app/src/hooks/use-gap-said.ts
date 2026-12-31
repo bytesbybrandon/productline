@@ -22,9 +22,9 @@ interface Options {
  * # Performance & Risk Budget
  * - Tier: P2 (app view hook)
  * - Complexity: O(n) per press in the text's length
- * - Cyclomatic Complexity (CC): 5 at most, counted by hand; target <= 15
+ * - Cyclomatic Complexity (CC): 4 at most, measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: e2e-frontline and e2e-productline only; not measured by node --test, which does not run the app's hooks; target >= 70%
- * - CRAP Score: 5.0 at full coverage; threshold <= 25
+ * - CRAP Score: 4.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 export function useGapSaid({ shown, text, from, textless, ui, show }: Options) {

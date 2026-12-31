@@ -31,7 +31,7 @@ const screensIn = (shown: Result | null, only?: Set<string>) => (shown?.drawn ??
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(s) per render where s = screens
- * - Cyclomatic Complexity (CC): 8 measured by ESLint's complexity rule, its tab callback 4; target <= 15
+ * - Cyclomatic Complexity (CC): 8 measured by ESLint's complexity rule, its tab callback 5; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
  * - CRAP Score: 8.0 at full coverage; threshold <= 25
  * - Caching: none

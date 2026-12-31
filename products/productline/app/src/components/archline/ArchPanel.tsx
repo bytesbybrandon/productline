@@ -40,9 +40,9 @@ const SEVERITY = {
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(L + D) per render where L = .arch lines parsed, D = diagnostics
- * - Cyclomatic Complexity (CC): 6 measured with ESLint's complexity rule; its handlers are counted apart; target <= 15
+ * - Cyclomatic Complexity (CC): 8 measured with ESLint's complexity rule; its handlers are counted apart; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e arch-text.spec.ts edits and shows problems, and reflow.spec.ts opens it at 320 px; target >= 70%
- * - CRAP Score: 6.0 at full coverage; threshold <= 25
+ * - CRAP Score: 8.0 at full coverage; threshold <= 25
  * - Caching: archReferences and parseArch through useMemo
  */
 export function ArchPanel({ doc, text, unsaved, frame = (box) => box, onType, onLeave, onRest, selectsLine, onSelected }: Props) {
