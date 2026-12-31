@@ -136,7 +136,9 @@ for (const [name, first] of [["Model", ".mp-drawing"], ["Screens", "#stage"]] as
     await side(page, name).click();
     await expect(page.locator(first)).toBeVisible();
     expect((await page.locator(first).boundingBox())!.y).toBeLessThan((await page.locator("#model").boundingBox())!.y);
-    await page.getByRole("banner").getByRole("button").last().focus();
+    const start = page.getByRole("banner").getByRole("button").first();
+    await start.focus();
+    await expect(start).toBeFocused();
     const inPart = () => page.evaluate((first) => ["#model", first].find((part) => document.activeElement!.closest(part)), first);
     for (let i = 0; i < 20 && !(await inPart()); i++) await page.keyboard.press("Tab");
     expect(await inPart()).toBe(first);
