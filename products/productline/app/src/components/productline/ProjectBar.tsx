@@ -1,27 +1,22 @@
-import { flushSync } from "react-dom";
 import { useState } from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ConfirmDialog, type ConfirmRequest } from "@/components/archline/ConfirmDialog";
 import { LinkDialog } from "./LinkDialog";
 import { ModeButton } from "./ModeButton";
 import { ProjectsMenu, type OwnItems } from "./ProjectsMenu";
 import { useCopyLink } from "@/hooks/use-copy-link";
+import { failed, useDelete } from "@/hooks/use-delete";
 import { useProjectCopy } from "@/hooks/use-project-copy";
 import type { ModelView } from "@/hooks/use-model-view";
 import type { ProjectFiles } from "@/hooks/use-project-files";
 import type { ProjectRow, ProjectTab, SavedState } from "@/hooks/use-project";
 import { cn } from "@/lib/utils";
-import { MODEL_ONLY, THING } from "@/lib/words";
+import { MODEL_ONLY } from "@/lib/words";
 import "./project-bar.css";
 
 const MAX_NAME = 120;
-/** Names what goes too and is not on screen here. */
-const also = (parts: string[]) => (parts.length ? ` Its ${parts.join(" and ")} ${parts.length > 1 ? "are" : "is"} deleted too.` : "");
-const UNDO_MS = 10_000;
 // The word on a phone; the whole state stays for screen readers (FR-054).
 const SHORT: Record<SavedState, string> = {
   "Not saved: changed in another tab": "Not saved",
@@ -51,25 +46,14 @@ export function ProjectBar({ p, v, files, tight, downloads, more, practice }: { 
   const forAi = useProjectCopy(p, v);
   const [renaming, setRenaming] = useState<ProjectRow | null>(null);
   const [name, setName] = useState("");
-  const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
+  const deleting = useDelete(p);
   const state = p.savedState;
-  const failed = (what: string, reason: string | null) => reason && toast.error(`${what}: ${reason}.`, { duration: UNDO_MS });
 
   const saveName = () => {
     const trimmed = name.trim();
     if (!renaming || !trimmed) return;
     failed(`${renaming.name} was not renamed`, p.rename(renaming.id, trimmed));
     setRenaming(null);
-  };
-  const remove = (row: ProjectRow) => {
-    if (row.open && !p.sure()) return;
-    // Deleting the open project can change the side, and each side has its own messages: the new one is there before the message is.
-    const r = flushSync(() => p.remove(row.id));
-    if ("error" in r) return failed(`${row.name} was not deleted`, r.error);
-    toast(`${row.name} deleted.`, {
-      duration: UNDO_MS,
-      action: { label: "Undo", onClick: () => failed(`${row.name} was not restored`, r.restore()) },
-    });
   };
 
   return (
@@ -94,13 +78,7 @@ export function ProjectBar({ p, v, files, tight, downloads, more, practice }: { 
             setRenaming(row);
           },
           duplicate: (row) => failed(`${row.name} was not duplicated`, p.duplicate(row.id)),
-          remove: (row) =>
-            setConfirm({
-              title: `Delete ${row.name}?`,
-              description: `The ${THING} and everything in it is removed from this browser.${also(p.unseenParts(row.id))} You can undo it for 10 seconds.`,
-              confirmLabel: "Delete",
-              onConfirm: () => remove(row),
-            }),
+          remove: deleting.ask,
         }}
       />
       <span
@@ -143,7 +121,7 @@ export function ProjectBar({ p, v, files, tight, downloads, more, practice }: { 
           </form>
         </DialogContent>
       </Dialog>
-      <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />
+      {deleting.dialog}
       {forAi?.dialog}
       <LinkDialog state={link.dialog} onClose={link.close} onFile={toSend} />
     </div>
