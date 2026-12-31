@@ -52,6 +52,31 @@ for (const width of [1280, 760, 390]) {
   });
 }
 
+for (const [width, height] of [[1280, 672], [390, 844], [390, 664]]) {
+  test(`the two lenses are whole with a reader's own text at ${width} by ${height} px, and the reader keeps their place (#496)`, async () => {
+    const tab = await browser.newPage({ viewport: { width, height } });
+    await tab.goto(`http://127.0.0.1:${server.address().port}/`);
+    await tab.evaluate(() => document.fonts.ready);
+    const cut = () => tab.locator('.pf-lens__cap').evaluateAll((all) => all.filter((c) => c.getBoundingClientRect().bottom > c.closest('.pf-lens').getBoundingClientRect().bottom || c.getBoundingClientRect().bottom > c.parentElement.getBoundingClientRect().bottom).map((c) => c.textContent));
+    const pinned = () => tab.locator('.pf-lens').evaluate((el) => getComputedStyle(el).position === 'sticky');
+    const top = () => tab.locator('#proof').evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    assert.deepEqual(await cut(), []);
+    assert.equal(await pinned(), true);
+    await tab.locator('#proof').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
+    for (const css of ['* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }', 'html { font-size: 200% !important; }']) {
+      const style = await tab.addStyleTag({ content: css });
+      await tab.waitForFunction(() => document.querySelector('#premise').classList.contains('is-long'));
+      assert.deepEqual(await cut(), []);
+      assert.ok(Math.abs(await top()) <= 2, `#proof is at ${await top()} px`);
+      await style.evaluate((el) => el.remove());
+      await tab.waitForFunction(() => !document.querySelector('#premise').classList.contains('is-long'));
+      assert.equal(await pinned(), true);
+      assert.ok(Math.abs(await top()) <= 2, `#proof is back at ${await top()} px`);
+    }
+    await tab.close();
+  });
+}
+
 for (const [width, height] of [[1280, 900], [768, 1024], [390, 844]]) {
   test(`the zoom bar leaves the drawing's legend free at the fit the page opens with, at ${width} px (#545)`, async () => {
     const tab = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' });

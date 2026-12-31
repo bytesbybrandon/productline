@@ -1,5 +1,5 @@
 import { useEffect, useRef, type RefObject } from "react";
-import { clamp, easeInOut, fold, foldAt, heroGoal, passed, sheetPull, towards, type Place, type Room } from "@/lib/frontline-film";
+import { clamp, easeInOut, fold, foldAt, heroGoal, passed, sheetPull, sheetStart, towards, type Place, type Room } from "@/lib/frontline-film";
 
 // Moves the landing page's film (spec 076 FR-013, FR-014), as the mock's landing.js and peel.js do. It reads the scroll and never sets
 // or stops it, except when a press asks for the first sheet to come off. It writes custom properties, inert and class names on the page's
@@ -65,9 +65,12 @@ function start(root: HTMLElement, on: () => Events, off: AbortSignal) {
   let open = new Set([...tiles, ...strips].map((t) => t.key));
   let [lift, gone, moving, atEnd, before, tally] = [0, false, false, false, 0, false];
 
+  let [place, height] = [reading(), root.scrollHeight];
+
   const goal = () => heroGoal(roomNow(root), placeOf(act), gone, lift);
 
   function pullTiles(ms: number): boolean {
+    if (!root.offsetWidth) return true; // as in fit()
     const [room, place] = [roomNow(root), placeOf(wall)];
     let there = true;
     tiles.forEach((t, i) => {
@@ -98,12 +101,14 @@ function start(root: HTMLElement, on: () => Events, off: AbortSignal) {
     if (off.aborted) return;
     const ms = Math.min(now - before, 50);
     before = now;
+    const same = height === (height = root.scrollHeight); // when the text has just changed, fit() needs the place from before
+    if (same) place = reading();
     const there = ease(first, goal(), pinned(root) ? 11 : 4, ms);
     const rest = pullTiles(ms);
     if (passed(roomNow(root), placeOf(act), get("#said").getBoundingClientRect().top)) on().onPassed();
     paintHead();
     showTally();
-    moving = !(there && rest);
+    moving = !(there && rest && same);
     if (moving) requestAnimationFrame(step);
   }
   function kick() {
@@ -148,30 +153,39 @@ function start(root: HTMLElement, on: () => Events, off: AbortSignal) {
     return box(get(".ask__line")).top >= box(stage).top && box(get(".ask form")).bottom + kept <= box(stage).bottom;
   }
 
-  /** What the reader has before them: what has the focus, or else the first part in view. */
-  function reading() {
-    const seen = (el: Element) => { const { top, bottom } = el.getBoundingClientRect(); return bottom > 0 && top < innerHeight; };
+  /** What the reader has before them, and where: what has the focus, or else the part nearest to the middle of the window. */
+  function reading(): { part: Element; top: number } {
+    const away = (el: Element) => { const { top, bottom } = el.getBoundingClientRect(); return Math.max(top - innerHeight / 2, innerHeight / 2 - bottom, 0); };
     const focus = document.activeElement;
-    if (focus && focus !== document.body && root.contains(focus) && seen(focus)) return focus;
-    return [first.k < 0.5 ? say : get(".ask"), ...tiles.map((t) => t.el), ...all(".dress__say, .dress__frame, .last > *")].find(seen);
+    const at = (part: Element) => ({ part, top: part.getBoundingClientRect().top });
+    if (focus && focus !== document.body && root.contains(focus) && away(focus) < innerHeight / 2) return at(focus);
+    const parts = [first.k < 0.5 ? say : get(".ask"), get(".wall__say"), ...tiles.map((t) => t.el), ...all(".dress__say, .dress__frame, .last > *")];
+    return at(parts.reduce((a, b) => (away(b) < away(a) ? b : a)));
+  }
+
+  /** Where to scroll for a part of a stage that stays put: there the scrolling plays the film, and does not move the part. */
+  function stageFor(part: Element) {
+    if (!pinned(root)) return null;
+    if (stage.contains(part)) return first.k < 0.5 ? null : revealed();
+    const turn = Math.max(0, tiles.findIndex((t) => t.el.contains(part)));
+    return wall.contains(part) ? wall.offsetTop + (wall.offsetHeight - innerHeight) * sheetStart(turn) : null;
   }
 
   /** Fits the page to the window and the text. Where that starts or stops the stages staying put, the reader keeps their place. */
   function fit() {
-    const [y, was, part] = [scrollY, root.classList.contains("is-long"), reading()];
-    const top = part?.getBoundingClientRect().top ?? 0;
+    if (!root.offsetWidth) return; // hidden while the app loads: without sizes, all film would come off
+    const [y, was, { part, top }] = [scrollY, root.classList.contains("is-long"), place];
     root.classList.remove("is-long");
     size();
-    const long = !fits();
-    if (long) {
+    const over = !fits();
+    if (over) {
       root.style.setProperty("--head", `${get(".head").offsetHeight}px`);
       root.classList.add("is-long");
       size();
     }
     if (scrollY !== y) scrollTo({ top: y, behavior: "instant" }); // the page was too short for it in between
-    if (was !== long && part && y > 0) {
-      const back = pinned(root) && stage.contains(part) && first.k >= 0.5;
-      scrollTo({ top: back ? revealed() : scrollY + part.getBoundingClientRect().top - top, behavior: "instant" });
+    if (was !== over && y > 0) {
+      scrollTo({ top: stageFor(part) ?? scrollY + part.getBoundingClientRect().top - top, behavior: "instant" });
     }
     kick();
   }
@@ -205,6 +219,7 @@ function start(root: HTMLElement, on: () => Events, off: AbortSignal) {
     if (scrollY > 24 && !still.matches) gone = true; // with reduced motion only a press takes it off
     kick();
   });
+  listen(root, "focusin", kick); // another place to keep
   listen(window, "resize", fit);
   listen(still, "change", fit);
   const peel = get(".btn--sheet");
@@ -247,9 +262,9 @@ export type Peeling = ReturnType<typeof start>;
  * # Performance & Risk Budget
  * - Tier: P1 (one frame loop, only while something moves)
  * - Complexity: O(g) per frame where g = gaps, with one read and one write pass per sheet
- * - Cyclomatic Complexity (CC): the highest function here 7 measured by ESLint's complexity rule; target <= 12
+ * - Cyclomatic Complexity (CC): the highest function here 8 measured by ESLint's complexity rule; target <= 12
  * - Branch Coverage: e2e-frontline only; the numbers are in frontline-film.ts, under node --test; target >= 80%
- * - CRAP Score: 7.0 at full coverage; threshold <= 15
+ * - CRAP Score: 8.0 at full coverage; threshold <= 15
  * - Caching: none
  */
 export function usePeeling(root: RefObject<HTMLElement | null>, events: Events, open: Set<string>): RefObject<Peeling | null> {

@@ -63,11 +63,14 @@ export const REST = 0.075;
 export const heroGoal = (room: Room, act: Place, gone: boolean, lift: number) =>
   room === "tall" ? Math.max(REST + lift, clamp(travelled(act) / 0.6)) : gone ? 1 : REST + lift;
 
+/** How far through a wall that stays put sheet i starts to come off. */
+export const sheetStart = (i: number) => 0.08 + i * 0.19;
+
 /** How far scrolling has pulled sheet i of the wall: one after another while the wall stays put, or each as it nears the top. */
 export function sheetPull(room: Room, i: number, wall: Place, tileTop: number): number {
   if (room === "still") return 0;
   if (room === "small") return clamp((wall.window * 0.38 - tileTop) / (wall.window * 0.36));
-  return clamp((travelled(wall) - 0.08 - i * 0.19) / 0.19);
+  return clamp((travelled(wall) - sheetStart(i)) / 0.19);
 }
 
 /** Where the edge between the wireframe and the full design rests, in percent of the frame's width. */
