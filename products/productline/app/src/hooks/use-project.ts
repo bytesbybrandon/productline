@@ -332,6 +332,11 @@ export function useProject() {
   const sure = useCallback(() => waits.current?.sure() ?? true, []);
   // What the person opened although it is large, since the page loaded.
   const anyway = useRef(new Set<string>());
+  /** Whether to ask after a change that is not typed: one from a text of a usual size to a large one. */
+  const askedAfter = (from: ProjectRecord | Draft, to: ProjectRecord | Draft) => {
+    const large = askedAbout(to, anyway.current);
+    return large && tooLarge(from.text) ? tab.current!.large : large;
+  };
   // The last thing that did not happen because nothing can be saved; a new one each time, so that every press is answered.
   const [stopped, setStopped] = useState<{ what: string; why: string } | null>(null);
 
@@ -675,7 +680,19 @@ export function useProject() {
     [replaceText],
   );
   /** The answer of an AI, once the person takes it (spec 100). */
-  const takeAnswer = useCallback((text: string) => replaceText(text, "The answer was not taken"), [replaceText]);
+  const takeAnswer = useCallback(
+    (text: string) => {
+      const t = tab.current!;
+      const was = t.large;
+      t.large = askedAfter(t.record, { ...t.record, text });
+      const taken = replaceText(text, "The answer was not taken");
+      if (!taken) t.large = was;
+      if (t.large) focus.current = true;
+      sync();
+      return taken;
+    },
+    [replaceText, sync],
+  );
 
   // Shows a side of the open project, one press of Back from the side before it (spec 078 FR-035, FR-036).
   const showSide = useCallback(
@@ -786,6 +803,7 @@ export function useProject() {
       t.redoable += which === "undo" ? 1 : -1;
       t.fixed = which === "undo" ? t.fixed.slice(0, -1) : [];
       t.goodArch = null;
+      t.large = askedAfter(pair[0], r.record);
       adopt(r.record, pair[1]);
       reveal(pair);
       sync();
