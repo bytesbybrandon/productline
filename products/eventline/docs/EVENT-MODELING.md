@@ -91,8 +91,8 @@ What it says about Event Modeling comes from two pages on eventmodeling.org: [Wh
 | | Event Modeling | eventline |
 | :--- | :--- | :--- |
 | Form | A visual blueprint that a group builds together | Text, from which the board is drawn |
-| Slice | Each pattern on the board, such as one command or one view, can be seen as a slice, the smallest work to hand to a developer | `@slice("name")` is an optional label on a command, a read model or a policy; one label can hold a command and a read model, and the board is drawn the same without it |
-| Screens | Wireframes across the top, which can be split into swimlanes for different people | No row of screens: a screen is a name on the actor's arrow to a command, or the note `read in CartScreen` under a read model |
+| Slice | Each pattern on the board, such as one command or one view, can be seen as a slice, the smallest work to hand to a developer | `@slice("name")` is an optional label on a command, a read model or a policy; one label can hold a command and a read model, and the board is drawn the same without it; `diagram timeline` draws a frame for each slice |
+| Screens | Wireframes across the top, which can be split into swimlanes for different people | The board has no row of screens: a screen is a name on the actor's arrow to a command, or the note `read in CartScreen` under a read model. The timeline draws a small screen above a person's command, and above a read model that states one |
 | Paths | An example from start to finish, with no branching | A command has a branch for each outcome, each behind a guard, rejections included |
 | Order | The events are arranged in a line that tells a plausible story | The order is worked out from what each command, read model and policy uses |
 | Events | Arranged in swimlanes, for parts of the system that separate teams can own | One row of events; such parts are `context` blocks, with a diagram of their own (`contextmap`) |

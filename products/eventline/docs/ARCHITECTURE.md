@@ -128,12 +128,13 @@ node scripts/build-site.js
 | File | What it holds |
 | :--- | :--- |
 | `site/eventline.js` | `lib/index.js` bundled for the browser and minified with terser, so the Write one section uses the same parser, checks and board renderer as the CLI. |
-| `site/diagrams.js` | Every diagram but the board (#196). The page loads it the first time it opens another tab, turns links on, or checks a model whose `@link` names another diagram. |
+| `site/diagrams.js` | Every diagram but the board and the timeline (#196). The page loads it the first time it opens another tab, turns links on, or checks a model whose `@link` names another diagram. |
+| `site/timeline.js` | The timeline alone (#478), for a page to load when the timeline is first opened, or when it checks a model whose `@link` names it. |
 
-- Until the second file has loaded, `site/eventline.js` has stubs for its modules that throw an Error with code `NOT_LOADED`; the page then loads it and draws again.
-  The modules both need are bundled once and shared on `window.eventline.modules`.
+- Until one of these files has loaded, `site/eventline.js` has stubs for its modules that throw an Error with code `NOT_LOADED`; the page then loads it and draws again.
+  The modules they share are bundled once, on `window.eventline.modules`.
 - `window.eventline.RULES` leaves out each rule's `why`, `fix` and `example` (#213); each finding's "why" links to the rule's section of the docs site.
-- `test/site.test.js` fails when a bundle is over its gzip limit in `bundle-limits.json`, when `site/diagrams.js` draws anything differently from `lib/`, or when the page's counts, DSL listing, board, bundle or example copies drift from `examples/`.
+- `test/site.test.js` fails when a bundle is over its gzip limit in `bundle-limits.json`, when `site/diagrams.js` or `site/timeline.js` draws anything differently from `lib/`, or when the page's counts, DSL listing, board, bundle or example copies drift from `examples/`.
 
 The board SVG tags every node and edge with `data-id`, `data-from` and `data-to`, which light a box's lineage.
 Command, read model and policy nodes also carry `data-lines`, their source lines, so a click on a box finds its text and the caret finds its box.
