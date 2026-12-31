@@ -161,6 +161,26 @@ for (const [when, act] of Object.entries({
   });
 }
 
+test("Undo before this tab hears of the other's save: the dialog asks, both texts are kept, and Undo works after it (#636)", async ({ context }) => {
+  const a = await context.newPage();
+  await canHoldSaves(a);
+  const id = await withArchitecture(a);
+  const [mine, theirs] = ["mine", "theirs"].map((who) => `${billing}\n// ${who}\n`);
+  await modelText(a).fill(mine);
+  await burstWritten(a, id, mine);
+  await savedOverUnheard(a, MODEL_KEY + id, [theirs], async () => {
+    await undoButton(a).click();
+    await expect(a.getByTestId("conflict-dialog")).toBeVisible();
+  }, 1);
+  await expect(modelText(a)).toHaveValue(mine);
+  await a.getByRole("button", { name: "Keep this tab's version" }).click();
+  await expect.poll(async () => (await stored(a, id)).text).toBe(mine);
+  const texts = Object.entries(await storage(a)).filter(([k]) => k.startsWith(MODEL_KEY)).map(([, v]) => JSON.parse(v!).text);
+  expect(texts.sort()).toEqual([mine, theirs].sort());
+  await undoButton(a).click();
+  await expect.poll(async () => (await stored(a, id)).text).toBe(billing);
+});
+
 // eventline's own app has no browser suite. It is plain files on the same storage, so its real page is opened here.
 test("eventline's app: a text saved over in the same instant stays, also when typing goes on, and a reload asks", async ({ context }) => {
   const site = new URL("../../../eventline/site/", import.meta.url);

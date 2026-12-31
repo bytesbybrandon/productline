@@ -16,19 +16,19 @@ export const canHoldSaves = (page: Page) =>
 
 /**
  * Another tab saves over a text that `page` saved, once for each of `texts`, before `page` hears of any of it (#362): it had read the
- * record before `page` saved, so its first save has the same revision. The writes and their events are real; the events only wait
+ * record before `page` saved, so its first save has the same revision; with `ahead` 1 it had read it after that. The writes and their events are real; the events only wait
  * until `meanwhile` is done, and then come in their order.
  */
-export async function savedOverUnheard(page: Page, key: string, texts: string[], meanwhile = async () => {}) {
+export async function savedOverUnheard(page: Page, key: string, texts: string[], meanwhile = async () => {}, ahead = 0) {
   const context = page.context();
   await context.route("**/blank.html", (route) => route.fulfill({ contentType: "text/html", body: "" }));
   const other = await context.newPage();
   await other.goto("./blank.html");
   await page.evaluate(() => { (window as unknown as { held: Held }).held.events = []; });
-  await other.evaluate(([key, texts]) => {
+  await other.evaluate(([key, texts, ahead]) => {
     const read = JSON.parse(localStorage.getItem(key)!);
-    texts.forEach((text, i) => localStorage.setItem(key, JSON.stringify({ ...read, text, rev: read.rev + i })));
-  }, [key, texts] as const);
+    texts.forEach((text, i) => localStorage.setItem(key, JSON.stringify({ ...read, text, rev: read.rev + i + ahead })));
+  }, [key, texts, ahead] as const);
   await other.close();
   await expect.poll(() => page.evaluate(() => (window as unknown as { held: Held }).held.events!.length)).toBe(texts.length);
   await meanwhile();
