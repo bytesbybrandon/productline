@@ -35,6 +35,23 @@ for (const page of ['/', '/app/']) for (const width of [1280, 390]) {
   });
 }
 
+for (const width of [1280, 760, 390]) {
+  test(`the top bar has room for a reader's own text spacing at ${width} px (#496)`, async () => {
+    const tab = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion: 'reduce' });
+    await tab.goto(`http://127.0.0.1:${server.address().port}/`);
+    const over = () => tab.evaluate(() => [...document.querySelectorAll('.bar__log, .cta--bar')].filter((b) => {
+      const [box, bar, range] = [b.getBoundingClientRect(), document.querySelector('.bar').getBoundingClientRect(), document.createRange()];
+      range.selectNodeContents(b);
+      const text = range.getBoundingClientRect();
+      return box.right > innerWidth || box.bottom > bar.bottom || text.right > box.right || text.bottom > box.bottom;
+    }).map((b) => b.textContent));
+    assert.deepEqual(await over(), []);
+    await tab.addStyleTag({ content: '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }' });
+    assert.deepEqual(await over(), []);
+    await tab.close();
+  });
+}
+
 for (const [width, height] of [[1280, 900], [768, 1024], [390, 844]]) {
   test(`the zoom bar leaves the drawing's legend free at the fit the page opens with, at ${width} px (#545)`, async () => {
     const tab = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' });

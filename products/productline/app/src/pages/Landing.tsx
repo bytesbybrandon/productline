@@ -12,7 +12,7 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SystemPicker } from "@/components/site/SystemPicker";
 import { TitleBlock } from "@/components/site/TitleBlock";
-import { CALM, designFor, partsOf, type DemandKey, type Demands } from "@/components/site/design";
+import { CALM, designFor, partsOf, redrawn, type DemandKey, type Demands } from "@/components/site/design";
 import { SYSTEMS, type System } from "@/components/site/systems";
 import { useAnimatePreference } from "@/hooks/use-animate-preference";
 import { useEngine } from "@/hooks/use-engine";
@@ -34,11 +34,21 @@ const Landing = () => {
   const [latest, setLatest] = useState<DemandKey | null>(null);
   const timers = useRef<number[]>([]);
   const changed = useRef(false);
+  const asked = useRef(false);
+  const [said, setSaid] = useState("");
 
   const { doc, added } = useMemo(() => designFor(engine, system, demands), [engine, system, demands]);
   const view = useMemo(() => project(doc), [doc]);
   const stats = useMemo(() => metrics(doc, view), [doc, view]);
   const parts = useMemo(() => partsOf(view, added), [view, added]);
+
+  // Only what the visitor asked for is said, not the opening.
+  const shown = useRef(parts);
+  useEffect(() => {
+    if (asked.current) setSaid(redrawn(shown.current, parts));
+    asked.current = false;
+    shown.current = parts;
+  }, [parts]);
 
   useEffect(() => {
     document.title = "archline: architecture that follows from what you ask of it";
@@ -58,6 +68,7 @@ const Landing = () => {
   const change = (key: DemandKey, next: Demands) => {
     timers.current.forEach(clearTimeout);
     changed.current = true;
+    asked.current = true;
     setDemands(next);
     setLatest(key);
   };
@@ -87,6 +98,7 @@ const Landing = () => {
               </p>
             </div>
           </div>
+          <p role="status" className="sr-only">{said}</p>
           <div className="my-auto px-2 py-6 sm:px-4">
             <div className="flex justify-end px-3 sm:px-4">
               <PauseButton moving={moving} onChange={setMoving} />
