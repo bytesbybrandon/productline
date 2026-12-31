@@ -224,12 +224,15 @@ export function createProjectStore(storage, deps, { attempts = false } = {}) {
       const over = { model: overwrote(base, heard, stored), architecture: arch(base) && overwrote(arch(base), arch(heard), arch(stored)) };
       return ['model', 'architecture', 'screens'].filter((p) => over[p] || parts.includes(p));
     },
-    // Undo and redo: the change from `from` to `to`, applied onto the stored record. No conflict check, because a text
-    // change from another tab clears the undo list (FR-023); other parts merge as in write.
-    apply(from, to) {
+    // Undo and redo: the change from `from` to `to`, applied onto the stored record. A text change from another tab clears the undo list
+    // (FR-023), but only once this tab has heard of it: until then `base`, the record this tab last read, shows the conflict, as in write.
+    apply(from, to, base = get(from.id)) {
       const stored = get(from.id);
       if (!stored) return DELETED;
-      return blocked(from, to, stored) ?? put(merge(from, to, stored));
+      const refused = blocked(from, to, stored);
+      if (refused) return refused;
+      const parts = conflicts(base, merge(from, to, base), stored);
+      return parts.length ? { ok: false, reason: 'conflict', parts, current: stored } : put(merge(from, to, stored));
     },
     // The stored version is saved as a new project, all its parts with it; then this tab's version replaces it.
     keepMine(next) {

@@ -214,6 +214,16 @@ test('findSame: the same name, text and shared Architecture; never a practice re
   assert.equal(store.findSame(shared), null);
 });
 
+test('undo and redo do not write over a text of another tab that this tab has not heard of, and other parts still merge (#636)', () => {
+  const { store, on } = setup();
+  const mine = store.write(on, { ...on, text: billing + '\n// mine' }).record;
+  const theirs = store.write(mine, { ...mine, text: billing + '\n// theirs' }).record;
+  assert.deepStrictEqual(store.apply(mine, on, mine), { ok: false, reason: 'conflict', parts: ['model'], current: theirs });
+  const undone = store.apply(withArch(on, { positions: { a: { x: 1, y: 1 } } }), on, mine);
+  assert.equal(undone.record.text, theirs.text);
+  assert.equal(store.apply(theirs, on, theirs).record.text, on.text);
+});
+
 test('deleted records and failed writes on the smaller paths', () => {
   const { storage, store, on } = setup();
   assert.deepStrictEqual(store.duplicate('nope'), { ok: false, reason: 'deleted' });
