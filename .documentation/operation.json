@@ -1,44 +1,44 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "cba356f7f9ad4856e9d764f6a0293cf20b05d5bf6c615e23b1bc97a62c7a93f8",
-  "source_fingerprint": "cbe487da6e73c34a963869942677aee1aceb3aedfdfd8cc83b7c8c9ea25dd4a7",
+  "plan_hash": "1017d36be8ce22e77948e4799b6def7bd3551c45762186640fbe85f811b5b621",
+  "source_fingerprint": "e99d9b9a79cfaaec8a5e8f58bcd08d3ecd69bafbce0b0567d260370e226b462e",
   "checkpoint_hash": "97c44841de0adf5e2a08ed1622239640a9cf83475d0b08b84adca6f8fc31bfd4",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "specs/100-copy-for-your-ai/spec.md",
+      "path": "products/productline/README.md",
       "status": "completed",
-      "output_hash": "e5e8a680259364d55d7086d1d327a62acb1d1c4f9a6d66225abbe687574dc724"
+      "output_hash": "2449af5f3a1217158fe79e681a8394350f7596481af69b9e84cedb9baeec00b7"
     },
     {
       "id": "OP-002",
       "type": "edit",
-      "path": "products/productline/README.md",
+      "path": "products/archline/docs/guardrails/FRONTEND.md",
       "status": "completed",
-      "output_hash": "c750caa433dfefe6267393599ed734e4cfe735fa35e263078b1eff831f1ced39"
+      "output_hash": "f1c68379b83ca14430c9a12e7d5e7265b418dc1cddf1a8a30c2fc272d386d4fa"
     },
     {
       "id": "OP-003",
       "type": "edit",
-      "path": "products/eventline/README.md",
+      "path": "products/productline/app/docs/design-gaps.md",
       "status": "completed",
-      "output_hash": "85f5e0e308ff8767275b8f378a3c0d44bd92defa6ea7b6597b7cb5187d2ceb9f"
+      "output_hash": "9555689e05f768db71533aad744f47f237a32aa6207c822a1753a80b2c121f65"
     },
     {
       "id": "OP-004",
       "type": "edit",
-      "path": "products/productline/app/landing/docs/index.html",
+      "path": "products/productline/app/scripts/check-route-weights.mjs",
       "status": "completed",
-      "output_hash": "c27cf0d811b7bc61be4b54ba033599d6020faad37a6f05032865af9285c669eb"
+      "output_hash": "af878f6c03270db6b80f481a052c134808e4ac4242aa39ffbc14303a61504cef"
     },
     {
       "id": "OP-005",
       "type": "edit",
       "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
       "status": "completed",
-      "output_hash": "f5bf7fb045391e0af351a68115c5e568e7df6e8121c6488114d44574fc853f49"
+      "output_hash": "e023e2f8d6ddc85823265e8d1edf6ece5b3d474d831b5f605a10873f5ce7f275"
     }
   ]
 }

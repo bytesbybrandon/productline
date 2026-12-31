@@ -8,7 +8,7 @@ import { MODEL_ONLY } from "@/lib/words";
 
 const tell: Tell = (title, description, failed) => void (failed ? toast.error : toast.success)(title, { description, duration: 10_000 });
 
-/** What opens the dialog that the page holds, or null during a practice attempt. */
+/** What opens the dialog that the page holds, or null during a practice attempt and while a large project waits for its question. */
 export const Ask = createContext<(() => void) | null>(null);
 
 /** The open project's copy, or none during a practice attempt, whose task it would solve (spec 100 FR-002). */
@@ -27,5 +27,6 @@ export function useProjectCopy(p: ProjectTab, v: ModelView) {
     // A finished attempt stays as it is.
     practice ? undefined : { now: () => live.current.record.text, take: (answer) => live.current.takeAnswer(answer) },
   );
-  return practice && practice.status !== "finished" ? null : copy;
+  // A text that is held back because of its size is not read here either (#401).
+  return p.large || (practice && practice.status !== "finished") ? null : copy;
 }

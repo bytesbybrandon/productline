@@ -4,9 +4,10 @@
 import fs from "node:fs";
 import { gzipSync } from "node:zlib";
 
-// 200 kB for a public page; /app, the workspace, has its own 285 kB, about 10% over what it loads today (260 kB).
+// 200 kB for a public page; a workspace has its own: 285 kB, and 282 kB for archline's /app since its unused message list went (#629).
 const CEILING = 200_000;
 const APP_CEILING = 285_000;
+const ARCHLINE_APP_CEILING = 282_000;
 // eventline's app: productline's Model side alone (spec 099).
 const EVENTLINE_CEILING = 245_000;
 // What productline's page loads after itself for the drawing: the drawing pane and eventline's engine (spec 078 FR-004).
@@ -52,7 +53,7 @@ const BUILDS = [
     routes: [
       { route: "/", pages: [], ceiling: CEILING },
       { route: "/docs/<slug>", pages: ["src/pages/Docs.tsx"], ceiling: CEILING },
-      { route: "/app", pages: ["src/pages/Index.tsx"], ceiling: APP_CEILING },
+      { route: "/app", pages: ["src/pages/Index.tsx"], ceiling: ARCHLINE_APP_CEILING },
     ],
   },
   { name: "productline", dist: "../dist-productline/", routes: [{ route: "/", pages: [], ceiling: APP_CEILING }], later: { name: "the drawing", ceiling: DRAWING_CEILING, sides: true } },

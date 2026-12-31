@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { SkipLink } from "@/components/SkipLink";
 import { Logo } from "@/components/productline/Logo";
 import { LinkNotice, ProjectNotices } from "@/components/productline/ProjectNotices";
+import { TooLarge } from "@/components/productline/TooLarge";
 import { useChoice } from "@/hooks/use-model-view";
 import type { ProjectFiles } from "@/hooks/use-project-files";
 import type { ProjectTab } from "@/hooks/use-project";
@@ -34,9 +35,9 @@ interface Props {
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(1) per render apart from the side
- * - Cyclomatic Complexity (CC): 3 counted by hand after 2 measured with ESLint's complexity rule; target <= 15
- * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e model-only.spec.ts, undo.spec.ts and layout.spec.ts reach each branch; target >= 70%
- * - CRAP Score: 2.0 at full coverage; threshold <= 25
+ * - Cyclomatic Complexity (CC): 6 counted by hand; target <= 15
+ * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e model-only.spec.ts, undo.spec.ts, layout.spec.ts and too-large.spec.ts reach each branch; target >= 70%
+ * - CRAP Score: 6.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 export function TextPage({ p, files, bar, notices, full = false, children }: Props) {
@@ -58,11 +59,13 @@ export function TextPage({ p, files, bar, notices, full = false, children }: Pro
       >
         <SkipLink target="model">Skip to the model</SkipLink>
       </div>
-      <header inert={full} className="flex h-14 items-center gap-2 border-b bg-card/90 px-3 max-xs:gap-1 max-xs:px-2 sm:px-4">
+      <header inert={full && !p.large} className="flex h-14 items-center gap-2 border-b bg-card/90 px-3 max-xs:gap-1 max-xs:px-2 sm:px-4">
         {/* Where Architecture has the button of its own panel. */}
-        <Button variant="ghost" size="icon" className={cn("pane-toggle h-9 w-9 shrink-0 rounded-xl max-xs:h-8 max-xs:w-8", !textless && "bg-accent text-accent-foreground")} aria-label={toggle} title={toggle} onClick={() => onHide(!textless)}>
-          <PanelLeft className="h-4 w-4" />
-        </Button>
+        {!p.large && (
+          <Button variant="ghost" size="icon" className={cn("pane-toggle h-9 w-9 shrink-0 rounded-xl max-xs:h-8 max-xs:w-8", !textless && "bg-accent text-accent-foreground")} aria-label={toggle} title={toggle} onClick={() => onHide(!textless)}>
+            <PanelLeft className="h-4 w-4" />
+          </Button>
+        )}
         {HOME_HREF ? (
           <a href={HOME_HREF} aria-label={HOME} className={homeLook}>
             <Logo name={WORDMARK} />
@@ -89,7 +92,7 @@ export function TextPage({ p, files, bar, notices, full = false, children }: Pro
             {notices}
           </ProjectNotices>
         </div>
-        {children(textless, onHide)}
+        {p.large ? <TooLarge key={p.serial} p={p} files={files} large={p.large} /> : children(textless, onHide)}
       </main>
     </div>
   );

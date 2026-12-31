@@ -40,6 +40,7 @@ import { START, type Profile } from "@/lib/model/findings";
 import type { Shown } from "@/lib/model/contexts-view";
 import type { Diagram } from "@/lib/model/board-view";
 import { headOf, readLinkView, withSide, writeLinkView, type LinkView } from "@/lib/model/link-view";
+import { tooLarge, type Large } from "@/lib/model/too-large";
 import { STARTER } from "@/lib/model/starter";
 import { ATTEMPTS, BIG_LINKS, LAST_NOTED, MODEL_ONLY, NEWER, THING, WHY_PRACTICE } from "@/lib/words";
 
@@ -127,6 +128,8 @@ interface Tab {
   biggerPage: string | null;
   /** What was on screen when it was last downloaded: leaving that loses nothing. */
   downloaded: ProjectRecord | Draft | null;
+  /** The size of a text that is not read, drawn or put into the editor before the person says so (#401). */
+  large: Large | null;
   /** This tab's version from before one of its own writes brought in a text of another tab whose event is still to come. */
   ahead: ProjectRecord | null;
 }
@@ -230,6 +233,9 @@ const broughtBy = (heard: ProjectRecord | null, mine: ProjectRecord, stored: Pro
 const lastRead = (t: Tab) => t.ahead ?? t.base!;
 /** After a clash nothing was undone, so the version to choose against the other tab's is the one on screen. */
 const heldBy = (r: Failure, t: Tab, to: ProjectRecord) => (r.reason === "conflict" ? t.record : to);
+/** What stands for a project during a visit; a draft has only its text. */
+const keyOf = (r: ProjectRecord | Draft) => r.id ?? r.text;
+const askedAbout = (r: ProjectRecord | Draft, anyway: Set<string>) => (anyway.has(keyOf(r)) ? null : tooLarge(r.text));
 const DRAFT = "#draft";
 /** The checks a project opens with: during an attempt only the language's, so that no hint helps (spec 099, practice). */
 const startOf = (r: ProjectRecord | Draft): Profile => (attemptIn(r) === "active" ? "core" : START);
@@ -324,6 +330,8 @@ export function useProject() {
   // The tokens editor while it is open: `sure` asks before a text in it that is not applied is lost, and `drop` lets that text go.
   const waits = useRef<{ sure: () => boolean; drop: () => void } | null>(null);
   const sure = useCallback(() => waits.current?.sure() ?? true, []);
+  // What the person opened although it is large, since the page loaded.
+  const anyway = useRef(new Set<string>());
   // The last thing that did not happen because nothing can be saved; a new one each time, so that every press is answered.
   const [stopped, setStopped] = useState<{ what: string; why: string } | null>(null);
 
@@ -344,6 +352,8 @@ export function useProject() {
     if (redrawTimer.current) clearTimeout(redrawTimer.current);
     redrawTimer.current = null;
     t.behind = null;
+    // Not empty, so that the menu's actions stay on.
+    if (t.large) return void (t.status = { kind: "ok", message: "" });
     t.status = statusOf(t.record.text, cachedParse);
     if (t.status.model) {
       t.names = t.status.model;
@@ -450,6 +460,7 @@ export function useProject() {
         linked: false,
         biggerPage: null,
         downloaded: null,
+        large: askedAbout(record, anyway.current),
         ahead: null,
       };
       if (saved(record)) store.setMeta({ last: record.id });
@@ -459,6 +470,17 @@ export function useProject() {
     },
     [newHistory, redraw],
   );
+
+  /** Opens a large project after all; it is asked about again on the next visit. */
+  const openLarge = useCallback(() => {
+    const t = tab.current!;
+    anyway.current.add(keyOf(t.record));
+    t.large = null;
+    focus.current = true;
+    redraw();
+    t.savedArch = t.goodArch;
+    sync();
+  }, [redraw, sync]);
 
   // FR-020: the project #project= names, else the last one opened here, else a new one.
   const open = useCallback(
@@ -1155,6 +1177,8 @@ export function useProject() {
     fixed: t.fixed,
     correct,
     takeAnswer,
+    large: t.large,
+    openLarge,
     serial: t.serial,
     fromLink: !!t.link,
     opensAt: t.opensAt,

@@ -62,7 +62,7 @@ const Eventline = () => {
   return (
     <UseYourAi p={p} v={v}>
       <AppToaster />
-      <TextPage p={list ? { ...p, canUndo: false, canRedo: false, undo: nothing, redo: nothing } : p} files={files} notices={waiting} bar={<ProjectBar p={p} v={v} files={files} downloads={download} practice={onList} />}>
+      <TextPage p={list ? { ...p, large: null, canUndo: false, canRedo: false, undo: nothing, redo: nothing } : p} files={files} notices={waiting} bar={<ProjectBar p={p} v={v} files={files} downloads={download} practice={onList} />}>
         {(textless) =>
           list || p.record.practice ? (
             <Practice key={p.serial} p={p} v={v} textless={textless} list={list} onList={onList} onBack={() => setListAt(null)} />
