@@ -299,7 +299,7 @@
         </details>
         <details name="faq">
           <summary>What is a Dynamic Consistency Boundary?</summary>
-          <p>It keeps a decision consistent without tying it to one aggregate's stream. Each event is tagged with what it is about, such as a <code>userId</code>. A command reads the events whose types and tags it needs, decides, and appends only if no matching event was added since it read. In eventline, <code>in UserTimeline(userId)</code> names those tags. <a href="https://dcb.events/">Read more at dcb.events.</a></p>
+          <p>It was introduced by Sara Pellegrini. It keeps a decision consistent without tying it to one aggregate's stream. Each event is tagged with what it is about, such as a <code>userId</code>. A command reads the events whose types and tags it needs, decides, and appends only if no matching event was added since it read. In eventline, <code>in UserTimeline(userId)</code> names those tags. <a href="https://dcb.events/">Read more at dcb.events.</a></p>
         </details>
         <details name="faq">
           <summary>Can I use it in a system design interview?</summary>
@@ -349,7 +349,7 @@ system:
     </div>
     <footer class="pf-foot">
       <p>eventline is MIT licensed. The live demos on this page run sample data in your browser.</p>
-      <p>Event Modeling was developed by Adam Dymitruk, and <a href="https://eventmodeling.org">eventmodeling.org</a> is the place to learn it. eventline borrows from it with thanks, and is not affiliated with it or endorsed by it.</p>
+      <p>Event Modeling was developed by Adam Dymitruk, and <a href="https://eventmodeling.org">eventmodeling.org</a> is the place to learn it. Dynamic Consistency Boundaries were introduced by Sara Pellegrini, and <a href="https://dcb.events/">dcb.events</a> is the place to learn them. eventline borrows from both with thanks, and is not affiliated with or endorsed by either.</p>
       <p><a href="docs/">Read the docs</a> · <a href="#play">Write one</a> · <a href="app/">App</a> · <a href="https://www.npmjs.com/package/eventline-axi">npm</a> · <a href="https://github.com/bytesbybrandon/productline">Source on GitHub</a> · <a href="https://github.com/bytesbybrandon/productline/tree/main/products/eventline#license">License</a> · <a href="../privacy/">Privacy</a></p>
       <nav class="pf-family" aria-label="Products">
         <ul>

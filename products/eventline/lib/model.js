@@ -339,6 +339,23 @@ Model.policyLabel = (p) => p.trigger.event || p.trigger.schedule || `from [${p.f
 /* How messages and listings name a policy: policy <Name>, or its trigger when it has no name. */
 Model.policyName = (p) => (p.name ? `policy ${p.name}` : Model.policyLabel(p));
 
+/**
+ * The @slice name of a statement.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(1) (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 9 measured; target <= 8, over budget
+ * - Branch Coverage: 90% measured; target >= 90%
+ * - CRAP Score: 9.1 measured; threshold <= 10
+ * - Caching: none
+ */
+Model.sliceOf = (annotations) => {
+  const s = [].concat((annotations && annotations.slice) || [])[0];
+  if (s && typeof s === 'object') return (s._ && s._[0]) || s.name || null;
+  return typeof s === 'string' ? s : null;
+};
+
 /* Something records the event, checks it with on [...], folds it in a read model, or starts an automation from it. Scenarios and annotations don't count. */
 Model.isUsed = (model, name) => {
   const e = model.events.get(name);

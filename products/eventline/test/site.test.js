@@ -127,15 +127,16 @@ test('bundle-limits.json lists exactly the bundles the site build writes, so a n
 });
 
 /* site/diagrams.js (#196): every diagram but the board, loaded by the page when first needed. */
-const KINDS = ['eventmodel', 'context', 'contextmap', 'flow'];
+const KINDS = ['eventmodel', 'context', 'contextmap', 'flow']; // the timeline has a file of its own, tested below
 const DIAGRAM_TEXTS = () => [...fs.readdirSync(path.join(root, 'examples')).filter((f) => f.endsWith('.dsl')).map((f) => [f, read(`examples/${f}`)]), ['fixtures/links-flow.dsl', read('test/fixtures/links-flow.dsl')]];
 const outcome = (f) => { try { return f(); } catch (err) { return `throws ${err.code || err.message}`; } };
-function browser(withDiagrams) {
+function browser(withDiagrams, withTimeline) {
   const vm = require('node:vm');
   const sandbox = { window: {} };
   vm.createContext(sandbox);
   vm.runInContext(read('site/eventline.js'), sandbox);
   if (withDiagrams) vm.runInContext(read('site/diagrams.js'), sandbox);
+  if (withTimeline) vm.runInContext(read('site/timeline.js'), sandbox);
   return sandbox.window;
 }
 
@@ -175,13 +176,30 @@ test('site/diagrams.js holds its own modules and takes the shared ones from site
   const shared = SHARED.map(rel).sort();
   const split = ['lib/diagram/export.js', 'lib/diagram/flow.js', 'lib/diagram/graph.js', 'lib/diagram/layout.js', 'lib/diagram/system.js', 'scripts/diagrams-entry.js'];
   assert.deepEqual([...b.diagrams.bundled].sort(), split);
-  assert.deepEqual([...b.diagrams.external].sort(), shared);
+  assert.deepEqual([...b.diagrams.external].sort(), shared.filter((f) => f !== 'lib/model.js')); // only the timeline needs the model's own functions (#478)
   for (const f of shared) assert.ok(b.main.bundled.includes(f), `${f} is bundled once, in site/eventline.js`);
   for (const f of ['lib/diagram/system.js', 'lib/diagram/graph.js', 'lib/diagram/export.js']) assert.ok(b.main.external.includes(f), `${f} is a stub in site/eventline.js`);
   assert.ok(b.main.external.includes('lib/rules/catalogue.js'), 'site/eventline.js takes the catalogue without its rule text (#213)');
   for (const f of split) assert.ok(!b.main.bundled.includes(f), `${f} is not in site/eventline.js`);
   const bundle = read('site/diagrams.js');
   assert.ok(bundle.startsWith('/* eventline diagrams, bundled from lib/diagram/ by scripts/build-site.js; needs eventline.js loaded first. Do not edit. */\n'), 'the build banner is the first line');
+});
+
+test('site/timeline.js draws the timeline as lib/ does, and nothing else needs it (#478)', () => {
+  const lib = require('../lib');
+  const alone = browser(true).eventline, b = browser(true, true).eventline;
+  for (const [name, text] of DIAGRAM_TEXTS()) {
+    assert.equal(outcome(() => alone.render(alone.parse(text), 'timeline')), 'throws NOT_LOADED', name);
+    for (const links of [false, true]) assert.equal(b.render(b.parse(text), 'timeline', 'svg', 'dark', { links }), lib.render(lib.parse(text), 'timeline', 'svg', 'dark', { links }), `${name} links ${links}: run node scripts/build-site.js`);
+  }
+  // An @link to the timeline needs the file, to know that the box is there.
+  const linked = 'user -> go(id) @link(to="timeline", node="cmd:go")\n  --[default]--> [x-done { id }]\n';
+  assert.equal(outcome(() => alone.check(alone.parse(linked))), 'throws NOT_LOADED');
+  assert.equal(JSON.stringify(b.check(b.parse(linked))), JSON.stringify(lib.check(lib.parse(linked))));
+  const { bundles, SHARED } = require('../scripts/build-site');
+  const rel = (f) => path.relative(root, f).split(path.sep).join('/');
+  assert.deepEqual([...bundles().timeline.bundled].sort(), ['lib/diagram/timeline-svg.js', 'lib/diagram/timeline.js', 'scripts/timeline-entry.js']);
+  assert.ok(bundles().timeline.external.every((f) => SHARED.map(rel).includes(f)));
 });
 
 /* The probes of specs/053-dsl-formatter SC-006 and its Edge Cases: raw text the formatter keeps byte for byte. */

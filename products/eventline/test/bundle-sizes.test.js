@@ -106,7 +106,7 @@ test('the CLI on this package reports every bundle within its limit, compared wi
   const r = spawnSync(process.execPath, [path.join(__dirname, '../scripts/bundle-sizes.js'), '--base', 'HEAD', '--out', out], { env, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
   // The bundles are committed, so compared with HEAD each is unchanged unless the working tree changed one.
-  for (const file of ['site/eventline.js', 'site/diagrams.js', 'site/format.js']) assert.match(r.stdout, new RegExp(`\\| \`${file}\` \\| \\d+ \\| \\d+ \\| [-+]?\\d+ \\| within \\|`));
+  for (const file of ['site/eventline.js', 'site/diagrams.js', 'site/timeline.js', 'site/format.js']) assert.match(r.stdout, new RegExp(`\\| \`${file}\` \\| \\d+ \\| \\d+ \\| [-+]?\\d+ \\| within \\|`));
   assert.ok(fs.readFileSync(out, 'utf8').startsWith('<!-- bundle-sizes -->\n'));
   assert.ok(fs.readFileSync(summary, 'utf8').includes('| `site/eventline.js` |'), 'the table is appended to the job summary');
 });

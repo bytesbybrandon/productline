@@ -21,6 +21,7 @@
 const { KINDS, NAMES } = require('./kinds');
 const { buildBoard } = require('./board');
 const { BUILDERS } = require('./system');
+const { buildTimeline } = require('./timeline');
 const Model = require('../model');
 const { boardBox } = require('../flows');
 
@@ -33,14 +34,14 @@ const SKIPPED = new Set(['NO_CONTEXTS', 'NO_FLOWS']);
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: the cost of building that one diagram (derived by reading the code)
- * - Cyclomatic Complexity (CC): 5 measured; target <= 8
- * - Branch Coverage: 85.7% measured; target >= 90%, below target (the rethrow is reached only by a builder bug)
- * - CRAP Score: 5.1 measured; threshold <= 10
+ * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 6.0 measured; threshold <= 10
  * - Caching: none
  */
 function entryOf(model, kind) {
   try {
-    const g = kind === 'eventmodel' ? buildBoard(model) : BUILDERS[kind](model);
+    const g = kind === 'eventmodel' ? buildBoard(model) : kind === 'timeline' ? buildTimeline(model) : BUILDERS[kind](model);
     const nodes = g.nodes.filter((n) => !n.repeatOf); // a board repeat is not an element to link to
     return { labels: new Map([...nodes, ...(g.groups || [])].map((n) => [n.id, n.label])), kinds: new Map(nodes.map((n) => [n.id, n.kind])) };
   } catch (err) {
@@ -60,9 +61,9 @@ function entryOf(model, kind) {
  * - CRAP Score: 3.0 measured; threshold <= 10
  * - Caching: none; linkMap and sourceRanges each rebuild it (twice in one system diagram SVG render with links)
  */
-function inventory(model) {
+function inventory(model, kinds) {
   const out = {};
-  for (const kind of KINDS) {
+  for (const kind of kinds) {
     const entry = entryOf(model, kind);
     if (entry) out[kind] = entry;
   }
@@ -142,6 +143,7 @@ const DERIVE = {
   context: () => [],
   contextmap: fromContextMap,
   eventmodel: fromEventModel,
+  timeline: (ix, inv, id) => [['eventmodel', id]], // the same box, where the board draws it
   flow: (ix, inv, id) => (ix.flowBoard.has(id) ? [['eventmodel', ix.flowBoard.get(id)]] : []),
 };
 
@@ -166,19 +168,27 @@ const linksOf = (annotations) => [].concat((annotations && annotations.link) || 
 function elements(model) {
   const out = [];
   const box = (kind, x) => Model.box(model, kind, x); // Context.Name when two scopes define the name (#51)
-  for (const c of model.commands) out.push({ what: `command ${c.name}`, line: c.line, ranges: [[c.line, c.endLine]], links: linksOf(c.annotations), boxes: { eventmodel: [`cmd:${box('command', c)}`] } });
+  const onBoth = (ids) => ({ eventmodel: ids, timeline: ids });
+  for (const c of model.commands) out.push({ what: `command ${c.name}`, line: c.line, ranges: [[c.line, c.endLine]], links: linksOf(c.annotations), boxes: onBoth([`cmd:${box('command', c)}`]) });
   for (const v of model.views) {
     const id = `view:${box('view', v)}`;
-    out.push({ what: `read model ${v.name}`, line: v.line, ranges: [[v.line, v.endLine]], links: linksOf(v.annotations), boxes: { eventmodel: [id] } });
+    out.push({ what: `read model ${v.name}`, line: v.line, ranges: [[v.line, v.endLine]], links: linksOf(v.annotations), boxes: onBoth([id]) });
   }
   for (const p of model.policies) {
     const names = p.rules.map((r, i) => r.worker && Model.ruleBoxId(model, p, i)).filter(Boolean);
-    out.push({ what: `policy ${p.name || Model.policyLabel(p)}`, line: p.line, ranges: [[p.line, p.endLine]], links: linksOf(p.annotations), boxes: { eventmodel: p.name ? [`policy:${box('policy', p)}`] : [...new Set(names)] } });
+    out.push({ what: `policy ${p.name || Model.policyLabel(p)}`, line: p.line, ranges: [[p.line, p.endLine]], links: linksOf(p.annotations), boxes: onBoth(p.name ? [`policy:${box('policy', p)}`] : [...new Set(names)]) });
   }
   for (const f of model.flows) f.steps.forEach((s, k) => out.push({ what: `flow ${f.name}`, line: s.line, ranges: [[s.line, s.line]], links: [], boxes: { flow: [`flow:${f.name}:${k + 1}`] } }));
   for (const b of model.boundaries) out.push({ what: `boundary ${b.name}`, line: b.line, ranges: [[b.line, b.line]], links: linksOf(b.annotations), boxes: { eventmodel: [`bnd:${box('boundary', b)}`] } });
   return out;
 }
+
+/* The diagrams to build for the links of one diagram, or of all. The browser loads the timeline's file only for the timeline,
+ * so another diagram's links build it only when an @link leads there (#478). */
+const kindsFor = (model, only) => {
+  const timeline = !only || only === 'timeline' || linkables(model).some((el) => el.links.some((l) => l.to === 'timeline'));
+  return timeline ? KINDS : KINDS.filter((k) => k !== 'timeline');
+};
 
 const targetOf = (link) => ({ diagram: link.to || null, node: link.node || null, url: link.url || null, label: link.label || null });
 
@@ -189,13 +199,13 @@ const targetOf = (link) => ({ diagram: link.to || null, node: link.node || null,
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(I + ΣN + f·t + c + v + elements) where I = inventory cost, N = boxes per diagram, f·t = flow steps indexed once by linkIndex (derived by reading the code)
  * - Cyclomatic Complexity (CC): 10 measured; target <= 8, over budget
- * - Branch Coverage: 93.3% measured; target >= 90%
+ * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 10.0 measured; threshold <= 10
  * - Largest nested function: CC 11 measured (branch cov 92.9%, CRAP 11.0), `const resolve = (from, fromId, t) =>`
  * - Caching: none
  */
-function linkMap(model) {
-  const inv = inventory(model);
+function linkMap(model, only) {
+  const inv = inventory(model, kindsFor(model, only));
   const ix = linkIndex(model);
   const map = {};
   const describe = (diagram, node) => {
@@ -236,16 +246,15 @@ function linkMap(model) {
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(I + elements) where I = inventory cost; each box appends with a spread, O(r²) for a box with r ranges (derived by reading the code)
+ * - Complexity: O(I + elements) where I = the cost of building that one diagram; each box appends with a spread, O(r²) for a box with r ranges (derived by reading the code)
  * - Cyclomatic Complexity (CC): 6 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 6.0 measured; threshold <= 10
  * - Caching: none
  */
 function sourceRanges(model, kind) {
-  const inv = inventory(model);
   const out = new Map();
-  if (!inv[kind]) return out;
+  if (!entryOf(model, kind)) return out;
   for (const el of elements(model)) {
     for (const id of el.boxes[kind] || []) out.set(id, [...(out.get(id) || []), ...el.ranges]);
   }

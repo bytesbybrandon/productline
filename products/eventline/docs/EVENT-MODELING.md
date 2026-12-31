@@ -91,8 +91,8 @@ What it says about Event Modeling comes from two pages on eventmodeling.org: [Wh
 | | Event Modeling | eventline |
 | :--- | :--- | :--- |
 | Form | A visual blueprint that a group builds together | Text, from which the board is drawn |
-| Slice | Each pattern on the board, such as one command or one view, can be seen as a slice, the smallest work to hand to a developer | `@slice("name")` is an optional label on a command, a read model or a policy; one label can hold a command and a read model, and the board is drawn the same without it |
-| Screens | Wireframes across the top, which can be split into swimlanes for different people | No row of screens: a screen is a name on the actor's arrow to a command, or the note `read in CartScreen` under a read model |
+| Slice | Each pattern on the board, such as one command or one view, can be seen as a slice, the smallest work to hand to a developer | `@slice("name")` is an optional label on a command, a read model or a policy; one label can hold a command and a read model, and the board is drawn the same without it; `diagram timeline` draws a frame for each slice |
+| Screens | Wireframes across the top, which can be split into swimlanes for different people | The board has no row of screens: a screen is a name on the actor's arrow to a command, or the note `read in CartScreen` under a read model. The timeline draws a small screen above a person's command, and above a read model that states one |
 | Paths | An example from start to finish, with no branching | A command has a branch for each outcome, each behind a guard, rejections included |
 | Order | The events are arranged in a line that tells a plausible story | The order is worked out from what each command, read model and policy uses |
 | Events | Arranged in swimlanes, for parts of the system that separate teams can own | One row of events; such parts are `context` blocks, with a diagram of their own (`contextmap`) |
@@ -156,7 +156,7 @@ So where Event Modeling asks for wireframes, and for the origin and destination 
 A system that records events still has to decide which events a command may rely on, and what must not change while it decides.
 The classic answer is the aggregate: one object owns a group of events, and a command locks the whole group.
 
-Dynamic Consistency Boundaries, described by Sara Pellegrini and Milan Savic, scope a decision by what it reads instead.
+Dynamic Consistency Boundaries, conceived by Sara Pellegrini and Milan Savic and described at [dcb.events](https://dcb.events/), scope a decision by what it reads instead.
 A command names the events that matter to it, by a key such as `userId`.
 It checks that nothing relevant to that key has changed, and it records its own events.
 Two commands for different keys never contend, and one command can use facts from more than one kind of entity without a fixed aggregate in the way.
@@ -192,3 +192,4 @@ It gives you a text form of the design, so it can be reviewed, kept in git and c
 - If you are preparing for a system design interview, start with the [thinking guide](./THINKING-GUIDE.md).
 - To look up a term, use the [glossary](./GLOSSARY.md).
 - Event Modeling itself is described at [eventmodeling.org](https://eventmodeling.org).
+- Dynamic Consistency Boundaries are described at [dcb.events](https://dcb.events/).

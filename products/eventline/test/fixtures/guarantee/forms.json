@@ -928,7 +928,7 @@
     "rule": "link-target",
     "category": "links",
     "profile": "core",
-    "message": "policy Notify has an @link to \"nonsense\", which is not a diagram. Choose one of: eventmodel, context, contextmap, flow.",
+    "message": "policy Notify has an @link to \"nonsense\", which is not a diagram. Choose one of: eventmodel, timeline, context, contextmap, flow.",
     "line": 48,
     "endLine": 49,
     "subject": {
@@ -1039,7 +1039,7 @@
     "rule": "link-target",
     "category": "links",
     "profile": "core",
-    "message": "policy Notify has an @link to \"nonsense\", which is not a diagram. Choose one of: eventmodel, context, contextmap, flow.",
+    "message": "policy Notify has an @link to \"nonsense\", which is not a diagram. Choose one of: eventmodel, timeline, context, contextmap, flow.",
     "line": 48,
     "endLine": 49,
     "subject": {
@@ -1283,7 +1283,7 @@
     "rule": "link-target",
     "category": "links",
     "profile": "core",
-    "message": "policy Notify has an @link to \"nonsense\", which is not a diagram. Choose one of: eventmodel, context, contextmap, flow.",
+    "message": "policy Notify has an @link to \"nonsense\", which is not a diagram. Choose one of: eventmodel, timeline, context, contextmap, flow.",
     "line": 48,
     "endLine": 49,
     "subject": {
@@ -1660,7 +1660,7 @@
     "rule": "link-target",
     "category": "links",
     "profile": "core",
-    "message": "policy Notify has an @link to \"nonsense\", which is not a diagram. Choose one of: eventmodel, context, contextmap, flow.",
+    "message": "policy Notify has an @link to \"nonsense\", which is not a diagram. Choose one of: eventmodel, timeline, context, contextmap, flow.",
     "line": 48,
     "endLine": 49,
     "subject": {
