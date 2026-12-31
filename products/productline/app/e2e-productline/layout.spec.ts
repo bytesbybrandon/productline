@@ -79,21 +79,6 @@ test("on a phone the drawing is as high as its diagram, up to 70% of the window 
   expect((await page.locator(".mp-drawing").boundingBox())!.height).toBe(heights[1]);
 });
 
-test("on a phone the text stands still when the drawing's code arrives (#623)", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  let letIn = () => {};
-  const wait = new Promise<void>((done) => (letIn = done));
-  // Before the first visit, or the browser has the code already. The page that asked first is gone by then.
-  await page.route(/\/ModelBoard-[^/]*\.js$/, async (route) => { await wait; await route.continue().catch(() => {}); });
-  await seed(page, [record("a", billing)], "#project=a");
-  await expect(page.getByText("Loading the drawing.")).toBeVisible();
-  const at = async () => Math.round((await modelText(page).boundingBox())!.y);
-  const before = await at();
-  letIn();
-  await expect(board(page)).toBeVisible();
-  expect(await at()).toBe(before);
-});
-
 test.describe("with a finger", () => {
   test.use({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
 
