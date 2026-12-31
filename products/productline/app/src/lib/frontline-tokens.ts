@@ -23,10 +23,10 @@ function members(text: string, open: number, key: string): { found?: Member; las
 }
 
 /**
- * The file's text with one color set, and every other character as it was. `name` is one of frontline's, such as "color.accent", and `set`
+ * The file's text with one value set, and every other character as it was. `name` is one of frontline's, such as "color.accent", and `set`
  * the group that holds its names, if any. The text must be a file that readTokens accepts.
  */
-export function withColor(text: string, set: string | null, name: string, hex: string): string {
+export function withValue(text: string, set: string | null, name: string, to: string): string {
   const path = [...(set === null ? [] : [set]), ...name.split("."), "$value"];
   let open = text.indexOf("{");
   for (const [i, key] of path.entries()) {
@@ -35,7 +35,7 @@ export function withColor(text: string, set: string | null, name: string, hex: s
       open = found.from;
       continue;
     }
-    const value = path.slice(i + 1).reduceRight((v, k) => `{ ${JSON.stringify(k)}: ${v} }`, JSON.stringify(hex));
+    const value = path.slice(i + 1).reduceRight((v, k) => `{ ${JSON.stringify(k)}: ${v} }`, JSON.stringify(to));
     if (found) return text.slice(0, found.from) + value + text.slice(found.to);
     const member = `${JSON.stringify(key)}: ${value}`;
     return last ? `${text.slice(0, last.to)},${last.gap}${member}${text.slice(last.to)}` : `${text.slice(0, open + 1)} ${member} ${text.slice(open + 1).trimStart()}`;
