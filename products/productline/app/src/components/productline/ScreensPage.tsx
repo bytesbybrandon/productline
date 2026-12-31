@@ -51,7 +51,7 @@ export function ScreensPanes({ textless, out = false, inert, className = "", tex
   return (
     <div className="fl">
       <div className={`model-page sc ${className}`} data-text={away ? "hidden" : "shown"} style={{ "--mp-text": `${percent}%` } as React.CSSProperties}>
-        <section id="model" tabIndex={-1} aria-label={instead ? undefined : "The model's text"} className="mp-text" hidden={away} inert={inert}>
+        <section id="model" aria-label={instead ? undefined : "The model's text"} className="mp-text" hidden={away} inert={inert}>
           <div id="model-pane" className="mp-fill" hidden={!!instead}>
             {text}
           </div>
