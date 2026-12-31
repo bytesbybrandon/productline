@@ -119,7 +119,7 @@ test("a statement goes where its name or its boundary is, else to the end", () =
   // Nothing says where these belong.
   const end = putIn(billing, `readmodel Totals(day) = [invoice-paid*(day)] => { day }\ncontext New {\n}`, parse);
   assert.deepEqual(end.added, [{ name: "New", context: "" }, { name: "Totals", context: "" }]);
-  assert.deepEqual(putIn(billing, "on invoice-paid -> mailer -> sendReceipt(invoiceId)", parse).added, [{ name: "the policy on invoice-paid", context: "" }]);
+  assert.deepEqual(putIn(billing, "invoice-paid -> mailer -> sendReceipt(invoiceId)", parse).added, [{ name: "the policy on invoice-paid", context: "" }]);
   assert.ok(end.text.trimEnd().endsWith("=> { day }"));
   assert.ok(putIn("actor A\n", "system S {\n}", parse).text.startsWith("system S {"));
   // The same name in two contexts, and nothing that tells them apart.
