@@ -22,7 +22,7 @@ test("services can share a store or be deployed together, and groupings are save
   await expect(nodes.getByRole("button", { name: /^TweetFeed Event Store/ })).toHaveCount(0);
   await expect(nodes.getByRole("button", { name: /^UserFollows Event Store/ })).toBeVisible();
 
-  // Ungroup, then deploy the same two together: one service with one store.
+  // Ungroup, then deploy the same two together.
   await page.getByRole("button", { name: "Ungroup Social" }).click();
   await expect(nodes.getByRole("button", { name: /^TweetFeed Event Store/ })).toBeVisible();
   await page.getByRole("checkbox", { name: "TweetFeed" }).check();
