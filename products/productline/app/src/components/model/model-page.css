@@ -105,7 +105,7 @@ select.mb-field { max-width: 12rem; }
     [data-app="eventline"] .model-page { --around: 9.3125rem; } /* it has no title and no switch of sides here */
     .model-page[data-text="shown"] .mp-drawing:has(.board) { height: auto; min-height: var(--pane); max-height: var(--most); }
     /* Before there is a drawing, in the page's frame (#571) and while its code loads: as high as with the starter, so nothing moves on a first visit. */
-    .model-page:not([data-text="hidden"]) .mp-drawing:is(:empty, :has([data-coming="true"])) { height: clamp(var(--pane), var(--around) + 309px, var(--most)); }
+    .model-page:not([data-text="hidden"]) .mp-drawing:is(:empty, :has([data-coming="true"])) { height: clamp(var(--pane), var(--around) + 320px, var(--most)); }
     .model-page:has(.board) .mp-text { scroll-margin-top: var(--most); }
     .mp-drawing .board { contain-intrinsic-height: var(--board-room); }
     .mp-drawing:has(.sp[data-open]) .board { contain-intrinsic-height: min(var(--board-room), var(--most) - 14.25rem); } /* what stands around it, without the panel */

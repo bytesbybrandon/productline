@@ -49,14 +49,14 @@ test("side by side, the page fills the window and each side scrolls on its own",
 });
 
 test("on a phone the drawing is above the text and stays while the text scrolls", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 390, height: 760 });
   await open(page);
   await expect(edge(page)).toBeHidden();
   const pane = page.locator(".mp-drawing");
-  await expect.poll(async () => Math.abs((await paneHeight(page)) - 844 * 0.7)).toBeLessThan(2); // the event model needs all of it (#623)
+  await expect.poll(async () => Math.abs((await paneHeight(page)) - 760 * 0.7)).toBeLessThan(2); // the event model needs all of it (#623)
   const [drawing, text] = [(await pane.boundingBox())!, (await modelText(page).boundingBox())!];
   expect(text.y).toBeGreaterThanOrEqual(drawing.y + drawing.height);
-  expect(text.y).toBeLessThan(844 - 100); // in view without scrolling
+  expect(text.y).toBeLessThan(760 - 100); // in view without scrolling
   await page.evaluate(() => scrollTo(0, 1e6));
   await expect(board(page)).toBeInViewport();
   expect((await pane.boundingBox())!.y).toBeLessThanOrEqual(56);
