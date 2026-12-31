@@ -1092,6 +1092,12 @@ function bindingText(bindings) {
   return `${out} | …`;
 }
 
+/* The declared events nothing uses yet, after everything else, in the order they are written: the first step of a model is its events (#493). */
+function placeUnusedEvents(model, g, h, part) {
+  const own = [...model.events.values()].filter((e) => e.declared && !Model.isUsed(model, e.name) && (!part.context || e.declared.context === part.context));
+  for (const e of own.sort((a, b) => a.declared.line - b.declared.line)) triggerEvent(g, h, e.name, Math.max(-1, ...[...g.nodes.values()].map((n) => n.col)) + 1);
+}
+
 /**
  * Lays out the event model board (uncached; buildBoard is the entry point).
  *
@@ -1118,6 +1124,7 @@ function layoutBoard(model, todo, part = model) {
   keepTogether(g, cmds);
   placeRepeats(g);
   placeUnusedWorkers(model, g, part);
+  placeUnusedEvents(model, g, h, part);
   for (const cmd of cmds) g.slices.push({ type: model.actorKind(cmd.actor) === 'external' ? 'translation' : 'state change', name: cmd.name, nodes: [...new Set(membersOf.get(cmd))] });
   const list = [...g.nodes.values()];
   const cols = Math.max(-1, ...list.map((n) => n.col)) + 1;
@@ -1181,7 +1188,7 @@ function pruneBoard(board, model) {
   const drop = unusedIds(model);
   if (drop.size === 0) return board;
   const feeds = new Set(board.edges.filter((e) => !drop.has(e.to)).flatMap((e) => [e.from, e.to]));
-  for (const n of board.nodes) if ((n.assumed || n.declared) && n.kind === 'event' && !feeds.has(n.id)) drop.add(n.id); // an outside event that only a loose end reads goes with it
+  for (const n of board.nodes) if ((n.assumed || n.declared) && n.kind === 'event' && !feeds.has(n.id) && Model.isUsed(model, n.label)) drop.add(n.id); // an outside event that only a loose end reads goes with it
   const nodes = board.nodes.filter((n) => !drop.has(n.id));
   const edges = board.edges.filter((e) => !drop.has(e.from) && !drop.has(e.to));
   const groups = board.groups.map((g) => ({ ...g, members: g.members.filter((id) => !drop.has(id)) })).filter((g) => g.members.length > 0);
