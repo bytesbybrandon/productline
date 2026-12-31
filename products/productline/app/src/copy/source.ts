@@ -22,6 +22,13 @@ export interface CopyApp {
   guideIs: string;
   look: { box: string; main: string; other: string };
   gather: (s: Source) => Promise<Gathered>;
+  /** "Paste the answer", in the apps that can take one. */
+  answer?: () => Promise<typeof import("./AnswerPart.tsx")>;
+}
+/** The open model for "Paste the answer": its text at this moment, and the step that replaces it. */
+export interface Taker {
+  now: () => string;
+  take: (text: string) => boolean;
 }
 /** What a page says after the copy, or when the dialog did not load. */
 export type Tell = (title: string, about: string, failed?: boolean) => void;

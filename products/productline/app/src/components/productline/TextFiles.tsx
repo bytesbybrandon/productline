@@ -4,7 +4,7 @@ import type { ProjectTab } from "@/hooks/use-project";
 import { fileBase } from "@/lib/project";
 import { CopyButton } from "./CopyForAi";
 
-/** The project's two texts and "Copy for your AI", over the text of the Model and Screens sides; `.arch` opens beside its drawing, with what there is to check in it (spec 091 M08, FR-025). */
+/** The project's two texts and "Use your AI", over the text of the Model and Screens sides; `.arch` opens beside its drawing, with what there is to check in it (spec 091 M08, FR-025). */
 export function TextFiles({ p, v }: { p: ProjectTab; v: ModelView }) {
   if (!p.on) return <CopyButton p={p} v={v} className="mb-2 self-start" />;
   const base = fileBase(p.record.name);

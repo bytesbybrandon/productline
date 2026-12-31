@@ -12,6 +12,7 @@ export const copyApp: CopyApp = {
   app: "productline",
   guideIs: "a short guide to the language",
   look: LOOK,
+  answer: () => import("./AnswerPart"),
   gather: async (s) => {
     const written = s.model.trim() !== "";
     const [own, arch, drawn] = await Promise.all([

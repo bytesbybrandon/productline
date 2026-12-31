@@ -37,6 +37,9 @@ const PRACTICE_CEILING = 8_000;
 // "Copy for your AI": its dialog, tasks and guide, asked for on the press (spec 100 FR-016). frontline has no other dialog, so its own brings the library.
 const COPY = "src/copy/CopyDialog.tsx";
 const COPY_CEILING = 12_000;
+// "Paste the answer" in the same dialog, asked for on its press, in the two apps that take one (#654).
+const ANSWER = "src/copy/AnswerPart.tsx";
+const ANSWER_CEILING = 8_000;
 const FRONTLINE_COPY_CEILING = 26_000;
 // productline's landing page and its docs: no engine and no framework (spec 094 FR-004).
 const LANDING_CEILING = 10_000;
@@ -114,7 +117,9 @@ for (const { name, dist: folder, entry: page, routes, later, room, copy = COPY_C
   const { pages } = routes.at(-1);
   if (manifest[COPY]) {
     const there = chunksOf(manifest, [entry, ...pages]);
-    report(`${name}, the copy for an AI`, weigh([...chunksOf(manifest, [COPY])].filter((key) => !there.has(key))), copy);
+    const dialog = chunksOf(manifest, [COPY]);
+    report(`${name}, the copy for an AI`, weigh([...dialog].filter((key) => !there.has(key))), copy);
+    if (manifest[ANSWER]) report(`${name}, the answer of an AI`, weigh([...chunksOf(manifest, [ANSWER])].filter((key) => !there.has(key) && !dialog.has(key))), ANSWER_CEILING);
   }
   if (later) {
     // Every chunk the page can still ask for, so a new one counts too.

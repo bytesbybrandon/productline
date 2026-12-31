@@ -12,7 +12,7 @@ export function CopyButton({ p, v, className }: { p: ProjectTab; v: ModelView; c
   return (
     <>
       <Button size="sm" variant="outline" className={cn("h-8 rounded-xl text-xs max-md:hidden", className)} onClick={copy.ask}>
-        <Copy className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> Copy for your AI
+        <Copy className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> Use your AI
       </Button>
       {copy.dialog}
     </>

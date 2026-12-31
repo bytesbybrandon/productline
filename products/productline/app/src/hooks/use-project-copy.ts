@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { toast } from "sonner";
 import type { Tell } from "@/copy/source";
 import { useCopyForAi } from "@/hooks/use-copy-for-ai";
@@ -10,6 +11,8 @@ const tell: Tell = (title, description, failed) => void (failed ? toast.error : 
 /** The open project's copy, or none during a practice attempt, whose task it would solve (spec 100 FR-002). */
 export function useProjectCopy(p: ProjectTab, v: ModelView) {
   const { practice, project, text } = p.record;
+  const live = useRef(p);
+  live.current = p;
   const copy = useCopyForAi(
     () => ({
       model: text,
@@ -18,6 +21,8 @@ export function useProjectCopy(p: ProjectTab, v: ModelView) {
       ...(!MODEL_ONLY && { architecture: p.on ? project?.architecture?.text : undefined, screens: p.screens, tokens: p.screens ? project?.screens?.tokens : undefined }),
     }),
     tell,
+    // A finished attempt stays as it is.
+    practice ? undefined : { now: () => live.current.record.text, take: (answer) => live.current.takeAnswer(answer) },
   );
   return practice && practice.status !== "finished" ? null : copy;
 }
