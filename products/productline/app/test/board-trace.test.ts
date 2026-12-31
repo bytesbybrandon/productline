@@ -1,10 +1,11 @@
 // Spec 078 FR-021: what a box leads to and from, in eventline's words.
 import { test } from "node:test";
+import fs from "node:fs";
 import assert from "node:assert/strict";
 import eventline from "eventline-axi";
 import type { Box } from "../src/lib/model/board-lines.ts";
 import type { Diagram } from "../src/lib/model/board-view.ts";
-import { lineage, traceWords } from "../src/lib/model/board-trace.ts";
+import { ARROW_WORDS, lineage, traceWords } from "../src/lib/model/board-trace.ts";
 
 const arrows = [["a", "b"], ["b", "c"], ["c", "b"], ["x", "c"], ["c", "d"]].map(([from, to]) => ({ from, to }));
 
@@ -15,6 +16,52 @@ test("everything before and after a box is lit, and the arrows walked, through a
   const start = lineage("a", arrows);
   assert.deepEqual([...start.boxes].sort(), ["a", "b", "c", "d"]);
   assert.ok(!start.arrows.has(arrows[3]));
+});
+
+/** What the trace line says about a box of a drawing, by the start of its label. */
+function told(model: ReturnType<typeof eventline.parse>, diagram: Diagram) {
+  const svg = eventline.render(model, diagram);
+  const boxes = new Map<string, Box>();
+  const original = new Map<string, string>();
+  for (const [, of, id, kind, label] of svg.matchAll(/<g class="nd"(?: data-of="([^"]*)")?(?: id="[^"]*")? data-id="([^"]*)" data-kind="([^"]*)" data-label="([^"]*)"/g)) {
+    if (of) original.set(id, of);
+    else boxes.set(id, { id, kind, label, lines: [] });
+  }
+  const own = (id: string) => original.get(id) ?? id;
+  const drawn = [...svg.matchAll(/<g class="ed" data-from="([^"]*)" data-to="([^"]*)"/g)].map(([, from, to]) => ({ from: own(from), to: own(to) }));
+  return { boxes, say: (name: string) => name + traceWords([...boxes.values()].find((b) => b.label.startsWith(name))!, false, drawn, boxes, diagram) };
+}
+
+test("a box of the timeline is described in the words of the event model (#628)", () => {
+  const billing = eventline.parse(fs.readFileSync(new URL("../../../eventline/examples/billing.dsl", import.meta.url), "utf8"));
+  for (const diagram of ["eventmodel", "timeline"] as const) {
+    assert.equal(told(billing, diagram).say("openInvoice").replace("(accountId, amount)", ""), "openInvoice is a command. Sent by Customer. Records invoice-opened.", diagram);
+  }
+  const shop = told(eventline.parse(`buyer -> order(id)
+  --[default]--> [ordered { id }]
+readmodel Orders(id) = [ordered(id)] => { id }
+  @trigger(type=ui, name="ShopPage")
+from [Orders(id)] -> shipper -> ship(id)
+ordered -> mailer -> [mail-sent { id }]
+`), "timeline");
+  assert.equal(shop.say("Orders"), "Orders is a read model. Fed by ordered. Shown on ShopPage. Read by shipper.");
+  assert.match(shop.say("ShopPage"), / Shows Orders\.$/);
+  assert.equal(shop.say("mailer"), "mailer is a policy. Starts on ordered. Records mail-sent.");
+});
+
+test("every arrow of every example's timeline has its own words (#628)", () => {
+  const dir = new URL("../../../eventline/examples/", import.meta.url);
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".dsl"))) {
+    const { boxes, say } = told(eventline.parse(fs.readFileSync(new URL(f, dir), "utf8")), "timeline");
+    for (const b of boxes.values()) assert.doesNotMatch(say(b.label), /Link(s to|ed from)/, `${f} ${b.id}`);
+  }
+});
+
+test("the words are those of eventline's playground, which draws no timeline", () => {
+  const playground = fs.readFileSync(new URL("../../../eventline/site/playground.js", import.meta.url), "utf8");
+  const [table] = /const SENDS = [\s\S]*?\n {2}\};/.exec(playground)!;
+  const own = Object.fromEntries(Object.entries(ARROW_WORDS).filter(([kinds]) => kinds !== "view>actor"));
+  assert.deepEqual(own, new Function(`${table}\nreturn ARROW_WORDS;`)());
 });
 
 test("the trace line says what the box is, and what each arrow means by the kinds of its two boxes", () => {

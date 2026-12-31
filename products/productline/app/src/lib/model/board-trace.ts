@@ -29,22 +29,24 @@ export function lineage<A extends Arrow>(id: string, arrows: A[]): { boxes: Set<
   return { boxes: new Set([...up.seen, ...down.seen]), arrows: new Set([...up.used, ...down.used]) };
 }
 
-// What an arrow of the board says at its start and at its end, by the kinds of its two boxes: eventline's playground has the same words (#500).
+// What an arrow of the event model or the timeline says at its start and at its end, by the kinds of its two boxes: eventline's playground has the same words (#500, #628).
 type Words = [start: string, end: string];
 const SENDS: Words = ["Sends", "Sent by"];
 const RECORDS: Words = ["Records", "Recorded by"];
 const READS: Words = ["Read by", "Reads"];
 const STARTS: Words = ["Starts", "Starts on"];
-const ARROW_WORDS: Record<string, Words> = {
+export const ARROW_WORDS: Record<string, Words> = {
   "actor>command": SENDS, "external>command": SENDS, "policy>command": SENDS,
   "command>event": RECORDS, "policy>event": RECORDS,
   "event>view": ["Feeds", "Fed by"], "view>command": READS, "view>policy": READS,
   "event>command": ["Checked by", "Checks"], "event>policy": STARTS, "timer>policy": STARTS,
+  "view>actor": ["Shown on", "Shows"], // only the timeline draws a read model's screen
 };
+const WORDED = new Set<Diagram>(["eventmodel", "timeline"]);
 const LINKS: Words = ["Links to", "Linked from"]; // the arrows of the other diagrams mean several things
 
 /**
- * What the trace line says after the box's name: what it is, and what each arrow into and out of it means. Only the event model's arrows have words of their own.
+ * What the trace line says after the box's name: what it is, and what each arrow into and out of it means. The arrows of the event model and the timeline have words of their own.
  *
  * # Performance & Risk Budget
  * - Tier: P1
@@ -57,7 +59,7 @@ const LINKS: Words = ["Links to", "Linked from"]; // the arrows of the other dia
 export function traceWords(box: Box, repeat: boolean, arrows: Arrow[], boxes: Map<string, Box>, diagram: Diagram): string {
   const said = new Map<string, Set<string>>();
   const say = ({ from, to }: Arrow, end: 0 | 1, other: string) => {
-    const word = ((diagram === "eventmodel" && ARROW_WORDS[`${boxes.get(from)?.kind}>${boxes.get(to)?.kind}`]) || LINKS)[end];
+    const word = ((WORDED.has(diagram) && ARROW_WORDS[`${boxes.get(from)?.kind}>${boxes.get(to)?.kind}`]) || LINKS)[end];
     said.set(word, (said.get(word) ?? new Set()).add(boxes.get(other)?.label ?? other));
   };
   for (const a of arrows) if (a.to === box.id) say(a, 1, a.from);
