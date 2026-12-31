@@ -18,6 +18,8 @@ declare module "productline-project" {
   export interface ScreensPart {
     on: boolean;
     tokens?: string;
+    /** Goes up by one with each change of `tokens`, removing it included; missing means 0. */
+    rev?: number;
   }
   export interface ProjectPart {
     v: number;
