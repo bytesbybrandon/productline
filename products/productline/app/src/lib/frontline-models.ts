@@ -165,7 +165,8 @@ export function createModels(kit: Kit) {
     const stored = kit.tokens.get(id);
     clash = stored.text !== base.text && stored.text !== tokens;
     if (clash) return;
-    const rev = stored.text === tokens ? stored.rev : stored.rev + 1;
+    // Not from the stored revision: that can be the one of a file whose text is still to come, and its tab has to ask.
+    const rev = stored.text === tokens ? stored.rev : base.rev + 1;
     if (stored.text !== tokens && !kit.tokens.set(id, { text: tokens, rev })) return;
     base = { id, text: tokens, rev };
     under = id;
@@ -400,17 +401,14 @@ export function createModels(kit: Kit) {
       said = "This browser has no room for the other tokens file, so nothing has changed.";
       return;
     }
-    base = { id, ...theirs };
+    takeTokens(model.id, theirs.text, tokens);
     under = null; // so it is saved over the other one
   }
 
   function loadTheirTokens() {
     const { id } = session.state;
     if (!clash || id === null) return;
-    base = { id, ...kit.tokens.get(id) };
-    tokens = base.text;
-    under = id;
-    clash = false;
+    takeTokens(id, kit.tokens.get(id).text);
     removed = wrong = null;
   }
 
@@ -436,8 +434,9 @@ export function createModels(kit: Kit) {
     removed = null;
   }
 
-  function takeTokens(id: string, text: string | null) {
-    tokens = text;
+  /** The stored tokens are read now; `keep` is what this tab goes on with. */
+  function takeTokens(id: string, text: string | null, keep = text) {
+    tokens = keep;
     // Not the stored revision: that can be the one of a file whose text is still to come.
     base = { id, text, rev: Math.max(base.rev, heard) };
     under = id;

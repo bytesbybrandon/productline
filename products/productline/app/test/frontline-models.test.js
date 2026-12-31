@@ -505,3 +505,34 @@ test('#648: when only the text clashes, the copy has no tokens, as before', () =
   b.keepMine();
   assert.deepEqual(whole(box, b), [['Mine', 'mine', look('#000000')], ['Mine (other tab)', 'theirs', null]]);
 });
+
+/** What the other tab's storage shows between the two writes of a save: the new revision, still with the text from before. */
+const halfWay = ({ box, at }, before) => box.all.set(fileKey(at), before);
+
+test("#648: a save that sees the other tab's new revision before its text is asked about in the other tab", () => {
+  const t = twoTabs();
+  const before = t.b.view.tokens;
+  t.a.setTokens(A);
+  halfWay(t, before);
+  t.log.length = 0;
+  t.b.setTokens(B);
+  t.tell(t.a);
+  assert.deepEqual([t.a.view.tokens, t.a.view.tokensClash], [A, true]);
+});
+
+for (const answer of ['keepMyTokens', 'loadTheirTokens']) {
+  test(`#648: ${answer} at that moment, and the next save, are asked about in the other tab too`, () => {
+    const t = twoTabs();
+    t.b.setTokens(B);
+    t.a.setTokens(A);
+    t.tell(t.a);
+    assert.equal(t.a.view.tokensClash, true);
+    t.b.setTokens(C);
+    halfWay(t, B);
+    t.log.length = 0;
+    t.a[answer]();
+    t.a.setTokens(look('#555555'));
+    t.tell(t.b);
+    assert.deepEqual([t.b.view.tokens, t.b.view.tokensClash], [C, true]);
+  });
+}
