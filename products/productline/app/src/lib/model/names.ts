@@ -3,9 +3,9 @@
 import eventline from "eventline-axi/parser";
 import { linesOf, whole, type Box, type Range } from "./board-lines.ts";
 import type { Drawable, Policy } from "./board-view.ts";
-import { boxId, placeOf } from "./contexts-view.ts";
+import { boxIds, placeOf } from "./contexts-view.ts";
 
-type Named = Parameters<typeof boxId>[0][number];
+type Named = Parameters<typeof boxIds>[0][number];
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 const workersOf = (p: Policy) => [...new Set(p.rules.flatMap((r) => r.worker ?? []))];
 
@@ -30,7 +30,7 @@ function putPolicies(model: Drawable, put: Put): Set<string> {
  *
  * # Performance & Risk Budget
  * - Tier: P1 (once per model read)
- * - Complexity: O(S * S) where S = statements of one kind, for the names that two contexts share
+ * - Complexity: O(S + P * C) where S = statements, P = the policies' rules, C = commands
  * - Cyclomatic Complexity (CC): 9, and at most 8 in idOfName, measured with ESLint's complexity rule; target <= 12
  * - Branch Coverage: every branch in test/names.test.ts; target >= 80%
  * - CRAP Score: 9.0 at full coverage; threshold <= 15
@@ -43,7 +43,10 @@ export function boxesIn(model: Drawable): Box[] {
     if (has) has.lines.push(...lines);
     else boxes.set(id, { id, kind, label, lines });
   };
-  const all = (prefix: string, kind: string, list: Named[]) => list.forEach((x) => put(`${prefix}:${boxId(list, x)}`, kind, x.name, [at(x)]));
+  const all = (prefix: string, kind: string, list: Named[]) => {
+    const idOf = boxIds(list);
+    for (const x of list) put(`${prefix}:${idOf(x)}`, kind, x.name, [at(x)]);
+  };
   model.events.forEach((_, name) => put(`evt:${name}`, "event", name, []));
   all("cmd", "command", model.commands);
   all("view", "view", model.views);
