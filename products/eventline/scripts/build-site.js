@@ -99,14 +99,14 @@ function bundle(entry, global = 'eventline', externals = new Map(), share = []) 
   return { code, bundled, external };
 }
 
-/* The rule catalogue site/eventline.js holds (#213): every export of lib/rules/catalogue.js, with each rule's title, why, fix and example
- * left out, since no page that is published shows them; the playground's "why" links to the docs site. Generated from the real
+/* The rule catalogue site/eventline.js holds (#213): lib/rules/catalogue.js without the texts, that is each rule's title, why, fix and example
+ * and what each category means (#631), since no page that is published shows them; the playground's "why" links to the docs site. Generated from the real
  * catalogue on every build, so the text is still written in one place. */
 const TEXT = ['title', 'why', 'fix', 'example'];
 function browserCatalogue() {
-  const { RULES, CATEGORIES, PROFILES, PROFILE_DEFS } = require('../lib/rules/catalogue');
+  const { RULES, PROFILES, PROFILE_DEFS } = require('../lib/rules/catalogue');
   const rules = RULES.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !TEXT.includes(k))));
-  return `var c = ${JSON.stringify({ RULES: rules, CATEGORIES, PROFILES, PROFILE_DEFS })};\nc.BY_ID = new Map(c.RULES.map(function (r) { return [r.id, r]; }));\nmodule.exports = c;`;
+  return `var c = ${JSON.stringify({ RULES: rules, PROFILES, PROFILE_DEFS })};\nc.BY_ID = new Map(c.RULES.map(function (r) { return [r.id, r]; }));\nmodule.exports = c;`;
 }
 
 /* The four bundles: what each holds, and what it takes from site/eventline.js. */
