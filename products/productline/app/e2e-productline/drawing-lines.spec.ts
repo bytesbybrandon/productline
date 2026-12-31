@@ -105,6 +105,9 @@ test("pointing at a box or focusing it lights what leads to and from it, and say
   await expect(trace).toContainText("Point at a box");
   await box(page, "evt:invoice-refunded").focus();
   await expect(trace).toContainText("invoice-refunded is an event.");
+  await page.getByRole("tab", { name: "Timeline", exact: true }).click();
+  await box(page, "cmd:openInvoice").hover();
+  await expect(trace).toHaveText("openInvoice is a command. Sent by Customer. Records invoice-opened."); // the words of the event model (#628)
 });
 
 for (const width of [1280, 1000]) {
