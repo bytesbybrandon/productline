@@ -1,0 +1,37 @@
+import { useState, type ReactNode } from "react";
+import type { Source, Tell } from "@/copy/source";
+import { reportError } from "@/lib/report-error";
+
+/** What was pressed, or the button of the menu that it was in: where the focus goes back to. */
+function pressed() {
+  const at = document.activeElement as HTMLElement | null;
+  const menu = at?.closest("[role=menu]")?.getAttribute("aria-labelledby");
+  return menu ? document.getElementById(menu) : at;
+}
+
+/**
+ * "Copy for your AI" (spec 100): the press takes the texts as they are typed now, and only then loads the dialog, with the guide and the tasks.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (one press)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 2 counted by hand; target <= 12
+ * - Branch Coverage: not measured by node --test, which does not run the app's hooks; e2e copy-for-ai.spec.ts reaches both; target >= 70%
+ * - CRAP Score: 2.0 at full coverage; threshold <= 25
+ * - Caching: none
+ */
+export function useCopyForAi(source: () => Source, tell: Tell): { ask: () => void; dialog: ReactNode } {
+  const [dialog, setDialog] = useState<ReactNode>(null);
+  const ask = () => {
+    const now = source();
+    const from = pressed();
+    import("@/copy/CopyDialog").then(
+      ({ CopyDialog }) => setDialog(<CopyDialog source={now} tell={tell} from={from} onClose={() => setDialog(null)} />),
+      (error) => {
+        reportError(error, "the copy for an AI couldn't be loaded");
+        tell("This part did not load.", "Try again when you are online.", true);
+      },
+    );
+  };
+  return { ask, dialog };
+}
