@@ -5,6 +5,8 @@ import { addArchitecture, billing, board, box, details, hideSide, modelText, nod
 // Spec 078 User Story 4 and FR-034: room for the text or the drawing, and the two sides.
 const edge = (page: Page) => page.getByRole("separator", { name: "Width of the text" });
 const side = (page: Page, name: string) => page.getByTestId("side-switch").getByRole("button", { name }).filter({ visible: true }).first();
+const paneHeight = async (page: Page) => (await page.locator(".mp-drawing").boundingBox())!.height;
+const scrollRoom = (page: Page) => board(page).evaluate((b) => b.scrollHeight - b.clientHeight); // the pane takes a new drawing's height a frame after it is drawn
 const open = async (page: Page) => {
   await seed(page, [record("a", billing)], "#project=a");
   await expect(board(page)).toBeVisible();
@@ -51,8 +53,8 @@ test("on a phone the drawing is above the text and stays while the text scrolls"
   await open(page);
   await expect(edge(page)).toBeHidden();
   const pane = page.locator(".mp-drawing");
+  await expect.poll(async () => Math.abs((await paneHeight(page)) - 844 * 0.7)).toBeLessThan(2); // the event model needs all of it (#623)
   const [drawing, text] = [(await pane.boundingBox())!, (await modelText(page).boundingBox())!];
-  expect(Math.abs(drawing.height - 844 * 0.7)).toBeLessThan(2); // the event model needs all of it (#623)
   expect(text.y).toBeGreaterThanOrEqual(drawing.y + drawing.height);
   expect(text.y).toBeLessThan(844 - 100); // in view without scrolling
   await page.evaluate(() => scrollTo(0, 1e6));
@@ -67,33 +69,33 @@ test("on a phone the drawing is as high as its diagram, up to 70% of the window 
   for (const name of ["Event model", "Timeline", "Context", "Context map"]) {
     await page.getByRole("tab", { name, exact: true }).click();
     await expect(board(page)).toBeVisible();
-    expect(await board(page).evaluate((b) => b.scrollHeight - b.clientHeight), name).toBe(0);
-    heights.push((await page.locator(".mp-drawing").boundingBox())!.height);
+    await expect.poll(() => scrollRoom(page), name).toBe(0);
+    heights.push(await paneHeight(page));
   }
   expect(heights[1]).toBeLessThan(heights[0] - 50); // the timeline is lower
   expect(Math.max(...heights)).toBeLessThanOrEqual(844 * 0.7 + 1);
   // A choice to draw it larger scrolls in the same room.
   await page.getByRole("tab", { name: "Timeline", exact: true }).click();
+  await expect.poll(() => paneHeight(page)).toBe(heights[1]);
   await page.getByRole("button", { name: "Zoom in" }).click();
-  expect(await board(page).evaluate((b) => b.scrollHeight - b.clientHeight)).toBeGreaterThan(0);
-  expect((await page.locator(".mp-drawing").boundingBox())!.height).toBe(heights[1]);
+  await expect.poll(() => scrollRoom(page)).toBeGreaterThan(0);
+  expect(await paneHeight(page)).toBe(heights[1]);
 });
 
 test("on a phone a press right after typing reaches its button, although the drawing grows (#623)", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seed(page, [record("a", "")], "#project=a");
   await expect(page.getByTestId("model-status")).toHaveAttribute("data-kind", "empty");
-  const high = async () => (await page.locator(".mp-drawing").boundingBox())!.height;
-  const before = await high();
+  const before = await paneHeight(page);
   await addArchitecture(page).hover();
   await modelText(page).fill(billing);
   await page.mouse.down();
   await expect(board(page)).toBeVisible();
-  expect(await high()).toBe(before);
+  expect(await paneHeight(page)).toBe(before);
   await page.mouse.up();
   await expect(nodes(page).first()).toBeInViewport();
   await hideSide(page, "Architecture");
-  expect(await high()).toBeGreaterThan(before + 100);
+  await expect.poll(() => paneHeight(page)).toBeGreaterThan(before + 100);
 });
 
 test.describe("with a finger", () => {

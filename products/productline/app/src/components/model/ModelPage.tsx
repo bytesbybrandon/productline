@@ -89,6 +89,7 @@ function useMarked(lit: number[], text: string, textless: boolean, told: string)
 /**
  * The drawing keeps its height while a press lasts. A press takes the focus from the text, which draws what was typed at once,
  * and a button that then moves from under the pointer would miss the press (#623).
+ * Its two limits hold it, not `height`: after a fixed height WebKit keeps the parts inside as high as they were.
  */
 function useHeldHeight() {
   const ref = useRef<HTMLElement>(null);
@@ -96,9 +97,10 @@ function useHeldHeight() {
     const el = ref.current!;
     const off = new AbortController();
     const on = { capture: true, signal: off.signal };
-    addEventListener("pointerdown", () => (el.style.height = `${el.getBoundingClientRect().height}px`), on);
+    const hold = (height: string) => (el.style.minHeight = el.style.maxHeight = height);
+    addEventListener("pointerdown", () => hold(`${el.getBoundingClientRect().height}px`), on);
     // After the click, which follows in the same task.
-    for (const end of ["pointerup", "pointercancel", "contextmenu"]) addEventListener(end, () => setTimeout(() => (el.style.height = "")), on);
+    for (const end of ["pointerup", "pointercancel", "contextmenu"]) addEventListener(end, () => setTimeout(() => hold("")), on);
     return () => off.abort();
   }, []);
   return ref;
