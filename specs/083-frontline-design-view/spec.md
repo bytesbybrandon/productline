@@ -36,7 +36,7 @@ The tokens style the drawn screens only, never the app around them.
 
 ### Edge Cases
 
-- **Two tabs:** the other tab takes the new tokens at once. When both change them in the same instant the later file stays; the person still has both files on disk.
+- **Two tabs:** the other tab takes the new tokens at once. When both change them in the same instant, the page asks which file to keep, as for the text.
 - **Storage full or blocked:** the design is drawn, and the page says that the tokens file is not kept.
 - **A dark or loud brand:** the app around the screens looks the same as before.
 - **A text that does not parse, or is over 400 kB:** the last drawn screens stay, faded, in either level.
