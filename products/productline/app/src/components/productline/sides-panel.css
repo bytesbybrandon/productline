@@ -20,9 +20,10 @@
   .sp[data-open] { flex-direction: column; }
   /* All of it, without a scroll of its own: the page scrolls, and on Architecture, which fills the window, its column does. */
   .sp[data-open] .sp-parts { width: 100%; flex: none; grid-template-columns: minmax(0, 1fr); max-height: none; overflow: visible; }
-  #diagram-region:has(.sp[data-open]) { overflow-y: auto; }
-  #diagram-region:has(.sp[data-open]) > * { flex-shrink: 0; }
-  #diagram-region:has(.sp[data-open]) > :has(.canvas-tools) { min-height: 16rem; }
+  /* [data-details] is on the page while its panel is open. `:has(.sp[data-open]) > *` took seconds per key on a large model (#443). */
+  [data-details] #diagram-region { overflow-y: auto; }
+  [data-details] #diagram-region > * { flex-shrink: 0; }
+  [data-details] #diagram-region > .canvas-room { min-height: 16rem; }
 }
 
 /* Messages stand in the middle of the panel; app-toaster.css says how high. */
