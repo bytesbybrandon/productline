@@ -523,8 +523,6 @@
     pv.profile.textContent = `${followers} ${followers === 1 ? 'follower' : 'followers'}`;
   }
 
-  const LAST = 0.84; // from here the last words stand in the place of the code
-  const REACHED = 0.6; // how far down the window the code of a step may start, in a proof that is not pinned
   let step = -1;
   let fired = -1;
   let writer = null; // the block whose step runs now
@@ -561,7 +559,7 @@
     }
     writer = null;
     if (want !== step) select(want);
-    pStage.dataset.final = p >= LAST ? '1' : '0';
+    pStage.dataset.final = p >= 0.84 ? '1' : '0';
   }
   function reportProof(name, res) {
     pStatus.textContent = res.refused
@@ -581,7 +579,7 @@
     if (!proofLive) return;
     // A proof that is not pinned runs a step when the reader has its code before them.
     const p = proof.classList.contains('is-long')
-      ? STEPS.findLast((st) => blocks[st.blocks[0]].getBoundingClientRect().top < innerHeight * REACHED)?.at ?? 0
+      ? STEPS.findLast((st) => blocks[st.blocks[0]].getBoundingClientRect().top < innerHeight * 0.6)?.at ?? 0
       : parseFloat(proof.style.getPropertyValue('--sc-p')) || 0;
     if (p !== lastP) { lastP = p; advance(p); }
     raf(proofLoop);
@@ -645,67 +643,52 @@
   const tooHigh = new Map([
     [premise, () => lenses.some((el) => el.scrollHeight > el.clientHeight)],
     [model, () => over(board, lead.firstElementChild, lead.lastElementChild, box($('#trace')).top)],
-    [proof, () => over(pStage, lastWords.firstElementChild, lastWords.lastElementChild, box(out).left < box(lastWords).right ? box(out).top : box(pStage).bottom)],
+    [proof, () => over(pStage, lastWords.firstElementChild, lastWords.lastElementChild, box(out).left < box(lastWords).right ? box(out).top : box(pStage).bottom)
+      || stream.clientHeight < 1.9 * parseFloat(getComputedStyle(document.documentElement).fontSize)], // no room for one event
   ]);
-  /* Where each scene stood when the page last settled. With the scroll position it says what the reader has before them, also when the text has since changed. */
+  const scenes = $$('.scene');
+  const isLong = () => scenes.some((el) => el.classList.contains('is-long'));
   const pageHeight = () => document.documentElement.scrollHeight;
-  const layout = () => ({
-    y: scrollY,
-    height: pageHeight(),
-    view: innerHeight,
-    parts: [...$$('.scene'), ...lenses, ...Object.values(blocks)].map((el) => ({ el, top: box(el).top + scrollY, height: box(el).height, long: el.classList.contains('is-long') })),
-  });
-  let was = layout();
-  addEventListener('scroll', () => { if (pageHeight() === was.height) was.y = scrollY; }, { passive: true });
-  function settle(measure) {
-    const cut = scrollY + innerHeight >= pageHeight() - 1; // a page that got shorter has moved the reader up to its end
-    const y = cut ? Math.max(scrollY, was.y) : scrollY;
-    if (measure) {
-      for (const s of tooHigh.keys()) s.classList.remove('is-long');
-      const long = [...tooHigh.keys()].filter((s) => tooHigh.get(s)());
-      for (const s of long) s.classList.add('is-long');
-      // The keyboard needs to reach what scrolls sideways: the drawing there, or the pan that frontstage hands back as a scroll region with reduced motion.
-      const scrolls = long.includes(model) ? boardFig : reduced.matches && rail.matches('[data-sc-pan]') && board;
-      for (const el of [board, boardFig]) {
-        if (el === scrolls) el.tabIndex = 0;
-        else el.removeAttribute('tabindex');
-      }
-      if (stages) stages.layout(); // also when only the text above a scene has grown
-    }
-    const now = layout();
-    const to = placeIn(now, y, measure);
-    was = now;
-    if (Math.abs(scrollY - to) > 1) scrollTo({ top: to, behavior: 'instant' });
+  /* The scene the reader has before them. With large text the page has already moved when fit() runs, so this is kept from before. */
+  let here;
+  function remember() {
+    const scene = scenes.find((el) => box(el).top <= innerHeight / 2 && box(el).bottom > innerHeight / 2);
+    here = { scene, at: scene && box(scene), view: innerHeight, page: pageHeight() };
   }
-  /* The scroll position that shows the reader in the new layout what they had at y in the last one. */
-  function placeIn(now, y, measure) {
-    const line = measure ? y + was.view / 2 : y; // a scene that grows by itself moves only the scenes below it
-    const middle = ({ top, height }) => top <= line && top + height > line;
-    const at = (layout, el) => layout.parts.find((p) => p.el === el);
-    const scene = was.parts.find((p) => p.el.matches('.scene') && middle(p));
-    if (!scene || y === 0) return y;
-    const next = at(now, scene.el);
-    if (scene.el === premise && scene.long !== next.long) { // a lens that had the window, or gets it
-      if (next.long) return at(now, scene.top + scene.height < y + was.view * 1.5 ? lensB : lenses[0]).top;
-      const lens = lenses.map((el) => at(was, el)).find(middle);
-      return lens ? (lens.el === lensB ? next.top + next.height - innerHeight : next.top) : next.top + y - scene.top;
-    }
-    const share = scene.height > was.view ? (y - scene.top) / (scene.height - was.view) : 0;
-    if (scene.el === proof && scene.long !== next.long && y - scene.top > 1 && share < LAST) { // the same step of the proof
-      const code = (layout, st) => at(layout, blocks[st.blocks[0]]).top;
-      const st = STEPS.findLast((st) => (scene.long ? code(was, st) < y + was.view * REACHED : st.at <= share));
-      if (st) return next.long ? code(now, st) - innerHeight * (REACHED - 0.1) : next.top + (st.at + 0.02) * (next.height - innerHeight);
-    }
-    if (!measure || share <= 0 || Math.abs(next.height - scene.height) < 1) return next.top + y - scene.top;
-    return share > 1 ? next.top + next.height + y - scene.top - scene.height : next.top + share * (next.height - innerHeight);
+  function keepPlace({ scene, at, view }) {
+    if (!scene || scrollY === 0) return;
+    const now = box(scene);
+    const read = -at.top / (at.height - view); // how much of a scene higher than the window is behind the reader
+    const sameSpot = now.top - at.top;
+    const sameShare = now.top + Math.min(read, 1) * (now.height - innerHeight);
+    const move = at.top < 0 && at.height > view && now.height !== at.height ? sameShare : sameSpot;
+    if (Math.abs(move) > 1) scrollBy({ top: move, behavior: 'instant' });
   }
-  const text = new ResizeObserver(() => settle(true)); // the words that stay the same while a scene plays
+  function fit() {
+    const [wasLong, before] = [isLong(), here];
+    for (const s of tooHigh.keys()) s.classList.remove('is-long');
+    const long = [...tooHigh.keys()].filter((s) => tooHigh.get(s)());
+    for (const s of long) s.classList.add('is-long');
+    // The keyboard needs to reach what scrolls sideways: the drawing there, or the pan that frontstage hands back as a scroll region with reduced motion.
+    const scrolls = long.includes(model) ? boardFig : reduced.matches && rail.matches('[data-sc-pan]') && board;
+    for (const el of [board, boardFig]) {
+      if (el === scrolls) el.tabIndex = 0;
+      else el.removeAttribute('tabindex');
+    }
+    if (stages) stages.layout(); // also when only the text above a scene has grown
+    if (wasLong || long.length) keepPlace(before); // while every scene is pinned, the browser keeps it
+    remember();
+  }
+  remember();
+  // A page that has just got shorter may have moved the reader up to its end; fit() needs the place from before.
+  addEventListener('scroll', () => { if (pageHeight() >= here.page) remember(); }, { passive: true });
+  const text = new ResizeObserver(fit); // the words that stay the same while a scene plays
   for (const el of [...$$('h2, p, ol', premise), ...$$('h2, p', lead), $('#proof-h'), ...lastWords.children]) text.observe(el);
   let width = innerWidth;
   addEventListener('resize', () => {
     if (innerWidth === width && matchMedia('(pointer: coarse)').matches) return; // a phone's address bar
     width = innerWidth;
-    settle(true);
+    fit();
   });
-  new ResizeObserver(() => settle(false)).observe(document.body); // a scene that grew while it played
+  new ResizeObserver(remember).observe(document.body); // a scene that grew while it played
 })();

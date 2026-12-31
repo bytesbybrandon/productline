@@ -445,7 +445,6 @@ code, pre, kbd { font-family: var(--sc-font-mono); font-variant-ligatures: none;
 @media (max-width: 640px) and (max-height: 740px) { .pf-lens__a, .pf-lens__b { gap: var(--sc-4); padding-block: calc(var(--bar-h) + var(--sc-5)) var(--sc-5); } }
 /* Words that do not fit into the window: site.js sets .is-long on the scene, and its parts follow each other. */
 .scene.is-long { height: auto !important; }
-.scene:not(#spark), .pf-foot { overflow-anchor: none; } /* below the first scene site.js keeps the reader's place */
 .is-long :is(.pf-lens, .pf-board, .pf-proof) { position: relative; height: auto; overflow: visible; }
 .is-long :is(.pf-lens__a, .pf-lens__b) { position: relative; min-height: 100svh; clip-path: none !important; }
 .is-long .pf-lens__edge { display: none; }
