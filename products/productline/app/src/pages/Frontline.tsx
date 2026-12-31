@@ -197,6 +197,12 @@ const Frontline = () => {
     const shows = document.querySelector(".is-playing") ? "#stage" : edit.away ? "[aria-controls=model-pane]" : "#model-pane textarea";
     document.querySelector<HTMLElement>(shows)!.focus();
   };
+  const answerTokens = (run: () => void) => {
+    if (full) flushSync(leave);
+    flushSync(run);
+    // The tokens menu is there only in the full design, and "Edit look" always.
+    (document.getElementById("tokens-button") ?? document.getElementById("edit-look"))?.focus();
+  };
   // The other tab's text goes in as one edit, so the browser's undo brings this tab's back.
   const loadOther = () => {
     play.exit(); // another text ends it anyway, but only after the focus has moved
@@ -219,7 +225,7 @@ const Frontline = () => {
           {shown && <Shown shown={named!} open={open} page={page} ui={ui} size={size} look={look} base={writeAddress({ ...ui, model: at, screen: null, state: "normal" })} full={full} error={error} play={play} onShow={(s) => (playing ? setSaid("Exit opens the other screens.") : show(s))} onPress={(p) => { if (!play.pressed(p)) setSaid(wouldRecord(shown.model, p)); }} onLeave={leave} />}
           {text.trim() === "" && <p className="blank">This model is empty. Paste or type an eventline model beside this, open a .dsl file, or pick an example from the menu.</p>}
           <div className="says">
-            <ModelNotice models={models} onKeep={() => answer(models.keepMine)} onLoad={() => answer(loadOther)} onSaveAsNew={() => answer(models.saveAsNew)} onDownload={save} onRestore={restore}><TokensNotice models={models} onDownload={() => saveFile(fileName(name, "tokens.json"), models.view.tokens!, "application/json")} /></ModelNotice>
+            <ModelNotice models={models} onKeep={() => answer(models.keepMine)} onLoad={() => answer(loadOther)} onSaveAsNew={() => answer(models.saveAsNew)} onDownload={save} onRestore={restore}><TokensNotice models={models} onDownload={() => saveFile(fileName(name, "tokens.json"), models.view.tokens!, "application/json")} onKeep={() => answerTokens(models.keepMyTokens)} onLoad={() => answerTokens(models.loadTheirTokens)} /></ModelNotice>
             <p className="say" data-copied={copied} role="status">{say(error, shown !== null, said, copied)}</p>
             <p className="sr" role="status">{gap.words}</p>
           </div>
