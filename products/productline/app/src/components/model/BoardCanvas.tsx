@@ -78,7 +78,7 @@ function takeLinks(svg: SVGSVGElement) {
  */
 function read(text: string, seq: number): Drawn {
   const own = text.replace(/(id="|url\(#)(arr|t|d)([")])/g, `$1b${seq}-$2$3`).replace('aria-labelledby="t d"', `aria-labelledby="b${seq}-t b${seq}-d"`);
-  const svg = document.importNode(new DOMParser().parseFromString(own, "image/svg+xml").documentElement, true) as unknown as SVGSVGElement;
+  const svg = document.adoptNode(new DOMParser().parseFromString(own, "image/svg+xml").documentElement) as unknown as SVGSVGElement;
   svg.setAttribute("role", "group"); // an image cannot hold buttons
   const links = takeLinks(svg);
   const els = [...svg.querySelectorAll<SVGGElement>(".nd")];

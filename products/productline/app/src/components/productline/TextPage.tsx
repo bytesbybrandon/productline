@@ -13,7 +13,7 @@ import { useUndoKeys } from "@/hooks/use-undo-keys";
 import { cn } from "@/lib/utils";
 import { HOME, HOME_HREF, WORDMARK } from "@/lib/words";
 
-const homeLook = "rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+const homeLook = "home-link rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 interface Props {
   p: ProjectTab;
