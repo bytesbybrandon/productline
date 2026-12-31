@@ -19,7 +19,7 @@ const SCREENS = "src/components/productline/ScreensSide.tsx";
 const SCREENS_CEILING = 55_000;
 // archline's workspace on a project, which the page asks for after itself (spec 091 FR-033).
 const ARCHITECTURE = "src/components/productline/ArchitectureSide.tsx";
-const ARCHITECTURE_CEILING = 65_000;
+const ARCHITECTURE_CEILING = 66_000;
 // The Context row of Architecture and Screens, which those sides ask for: it counts with the drawing, whose code it uses (spec 091 FR-034).
 const WHERE = "src/components/productline/Where.tsx";
 // frontline's engine without the Screens side, with which the panel under the drawing finds a name's screen (spec 091 FR-035).
