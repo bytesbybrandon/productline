@@ -28,6 +28,9 @@ const ON_SCREENS_CEILING = 25_000;
 // The code for files and zips, asked for when a file is opened, dropped or downloaded (spec 084 FR-043).
 const FILES = "src/lib/project-files.ts";
 const FILES_CEILING = 5_000;
+// eventline's timeline, which the engine asks for when it is first drawn (#478).
+const TIMELINE = "src/lib/timeline.ts";
+const TIMELINE_CEILING = 6_000;
 // Practice with its prompts, asked for when the list or an attempt opens (spec 099, practice PR-012); it shows the drawing's page too.
 const PRACTICE = "src/components/eventline/practice-parts.ts";
 const PRACTICE_CEILING = 8_000;
@@ -128,6 +131,7 @@ for (const { name, dist: folder, entry: page, routes, later, room, copy = COPY_C
       report(`${name}, Architecture`, after(ARCHITECTURE), ARCHITECTURE_CEILING);
       report(`${name}, a name's screen`, after(ON_SCREENS), ON_SCREENS_CEILING);
     }
+    report(`${name}, the timeline`, after(TIMELINE), TIMELINE_CEILING);
     if (manifest[PRACTICE]) report(`${name}, practice`, after(PRACTICE), PRACTICE_CEILING);
     report(`${name}, project files`, after(FILES), FILES_CEILING);
   }
