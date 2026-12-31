@@ -78,18 +78,18 @@ function ruleSteps(model, here) {
 /* A command's step. Its issuer is a processor when a policy sends it in that name. */
 function commandStep(model, c, sent) {
   const name = Model.box(model, 'command', c), key = issuerKey(c.actor, name), uses = sent.get(key);
-  return { key, step: { kind: 'command', id: `cmd:${name}`, name, el: c, who: uses ? processor(model, uses) : starter(model, c), events: events(Model.recordings(c).flatMap((b) => b.emits)), ...planned(c) } };
+  return { key, step: { kind: 'command', id: `cmd:${name}`, name, label: Model.signature(name, c), el: c, who: uses ? processor(model, uses) : starter(model, c), events: events(Model.recordings(c).flatMap((b) => b.emits)), ...planned(c) } };
 }
 
 function viewStep(model, v) {
   const ui = uiOf(v), name = Model.box(model, 'view', v);
-  return { kind: 'view', id: `view:${name}`, name, el: v, who: ui ? { id: `screen:${name}`, kind: 'screen', box: 'screen', name: '', screen: ui.name } : null, events: [], sources: [...new Set(v.sources.map((s) => s.name))], ...planned(v) };
+  return { kind: 'view', id: `view:${name}`, name, label: Model.signature(name, v), el: v, who: ui ? { id: `screen:${name}`, kind: 'screen', box: 'screen', name: '', screen: ui.name } : null, events: [], sources: [...new Set(v.sources.map((s) => s.name))], ...planned(v) };
 }
 
 /* The step of a processor that sends a command stated for another issuer, in another context, or nowhere. */
 function sentStep(model, uses, context) {
-  const [{ p, i }] = uses, name = boxOf(p.rules[i].command);
-  return { kind: 'command', id: `cmd:${name}`, name, el: p, who: processor(model, uses), events: [], ...statedElsewhere(p.rules[i], context) };
+  const [{ p, i }] = uses, { command } = p.rules[i], name = boxOf(command), stated = command.target && command.target.els[0];
+  return { kind: 'command', id: `cmd:${name}`, name, label: stated ? Model.signature(name, stated) : name, el: p, who: processor(model, uses), events: [], ...statedElsewhere(p.rules[i], context) };
 }
 
 /**

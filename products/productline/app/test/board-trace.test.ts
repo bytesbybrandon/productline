@@ -45,7 +45,7 @@ from [Orders(id)] -> shipper -> ship(id)
 ordered -> mailer -> [mail-sent { id }]
 `), "timeline");
   assert.equal(shop.say("Orders"), "Orders is a read model. Fed by ordered. Shown on ShopPage. Read by shipper.");
-  assert.match(shop.say("ShopPage"), / Shows Orders\.$/);
+  assert.match(shop.say("ShopPage").replace("(id)", ""), / Shows Orders\.$/); // with its parameters from the next pinned eventline (#635)
   assert.equal(shop.say("mailer"), "mailer is a policy. Starts on ordered. Records mail-sent.");
 });
 
