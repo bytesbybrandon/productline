@@ -125,6 +125,23 @@ test("the skip link goes to the text, and shows it when it is hidden", async ({ 
   await expect(page).toHaveURL(/#project=a/);
 });
 
+test("on a phone Tab goes through the drawing before the text that stands below it, and the skip link still leads into the text (#607)", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "only Chromium has reading-flow; the others keep the order of the page");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  expect((await page.locator(".mp-drawing").boundingBox())!.y).toBeLessThan((await page.locator("#model").boundingBox())!.y);
+  await page.getByRole("banner").getByRole("button").last().focus();
+  const inPart = () => page.evaluate(() => ["#model", ".mp-drawing"].find((part) => document.activeElement!.closest(part)));
+  for (let i = 0; i < 20 && !(await inPart()); i++) await page.keyboard.press("Tab");
+  expect(await inPart()).toBe(".mp-drawing");
+  for (let i = 0; i < 60 && (await inPart()) === ".mp-drawing"; i++) await page.keyboard.press("Tab");
+  expect(await inPart()).toBe("#model");
+  await page.getByRole("link", { name: "Skip to the model" }).press("Enter");
+  await expect(page.locator("#model")).toBeFocused();
+  await page.keyboard.press("Tab");
+  expect(await inPart()).toBe("#model");
+});
+
 test("the switch shows the Model or archline's workspace, with the same text and choices", async ({ page }) => {
   await open(page);
   await expect(page.getByTestId("side-switch")).toHaveCount(0);

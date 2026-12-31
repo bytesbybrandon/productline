@@ -42,7 +42,7 @@ export function Figure({ model, name, lines, rev, flow, children }: Props) {
 
   return (
     <figure className="al-sheet al-sheet-grid mt-8 overflow-hidden rounded-2xl">
-      <div tabIndex={0} role="group" aria-label={`Drawing of ${name}`} className="overflow-x-auto p-2 -outline-offset-2 sm:p-4">
+      <div tabIndex={0} role="group" aria-label={`Drawing of ${name}${rev ? `, revision ${rev}` : ""}`} className="overflow-x-auto p-2 -outline-offset-2 sm:p-4">
         <div className="mx-auto max-w-drawing md:min-w-drawing">
           <Drawing
             label={`${name}: ${parts.map((p) => p.label).join(", ")}.`}

@@ -10,6 +10,7 @@ import { useChoice } from "@/hooks/use-model-view";
 import type { ProjectFiles } from "@/hooks/use-project-files";
 import type { ProjectTab } from "@/hooks/use-project";
 import { useUndoKeys } from "@/hooks/use-undo-keys";
+import { focusText } from "@/lib/focus-text";
 import { cn } from "@/lib/utils";
 import { HOME, HOME_HREF, WORDMARK } from "@/lib/words";
 
@@ -52,7 +53,7 @@ export function TextPage({ p, files, bar, notices, full = false, children }: Pro
         onClick={(e) => {
           e.preventDefault();
           flushSync(() => setTextHidden("off"));
-          document.getElementById("model")?.focus();
+          focusText();
         }}
       >
         <SkipLink target="model">Skip to the model</SkipLink>

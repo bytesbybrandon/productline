@@ -89,7 +89,7 @@ export default function LoadsAndPromises() {
       {REVISIONS.map(({ rev, title, lines, where, effects }) => (
         <section key={rev} className="mt-20">
           <H2 rev={rev}>{title}</H2>
-          <Code>{lines.join("\n")}</Code>
+          <Code about={title}>{lines.join("\n")}</Code>
           <P>{where}</P>
           <Figure model={SYSTEMS[0].model} name="box-office" lines={lines} rev={rev}>
             The box office with {lines.length > 1 ? "these lines" : "this line"}.
