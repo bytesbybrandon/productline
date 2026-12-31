@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "8c234e67d2ad6ee6e52e07a35a4e162747e4cfe0bf1f98db0d53ed7bdcb88967",
-  "source_fingerprint": "3842a945a1925ef24c8410e2bc653a4c89196383953c1640a58df28987894fce",
-  "checkpoint_hash": "34faf4a4a4ff71169dc86d1f5158cb238fb4c1553d724ea437ac0f7a7dcef079",
+  "plan_hash": "3c29b18f967ea49d0efb7aefa6de0b30727882772c94333cb854fd00857bb722",
+  "source_fingerprint": "4dc176abb21660327e2fbdb1a496dd2107869c670bea3e7aab3f554c2009e18b",
+  "checkpoint_hash": "81d9de282a70bc4372b739f61a74c1052bb0cd6ef7f496191923ccbdb9293018",
   "status": "verified",
   "operations": [
     {
@@ -10,14 +10,7 @@
       "type": "edit",
       "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
       "status": "completed",
-      "output_hash": "50c9dd7cf9a3d4c2a8082741052d30386750fdd5339d3625f16f0826a2e26743"
-    },
-    {
-      "id": "OP-002",
-      "type": "edit",
-      "path": "products/productline/app/docs/design-gaps.md",
-      "status": "completed",
-      "output_hash": "f0fd861cf999ca8828988aaf36163dfe04e7fdeafc967637f01d76ed95c54e12"
+      "output_hash": "170b975ac0c13a86815d96d789c6d19ee3c8e043634a4288ff584f7cd7f5cbcc"
     }
   ]
 }
