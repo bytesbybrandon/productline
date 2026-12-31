@@ -628,14 +628,14 @@
   const tooHigh = new Map([
     [premise, () => lenses.some((el) => el.scrollHeight > el.clientHeight)],
     [model, () => over(board, lead.firstElementChild, lead.lastElementChild, box($('#trace')).top)],
-    [proof, () => over(pStage, lastWords.firstElementChild, lastWords.lastElementChild, box(out).left < box(lastWords).right ? box(out).top : box(pStage).bottom)
-      || box(pStatus).bottom > box(pStage).bottom],
+    [proof, () => over(pStage, lastWords.firstElementChild, lastWords.lastElementChild, box(out).left < box(lastWords).right ? box(out).top : box(pStage).bottom)],
   ]);
   /* Where each scene stood when the page last settled. With the scroll position it says what the reader has before them, also when the text has since changed. */
   const pageHeight = () => document.documentElement.scrollHeight;
   const layout = () => ({
     y: scrollY,
     height: pageHeight(),
+    view: innerHeight,
     pinned: !premise.classList.contains('is-long'),
     parts: [...$$('.scene'), ...lenses].map((el) => ({ el, top: box(el).top + scrollY, height: box(el).height })),
   });
@@ -663,21 +663,28 @@
   }
   /* The scroll position that shows the reader in the new layout what they had at y in the last one. */
   function placeIn(now, y, measure) {
-    const middle = ({ top, height }) => top <= y + innerHeight / 2 && top + height > y + innerHeight / 2;
+    const line = measure ? y + was.view / 2 : y; // a scene that grows by itself moves only the scenes below it
+    const middle = ({ top, height }) => top <= line && top + height > line;
     const at = (layout, el) => layout.parts.find((p) => p.el === el);
     const scene = was.parts.find((p) => p.el.matches('.scene') && middle(p));
     if (!scene || y === 0) return y;
     const next = at(now, scene.el);
     if (scene.el === premise && was.pinned !== now.pinned) { // a lens that had the window, or gets it
-      if (was.pinned) return at(now, scene.top + scene.height < y + innerHeight * 1.5 ? lensB : lenses[0]).top;
+      if (was.pinned) return at(now, scene.top + scene.height < y + was.view * 1.5 ? lensB : lenses[0]).top;
       const lens = lenses.map((el) => at(was, el)).find(middle);
       return lens ? (lens.el === lensB ? next.top + next.height - innerHeight : next.top) : next.top + y - scene.top;
     }
-    const share = scene.height > innerHeight ? (y - scene.top) / (scene.height - innerHeight) : 0;
+    const share = scene.height > was.view ? (y - scene.top) / (scene.height - was.view) : 0;
     if (!measure || share <= 0 || Math.abs(next.height - scene.height) < 1) return next.top + y - scene.top;
     return share > 1 ? next.top + next.height + y - scene.top - scene.height : next.top + share * (next.height - innerHeight);
   }
-  const text = new ResizeObserver(() => settle(true)); // not of the words that change while a scene plays
-  for (const el of [premise.firstElementChild, board, pStage, ...$$('h2, p, ol', premise), ...$$('h2, p', lead), $('#proof-h'), ...lastWords.children]) text.observe(el);
+  const text = new ResizeObserver(() => settle(true)); // the words that stay the same while a scene plays
+  for (const el of [...$$('h2, p, ol', premise), ...$$('h2, p', lead), $('#proof-h'), ...lastWords.children]) text.observe(el);
+  let width = innerWidth;
+  addEventListener('resize', () => {
+    if (innerWidth === width && matchMedia('(pointer: coarse)').matches) return; // a phone's address bar
+    width = innerWidth;
+    settle(true);
+  });
   new ResizeObserver(() => settle(false)).observe(document.body); // a scene that grew while it played
 })();

@@ -73,12 +73,12 @@ const hidden = (tab) => tab.evaluate(() => {
   const under = out.left < last.right && out.top > last.top ? out.top : box('.pf-proof').bottom;
   return [
     ...within('.pf-board', [...document.querySelectorAll('.pf-board__lead > *')].map((el) => [el, document.querySelector('#model').matches('.is-long') ? box('.pf-board__fig').top : box('#trace').top])),
-    ...within('.pf-proof', [...[...document.querySelectorAll('.pf-proof__final > *')].map((el) => [el, under]), [document.querySelector('#proof-status'), box('.pf-proof').bottom]]),
+    ...within('.pf-proof', [...document.querySelectorAll('.pf-proof__final > *')].map((el) => [el, under])),
   ].map(([el]) => el.textContent.slice(0, 40));
 });
 
 for (const [width, height, text, letGo] of [
-  [1280, 800, 'normal', ''], [390, 844, 'normal', ''], [640, 400, 'normal', 'proof'], [320, 256, 'normal', 'model proof'],
+  [1280, 800, 'normal', ''], [390, 844, 'normal', ''], [960, 540, 'normal', ''], [853, 533, 'normal', ''], [640, 400, 'normal', 'proof'], [320, 256, 'normal', 'model proof'],
   [1280, 672, 'wider', 'model proof'], [390, 844, 'larger', 'model proof'],
 ]) {
   test(`the board's scene and the proof show all their words with ${text} text at ${width} by ${height} px (#644)`, async () => {
@@ -86,11 +86,13 @@ for (const [width, height, text, letGo] of [
     assert.deepEqual(await hidden(tab), []);
     assert.equal(await tab.evaluate(() => ['model', 'proof'].filter((id) => document.getElementById(id).matches('.is-long')).join(' ')), letGo);
     assert.equal(await tab.evaluate(() => document.documentElement.scrollWidth), width);
-    // Scrolling through the proof runs each command once, and shows the last words.
+    // Scrolling through the proof runs each command once, never moves the reader, and shows the last words.
     for (let share = 0; share <= 1; share += 0.05) {
-      await tab.locator('#proof').evaluate((el, share) => scrollTo({ top: el.offsetTop + (el.offsetHeight - innerHeight) * share, behavior: 'instant' }), share);
-      await tab.waitForTimeout(40);
+      const to = await tab.locator('#proof').evaluate((el, share) => { scrollTo({ top: el.offsetTop + (el.offsetHeight - innerHeight) * share, behavior: 'instant' }); return scrollY; }, share);
+      await tab.waitForTimeout(80);
+      assert.ok(Math.abs(await tab.evaluate(() => scrollY) - to) <= 1, `the reader moves at ${share}`);
     }
+    assert.equal(await tab.evaluate(() => ['model', 'proof'].filter((id) => document.getElementById(id).matches('.is-long')).join(' ')), letGo);
     await tab.waitForFunction(() => getComputedStyle(document.querySelector('.pf-proof__final')).opacity === '1');
     const events = await tab.locator('#proof-stream b').allTextContents();
     for (const type of ['tweet-created', 'user-followed', 'tweet-liked', 'tweet-retweeted', 'tweet-deleted']) assert.equal(events.filter((e) => e === type).length, 1, type);
@@ -136,6 +138,18 @@ for (const [id, share] of [['premise', 0.95], ['model', 0.5], ['play', 0], ['faq
     await tab.close();
   });
 }
+
+test('the scenes are measured again when the window changes (#644)', async () => {
+  const tab = await reader(1280, 800, 'normal');
+  const long = () => tab.locator('.scene.is-long').evaluateAll((all) => all.map((el) => el.id).join(' '));
+  assert.equal(await long(), '');
+  await tab.setViewportSize({ width: 640, height: 400 });
+  await tab.waitForFunction(() => document.querySelector('#proof').matches('.is-long'));
+  assert.deepEqual(await hidden(tab), []);
+  await tab.setViewportSize({ width: 1280, height: 800 });
+  await tab.waitForFunction(() => !document.querySelector('.scene.is-long'));
+  await tab.close();
+});
 
 test('the scenes play where they stand after the text above them has grown (#644)', async () => {
   const tab = await reader(1280, 800, 'wider');
