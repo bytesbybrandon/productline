@@ -17,10 +17,11 @@ const placeOf = (context) => (context && context !== OUTSIDE ? `in ${context}` :
 const boxOf = (ref) => Model.refBox(ref) || ref.name;
 const issuerKey = (actor, command) => `${actor.toLowerCase()}\u0000${command}`;
 
+/* Who is above a step: kind says how it is drawn, box what its box is, in the words of the event model; a read model's screen has no person (#635). */
 /* The processor of the policy rules that send one command, or of one rule that records events itself. */
 const processor = (model, uses) => {
   const [{ p, i }] = uses, pols = uses.map((u) => u.p);
-  return { id: Model.ruleBoxId(model, p, i), kind: 'processor', name: p.rules[i].worker || Model.policyLabel(p), sub: when(p), views: [...new Set(pols.flatMap((q) => q.from.map(boxOf)))], after: pols.map((q) => q.trigger.event).filter(Boolean) };
+  return { id: Model.ruleBoxId(model, p, i), kind: 'processor', box: 'policy', name: p.rules[i].worker || Model.policyLabel(p), sub: when(p), views: [...new Set(pols.flatMap((q) => q.from.map(boxOf)))], after: pols.map((q) => q.trigger.event).filter(Boolean) };
 };
 
 const reachedBy = (t) => (t ? t.name || t.route || t.type || '' : '');
@@ -31,15 +32,15 @@ const reachedBy = (t) => (t ? t.name || t.route || t.type || '' : '');
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(t + a) where t = triggers of one command, a = declared actors (derived by reading the code)
- * - Cyclomatic Complexity (CC): 7 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 8 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 7.0 measured; threshold <= 10
+ * - CRAP Score: 8.0 measured; threshold <= 10
  * - Caching: none
  */
 function starter(model, cmd) {
-  const ui = uiOf(cmd), kind = model.actorKind(cmd.actor), id = Model.senderBoxId(model, cmd);
-  if (ui || (kind === 'actor' && !cmd.triggers.length)) return { id, kind: 'screen', name: cmd.actor, screen: ui && ui.name, part: ui && ui.part, fields: cmd.paramDefs.map((p) => p.name) };
-  return { id, kind: 'system', name: cmd.actor, sub: { external: 'outside system', service: 'service' }[kind] || reachedBy(cmd.triggers[0]) };
+  const ui = uiOf(cmd), kind = model.actorKind(cmd.actor), id = Model.senderBoxId(model, cmd), box = kind === 'external' ? 'external' : 'actor';
+  if (ui || (kind === 'actor' && !cmd.triggers.length)) return { id, kind: 'screen', box, name: cmd.actor, screen: ui && ui.name, part: ui && ui.part, fields: cmd.paramDefs.map((p) => p.name) };
+  return { id, kind: 'system', box, name: cmd.actor, sub: { external: 'outside system', service: 'service' }[kind] || reachedBy(cmd.triggers[0]) };
 }
 
 /**
@@ -82,7 +83,7 @@ function commandStep(model, c, sent) {
 
 function viewStep(model, v) {
   const ui = uiOf(v), name = Model.box(model, 'view', v);
-  return { kind: 'view', id: `view:${name}`, name, el: v, who: ui ? { id: `screen:${name}`, kind: 'screen', name: '', screen: ui.name } : null, events: [], sources: [...new Set(v.sources.map((s) => s.name))], ...planned(v) };
+  return { kind: 'view', id: `view:${name}`, name, el: v, who: ui ? { id: `screen:${name}`, kind: 'screen', box: 'screen', name: '', screen: ui.name } : null, events: [], sources: [...new Set(v.sources.map((s) => s.name))], ...planned(v) };
 }
 
 /* The step of a processor that sends a command stated for another issuer, in another context, or nowhere. */
@@ -167,7 +168,7 @@ function nameMissingReads(model, steps) {
 /* The boxes of a step, as the links between diagrams see them. */
 const eventNode = (name) => ({ id: `evt:${name}`, label: name, kind: 'event' });
 const nodesOf = ({ who, name, id, kind, events: recorded, outside }) => [
-  ...(who ? [{ id: who.id, label: who.name || who.screen || '', kind: who.kind === 'processor' ? 'policy' : 'actor' }] : []),
+  ...(who ? [{ id: who.id, label: who.name || who.screen || '', kind: who.box }] : []),
   ...(name ? [{ id, label: name, kind }] : []), ...recorded.map(eventNode), ...outside.map((e) => eventNode(e.name)),
 ];
 

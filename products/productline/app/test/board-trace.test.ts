@@ -49,6 +49,14 @@ ordered -> mailer -> [mail-sent { id }]
   assert.equal(shop.say("mailer"), "mailer is a policy. Starts on ordered. Records mail-sent.");
 });
 
+test("a read model's screen has the same words once the engine calls it a screen (#635)", () => {
+  const view: Box = { id: "view:Orders", kind: "view", label: "Orders", lines: [] }, screen: Box = { id: "screen:Orders", kind: "screen", label: "OrdersPage", lines: [] };
+  const boxes = new Map([view, screen].map((b) => [b.id, b]));
+  const arrows = [{ from: view.id, to: screen.id }];
+  assert.equal(traceWords(view, false, arrows, boxes, "timeline"), " is a read model. Shown on OrdersPage.");
+  assert.equal(traceWords(screen, false, arrows, boxes, "timeline"), " is a screen. Shows Orders.");
+});
+
 test("every arrow of every example's timeline has its own words (#628)", () => {
   const dir = new URL("../../../eventline/examples/", import.meta.url);
   for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".dsl"))) {
@@ -60,7 +68,7 @@ test("every arrow of every example's timeline has its own words (#628)", () => {
 test("the words are those of eventline's playground, which draws no timeline", () => {
   const playground = fs.readFileSync(new URL("../../../eventline/site/playground.js", import.meta.url), "utf8");
   const [table] = /const SENDS = [\s\S]*?\n {2}\};/.exec(playground)!;
-  const own = Object.fromEntries(Object.entries(ARROW_WORDS).filter(([kinds]) => kinds !== "view>actor"));
+  const own = Object.fromEntries(Object.entries(ARROW_WORDS).filter(([kinds]) => !["view>actor", "view>screen"].includes(kinds)));
   assert.deepEqual(own, new Function(`${table}\nreturn ARROW_WORDS;`)());
 });
 
