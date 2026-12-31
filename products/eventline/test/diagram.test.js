@@ -875,6 +875,22 @@ test('order (#369): no loop and one recorder per event means no repeat; a second
   for (const two of [cmds, pols]) assert.deepEqual(two.nodes.filter((n) => n.repeatOf).map((n) => n.repeatOf), ['evt:shared']);
 });
 
+test('order (#541): an automation written after two steps of the normal path does not come between them, whoever reads its event', () => {
+  const seats = (hold, buy, list, release) => `visitor -> holdSeat(seatId)\non [ seat-held(seatId)${hold} ]\n  --[default]--> [ seat-held { seatId } ]
+visitor -> buySeat(seatId)\non [ seat-held(seatId)${buy} ]\n  --[default]--> [ seat-bought { seatId } ]
+readmodel OpenHolds() = [ seat-held${list}, hold-released ] => { seatId }
+policy ReleaseOldHolds = every 1 minutes\nfrom [ OpenHolds() as holds ]\n  --[old]--> hold-cleaner -> releaseHold(seatId)
+hold-cleaner -> releaseHold(seatId)\non [ seat-held(seatId)${release} ]\n  --[default]--> [ hold-released { seatId } ]`;
+  for (const hold of ['', ', hold-released(seatId), seat-bought(seatId)']) for (const buy of ['', ', hold-released(seatId)']) for (const list of ['', ', seat-bought']) for (const release of ['', ', seat-bought(seatId)']) {
+    const b = buildBoard(parse(seats(hold, buy, list, release)));
+    const steps = ['cmd:holdSeat', 'cmd:buySeat', 'view:OpenHolds', 'cmd:releaseHold'];
+    assert.deepEqual([...steps].sort((x, y) => byId(b, x).col - byId(b, y).col), steps, [hold, buy, list, release].join(' | '));
+    assert.deepEqual(backward(b), []);
+  }
+  const split = buildBoard(parse(seats('', ', hold-released(seatId)', '', '')));
+  assert.deepEqual(split.nodes.filter((n) => n.repeatOf).map((n) => n.repeatOf).sort(), ['cmd:buySeat', 'view:OpenHolds'], 'what the release leads to is drawn again beside it');
+});
+
 test('repeats: rate-limiter draws TierLimit once left of makeRequest, repeats request-logged right of the automation, and keeps the return arrow', () => {
   for (const profile of ['core', 'eventmodeling']) {
     const b = buildBoard(load('rate-limiter.dsl'), { profile });
