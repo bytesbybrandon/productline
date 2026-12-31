@@ -755,7 +755,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, onCopyForAi, 
               </Button>
             </div>
           )}
-          <div className="relative min-h-0 flex-1">
+          <div className="canvas-room relative min-h-0 flex-1">
             <Canvas
               part={part}
               overview={overview}
