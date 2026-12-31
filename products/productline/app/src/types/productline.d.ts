@@ -76,7 +76,7 @@ declare module "productline-project" {
     write(base: ProjectRecord, next: ProjectRecord): WriteResult;
     practise(id: string, change: (practice: Practice) => Practice | null): WriteResult;
     lost(base: ProjectRecord, heard?: ProjectRecord | null): Part[];
-    apply(from: ProjectRecord, to: ProjectRecord): WriteResult;
+    apply(from: ProjectRecord, to: ProjectRecord, base: ProjectRecord): WriteResult;
     keepMine(next: ProjectRecord): WriteResult;
     loadTheirs(id: string): OpenResult;
     findSame(shared: Shared): ProjectRecord | null;
