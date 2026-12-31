@@ -1,11 +1,12 @@
 /* On a narrow screen the productline header gives the wordmark's room to the project's name and saved state (spec 074
-   FR-054): the logo link right before the project bar keeps its mark and its name for assistive technology.
+   FR-054): the logo link right before the project bar, .home-link, keeps its mark and its name for assistive technology.
+   A class and not `:has(+ .project-bar)`: with that, every key in the editor styled the whole page again (#443).
    Only the productline build imports this file. */
 @media (max-width: 359.98px) {
-  a:has(+ .project-bar) svg { width: 1.75rem; }
+  a.home-link svg { width: 1.75rem; }
 }
 @media (max-width: 639.98px) {
-  a:has(+ .project-bar) svg + span { display: none; }
+  a.home-link svg + span { display: none; }
 }
 /* The mark's three stops, one for each aspect, in the tab icon's colours (src/icons/productline.svg). */
 .mark-model { fill: #ffd400; }
@@ -13,8 +14,8 @@
 .mark-screens { fill: #c8152f; }
 /* Architecture's header is full from 640 px, so there the mark and its gap take no more room than archline's did. */
 @media (min-width: 640px) {
-  a:has(+ .project-bar[data-tight="sm"]) > span { gap: 0.25rem; }
-  a:has(+ .project-bar[data-tight="sm"]) svg { width: 2rem; }
+  a.home-link.is-tight > span { gap: 0.25rem; }
+  a.home-link.is-tight svg { width: 2rem; }
 }
 /* The mode button (spec 078 FR-066): where it would leave the project's name no room, the projects menu holds it instead.
    Architecture's bar is also full just above 1024 px, where its style choices appear. */

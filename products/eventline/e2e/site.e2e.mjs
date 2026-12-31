@@ -35,6 +35,153 @@ for (const page of ['/', '/app/']) for (const width of [1280, 390]) {
   });
 }
 
+for (const width of [1280, 760, 390, 320]) {
+  test(`the top bar has room for a reader's own text spacing at ${width} px (#496)`, async () => {
+    const tab = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion: 'reduce' });
+    await tab.goto(`http://127.0.0.1:${server.address().port}/`);
+    const over = () => tab.evaluate(() => [...document.querySelectorAll('.bar__log, .cta--bar')].filter((b) => {
+      const [box, bar, range] = [b.getBoundingClientRect(), document.querySelector('.bar').getBoundingClientRect(), document.createRange()];
+      range.selectNodeContents(b);
+      if (innerWidth <= 360 && b.matches('.cta--bar')) range.setStartAfter(b.querySelector('.cta__long')); // only for a screen reader there
+      const text = range.getBoundingClientRect();
+      return box.right > innerWidth || box.bottom > bar.bottom || text.right > box.right || text.bottom > box.bottom;
+    }).map((b) => b.textContent));
+    assert.deepEqual(await over(), []);
+    await tab.addStyleTag({ content: '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }' });
+    assert.deepEqual(await over(), []);
+    await tab.close();
+  });
+}
+
+const WIDE = '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }';
+/** eventline's page with normal text, a reader's own spacing ('wider') or the browser's text at twice the size ('larger'). */
+async function reader(width, height, text) {
+  const tab = await browser.newPage({ viewport: { width, height } });
+  if (text === 'larger') await (await tab.context().newCDPSession(tab)).send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+  await tab.goto(`http://127.0.0.1:${server.address().port}/`);
+  await tab.locator('.pf-board__fig svg').waitFor();
+  await tab.evaluate(() => document.fonts.ready);
+  if (text === 'wider') await tab.addStyleTag({ content: WIDE });
+  await tab.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  return tab;
+}
+/** The words of the board's scene and the proof's that something hides: the top bar's room, the end of the stage, or what stands below them. */
+const hidden = (tab) => tab.evaluate(() => {
+  const box = (s) => document.querySelector(s).getBoundingClientRect();
+  const within = (stage, all) => all.filter(([el, end]) => el.getBoundingClientRect().top < box(stage).top + document.querySelector('.bar').offsetHeight || el.getBoundingClientRect().bottom > end);
+  const [out, last] = [box('.pf-proof__out'), box('.pf-proof__final')];
+  const under = out.left < last.right && out.top > last.top ? out.top : box('.pf-proof').bottom;
+  return [
+    ...within('.pf-board', [...document.querySelectorAll('.pf-board__lead > *')].map((el) => [el, document.querySelector('#model').matches('.is-long') ? box('.pf-board__fig').top : box('#trace').top])),
+    ...within('.pf-proof', [...document.querySelectorAll('.pf-proof__final > *')].map((el) => [el, under])),
+  ].map(([el]) => el.textContent.slice(0, 40));
+});
+
+for (const [width, height, text, letGo] of [
+  [1280, 800, 'normal', ''], [390, 844, 'normal', ''], [960, 540, 'normal', 'proof'], [853, 533, 'normal', 'proof'], [375, 553, 'normal', 'proof'], [390, 664, 'normal', 'proof'], [640, 400, 'normal', 'proof'], [320, 256, 'normal', 'model proof'],
+  [1280, 672, 'wider', 'model proof'], [390, 844, 'larger', 'model proof'],
+]) {
+  test(`the board's scene and the proof show all their words with ${text} text at ${width} by ${height} px (#644)`, async () => {
+    const tab = await reader(width, height, text);
+    assert.deepEqual(await hidden(tab), []);
+    assert.equal(await tab.evaluate(() => ['model', 'proof'].filter((id) => document.getElementById(id).matches('.is-long')).join(' ')), letGo);
+    assert.equal(await tab.evaluate(() => document.documentElement.scrollWidth), width);
+    // Scrolling through the proof runs each command once, never moves the reader, and shows the last words.
+    for (let share = 0; share <= 1; share += 0.05) {
+      const to = await tab.locator('#proof').evaluate((el, share) => { scrollTo({ top: el.offsetTop + (el.offsetHeight - innerHeight) * share, behavior: 'instant' }); return scrollY; }, share);
+      await tab.waitForTimeout(80);
+      assert.ok(Math.abs(await tab.evaluate(() => scrollY) - to) <= 1, `the reader moves at ${share}`);
+      // In one column the stream stands far below, so what a command wrote is shown under its code.
+      if (letGo && width < 1000) assert.deepEqual(await tab.evaluate(() => [...document.querySelectorAll('.blk.is-active')].filter((b) => /Tweet$|User$/.test(b.dataset.blk)).filter((b) => !b.nextElementSibling.matches('.pf-wrote') || b.nextElementSibling.offsetWidth > innerWidth || !b.nextElementSibling.offsetHeight || b.getBoundingClientRect().top > innerHeight).map((b) => b.dataset.blk)), []);
+    }
+    assert.equal(await tab.evaluate(() => ['model', 'proof'].filter((id) => document.getElementById(id).matches('.is-long')).join(' ')), letGo);
+    await tab.waitForFunction(() => getComputedStyle(document.querySelector('.pf-proof__final')).opacity === '1');
+    const events = await tab.locator('#proof-stream b').allTextContents();
+    for (const type of ['tweet-created', 'user-followed', 'tweet-liked', 'tweet-retweeted', 'tweet-deleted']) assert.equal(events.filter((e) => e === type).length, 1, type);
+    await tab.close();
+  });
+}
+
+for (const [id, share] of [['premise', 0.95], ['model', 0.5], ['proof', 0.47], ['play', 0], ['faq', 0], ['run', 0]]) {
+  test(`a reader of #${id} keeps their place when the text grows and when it is normal again (#644)`, async () => {
+    const tab = await reader(1280, 672, 'normal');
+    const top = () => tab.locator(`#${id}`).evaluate((el) => el.getBoundingClientRect().top);
+    await tab.locator(`#${id}`).evaluate((el, share) => scrollTo({ top: el.offsetTop + Math.max(0, el.offsetHeight - innerHeight) * share, behavior: 'instant' }), share);
+    await tab.waitForTimeout(300);
+    const before = await top();
+    const style = await tab.addStyleTag({ content: WIDE });
+    await tab.waitForFunction(() => document.querySelector('#proof').matches('.is-long'));
+    await tab.waitForTimeout(300);
+    // Inside a pinned scene the same scene stays in view; at the top of a scene the place is exact.
+    const inView = () => tab.locator(`#${id}`).evaluate((el) => el.getBoundingClientRect().top < innerHeight / 2 && el.getBoundingClientRect().bottom > innerHeight / 2);
+    assert.ok(await inView(), `#${id} is at ${await top()} px`);
+    if (!share) assert.ok(Math.abs(await top() - before) <= 2, `#${id} was at ${before} and is at ${await top()} px`);
+    await style.evaluate((el) => el.remove());
+    await tab.waitForFunction(() => !document.querySelector('#proof').matches('.is-long'));
+    await tab.waitForTimeout(300);
+    assert.ok(await inView(), `#${id} is back at ${await top()} px`);
+    if (!share) assert.ok(Math.abs(await top() - before) <= 2, `#${id} was at ${before} and is back at ${await top()} px`);
+    await tab.close();
+  });
+}
+
+test('the scenes are measured again when the window changes (#644)', async () => {
+  const tab = await reader(1280, 800, 'normal');
+  const long = () => tab.locator('.scene.is-long').evaluateAll((all) => all.map((el) => el.id).join(' '));
+  assert.equal(await long(), '');
+  await tab.setViewportSize({ width: 640, height: 400 });
+  await tab.waitForFunction(() => document.querySelector('#proof').matches('.is-long'));
+  assert.deepEqual(await hidden(tab), []);
+  await tab.setViewportSize({ width: 1280, height: 800 });
+  await tab.waitForFunction(() => !document.querySelector('.scene.is-long'));
+  await tab.close();
+});
+
+test('the scenes play where they stand after the text above them has grown (#644)', async () => {
+  const tab = await reader(1280, 800, 'wider');
+  const [played, real] = await tab.evaluate(() => ['top', 'el'].map((k) => window.Frontstage.instances[0].acts.filter((a) => a.pinned).map((a) => Math.round(k === 'top' ? a.top : a.el.getBoundingClientRect().top + scrollY))));
+  assert.deepEqual(played, real);
+  await tab.close();
+});
+
+for (const width of [1280, 390]) {
+  test(`"Open the app" stays in the top bar with the browser's text at twice the size at ${width} px (#496)`, async () => {
+    const tab = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion: 'reduce' });
+    await (await tab.context().newCDPSession(tab)).send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+    await tab.goto(`http://127.0.0.1:${server.address().port}/`);
+    assert.equal(await tab.evaluate(() => getComputedStyle(document.documentElement).fontSize), '32px');
+    const { left, right } = await tab.locator('.cta--bar').evaluate((el) => el.getBoundingClientRect().toJSON());
+    assert.ok(left >= 0 && right <= width, `from ${left} to ${right} px`);
+    await tab.close();
+  });
+}
+
+for (const [width, height] of [[1280, 672], [390, 844], [390, 664]]) {
+  test(`the two lenses are whole with a reader's own text at ${width} by ${height} px, and the reader keeps their place (#496)`, async () => {
+    const tab = await browser.newPage({ viewport: { width, height } });
+    await tab.goto(`http://127.0.0.1:${server.address().port}/`);
+    await tab.evaluate(() => document.fonts.ready);
+    const cut = () => tab.locator('.pf-lens__cap').evaluateAll((all) => all.filter((c) => c.getBoundingClientRect().bottom > c.closest('.pf-lens').getBoundingClientRect().bottom || c.getBoundingClientRect().bottom > c.parentElement.getBoundingClientRect().bottom).map((c) => c.textContent));
+    const pinned = () => tab.locator('.pf-lens').evaluate((el) => getComputedStyle(el).position === 'sticky');
+    const top = () => tab.locator('#proof').evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    assert.deepEqual(await cut(), []);
+    assert.equal(await pinned(), true);
+    await tab.locator('#proof').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
+    for (const css of ['* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }', 'html { font-size: 200% !important; }']) {
+      const style = await tab.addStyleTag({ content: css });
+      await tab.waitForFunction(() => document.querySelector('#premise').classList.contains('is-long'));
+      assert.deepEqual(await cut(), []);
+      assert.equal(await tab.evaluate(() => document.documentElement.scrollWidth), width);
+      assert.ok(Math.abs(await top()) <= 2, `#proof is at ${await top()} px`);
+      await style.evaluate((el) => el.remove());
+      await tab.waitForFunction(() => !document.querySelector('#premise').classList.contains('is-long'));
+      assert.equal(await pinned(), true);
+      assert.ok(Math.abs(await top()) <= 2, `#proof is back at ${await top()} px`);
+    }
+    await tab.close();
+  });
+}
+
 for (const [width, height] of [[1280, 900], [768, 1024], [390, 844]]) {
   test(`the zoom bar leaves the drawing's legend free at the fit the page opens with, at ${width} px (#545)`, async () => {
     const tab = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' });

@@ -75,6 +75,17 @@ test("a written message clears the gap by the engine, and opens on its own scree
   }
 });
 
+test("on a phone the way into the app takes the written message along, and answers no other gap", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./");
+  await dressed(page);
+  await peel(page);
+  await said(page).fill("Bring one back first.");
+  await expect(page.getByRole("status")).toHaveText(`${GAPS - 1} gaps left.`);
+  await page.getByRole("link", { name: "Open this screen in the app" }).click();
+  await expect(page.locator("#cover-h")).toHaveText(`${GAPS - 1} gaps`);
+});
+
 test("the question stays where it is while the answer is written", async ({ page }) => {
   await page.goto("./");
   await peel(page);

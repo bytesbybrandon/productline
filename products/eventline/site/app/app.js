@@ -301,7 +301,7 @@
     const name = input.value.trim();
     if (answer === 'rename' && name) {
       const result = store.update(item.id, { name });
-      if (result.ok) session.storageChanged(); // storage events skip the tab that wrote
+      if (result.ok) session.storageChanged(null); // storage events skip the tab that wrote
       else showNotice('Could not rename ' + item.name + '.');
     }
     reopenMenu();
@@ -434,7 +434,7 @@
     if (ev.key !== null && !store.isModelKey(ev.key)) return; // a null key means storage was cleared
     const text = playground.getText();
     if (text !== session.state.text) session.edit(text); // typing not yet reported counts as unsaved work
-    session.storageChanged();
+    session.storageChanged(ev.newValue);
   });
   window.addEventListener('hashchange', () => {
     if (location.hash === writtenHash) return;

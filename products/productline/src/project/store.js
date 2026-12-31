@@ -49,8 +49,10 @@ function mergeArchitecture(b, n, s) {
   return keepShape(a, s);
 }
 
-// Storage has no lock, so two tabs that save in the same instant write the same rev. The one overwritten shows by its text only.
-const overwritten = (b, s) => s.rev === b.rev && s.text !== b.text;
+// Storage has no lock, so a tab that read the project before this tab saved writes its own text under the same rev, or puts the older one back.
+const overwritten = (b, s) => !(s.rev > b.rev) && s.text !== b.text;
+// The other tab may have saved again since. Each save has an event of its own, so the one that wrote over this text is still heard.
+const overwrote = (b, h, s) => h?.rev === b?.rev && h?.text !== b?.text && s?.text !== b?.text;
 // Both tabs changed one text, to different texts; the stored rev, or the text under the same rev, shows the other tab's change.
 const clash = (b, n, s) => n.text !== s.text && ((n.text !== b.text && s.rev !== b.rev) || overwritten(b, s));
 
@@ -211,17 +213,26 @@ export function createProjectStore(storage, deps, { attempts = false } = {}) {
       if (parts.length) return { ok: false, reason: 'conflict', parts, current: stored };
       return put(merge(base, next, stored));
     },
-    // The parts of `base`, this tab's last save, whose text another tab saved over in the same instant.
-    lost(base) {
+    // The parts of `base`, this tab's last save, whose text another tab saved over: in what is stored now, or in `heard`, the save that a
+    // storage event brings.
+    lost(base, heard = null) {
       const stored = get(base.id);
-      return stored ? conflicts(base, base, stored) : [];
+      if (!stored) return [];
+      const parts = conflicts(base, base, stored);
+      if (!heard) return parts;
+      const arch = (r) => r.project?.architecture;
+      const over = { model: overwrote(base, heard, stored), architecture: arch(base) && overwrote(arch(base), arch(heard), arch(stored)) };
+      return ['model', 'architecture', 'screens'].filter((p) => over[p] || parts.includes(p));
     },
-    // Undo and redo: the change from `from` to `to`, applied onto the stored record. No conflict check, because a text
-    // change from another tab clears the undo list (FR-023); other parts merge as in write.
-    apply(from, to) {
+    // Undo and redo: the change from `from` to `to`, applied onto the stored record. A text change from another tab clears the undo list
+    // (FR-023), but only once this tab has heard of it: until then `base`, the record this tab last read, shows the conflict, as in write.
+    apply(from, to, base = get(from.id)) {
       const stored = get(from.id);
       if (!stored) return DELETED;
-      return blocked(from, to, stored) ?? put(merge(from, to, stored));
+      const refused = blocked(from, to, stored);
+      if (refused) return refused;
+      const parts = conflicts(base, merge(from, to, base), stored);
+      return parts.length ? { ok: false, reason: 'conflict', parts, current: stored } : put(merge(from, to, stored));
     },
     // The stored version is saved as a new project, all its parts with it; then this tab's version replaces it.
     keepMine(next) {

@@ -41,3 +41,34 @@ for (const [name, text] of Object.entries(models)) {
     expect(median("status")).toBeLessThanOrEqual(300);
   });
 }
+
+// The marks beside a bracket are measured on every key. A `:has()` rule that looks at the whole page made each measure take
+// up to seconds in a window below 900 px (#443), so the time is to the frame after the key is let go.
+test("beside a bracket in a narrow window, a key on model-30k.dsl leaves the page free within 300 ms", async ({ page }) => {
+  await page.setViewportSize({ width: 700, height: 900 });
+  await page.goto("./");
+  await modelText(page).fill(`Guest -> askTiming(id)\n  --[default]--> [timing-asked { id }]\n${models["model-30k.dsl"]}`);
+  await expect(page.getByTestId("model-status")).toHaveAttribute("data-kind", "ok");
+  await page.getByTestId("context").selectOption("Everything");
+  await modelText(page).focus();
+  await modelText(page).evaluate((t: HTMLTextAreaElement) => t.setSelectionRange("Guest -> askTiming".length, "Guest -> askTiming".length));
+  const free = async () => {
+    await page.evaluate(() => {
+      addEventListener("keydown", (e) => {
+        addEventListener("keyup", () => requestAnimationFrame(() => setTimeout(() => (document.body.dataset.free = String(performance.now() - e.timeStamp)))), { once: true });
+      }, { once: true, capture: true });
+    });
+    await page.keyboard.press("x");
+    await page.waitForFunction(() => document.body.dataset.free);
+    await page.waitForTimeout(600); // the redraw is not part of it
+    return page.evaluate(() => {
+      const ms = Number(document.body.dataset.free);
+      delete document.body.dataset.free;
+      return ms;
+    });
+  };
+  await free(); // warm up
+  const runs = [await free(), await free(), await free()];
+  console.log(`model-30k.dsl beside a bracket, 700 px wide: free after ${runs.map((r) => r.toFixed(1))} ms`);
+  expect([...runs].sort((a, b) => a - b)[1]).toBeLessThanOrEqual(300);
+});

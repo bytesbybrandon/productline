@@ -250,6 +250,68 @@ test('a text overwritten in the same instant is a conflict, and both texts are k
   assert.equal(store.get(m.id).text, 'mine'); assert.deepEqual(copies().map((c) => store.get(c.id).text), ['theirs']);
 });
 
+// What an event of this storage brings: the model as the other tab wrote it.
+const written = (m, change) => { const next = { ...store.get(m.id), ...change }; storage.setItem('eventline.app.v1.model.' + m.id, JSON.stringify(next)); return JSON.stringify(next); };
+function lagging(saves) {
+  const m = openSaved(); s.edit('mine'); run500ms();
+  return { m, events: Array.from({ length: saves }, (_, i) => written(m, { text: 'theirs ' + (i + 1), rev: m.rev + 1 + i })) };
+}
+
+for (const saves of [1, 2, 3, 5]) {
+  test(`the other tab saves ${saves} times over a text before this tab hears of it: a conflict, and both texts are kept (#362)`, () => {
+    const { m, events } = lagging(saves);
+    s.storageChanged(events[0]);
+    assert.deepEqual([s.state.status, s.state.text, s.state.theirs.text], ['conflict', 'mine', 'theirs ' + saves]);
+    events.slice(1).forEach((e) => s.storageChanged(e));
+    assert.deepEqual([s.state.status, s.state.text], ['conflict', 'mine']);
+    s.keepMine();
+    assert.equal(store.get(m.id).text, 'mine'); assert.deepEqual(copies().map((c) => store.get(c.id).text), ['theirs ' + saves]);
+  });
+}
+
+test('typing, and a write of this tab that has no event, before the other tab is heard: still a conflict (#362)', () => {
+  let { m, events } = lagging(2);
+  s.edit('mine and more'); s.storageChanged(events[0]);
+  assert.deepEqual([s.state.status, s.state.text], ['conflict', 'mine and more']);
+  rig();
+  ({ m, events } = lagging(2));
+  store.update(m.id, { name: 'Named' }); s.storageChanged(null);
+  assert.equal(s.state.text, 'mine');
+  s.storageChanged(events[0]);
+  assert.deepEqual([s.state.status, s.state.text], ['conflict', 'mine']);
+});
+
+test('the other tab puts the older text back with a rename, or deletes the model: the text stays here (#362)', () => {
+  let m = openSaved(); s.edit('mine'); run500ms();
+  s.storageChanged(written(m, { text: 'base', name: 'Named', rev: m.rev }));
+  assert.deepEqual([s.state.status, s.state.text], ['conflict', 'mine']);
+  rig();
+  const lag = lagging(2);
+  other.remove(lag.m.id); lag.events.forEach((e) => s.storageChanged(e)); s.storageChanged(null);
+  assert.deepEqual([s.state.status, s.state.text], ['deleted', 'mine']);
+});
+
+test('no question where nothing is lost: saves built on this text, the event of a text this tab wrote over, another model (#362)', () => {
+  let m = openSaved(); s.edit('mine'); run500ms();
+  const built = ['mine 2', 'mine 3'].map((text, i) => written(m, { text, rev: m.rev + 2 + i }));
+  s.storageChanged(built[0]);
+  assert.deepEqual([s.state.status, s.state.text], ['saved', 'mine']); // the text that is stored now comes with its own event
+  s.storageChanged(JSON.stringify({ id: 'another', text: 'x', rev: m.rev + 1 }));
+  s.storageChanged(built[1]);
+  assert.deepEqual([s.state.status, s.state.text], ['saved', 'mine 3']);
+  rig();
+  m = openSaved(); s.edit('mine'); run500ms();
+  s.storageChanged(JSON.stringify({ ...store.get(m.id), text: 'the text this tab wrote over' }));
+  assert.deepEqual([s.state.status, s.state.text], ['saved', 'mine']);
+});
+
+test('three tabs: a third one builds on the text that was written over this one (#362)', () => {
+  const { m, events } = lagging(1);
+  const third = other.save(m.id, 'third', m.rev + 1).model;
+  s.storageChanged(events[0]); s.storageChanged(JSON.stringify(third));
+  assert.deepEqual([s.state.status, s.state.text, s.state.theirs.text], ['conflict', 'mine', 'third']);
+});
+
 test('typing on after a text was overwritten in the same instant never writes over the other text', () => {
   const m = openSaved(); s.edit('mine'); run500ms();
   clash(m, 'theirs');

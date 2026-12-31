@@ -499,6 +499,15 @@
     const c = document.createElement('code'); c.textContent = compact(e.data);
     li.append(b, c);
     stream.prepend(li);
+    if (writer) { // shown under the code that wrote it where the stream stands far below; the stream itself is what a screen reader hears
+      if (!writer.nextElementSibling?.matches('.pf-wrote')) {
+        const list = document.createElement('ol');
+        list.className = 'pf-stream pf-wrote';
+        list.setAttribute('aria-hidden', 'true');
+        writer.after(list);
+      }
+      writer.nextElementSibling.append(li.cloneNode(true));
+    }
     while (stream.children.length > 9) stream.lastChild.remove();
     paintProofViews();
   });
@@ -516,6 +525,7 @@
 
   let step = -1;
   let fired = -1;
+  let writer = null; // the block whose step runs now
   let metrics = { tops: {}, boxH: 0, innerH: 0 };
   function measure() {
     metrics.boxH = codeBox.clientHeight;
@@ -543,9 +553,11 @@
     while (fired < want) {
       fired++;
       const st = STEPS[fired];
+      writer = blocks[st.blocks.at(-1)];
       if (st.run) st.run();
       if (st.cmd) reportProof(st.cmd, run(P, st.cmd, ARGS[st.cmd]()));
     }
+    writer = null;
     if (want !== step) select(want);
     pStage.dataset.final = p >= 0.84 ? '1' : '0';
   }
@@ -565,7 +577,10 @@
   let lastP = -1;
   function proofLoop() {
     if (!proofLive) return;
-    const p = parseFloat(proof.style.getPropertyValue('--sc-p')) || 0;
+    // A proof that is not pinned runs a step when the reader has its code before them.
+    const p = proof.classList.contains('is-long')
+      ? STEPS.findLast((st) => blocks[st.blocks[0]].getBoundingClientRect().top < innerHeight * 0.6)?.at ?? 0
+      : parseFloat(proof.style.getPropertyValue('--sc-p')) || 0;
     if (p !== lastP) { lastP = p; advance(p); }
     raf(proofLoop);
   }
@@ -611,10 +626,69 @@
     model.removeAttribute('data-sc-span');
     rail.removeAttribute('data-sc-pan');
     $('.pf-board', model).classList.add('pf-board--flat');
-  } else if (reduced.matches) {
-    // With reduced motion frontstage hands the pan back as a scroll region, so the keyboard needs to reach it too.
-    $('.pf-board', model).tabIndex = 0;
   }
 
-  if (window.Frontstage) window.Frontstage.mount(document.body);
+  const stages = window.Frontstage && window.Frontstage.mount(document.body);
+
+  /* With large or widely spaced text a pinned scene can need more height than the window. Then nothing in it is pinned, and its parts follow each other. */
+  const premise = $('#premise');
+  const lenses = $$('.pf-lens__a, .pf-lens__b', premise);
+  const board = $('.pf-board', model);
+  const lead = $('.pf-board__lead', board);
+  const lastWords = $('.pf-proof__final', pStage);
+  const out = $('.pf-proof__out', pStage);
+  const box = (el) => el.getBoundingClientRect();
+  /* Whether the words from one element to another start above the room of a stage, below its bar, or end under it. */
+  const over = (stage, from, to, end) => box(from).top < box(stage).top + $('.bar').offsetHeight || box(to).bottom > end;
+  const tooHigh = new Map([
+    [premise, () => lenses.some((el) => el.scrollHeight > el.clientHeight)],
+    [model, () => over(board, lead.firstElementChild, lead.lastElementChild, box($('#trace')).top)],
+    [proof, () => over(pStage, lastWords.firstElementChild, lastWords.lastElementChild, box(out).left < box(lastWords).right ? box(out).top : box(pStage).bottom)
+      || stream.clientHeight < 1.9 * parseFloat(getComputedStyle(document.documentElement).fontSize)], // no room for one event
+  ]);
+  const scenes = $$('.scene');
+  const isLong = () => scenes.some((el) => el.classList.contains('is-long'));
+  const pageHeight = () => document.documentElement.scrollHeight;
+  /* The scene the reader has before them. With large text the page has already moved when fit() runs, so this is kept from before. */
+  let here;
+  function remember() {
+    const scene = scenes.find((el) => box(el).top <= innerHeight / 2 && box(el).bottom > innerHeight / 2);
+    here = { scene, at: scene && box(scene), view: innerHeight, page: pageHeight() };
+  }
+  function keepPlace({ scene, at, view }) {
+    if (!scene || scrollY === 0) return;
+    const now = box(scene);
+    const read = -at.top / (at.height - view); // how much of a scene higher than the window is behind the reader
+    const sameSpot = now.top - at.top;
+    const sameShare = now.top + Math.min(read, 1) * (now.height - innerHeight);
+    const move = at.top < 0 && at.height > view && now.height !== at.height ? sameShare : sameSpot;
+    if (Math.abs(move) > 1) scrollBy({ top: move, behavior: 'instant' });
+  }
+  function fit() {
+    const [wasLong, before] = [isLong(), here];
+    for (const s of tooHigh.keys()) s.classList.remove('is-long');
+    const long = [...tooHigh.keys()].filter((s) => tooHigh.get(s)());
+    for (const s of long) s.classList.add('is-long');
+    // The keyboard needs to reach what scrolls sideways: the drawing there, or the pan that frontstage hands back as a scroll region with reduced motion.
+    const scrolls = long.includes(model) ? boardFig : reduced.matches && rail.matches('[data-sc-pan]') && board;
+    for (const el of [board, boardFig]) {
+      if (el === scrolls) el.tabIndex = 0;
+      else el.removeAttribute('tabindex');
+    }
+    if (stages) stages.layout(); // also when only the text above a scene has grown
+    if (wasLong || long.length) keepPlace(before); // while every scene is pinned, the browser keeps it
+    remember();
+  }
+  remember();
+  // A page that has just got shorter may have moved the reader up to its end; fit() needs the place from before.
+  addEventListener('scroll', () => { if (pageHeight() >= here.page) remember(); }, { passive: true });
+  const text = new ResizeObserver(fit); // the words that stay the same while a scene plays
+  for (const el of [...$$('h2, p, ol', premise), ...$$('h2, p', lead), $('#proof-h'), ...lastWords.children]) text.observe(el);
+  let width = innerWidth;
+  addEventListener('resize', () => {
+    if (innerWidth === width && matchMedia('(pointer: coarse)').matches) return; // a phone's address bar
+    width = innerWidth;
+    fit();
+  });
+  new ResizeObserver(remember).observe(document.body); // a scene that grew while it played
 })();

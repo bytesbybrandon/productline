@@ -7,9 +7,12 @@ Remove an entry when it is fixed.
 
 ## Accessibility
 
-- **Not tested:** a screen reader, forced colours and increased text spacing.
+- **Not tested:** a screen reader.
 - **Reflow at 320 px** is tested by `e2e/reflow.spec.ts`, `e2e/header-fit.spec.ts` and the axe check of the workspace at 320 px.
   Code, tables, the diagram and the docs page list still scroll sideways inside the page, which WCAG 1.4.10 allows for content that needs two dimensions.
+- **A reader's own text spacing in eventline's drawings** (issue 607) is a known limit.
+  The engine measures each name before it draws, with normal spacing.
+  With the spacing of WCAG 1.4.12, a few long names in the billing example pass their box by 1 to 9 px, and some words of the legend lie over each other.
 
 ## Component boundary
 

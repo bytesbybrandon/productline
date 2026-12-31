@@ -88,6 +88,25 @@ test('two tabs saving in the same instant: the overwritten text is a conflict in
   assert.ok(store.records().some((m) => m.name.endsWith(' (other tab)') && m.text === billing + '\n// theirs'));
 });
 
+test('a save that wrote over this tab\'s text is heard in its event, however often the other tab saved since (#362)', () => {
+  const { storage, store, on } = setup();
+  const mine = store.write(on, withArch({ ...on, text: billing + '\n// mine' }, { text: DEFAULT_ARCH + '# mine\n' })).record;
+  const put = (r) => { storage.setItem('eventline.app.v1.model.' + mine.id, JSON.stringify(r)); return r; };
+  const [m1, a1] = [mine.rev, arch(mine).rev];
+  const theirs = [1, 2, 3].map((n) => put(withArch({ ...mine, text: billing + '\n// theirs ' + n, rev: m1 + n - 1 }, { text: DEFAULT_ARCH + '# theirs ' + n + '\n', rev: a1 + n - 1 })));
+  assert.deepStrictEqual(store.lost(mine, theirs[0]), ['model', 'architecture']);
+  assert.deepStrictEqual(store.lost(mine, theirs[1]), []);
+  assert.deepStrictEqual(store.lost(mine, null), []);
+  // One text only, and the older text put back by a tab that changed something else.
+  put({ ...theirs[2], project: mine.project });
+  assert.deepStrictEqual(store.lost(mine, theirs[0]), ['model']);
+  put(on);
+  assert.deepStrictEqual(store.lost(mine), ['model', 'architecture']);
+  // This tab wrote last, so nothing of it is lost.
+  put(mine);
+  assert.deepStrictEqual(store.lost(mine, theirs[0]), []);
+});
+
 test('the same change in both tabs is no conflict; a user name wins; a followed name follows the text', () => {
   const { store, on } = setup();
   store.write(on, { ...on, text: 'system Same {}' });
@@ -193,6 +212,16 @@ test('findSame: the same name, text and shared Architecture; never a practice re
   assert.equal(store.findSame({ ...shared, project: { v: 1, architecture: { ...shared.project.architecture, positions: { a: { x: 1, y: 1 } } } } }), null);
   storage.setItem(`eventline.app.v1.model.${on.id}`, JSON.stringify({ ...on, practice: { status: 'finished' } }));
   assert.equal(store.findSame(shared), null);
+});
+
+test('undo and redo do not write over a text of another tab that this tab has not heard of, and other parts still merge (#636)', () => {
+  const { store, on } = setup();
+  const mine = store.write(on, { ...on, text: billing + '\n// mine' }).record;
+  const theirs = store.write(mine, { ...mine, text: billing + '\n// theirs' }).record;
+  assert.deepStrictEqual(store.apply(mine, on, mine), { ok: false, reason: 'conflict', parts: ['model'], current: theirs });
+  const undone = store.apply(withArch(on, { positions: { a: { x: 1, y: 1 } } }), on, mine);
+  assert.equal(undone.record.text, theirs.text);
+  assert.equal(store.apply(theirs, on, theirs).record.text, on.text);
 });
 
 test('deleted records and failed writes on the smaller paths', () => {

@@ -35,12 +35,13 @@ const SENDS: Words = ["Sends", "Sent by"];
 const RECORDS: Words = ["Records", "Recorded by"];
 const READS: Words = ["Read by", "Reads"];
 const STARTS: Words = ["Starts", "Starts on"];
+const SHOWS: Words = ["Shown on", "Shows"];
 export const ARROW_WORDS: Record<string, Words> = {
   "actor>command": SENDS, "external>command": SENDS, "policy>command": SENDS,
   "command>event": RECORDS, "policy>event": RECORDS,
   "event>view": ["Feeds", "Fed by"], "view>command": READS, "view>policy": READS,
   "event>command": ["Checked by", "Checks"], "event>policy": STARTS, "timer>policy": STARTS,
-  "view>actor": ["Shown on", "Shows"], // only the timeline draws a read model's screen
+  "view>screen": SHOWS, "view>actor": SHOWS, // only the timeline draws a read model's screen; eventline 2.3.0 calls it an actor (#635)
 };
 const WORDED = new Set<Diagram>(["eventmodel", "timeline"]);
 const LINKS: Words = ["Links to", "Linked from"]; // the arrows of the other diagrams mean several things

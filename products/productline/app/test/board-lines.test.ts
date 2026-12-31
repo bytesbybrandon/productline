@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import eventline from "eventline-axi";
-import { boxAt, lineBefore, linesOf, linesSaid, litLines, renamed, splitName, type Box } from "../src/lib/model/board-lines.ts";
+import { statementAt, boxAt, lineBefore, linesOf, linesSaid, litLines, renamed, splitName, type Box } from "../src/lib/model/board-lines.ts";
 
 const root = new URL("../../../eventline/", import.meta.url);
 const { blockComments } = createRequire(import.meta.url)(new URL("lib/comments.js", root).pathname);
@@ -53,6 +53,11 @@ test("a processor wins over an implied read model on the same lines", () => {
     { id: "view:b", kind: "view", label: "b", lines: [[1, 3]] },
   ];
   assert.equal(boxAt(boxes, "x\ny\nz", 0), "pol:w");
+});
+
+test("the caret on a read model gives the read model, not its screen on the timeline (#635)", () => {
+  const box = (id: string, kind: string) => ({ id, kind, label: id, lines: [[1, 2]] as [number, number][] });
+  for (const kind of ["screen", "actor"]) assert.equal(statementAt([box("screen:Orders", kind), box("view:Orders", "view")], 1), "view:Orders", kind);
 });
 
 test("lit lines stay on their text while other lines change", () => {

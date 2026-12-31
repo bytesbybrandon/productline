@@ -127,6 +127,8 @@ interface Tab {
   biggerPage: string | null;
   /** What was on screen when it was last downloaded: leaving that loses nothing. */
   downloaded: ProjectRecord | Draft | null;
+  /** This tab's version from before one of its own writes brought in a text of another tab whose event is still to come. */
+  ahead: ProjectRecord | null;
 }
 
 /** The open project's saved state in words, the first that applies (spec 074 FR-017). */
@@ -205,12 +207,29 @@ function archProblem({ opened }: Tab): string | null {
   return d.source?.line ? `line ${d.source.line}: ${d.message}` : d.message;
 }
 
-/** What another tab did to this tab's last save that only the person can settle: deleted it, or saved over it in the same instant. */
-function takenFrom(mine: ProjectRecord): ProjectNotice {
+/** What another tab did to this tab's last save that only the person can settle: deleted it, or saved over it. */
+function takenFrom(mine: ProjectRecord, heard: ProjectRecord | null): ProjectNotice {
   if (!store.get(mine.id)) return { kind: "deleted", held: mine };
-  const parts = store.lost(mine);
+  const parts = store.lost(mine, heard);
   return parts.length ? { kind: "conflict", parts, mine } : null;
 }
+/** The save that a storage event brings. */
+function heardIn(e: StorageEvent): ProjectRecord | null {
+  try {
+    return JSON.parse(e.newValue!);
+  } catch {
+    return null;
+  }
+}
+const textsOf = (r: ProjectRecord) => [r.text, r.project?.architecture?.text];
+const sameTexts = (a: ProjectRecord, b: ProjectRecord) => textsOf(a).every((text, i) => text === textsOf(b)[i]);
+// A newer text is taken only with the event that brings it: until then an earlier one may still say that it was not built on this tab's.
+const broughtBy = (heard: ProjectRecord | null, mine: ProjectRecord, stored: ProjectRecord | null): stored is ProjectRecord =>
+  Boolean(heard && stored && textsOf(stored).every((text, i) => text === textsOf(heard)[i] || text === textsOf(mine)[i]));
+/** The version whose texts this tab last read or wrote; a text of another tab that it has not heard of is not in it. */
+const lastRead = (t: Tab) => t.ahead ?? t.base!;
+/** After a clash nothing was undone, so the version to choose against the other tab's is the one on screen. */
+const heldBy = (r: Failure, t: Tab, to: ProjectRecord) => (r.reason === "conflict" ? t.record : to);
 const DRAFT = "#draft";
 /** The checks a project opens with: during an attempt only the language's, so that no hint helps (spec 099, practice). */
 const startOf = (r: ProjectRecord | Draft): Profile => (attemptIn(r) === "active" ? "core" : START);
@@ -359,9 +378,11 @@ export function useProject() {
   }, []);
 
   // A write that worked: its record is on screen and is the base, and the diagram reopens from it (research R7).
+  // `written` is what this tab wrote: the record has another text than that when it brought in one from another tab.
   const adopt = useCallback(
-    (record: ProjectRecord) => {
+    (record: ProjectRecord, written = record) => {
       const t = tab.current!;
+      if (!sameTexts(record, written)) t.ahead ??= written;
       take(t, record);
       t.base = record;
       t.storageOk = true;
@@ -380,7 +401,7 @@ export function useProject() {
         // The last key may not be drawn yet, and the entry is about what is drawn.
         if (redrawTimer.current) redraw();
         const r: WriteResult = burst(step);
-        if (r.ok) adopt(r.record);
+        if (r.ok) adopt(r.record, step.after);
         else fail(r, step.after);
         // A timer ends most bursts; an action that flushes renders after it anyway.
         queueMicrotask(sync);
@@ -429,6 +450,7 @@ export function useProject() {
         linked: false,
         biggerPage: null,
         downloaded: null,
+        ahead: null,
       };
       if (saved(record)) store.setMeta({ last: record.id });
       showAddress(tab.current);
@@ -606,7 +628,7 @@ export function useProject() {
         t.history.change(tab.current!.record as ProjectRecord, after);
         t.redoable = 0;
         t.fixed = [];
-        adopt(r.record);
+        adopt(r.record, after);
         stop();
       } else {
         fail(r, after);
@@ -725,18 +747,18 @@ export function useProject() {
       if (!flushFirst()) return stop(what);
       const pair = which === "undo" ? t.history.undo() : t.history.redo();
       if (!pair) return sync();
-      const r = store.apply(pair[0], pair[1]);
+      const r = store.apply(pair[0], pair[1], lastRead(t));
       if (!r.ok) {
         // The step goes back in the list, for when there is room again.
         if (which === "undo") t.history.redo();
         else t.history.undo();
-        fail(r, pair[1]);
+        fail(r, heldBy(r, t, pair[1]));
         return stop(what);
       }
       t.redoable += which === "undo" ? 1 : -1;
       t.fixed = which === "undo" ? t.fixed.slice(0, -1) : [];
       t.goodArch = null;
-      adopt(r.record);
+      adopt(r.record, pair[1]);
       reveal(pair);
       sync();
     },
@@ -862,6 +884,7 @@ export function useProject() {
     if (t.notice?.kind !== "conflict") return;
     const r = store.keepMine(t.notice.mine);
     t.notice = null;
+    t.ahead = null;
     if (r.ok) adopt(r.record);
     else fail(r, t.record);
     sync();
@@ -871,6 +894,7 @@ export function useProject() {
     if (!saved(t.record)) return;
     const r = store.loadTheirs(t.record.id);
     t.notice = null;
+    t.ahead = null;
     if (r.ok) {
       t.history.external(r.record, ["model"]);
       t.redoable = 0;
@@ -999,13 +1023,13 @@ export function useProject() {
         fail(r, before);
         return sync();
       }
-      const taken = takenFrom(before);
-      if (taken) {
-        t.notice = taken;
-        return sync();
-      }
-      const stored = store.get(before.id)!;
-      const parts = [changedIn(before, stored)];
+      const heard = heardIn(e);
+      const taken = (t.ahead && takenFrom(t.ahead, heard)) ?? takenFrom(before, heard);
+      if (taken) t.notice = taken;
+      const stored = store.get(before.id);
+      if (t.notice?.kind === "conflict" || !broughtBy(heard, before, stored)) return sync();
+      const parts = [changedIn(t.ahead ?? before, stored)];
+      t.ahead = null;
       t.history.external(stored, parts);
       if (parts[0] !== "positions") [t.redoable, t.fixed] = [0, []];
       t.lastGood = stored.project?.drawn ?? stored.text;

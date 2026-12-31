@@ -53,7 +53,7 @@ function eventAt(boxes: Box[], text: string, caret: number): string | null {
 /** The smallest statement around a line, if the drawing has it. A processor wins over an implied read model on the same lines. */
 export function statementAt(boxes: Box[], n: number): string | null {
   const size = (b: Box) => Math.min(...b.lines.filter((r) => inside(n, [r])).map(([from, to]) => to - from));
-  const around = boxes.filter((b) => b.kind !== "actor" && b.kind !== "external" && inside(n, b.lines));
+  const around = boxes.filter((b) => !["actor", "external", "screen"].includes(b.kind) && inside(n, b.lines));
   return around.reduce<Box | null>((a, b) => (!a || size(b) < size(a) || (size(b) === size(a) && b.kind === "policy") ? b : a), null)?.id ?? null;
 }
 

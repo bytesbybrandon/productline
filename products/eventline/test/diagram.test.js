@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { parse } = require('../lib/parser');
 const { buildBoard, boardToGraph, originalId, LANES, LANE_LABELS, needsImpliedReadModel } = require('../lib/diagram/board');
+const { boardGeometry } = require('../lib/diagram/geometry');
 const { BUILDERS } = require('../lib/diagram/system');
 const { render, KINDS } = require('../lib/diagram');
 const { check } = require('../lib/commands/validate');
@@ -1071,5 +1072,21 @@ test('a light and a dark drawing of two models on one page each keep their own a
       assert.ok(lines.length, kind);
       for (const [, ink, id] of lines) assert.ok(first.get(id).includes(`fill="${ink}"`), kind);
     }
+  }
+});
+
+test('the boxes of the event model come by column, then from the top, for Tab and a screen reader (#607)', () => {
+  const dir = path.join(__dirname, '..', 'examples');
+  for (const name of fs.readdirSync(dir).filter((f) => f.endsWith('.dsl'))) {
+    const model = parse(fs.readFileSync(path.join(dir, name), 'utf8'));
+    const board = buildBoard(model);
+    const { boxes } = boardGeometry(board);
+    const col = new Map(board.nodes.map((n) => [n.id, n.col]));
+    const drawn = [...render(model, 'eventmodel').matchAll(/<g class="nd"[^>]*? data-id="([^"]+)"/g)].map((m) => m[1]);
+    assert.equal(drawn.length, board.nodes.length, name);
+    drawn.slice(1).forEach((id, i) => {
+      const before = drawn[i];
+      assert.ok(col.get(before) < col.get(id) || (col.get(before) === col.get(id) && boxes.get(before).y < boxes.get(id).y), `${name}: ${before}, then ${id}`);
+    });
   }
 });
