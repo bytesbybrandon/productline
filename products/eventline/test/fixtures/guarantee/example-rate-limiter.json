@@ -1431,7 +1431,8 @@
      "from": "evt:user-banned",
      "to": "cmd:applyTemporaryBan",
      "kind": "decides",
-     "label": "*, as bans"
+     "label": "as bans",
+     "starred": "*, as bans"
     },
     {
      "from": "evt:user-auth-succeeded",
@@ -1443,7 +1444,8 @@
      "from": "evt:request-logged",
      "to": "cmd:makeRequest",
      "kind": "decides",
-     "label": "*, window currentMinute"
+     "label": "window currentMinute",
+     "starred": "*, window currentMinute"
     }
    ],
    "slices": [

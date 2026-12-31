@@ -20,7 +20,7 @@ const cmdOf = (text, i = 0) => parse(text).commands[i];
 const fails = (text, line, pattern) => assert.throws(() => parse(text), (e) => e instanceof ParseError && e.line === line && pattern.test(e.message), text);
 const found = (text, rule, profile = 'opinionated') => check(parse(text), { profile }).filter((f) => f.rule === rule);
 const swipeBox = (text) => buildBoard(parse(text)).nodes.find((n) => n.id === 'cmd:swipeRight');
-const decides = (text) => buildBoard(parse(text)).edges.filter((e) => e.kind === 'decides').map((e) => e.label);
+const decides = (text) => buildBoard(parse(text)).edges.filter((e) => e.kind === 'decides').map((e) => e.starred || e.label);
 
 test('foundational: a command with no @append or @conflict has neither key', () => {
   const c = cmdOf(SWIPE(''));

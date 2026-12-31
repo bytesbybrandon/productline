@@ -398,7 +398,8 @@
      "from": "evt:swiped-right",
      "to": "cmd:swipeRight",
      "kind": "decides",
-     "label": "*, as pairSwipes"
+     "label": "as pairSwipes",
+     "starred": "*, as pairSwipes"
     }
    ],
    "slices": [

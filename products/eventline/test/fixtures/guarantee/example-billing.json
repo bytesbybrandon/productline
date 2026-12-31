@@ -1524,13 +1524,15 @@
      "from": "evt:reminder-sent",
      "to": "cmd:sendReminder",
      "kind": "decides",
-     "label": "*, window 7d"
+     "label": "window 7d",
+     "starred": "*, window 7d"
     },
     {
      "from": "evt:invoice-email-sent",
      "to": "cmd:sendInvoiceEmail",
      "kind": "decides",
-     "label": "*"
+     "label": "",
+     "starred": "*"
     },
     {
      "from": "evt:invoice-opened",
@@ -1542,7 +1544,8 @@
      "from": "evt:invoice-paid",
      "to": "cmd:recordPayment",
      "kind": "decides",
-     "label": "*"
+     "label": "",
+     "starred": "*"
     },
     {
      "from": "evt:invoice-paid",
@@ -1554,7 +1557,8 @@
      "from": "evt:invoice-refunded",
      "to": "cmd:refundInvoice",
      "kind": "decides",
-     "label": "*"
+     "label": "",
+     "starred": "*"
     }
    ],
    "slices": [

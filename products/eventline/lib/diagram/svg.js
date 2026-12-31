@@ -151,12 +151,26 @@ function bracketSvg(b, opts, t) {
   return `<g class="gp"${b.part === 1 ? idAttr(opts, b.id) : ''} data-id="${esc(b.id)}">${gs}${badges(gt, { x: b.x, y: b.y + 9, w: b.w }, t)}</g>`;
 }
 
-/* One board arrow: its straight runs as routed by boardGeometry, dashed for a read and dotted for a decision, and its label. */
+/* A star on its arrow, drawn so it looks the same in every font, over a halo like a label's. */
+function starSvg([x, y], t) {
+  const d = [0, 60, 120].map((a) => (a * Math.PI) / 180).map((a) => [3.6 * Math.sin(a), 3.6 * Math.cos(a)]).map(([a, b]) => `M${n1(x - a)} ${n1(y - b)}L${n1(x + a)} ${n1(y + b)}`).join('');
+  return `<path class="star" d="${d}" stroke="${t.bg}" stroke-width="4"/><path d="${d}" stroke="${t.ink}" stroke-width="1.3"/>`;
+}
+
+/* One board arrow: its straight runs as routed by boardGeometry, dashed for a read and dotted for a decision, its label, and its star. */
 function arrowSvg(e, t) {
   const d = e.points.map(([x, y], i) => (i === 0 ? `M${n1(x)} ${n1(y)}` : x === e.points[i - 1][0] ? `V${n1(y)}` : y === e.points[i - 1][1] ? `H${n1(x)}` : `L${n1(x)} ${n1(y)}`)).join(' ');
   const dash = e.edge.kind === 'reads' ? ' stroke-dasharray="5 4"' : e.edge.kind === 'decides' ? ' stroke-dasharray="1.5 3"' : '';
   const label = e.label ? `<text x="${n1(e.label.bx)}" y="${n1(e.label.by)}" font-family="${SANS}" font-size="10" fill="${t.soft}" stroke="${t.bg}" stroke-width="3" paint-order="stroke">${esc(e.label.text)}</text>` : '';
-  return `<path d="${d}" fill="none" stroke="${t.line}" stroke-width="1.4"${dash} marker-end="url(#${headId(t.line)})"/>${label}`;
+  return `<path d="${d}" fill="none" stroke="${t.line}" stroke-width="1.4"${dash} marker-end="url(#${headId(t.line)})"/>${label}${e.star ? starSvg(e.star, t) : ''}`;
+}
+
+/* What a star means, only on a board that has one: at x behind the last arrow note, or in a second row where it does not fit, so it never makes the drawing wider (#667). */
+function starLegend(board, x, y, width, t) {
+  if (!board.edges.some((e) => e.starred)) return { svg: '', below: 0 };
+  const text = '* = every matching event, perhaps none';
+  const below = x + textW(text, 11) * 0.88 > width ? 20 : 0;
+  return { svg: `<text x="${below ? 28 : x}" y="${y + 3 + below}" font-family="${SANS}" font-size="11" fill="${t.soft}">${text}</text>`, below };
 }
 
 /* The legend's boxes and arrow notes; the conditional ones only when the board has them. */
@@ -200,7 +214,6 @@ function renderBoard(board, opts = {}) {
   const geo = boardGeometry(board);
   const width = geo.width;
   const ty = geo.lanesEnd;
-  const height = geo.height;
 
   let inner = '';
   inner += `<text x="${M}" y="30" font-family="${SANS}" font-size="16" font-weight="700" fill="${t.ink}">${esc(board.title)} · event model${esc(ofContext(board))}</text>`;
@@ -235,10 +248,13 @@ function renderBoard(board, opts = {}) {
     inner += `<text x="${lx}" y="${ly + 3}" font-family="${SANS}" font-size="11" fill="${t.soft}">${esc(text)}</text>`;
   });
 
+  const total = Math.max(width, lx + 330);
+  const star = starLegend(board, lx + textW(arrows.at(-1), 11) * 0.88 + 26, ly, total, t);
+
   const plural = (k, one, many = `${one}s`) => `${k} ${k === 1 ? one : many}`;
   const count = (f, one) => plural(board.nodes.filter((n) => !n.repeatOf && f(n)).length, one); // a repeat is not a new element
   const counts = [count((n) => n.kind === 'command', 'command'), count((n) => n.kind === 'event', 'event'), count((n) => n.kind === 'view', 'read model'), count((n) => n.kind === 'policy', 'processor')].join(', ');
-  return wrap(Math.max(width, lx + 330), height, `${board.title} event model${ofContext(board)}`, `Event model board with rows for actor, command and read model, and event. ${counts}; ${plural(board.edges.length, 'link')}, ${plural(board.groups.length, 'consistency boundary', 'consistency boundaries')}.`, t, inner);
+  return wrap(total, geo.height + star.below, `${board.title} event model${ofContext(board)}`, `Event model board with rows for actor, command and read model, and event. ${counts}; ${plural(board.edges.length, 'link')}, ${plural(board.groups.length, 'consistency boundary', 'consistency boundaries')}.`, t, inner + star.svg);
 }
 
 /* graph.js draws the system diagrams with these; it is split from this file so the site can load it on demand (#196). */
