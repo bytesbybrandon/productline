@@ -358,3 +358,150 @@ test('with storage full the tokens are used and said not to be kept, and are kep
   assert.equal(tab(box, at).view.tokens, look('#112233'));
   assert.equal(tab(box, m.view.at).view.tokens, exampleTokens.billing);
 });
+
+/* ---------- a tokens file saved in two tabs (#648) ---------- */
+
+const [A, B, C] = ['#111111', '#222222', '#333333'].map(look);
+const fileKey = (id) => `frontline.app.v1.tokens.${id}`;
+const revKey = (id) => `frontline.app.v1.tokens-rev.${id}`;
+/** Each kept model's name, text and tokens file. */
+const whole = (box, m) => m.list().map((r) => [r.name, m.textOf(r.id), tokenBox(box).get(r.id).text]).sort(([x], [y]) => (x < y ? -1 : 1));
+/** Two tabs with one model, and what a browser tells `to` of the other tab's writes since the last call: each changed value, in order. */
+function twoTabs() {
+  const box = browser();
+  const a = tab(box, NEW);
+  a.rename('Mine');
+  a.setTokens(look('#000000'));
+  const { at } = a.view;
+  const b = tab(box, at);
+  const log = [];
+  const set = box.setItem;
+  box.setItem = function (k, v) { const was = box.all.get(k); set.call(box, k, v); if (was !== v) log.push([v, k]); };
+  const remove = box.removeItem;
+  box.removeItem = (k) => { if (box.all.has(k)) log.push([null, k]); return remove(k); };
+  const tell = (to) => { for (const e of log.splice(0)) to.elsewhere(...e); };
+  return { box, a, b, at, log, tell };
+}
+/** The other tab wrote at the same moment: the same revision with another file. */
+const sameMoment = ({ box, at, a }, text) => { box.all.set(fileKey(at), text); a.elsewhere(text, fileKey(at)); };
+
+test('#648: each change of the tokens file raises its revision by one, removing it included, and a file without one has 0', () => {
+  const { box, a, b, at, tell } = twoTabs();
+  assert.equal(box.all.get(revKey(at)), '1');
+  a.setTokens(A);
+  a.setTokens(null);
+  assert.deepEqual([box.all.get(revKey(at)), box.all.has(fileKey(at))], ['3', false]);
+  tell(b);
+  assert.deepEqual([b.view.tokens, b.view.tokensClash], [null, false]);
+  b.setTokens(B);
+  tell(a);
+  assert.deepEqual([a.view.tokens, a.view.tokensClash, box.all.get(revKey(at))], [B, false, '4']);
+  a.remove(at);
+  assert.deepEqual([...box.all.keys()].filter((k) => k.includes(at)), []);
+  a.restore();
+  assert.deepEqual([tokenBox(box).get(at)], [{ text: B, rev: 4 }]);
+  // As an older version left it.
+  box.all.delete(revKey(at));
+  const c = tab(box, at);
+  assert.equal(c.view.tokens, B);
+  c.setTokens(C);
+  assert.equal(box.all.get(revKey(at)), '1');
+});
+
+test('#648: a file saved over this one at the same moment, or by an older version, is asked about, and not when it is the same', () => {
+  const t = twoTabs();
+  t.a.setTokens(A);
+  sameMoment(t, A);
+  assert.equal(t.a.view.tokensClash, false);
+  sameMoment(t, B);
+  assert.deepEqual([t.a.view.tokens, t.a.view.tokensClash, t.a.view.tokensKept, t.a.atRisk()], [A, true, true, true]);
+  // Changing it further writes over nothing.
+  t.a.setTokens(C);
+  assert.deepEqual([t.a.view.tokensClash, t.box.all.get(fileKey(t.at))], [true, B]);
+  sameMoment(t, C);
+  assert.equal(t.a.view.tokensClash, false);
+});
+
+test('#648: the other tab saves over the file and again before this tab hears of it: it asks; files built on this one are followed', () => {
+  const t = twoTabs();
+  t.a.setTokens(A);
+  t.box.all.set(revKey(t.at), '3');
+  t.box.all.set(fileKey(t.at), C);
+  t.a.elsewhere(B, fileKey(t.at));
+  assert.equal(t.a.view.tokensClash, true);
+
+  const { a, b, tell, log } = twoTabs();
+  a.setTokens(A);
+  tell(b);
+  for (const f of [B, C, look('#444444')]) b.setTokens(f);
+  // The first event comes while the next revision is written already.
+  const [first, ...rest] = [log.splice(0, 2), log.splice(0)];
+  for (const e of [...first, ...rest.flat()]) { a.elsewhere(...e); assert.equal(a.view.tokensClash, false); }
+  assert.equal(a.view.tokens, look('#444444'));
+});
+
+test("#648: this tab's own save does not go over a file it has not heard of", () => {
+  const { box, a, b, at, tell } = twoTabs();
+  a.setTokens(A);
+  b.setTokens(B);
+  assert.deepEqual([b.view.tokensClash, b.view.tokens, box.all.get(fileKey(at))], [true, B, A]);
+  tell(b);
+  assert.equal(b.view.tokensClash, true);
+  b.loadTheirTokens();
+  assert.deepEqual([b.view.tokensClash, b.view.tokens, b.names()], [false, A, ['Mine']]);
+});
+
+test('#648: Keep mine puts the other file in a new model, a removed one needs none, and without room nothing changes', () => {
+  const t = twoTabs();
+  const text = t.a.view.text;
+  t.a.setTokens(A);
+  sameMoment(t, B);
+  t.box.full = true;
+  t.a.keepMyTokens();
+  assert.equal(t.a.view.said, 'This browser has no room for the other tokens file, so nothing has changed.');
+  assert.deepEqual([t.a.view.tokensClash, whole(t.box, t.a)], [true, [['Mine', text, B]]]);
+  t.box.full = false;
+  t.a.keepMyTokens();
+  assert.deepEqual([t.a.view.tokensClash, t.a.atRisk(), t.a.view.at], [false, false, t.at]);
+  assert.deepEqual(whole(t.box, t.a), [['Mine', text, A], ['Mine (other tab)', text, B]]);
+
+  const { box, a, b } = twoTabs();
+  a.setTokens(null);
+  b.setTokens(B);
+  assert.equal(b.view.tokensClash, true);
+  b.keepMyTokens();
+  assert.deepEqual(whole(box, b), [['Mine', text, B]]);
+});
+
+// The text and the file both clash: whatever was not kept of the other tab's version is in one new model, never in two halves.
+for (const [answers, open, copies] of [
+  [['keepMine', 'keepMyTokens'], ['mine', A], 1],
+  [['keepMyTokens', 'keepMine'], ['mine', A], 1],
+  [['keepMine', 'loadTheirTokens'], ['mine', B], 1],
+  [['loadTheirTokens', 'keepMine'], ['mine', B], 1],
+  [['loadTheirs', 'keepMyTokens'], ['theirs', A], 1],
+  [['keepMyTokens', 'loadTheirs'], ['theirs', A], 1],
+  [['loadTheirs', 'loadTheirTokens'], ['theirs', B], 0],
+]) {
+  test(`#648: text and file both clash: ${answers.join(', then ')}`, () => {
+    const { box, a, b } = twoTabs();
+    a.type('theirs'); a.setTokens(B); a.wait();
+    b.type('mine'); b.setTokens(A); b.wait();
+    assert.deepEqual([b.view.status, b.view.tokensClash], ['conflict', true]);
+    for (const answer of answers) b[answer]();
+    assert.deepEqual([b.view.status, b.view.tokensClash, b.atRisk()], ['saved', false, false]);
+    assert.deepEqual(whole(box, b), [['Mine', ...open], ...(copies ? [['Mine (other tab)', 'theirs', B]] : [])]);
+    // A later clash of the file alone gets a copy of its own.
+    box.all.set(fileKey(b.view.at), C); b.setTokens(look('#555555'));
+    b.keepMyTokens();
+    assert.equal(b.names().length, 2 + copies);
+  });
+}
+
+test('#648: when only the text clashes, the copy has no tokens, as before', () => {
+  const { box, a, b } = twoTabs();
+  a.type('theirs'); a.wait();
+  b.type('mine'); b.wait();
+  b.keepMine();
+  assert.deepEqual(whole(box, b), [['Mine', 'mine', look('#000000')], ['Mine (other tab)', 'theirs', null]]);
+});

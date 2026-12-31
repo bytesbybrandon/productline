@@ -22,19 +22,31 @@ export function ownStorage(box: Box): Box {
 /** A key in the browser as the store names it, or null when it is not frontline's. */
 export const theirKey = (key: string | null) => (key?.startsWith(OURS) ? THEIRS + key.slice(OURS.length) : null);
 
-/** The tokens file of each kept model, as its text under a key of its own, so eventline's record does not change (spec 083). */
+export interface TokensFile {
+  text: string | null;
+  /** Goes up by one with each change of the file, removing it included; a file saved before there was one has 0 (#648). */
+  rev: number;
+}
+
+const count = (rev: string | null) => (/^[1-9]\d*$/.test(rev ?? "") ? Number(rev) : 0);
+
+/** The tokens file of each kept model, as its text under a key of its own, so eventline's record does not change (spec 083), and its revision under another. */
 export function tokenBox(box: Box) {
-  const own = (id: string) => `${OURS}tokens.${id}`;
+  const key = (id: string) => `${OURS}tokens.${id}`;
+  const revKey = (id: string) => `${OURS}tokens-rev.${id}`;
   return {
-    get(id: string): string | null { try { return box.getItem(own(id)); } catch { return null; } },
-    /** False when the browser can't keep it; null takes the file away. */
-    set(id: string, text: string | null): boolean {
+    key, revKey,
+    get(id: string): TokensFile { try { return { text: box.getItem(key(id)), rev: count(box.getItem(revKey(id))) }; } catch { return { text: null, rev: 0 }; } },
+    /** False when the browser can't keep it. The revision goes first, so a tab that hears of the text has heard its revision. */
+    set(id: string, { text, rev }: TokensFile): boolean {
+      try { if (rev > 0) box.setItem(revKey(id), String(rev)); } catch { if (text !== null) return false; } // a full browser can still remove a file
       try {
-        if (text === null) box.removeItem(own(id));
-        else box.setItem(own(id), text);
+        if (text === null) box.removeItem(key(id));
+        else box.setItem(key(id), text);
         return true;
       } catch { return false; }
     },
+    remove(id: string) { try { for (const k of [key(id), revKey(id)]) box.removeItem(k); } catch { /* blocked storage kept none */ } },
   };
 }
 
@@ -66,6 +78,8 @@ export interface View {
   /** The text of the model's tokens file, and whether this browser keeps it. */
   tokens: string | null;
   tokensKept: boolean;
+  /** Another tab saved a tokens file that was not built on this tab's, so the person chooses (#648). */
+  tokensClash: boolean;
   /** The model's tokens were removed and can come back. */
   tokensGone: boolean;
   /** A tokens file that was refused, and each thing wrong with it. */
@@ -114,24 +128,47 @@ export function createModels(kit: Kit) {
   let removed: string | null = null;
   let wrong: View["wrong"] = null;
   let opening = false;
-  const session = kit.createSession({ store, modelName: kit.modelName, schedule: kit.schedule, onChange: () => changed() });
+  // The stored tokens file that this tab last read or wrote, and the last revision it heard of from another tab.
+  let base: TokensFile & { id: string | null } = { id: null, text: null, rev: 0 };
+  let heard = 0;
+  let clash = false;
+  // The model with the other tab's version, while only one of its text and its tokens file is answered.
+  let copy: string | null = null;
+  let both = false;
+  let answering = false;
+  const session = kit.createSession({ store: { ...store, create: (fields) => (answering ? keepOther(fields) : store.create(fields)) }, modelName: kit.modelName, schedule: kit.schedule, onChange: () => changed() });
 
   const isExample = (at: string) => Object.keys(examples).includes(at);
   // A copy nobody named says by its name which example it came from, also after a reload.
   const from = (name: string) => (COPY.test(name) && isExample(name.replace(COPY, "")) ? name.replace(COPY, "") : null);
 
+  /** No tokens to lose by a browser that can't keep them. */
+  const safe = (id: string | null, status: State["status"]) => status === "draft" || tokens === null || clash || (id !== null && under === id);
+
   function view(): View {
     const { id, name, text, status } = session.state;
     const example = id === null && status === "draft" ? from(name) : null;
-    return { at: id ?? example ?? (from(name) || NEW), name: example ?? name, text, example: example !== null, status, key, gone: gone?.name ?? null, said, tokens, tokensKept: status === "draft" || tokens === null || (id !== null && under === id), tokensGone: removed !== null, wrong };
+    return { at: id ?? example ?? (from(name) || NEW), name: example ?? name, text, example: example !== null, status, key, gone: gone?.name ?? null, said, tokens, tokensKept: safe(id, status), tokensClash: clash && status !== "deleted", tokensGone: removed !== null, wrong };
   }
   let now = view();
   function changed() {
     // A copy, a save as new or a late first save gives the model an id, and its tokens go with it.
     const { id, status } = session.state;
-    if (!opening && id !== null && under !== id && status !== "deleted" && kit.tokens.set(id, tokens)) under = id;
+    if (!opening && id !== null && under !== id && status !== "deleted") keepTokens(id);
     now = view();
     kit.onChange(now);
+  }
+
+  /** Keeps the tokens with the open model, unless another tab's file is there that this tab has not read. */
+  function keepTokens(id: string) {
+    if (base.id !== id) base = { id, text: null, rev: 0 };
+    const stored = kit.tokens.get(id);
+    clash = stored.text !== base.text && stored.text !== tokens;
+    if (clash) return;
+    const rev = stored.text === tokens ? stored.rev : stored.rev + 1;
+    if (stored.text !== tokens && !kit.tokens.set(id, { text: tokens, rev })) return;
+    base = { id, text: tokens, rev };
+    under = id;
   }
 
   /** Runs what opens another model, and takes that model's tokens. */
@@ -141,8 +178,12 @@ export function createModels(kit: Kit) {
     const done = run();
     opening = false;
     under = session.state.id;
-    tokens = under === null ? kit.exampleTokens[view().at] ?? null : kit.tokens.get(under);
-    removed = wrong = null;
+    base = { id: under, ...(under === null ? { text: kit.exampleTokens[view().at] ?? null, rev: 0 } : kit.tokens.get(under)) };
+    tokens = base.text;
+    heard = 0;
+    clash = false;
+    removed = wrong = copy = null;
+    both = false;
     return done;
   }
 
@@ -171,7 +212,7 @@ export function createModels(kit: Kit) {
   /** A pick from the menu; the model that is open stays as it is. */
   const pick = (at: string) => { if (at !== now.at || atRisk()) open(at); };
   /** The open text or its tokens file is not safely kept, so ask before leaving it (FR-012). */
-  const atRisk = () => session.needsLeaveWarning() || !now.tokensKept;
+  const atRisk = () => session.needsLeaveWarning() || !now.tokensKept || now.tokensClash;
 
   /** The model the address names, else the one that was open last, else the tool library (FR-008, FR-009). */
   function start(at: string | null) {
@@ -196,10 +237,10 @@ export function createModels(kit: Kit) {
     if (!example || session.state.text !== examples[example] || tokens !== (kit.exampleTokens[example] ?? null)) return;
     session.flush();
     const { id, status } = session.state;
-    if (status === "conflict" || status === "deleted") return;
+    if (status === "conflict" || status === "deleted" || clash) return;
     if (id !== null) {
       store.remove(id);
-      kit.tokens.set(id, null);
+      kit.tokens.remove(id);
     }
     opens(() => showExample(example));
     store.setMeta({ last: example });
@@ -293,16 +334,17 @@ export function createModels(kit: Kit) {
     const isOpen = session.state.id === id;
     if (isOpen) session.flush();
     const name = store.get(id)?.name;
-    const had = isOpen ? tokens : kit.tokens.get(id);
+    const file = kit.tokens.get(id);
+    if (isOpen) file.text = tokens;
     const r = store.remove(id);
     if (!r.ok || name === undefined) {
       said = "The model could not be deleted.";
       return changed();
     }
-    kit.tokens.set(id, null);
+    kit.tokens.remove(id);
     const restore = () => {
-      const back = kit.tokens.set(id, had) ? r.restore() : ({ ok: false } as Saved);
-      if (!back.ok) kit.tokens.set(id, null);
+      const back = kit.tokens.set(id, file) ? r.restore() : ({ ok: false } as Saved);
+      if (!back.ok) kit.tokens.remove(id);
       return back;
     };
     gone = { name, at: isOpen ? id : null, restore };
@@ -322,7 +364,96 @@ export function createModels(kit: Kit) {
     else changed();
   }
 
-  const act = (run: () => void) => () => { said = ""; run(); store.setMeta({ last: view().at }); changed(); };
+  /**
+   * Keeps the other tab's version as one model with its text and its tokens file, also when both are answered one after the other (#648).
+   * What is answered already is in the copy, because the open model has this tab's by now. After a clash of the text alone the copy has no
+   * tokens (spec 083's plan).
+   */
+  function keepOther(fields: { name: string | null; text: string }): Saved {
+    const had = copy === null ? null : store.get(copy);
+    const file = clash || both ? kit.tokens.get(had && !clash ? had.id : session.state.id!).text : null;
+    if (had && had.text === fields.text && kit.tokens.get(had.id).text === file) return { ok: true, model: had };
+    const made = store.create(fields);
+    if (!made.ok) return made;
+    if (file !== null && !kit.tokens.set(made.model.id, { text: file, rev: 1 })) {
+      store.remove(made.model.id);
+      return { ok: false, reason: "storage" };
+    }
+    copy = made.model.id;
+    return made;
+  }
+
+  function keepMine() {
+    answering = true;
+    session.keepMine();
+    answering = false;
+  }
+
+  function keepMyTokens() {
+    session.flush();
+    const { id, status } = session.state;
+    const model = id === null ? null : store.get(id);
+    if (!clash || !model) return;
+    const theirs = kit.tokens.get(model.id);
+    const other = (status !== "conflict" && copy !== null && store.get(copy)) || model;
+    if (theirs.text !== null && !keepOther({ name: `${model.name} (other tab)`, text: other.text }).ok) {
+      said = "This browser has no room for the other tokens file, so nothing has changed.";
+      return;
+    }
+    base = { id, ...theirs };
+    under = null; // so it is saved over the other one
+  }
+
+  function loadTheirTokens() {
+    const { id } = session.state;
+    if (!clash || id === null) return;
+    base = { id, ...kit.tokens.get(id) };
+    tokens = base.text;
+    under = id;
+    clash = false;
+    removed = wrong = null;
+  }
+
+  /** Another tab wrote `written` under `key`; without a key it is only known that something changed. */
+  function tokensElsewhere(written?: string | null, key?: string | null) {
+    const { id, status } = session.state;
+    if (id === null) return;
+    if (key === kit.tokens.revKey(id)) heard = count(written ?? null);
+    if (status === "deleted" || base.id !== id || (key && key !== kit.tokens.key(id))) return;
+    const { text, rev } = kit.tokens.get(id);
+    if (!key) heard = rev;
+    if (text === tokens) takeTokens(id, text);
+    else if (text !== base.text) follow(id, text, !key || written === text);
+    else return;
+    changed();
+  }
+
+  /** The stored tokens are another tab's: asked about when they were not built on this tab's, else taken with the event that brings them. */
+  function follow(id: string, text: string | null, brought: boolean) {
+    clash ||= tokens !== base.text || heard <= base.rev;
+    if (clash || !brought) return;
+    takeTokens(id, text);
+    removed = null;
+  }
+
+  function takeTokens(id: string, text: string | null) {
+    tokens = text;
+    // Not the stored revision: that can be the one of a file whose text is still to come.
+    base = { id, text, rev: Math.max(base.rev, heard) };
+    under = id;
+    clash = false;
+  }
+
+  const act = (run: () => void) => () => {
+    said = "";
+    both ||= clash && session.state.status === "conflict";
+    run();
+    store.setMeta({ last: view().at });
+    changed();
+    if (clash || session.needsLeaveWarning()) return;
+    both = false;
+    copy = null;
+  };
   return {
     get view() { return now; },
     list: (): Row[] => store.list(),
@@ -331,18 +462,14 @@ export function createModels(kit: Kit) {
     setTokens, undoTokens,
     closeWrong: () => { wrong = null; changed(); },
     /** Another tab wrote this value to storage. A model it deleted keeps its tokens here, for a save as new. */
-    elsewhere: (written?: string | null) => {
+    elsewhere: (written?: string | null, key?: string | null) => {
       session.storageChanged(written);
-      const { id, status } = session.state;
-      if (id === null || under !== id || status === "deleted") return;
-      const theirs = kit.tokens.get(id);
-      if (theirs === tokens) return;
-      tokens = theirs;
-      removed = null;
-      changed();
+      tokensElsewhere(written, key);
     },
-    keepMine: act(() => session.keepMine()),
+    keepMine: act(keepMine),
     loadTheirs: act(() => session.loadTheirs()),
+    keepMyTokens: act(keepMyTokens),
+    loadTheirTokens: act(loadTheirTokens),
     saveAsNew: act(() => session.saveAsNew()),
   };
 }
