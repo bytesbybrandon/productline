@@ -104,7 +104,8 @@ test('US3: the optional-on suggestion keeps the tags', () => {
 test('US4: the board labels each decides-from arrow with the queried tags, and adds no group', () => {
   const b = buildBoard(parse(DATING));
   const e = b.edges.find((x) => x.kind === 'decides');
-  assert.equal(e.label, '*, #pair; *, #swiper, window 1d, as today');
+  assert.equal(e.label, '#pair; #swiper, window 1d, as today');
+  assert.equal(e.starred, '*, #pair; *, #swiper, window 1d, as today'); // the star stands at the arrow's head (#667)
   assert.equal(b.groups.length, 0);
 });
 

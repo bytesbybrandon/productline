@@ -605,7 +605,8 @@
      "from": "evt:swiped-right",
      "to": "cmd:swipeRight",
      "kind": "decides",
-     "label": "*, #pair, as pairSwipes; *, #swiper, window 1d, as today, not in append"
+     "label": "#pair, as pairSwipes; #swiper, window 1d, as today, not in append",
+     "starred": "*, #pair, as pairSwipes; *, #swiper, window 1d, as today, not in append"
     }
    ],
    "slices": [
