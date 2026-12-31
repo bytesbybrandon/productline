@@ -66,6 +66,7 @@ Every validation rule, with why it exists and how to fix it, is in [docs/RULES.m
 To use eventline as a library, including the entries `eventline-axi/parser`, which parses without the rules and the drawing, and `eventline-axi/check`, which parses and checks, see [Use as a library](./EVENTLINE-AXI.md#use-as-a-library).
 
 You can also write a model in the browser: the [eventline app](https://bytesbybrandon.github.io/productline/eventline/app/) runs the same parser, checks and diagrams, saves your models in the browser, has a practice mode, and shares a model as a link.
+There, "Copy for your AI" copies your model with a task and a short guide to the language, to paste into the AI you use.
 
 Two other products read the same model: [archline](https://bytesbybrandon.github.io/productline/archline/) turns it into an architecture, and [frontline](https://bytesbybrandon.github.io/productline/frontline/) draws its screens and reports what the model leaves unsaid about them.
 [productline](https://bytesbybrandon.github.io/productline/) is one app for the model, its architecture and its screens.

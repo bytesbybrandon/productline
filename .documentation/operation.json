@@ -1,16 +1,51 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "5b9f26ec99631421e7c4fff0e305ebf15e3ac4b2ba05da973c9ee1722b12db5e",
-  "source_fingerprint": "5fabe9124914c331d719104713c5db563a9b4eb74beb1bf4f03494e8b35621ae",
-  "checkpoint_hash": "c808cf26df572b17d310e4ae4445263607d5f6d5b2aa6e5c4f350db5482e94d2",
+  "plan_hash": "1a3d57eb5b471ef18117ae7f91ca4970f9f92bbe86190d159811dbf3b9e1f499",
+  "source_fingerprint": "5b04748dc16f0f57999103b3e910167ca97c41fd737386a6a7f58e2834a19411",
+  "checkpoint_hash": "2bd01e47f8fab1ac7fba595d3dfc6681db0f76cd1147e16100333fe0de6b78d8",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
+      "path": "products/eventline/EVENTLINE-AXI.md",
+      "status": "completed",
+      "output_hash": "6445dcd17fcee819cdd17728369089302fa6566a110d1133558fcef3f0d39326"
+    },
+    {
+      "id": "OP-002",
+      "type": "edit",
+      "path": "products/eventline/PERFORMANCE-STANDARDS.md",
+      "status": "completed",
+      "output_hash": "48c3b9dfe7d45227f85c088178eb8f391f9e2268aa17cf7852af388fece8ee54"
+    },
+    {
+      "id": "OP-003",
+      "type": "edit",
+      "path": "products/eventline/docs/ARCHITECTURE.md",
+      "status": "completed",
+      "output_hash": "2a3a5b118ccfe8e2613c71a7ef8b4ad8684aad8a3f6567b537567bef587e0693"
+    },
+    {
+      "id": "OP-004",
+      "type": "edit",
+      "path": "products/eventline/docs/EVENT-MODELING.md",
+      "status": "completed",
+      "output_hash": "238fb99b221622d92c04209926e21d5bbc89e403c78471e5ae827019a165eb1f"
+    },
+    {
+      "id": "OP-005",
+      "type": "edit",
       "path": "products/eventline/docs/LANGUAGE.md",
       "status": "completed",
       "output_hash": "d3b3d7086df70860358f9ae43ab035c483d73dcf5750034effb5d7971974a74d"
+    },
+    {
+      "id": "OP-006",
+      "type": "edit",
+      "path": "products/eventline/site/index.html",
+      "status": "completed",
+      "output_hash": "98773d5b2ea3228b68e78cc30c6f91c42f778c6795b743e13bdb46ceffb02e47"
     }
   ]
 }

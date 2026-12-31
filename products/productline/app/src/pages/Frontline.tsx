@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { Link } from "react-router-dom";
 import { PanelLeft } from "lucide-react";
 import type { EditorHandle } from "@/components/model/ModelEditor";
+import { useCopyForAi } from "@/hooks/use-copy-for-ai";
 import { useFixes } from "@/hooks/use-fixes";
 import { useBack } from "@/hooks/use-back";
 import { useFull } from "@/hooks/use-full";
@@ -42,7 +43,7 @@ const EXAMPLES: Record<string, string> = { billing, "twitter-pure": twitterPure,
 const MODELS = Object.keys(EXAMPLES);
 const TOKENS: Record<string, string> = { billing: billingTokens, "tool-library": toolLibraryTokens };
 /** The page's header: the way home and to the docs, the models, the model pane's switch, and the level of detail. */
-function Top({ models, full, pane, level, look, play, off, onSay, onLevel, onLeave, onPick, onFiles, onDelete, onEdit, onRemove }: { onRemove: () => void; play: Play; off: boolean; onSay: (why: string) => void; models: Models; full: boolean; pane: ReturnType<typeof useModelPane>; level: Level; look: Look; onLevel: (l: Level) => void; onLeave: (e: React.MouseEvent) => void; onPick: (at: string) => void; onFiles: (files: File[]) => void; onDelete: (id: string) => void; onEdit?: () => void }) {
+function Top({ models, full, pane, level, look, play, off, onSay, onLevel, onLeave, onPick, onFiles, onDelete, onEdit, onRemove, onCopyForAi }: { onCopyForAi: () => void; onRemove: () => void; play: Play; off: boolean; onSay: (why: string) => void; models: Models; full: boolean; pane: ReturnType<typeof useModelPane>; level: Level; look: Look; onLevel: (l: Level) => void; onLeave: (e: React.MouseEvent) => void; onPick: (at: string) => void; onFiles: (files: File[]) => void; onDelete: (id: string) => void; onEdit?: () => void }) {
   const toggle = pane.hidden ? "Show model" : "Hide model";
   return (
     <>
@@ -58,7 +59,7 @@ function Top({ models, full, pane, level, look, play, off, onSay, onLevel, onLea
         </Link>
         <Link className="top__docs" to="/docs/" onClick={onLeave}>Docs</Link>
         <h1 className="sr">frontline: the screens an eventline model states</h1>
-        <ModelsMenu models={models} examples={MODELS} onPick={onPick} onFiles={onFiles} onDelete={onDelete} />
+        <ModelsMenu models={models} examples={MODELS} onPick={onPick} onFiles={onFiles} onDelete={onDelete} onCopyForAi={onCopyForAi} />
         <LevelPick level={level} look={look} tokens={models.view.tokens} saveAs={fileName(models.view.name, "tokens.json")} onLevel={onLevel} onFiles={onFiles} onRemove={onRemove} onEdit={onEdit} />
         {play.stop === null && <PlayButton play={play} off={off} onSay={onSay} />}
       </header>
@@ -99,6 +100,12 @@ const Frontline = () => {
   const [page, setPage] = useState(false);
   const [full, setFull] = useState(false);
   const [said, setSaid] = useState("");
+  /** Said for ten seconds, over an error in the model too: such a model can be copied. */
+  const [copied, setCopied] = useState("");
+  useEffect(() => {
+    const gone = setTimeout(() => setCopied(""), 10_000);
+    return () => clearTimeout(gone);
+  }, [copied]);
   const [target, setTarget] = useState<Target>({});
   const typed = useRef(false);
   const editor = useRef<EditorHandle>(null);
@@ -117,6 +124,7 @@ const Frontline = () => {
     onOpen: (screen, first) => { show(screen); if (first) setLevel("design"); },
   });
   const playing = play.stop !== null;
+  const forAi = useCopyForAi(() => ({ model: text, tokens: models.view.tokens ?? undefined, screens: true }), (title, about) => setCopied(`${title} ${about}`));
   const edit = useTokensEditor(key, pane, playing);
   const fixes = useFixes({
     text,
@@ -194,7 +202,7 @@ const Frontline = () => {
   };
   return (
     <>
-      <Top play={play} off={off} onSay={setSaid} models={models} full={full} pane={pane} level={ui.level} look={look} onLevel={setLevel} onLeave={(e) => { if (!sure()) e.preventDefault(); }} onPick={pick} onFiles={onFiles} onDelete={remove} onEdit={() => { play.exit(); edit.show(); }} onRemove={() => { if (!edit.sure()) return; edit.unapplied.current = false; models.setTokens(null); }} />
+      <Top onCopyForAi={forAi.ask} play={play} off={off} onSay={setSaid} models={models} full={full} pane={pane} level={ui.level} look={look} onLevel={setLevel} onLeave={(e) => { if (!sure()) e.preventDefault(); }} onPick={pick} onFiles={onFiles} onDelete={remove} onEdit={() => { play.exit(); edit.show(); }} onRemove={() => { if (!edit.sure()) return; edit.unapplied.current = false; models.setTokens(null); }} />
       {!full && <DropFile onFiles={onFiles}>Drop a .dsl file to open it as a new model, or a tokens .json file to draw this one in its look</DropFile>}
       <main
         className={`work${full ? " is-full" : ""}${pane.hidden ? " no-model" : ""}${playing ? " is-playing" : ""}`}
@@ -208,13 +216,14 @@ const Frontline = () => {
           {text.trim() === "" && <p className="blank">This model is empty. Paste or type an eventline model beside this, open a .dsl file, or pick an example from the menu.</p>}
           <div className="says">
             <ModelNotice models={models} onKeep={() => answer(models.keepMine)} onLoad={() => answer(loadOther)} onSaveAsNew={() => answer(models.saveAsNew)} onDownload={save} onRestore={restore}><TokensNotice models={models} onDownload={() => saveFile(fileName(name, "tokens.json"), models.view.tokens!, "application/json")} /></ModelNotice>
-            <p className="say" role="status">{say(error, shown !== null, said)}</p>
+            <p className="say" data-copied={copied} role="status">{say(error, shown !== null, said, copied)}</p>
           </div>
         </section>
-        <ModelPane name={name} example={example} id={key} onName={models.rename} onDownload={save} text={text} shown={shown} from={from} pending={pending} wrote={fixes.wrote} target={target} errorLine={line} pane={{ ...pane, hidden: edit.out }} off={full} onType={fixes.type} onShow={show} handle={editor} />
+        <ModelPane name={name} example={example} id={key} onName={models.rename} onDownload={save} onCopyForAi={forAi.ask} text={text} shown={shown} from={from} pending={pending} wrote={fixes.wrote} target={target} errorLine={line} pane={{ ...pane, hidden: edit.out }} off={full} onType={fixes.type} onShow={show} handle={editor} />
         {edit.open && <TokensEditor tokens={models.view.tokens} off={full} unapplied={edit.unapplied} onChange={restyle} onClose={edit.close} />}
         {shown && <div inert={full} className="cover-wrap"><Coverage shown={shown} fixes={fixes} off={off} error={error !== ""} errorLine={line} onFind={show} /></div>}
       </main>
+      {forAi.dialog}
     </>
   );
 };

@@ -129,6 +129,8 @@
   .says { position: sticky; bottom: 1rem; z-index: 3; margin-top: 1rem; pointer-events: none; }
   .say, .kept { width: fit-content; max-width: 100%; margin-top: 0.4rem; pointer-events: auto; padding: 0.6rem 1rem; background: var(--ink); color: var(--sheet); font-size: 0.9375rem; }
   .say:empty, .kept:empty { display: none; }
+  /* In one column the stage is taller than the window, and the button can be below it: what was copied is said in the window. */
+  @media (max-width: 1150px) { .say:not([data-copied=""]) { position: fixed; inset: auto 1rem 1rem; margin: 0 auto; } }
 
   .cover { grid-area: cover; overflow: auto; padding: 1rem 0 2rem; background: var(--sheet); border-left: 1px solid var(--rule); }
   /* A check that fails is also taller, for people who do not tell red from blue. Many checks take more rows. */

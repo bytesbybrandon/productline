@@ -34,6 +34,10 @@ const TIMELINE_CEILING = 6_000;
 // Practice with its prompts, asked for when the list or an attempt opens (spec 099, practice PR-012); it shows the drawing's page too.
 const PRACTICE = "src/components/eventline/practice-parts.ts";
 const PRACTICE_CEILING = 8_000;
+// "Copy for your AI": its dialog, tasks and guide, asked for on the press (spec 100 FR-016). frontline has no other dialog, so its own brings the library.
+const COPY = "src/copy/CopyDialog.tsx";
+const COPY_CEILING = 12_000;
+const FRONTLINE_COPY_CEILING = 26_000;
 // productline's landing page and its docs: no engine and no framework (spec 094 FR-004).
 const LANDING_CEILING = 10_000;
 // The Room, which each of them loads after itself (spec 094 FR-015).
@@ -57,6 +61,7 @@ const BUILDS = [
   {
     name: "frontline",
     dist: "../dist-frontline/",
+    copy: FRONTLINE_COPY_CEILING,
     routes: [
       { route: "/", pages: [], ceiling: CEILING },
       { route: "/docs", pages: ["src/pages/FrontlineDocs.tsx"], ceiling: CEILING },
@@ -92,7 +97,7 @@ function report(what, bytes, ceiling) {
   over ||= !fits;
   console.log(`${what}: ${(bytes / 1000).toFixed(2)} kB of compressed JavaScript (ceiling ${ceiling / 1000} kB)${fits ? "" : " OVER"}`);
 }
-for (const { name, dist: folder, entry: page, routes, later, room } of BUILDS) {
+for (const { name, dist: folder, entry: page, routes, later, room, copy = COPY_CEILING } of BUILDS) {
   const dist = new URL(folder, import.meta.url);
   const manifest = JSON.parse(fs.readFileSync(new URL(".vite/manifest.json", dist), "utf8"));
   const entry = page ?? Object.keys(manifest).find((key) => manifest[key].isEntry);
@@ -105,10 +110,16 @@ for (const { name, dist: folder, entry: page, routes, later, room } of BUILDS) {
     if (first.has(room)) throw new Error(`the Room is in ${name}'s own script`);
     report(`${name}, the Room`, weigh([...chunksOf(manifest, [room])].filter((key) => !first.has(key))), ROOM_CEILING);
   }
+  // On top of the page that has the button, the last of the routes.
+  const { pages } = routes.at(-1);
+  if (manifest[COPY]) {
+    const there = chunksOf(manifest, [entry, ...pages]);
+    report(`${name}, the copy for an AI`, weigh([...chunksOf(manifest, [COPY])].filter((key) => !there.has(key))), copy);
+  }
   if (later) {
     // Every chunk the page can still ask for, so a new one counts too.
     const first = chunksOf(manifest, [entry]);
-    const asked = [...first].flatMap((key) => manifest[key].dynamicImports ?? []).filter((key) => ![SCREENS, ARCHITECTURE, FILES, PRACTICE].includes(key));
+    const asked = [...first].flatMap((key) => manifest[key].dynamicImports ?? []).filter((key) => ![SCREENS, ARCHITECTURE, FILES, PRACTICE, COPY].includes(key));
     if (!asked.length) throw new Error(`${name} loads nothing later; ${later.name} is in the page's own script`);
     const completion = [...chunksOf(manifest, [COMPLETION])].filter((key) => !first.has(key));
     const drawing = [...chunksOf(manifest, later.sides ? [...asked, WHERE] : asked)].filter((key) => !first.has(key) && !completion.includes(key));

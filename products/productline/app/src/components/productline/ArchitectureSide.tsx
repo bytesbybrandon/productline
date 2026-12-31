@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { Workspace, type DocumentController } from "@/components/archline/Workspace";
 import { TopRow, type ArchitectureProps, type Held } from "@/components/productline/ArchitecturePage";
 import { ArchMarks } from "@/components/productline/ArchMarks";
+import { CopyButton } from "@/components/productline/CopyForAi";
 import { ModelPanel } from "@/components/productline/ModelPanel";
 import { ProductlineBar } from "@/components/productline/ProductlineBar";
 import { CanvasNotices } from "@/components/productline/ProjectNotices";
@@ -88,6 +89,7 @@ export function ArchitectureSide({ p, v, files, held, framed }: ArchitectureProp
         modelPanel={
           <>
             <Shows chosen={chosen} editor={editor} starts={starts} />
+            <CopyButton p={p} v={v} className="mb-2 self-start" />
             <ModelPanel
               p={p}
               className="model-panel-fill"

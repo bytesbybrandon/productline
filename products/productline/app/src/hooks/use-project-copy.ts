@@ -1,0 +1,23 @@
+import { toast } from "sonner";
+import type { Tell } from "@/copy/source";
+import { useCopyForAi } from "@/hooks/use-copy-for-ai";
+import type { ModelView } from "@/hooks/use-model-view";
+import type { ProjectTab } from "@/hooks/use-project";
+import { MODEL_ONLY } from "@/lib/words";
+
+const tell: Tell = (title, description, failed) => void (failed ? toast.error : toast.success)(title, { description, duration: 10_000 });
+
+/** The open project's copy, or none during a practice attempt, whose task it would solve (spec 100 FR-002). */
+export function useProjectCopy(p: ProjectTab, v: ModelView) {
+  const { practice, project, text } = p.record;
+  const copy = useCopyForAi(
+    () => ({
+      model: text,
+      context: v.context?.shown,
+      profile: v.profile,
+      ...(!MODEL_ONLY && { architecture: p.on ? project?.architecture?.text : undefined, screens: p.screens, tokens: p.screens ? project?.screens?.tokens : undefined }),
+    }),
+    tell,
+  );
+  return practice && practice.status !== "finished" ? null : copy;
+}

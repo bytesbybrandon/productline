@@ -24,7 +24,7 @@ test("the docs name the app's buttons as the app does (FR-011)", async ({ page }
   await openProjects(page);
   for (const name of new Set(names.filter((n) => !n.includes("…") && n !== "Arch" && n !== "Download" && n !== "Hide from project"))) {
     const words = new RegExp(`^${name}`);
-    await expect(page.getByRole(/^(Add |Details)/.test(name) ? "button" : "menuitem", { name: words, includeHidden: true }).first(), name).toBeVisible();
+    await expect(page.getByRole(/^(Add |Details|Copy for)/.test(name) ? "button" : "menuitem", { name: words, includeHidden: true }).first(), name).toBeVisible();
   }
   await page.keyboard.press("Escape");
   await addArchitecture(page).click();
