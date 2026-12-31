@@ -321,4 +321,7 @@
   :where(.fl) .tokens-pane.tokens-pane .tokens-pane__top .btn { padding: 0 0.6rem; }
   :where(.fl) .tokens-pane.tokens-pane textarea { scroll-margin-top: 6rem; font-size: 1rem; /* a smaller one makes some phones zoom in */ }
   body:has(.tokens-pane) { padding-bottom: 50vh; padding-bottom: 50dvh; }
+  /* The page's messages stand over it. */
+  body:has(.tokens-pane) .says { position: fixed; inset: auto 1rem calc(50vh + 0.5rem); }
+  body:has(.tokens-pane) .says .say:not(:empty) { position: static; }
 }

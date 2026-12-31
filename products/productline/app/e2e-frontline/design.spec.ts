@@ -481,6 +481,20 @@ test("with full storage a tokens file written here can be downloaded, leaving as
   expect(await styleOf(page, "--t-accent")).toBe("#555555");
 });
 
+test("on a phone the page's messages stand over the look's editor, not behind it", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./app/?model=billing&level=design&screen=InvoicesPage");
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => { throw new DOMException("full", "QuotaExceededError"); };
+  });
+  await page.getByRole("button", { name: "Edit look" }).click();
+  await page.getByRole("slider", { name: "Corners, card", exact: true }).press("ArrowRight");
+  const says = notice(page).filter({ hasText: "This browser could not keep the tokens file" });
+  await expect(says).toBeInViewport({ ratio: 1 });
+  const at = (await says.boundingBox())!;
+  expect(at.y + at.height).toBeLessThanOrEqual(844 / 2);
+});
+
 for (const width of [390, 1280]) {
   test(`at ${width} px a tokens file can be written from the plain theme, and nothing runs off the side`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
