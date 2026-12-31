@@ -57,7 +57,7 @@ function Notes({ s, got, task, back }: { s: Source; got: Gathered; task: Task; b
  * - CRAP Score: 10.0 at full coverage; threshold <= 25
  * - Caching: the copied text, on the choice
  */
-export function CopyDialog({ source, from, onClose, tell, taker }: { source: Source; from: HTMLElement | null; onClose: () => void; tell: Tell; taker?: Taker }) {
+export function CopyDialog({ source, from, onClose, tell, taker }: { source: Source; from: { focus: () => void }; onClose: () => void; tell: Tell; taker?: Taker }) {
   const written = source.model.trim() !== "";
   const [task, setTask] = useState<Task>(written ? "change" : "notes");
   const [got, setGot] = useState<Gathered | null>(null);
@@ -115,7 +115,7 @@ export function CopyDialog({ source, from, onClose, tell, taker }: { source: Sou
         }}
         onCloseAutoFocus={(e) => {
           e.preventDefault();
-          from?.focus();
+          from.focus();
         }}
       >
         {paste ? (

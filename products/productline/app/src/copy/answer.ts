@@ -125,6 +125,8 @@ interface Item {
   from: number;
   to: number;
   boundary?: string;
+  /** A policy without a name, known only by what starts it. */
+  nameless?: boolean;
 }
 const policyName = (p: Model["policies"][number]) => p.name || (p.trigger.event && `on ${p.trigger.event}`) || p.trigger.schedule || `from ${p.from.map((f) => f.name).join(", ")}`;
 
@@ -141,7 +143,7 @@ function statementsOf(m: Model): Omit<Item, "to">[] {
     ...at("event", m.declarations),
     ...m.commands.map((c) => ({ ...at("command", [c])[0], boundary: c.boundary?.name })),
     ...at("view", m.views),
-    ...at("policy", m.policies, (p) => policyName(p as Model["policies"][number])),
+    ...m.policies.map((p) => ({ ...at("policy", [p], () => policyName(p))[0], nameless: !p.name })),
     ...at("flow", m.flows),
   ];
 }
@@ -186,7 +188,8 @@ export interface Put {
 
 /** Where one item of a piece goes: over the lines `from` to `to`, or before `from` when `to` is the line above it. */
 function placeOf(item: Item, lines: string[], items: Item[]): { from: number; to: number; context: string; fresh: boolean } {
-  const same = items.filter((x) => x.kind === item.kind && x.name === item.name);
+  const known = items.filter((x) => x.kind === item.kind && x.name === item.name);
+  const same = item.nameless && known.length > 1 ? [] : known;
   const homes = item.boundary ? [...new Set(items.filter((x) => x.kind === "boundary" && x.name === item.boundary).map((x) => x.context))] : [];
   const home = item.context || (homes.length === 1 ? homes[0] : "");
   const old = same.length > 1 ? same.filter((x) => x.context === home) : same;
@@ -250,11 +253,13 @@ export function putIn(mine: string, piece: string, parse: Parse): Put {
   const over = withContexts(mine, given.filter((x) => x.kind === "context"), cut, parse);
   const items = itemsOf(over.text, parse(over.text), parse);
   const lines = over.text.split("\n");
-  // Of two with one name the later one counts.
-  const loose = new Map(given.filter((x) => x.kind !== "context" && !x.context).map((x) => [`${x.kind} ${x.name}`, x]));
+  const statements = given.filter((x) => x.kind !== "context" && !x.context);
+  const unclear = (x: Item) => x.nameless && statements.filter((o) => o.nameless && o.name === x.name).length > 1;
+  // Of two with one name the later one counts. Two policies that the same thing starts are two, and either could be the one of the model.
+  const loose = new Map(statements.map((x) => [unclear(x) ? x.from : `${x.kind} ${x.name}`, x]));
   const edits: Edit[] = [];
   for (const item of loose.values()) {
-    const { from, to, context, fresh } = placeOf(item, lines, items);
+    const { from, to, context, fresh } = placeOf(item, lines, unclear(item) ? items.filter((x) => x.kind !== "policy") : items);
     const indent = fresh ? (context ? "  " : "") : indentOf(lines[from - 1]);
     const moved = movedTo(indent, cut(item));
     const apart = item.kind === "system" ? [...moved, ""] : ["", ...moved];

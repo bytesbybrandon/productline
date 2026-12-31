@@ -166,6 +166,25 @@ test("a part that does not load is said, and the dialog stays", async ({ page })
   await expect(dialog(page)).toContainText("In the copy:");
 });
 
+for (const [side, code] of [["architecture", /ArchitectureSide/], ["screens", /ScreensSide-.*js/]] as const) {
+  test(`what is pasted stays when the code of ${side} arrives after the dialog was opened, and the focus goes back to the button`, async ({ page }) => {
+    let arrive = () => {};
+    const held = new Promise<void>((go) => { arrive = go; });
+    await page.route(code, async (r) => { await held; await r.continue(); });
+    await seed(page, [record("a", mine, { project: { v: 1, architecture: { on: true, rev: 1, text: "" }, screens: { on: true } } })], `#project=a&side=${side}`);
+    await page.getByRole("button", { name: "Use your AI" }).click();
+    await press(page, "Paste the answer");
+    await box(page).fill(reply(NOTICES));
+    const waiting = page.getByText(side === "screens" ? /^Loading the screens/ : /^Loading the architecture/).filter({ visible: true });
+    await expect(waiting).toHaveCount(1);
+    arrive();
+    await expect(waiting).toHaveCount(0);
+    await expect(box(page)).toHaveValue(reply(NOTICES));
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Use your AI" })).toBeFocused();
+  });
+}
+
 for (const [width, mode] of [[320, "light"], [320, "dark"], [390, "light"], [1280, "light"], [1280, "dark"]] as const) {
   test(`at ${width} pixels, ${mode}: each step fits, its buttons are in sight, axe finds nothing, and the keyboard does it`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: mode, reducedMotion: "reduce" });

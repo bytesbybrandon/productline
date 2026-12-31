@@ -3,7 +3,7 @@ import { FileText } from "lucide-react";
 import { AppToaster } from "@/components/AppToaster";
 import { Practice } from "@/components/eventline/Practice";
 import { FileParts } from "@/components/productline/FileParts";
-import { CopyButton } from "@/components/productline/CopyForAi";
+import { CopyButton, UseYourAi } from "@/components/productline/CopyForAi";
 import { ProjectBar } from "@/components/productline/ProjectBar";
 import { infoBox } from "@/components/productline/ProjectNotices";
 import { TextPage } from "@/components/productline/TextPage";
@@ -60,19 +60,19 @@ const Eventline = () => {
     </DropdownMenuItem>
   );
   return (
-    <>
+    <UseYourAi p={p} v={v}>
       <AppToaster />
       <TextPage p={list ? { ...p, canUndo: false, canRedo: false, undo: nothing, redo: nothing } : p} files={files} notices={waiting} bar={<ProjectBar p={p} v={v} files={files} downloads={download} practice={onList} />}>
         {(textless) =>
           list || p.record.practice ? (
             <Practice key={p.serial} p={p} v={v} textless={textless} list={list} onList={onList} onBack={() => setListAt(null)} />
           ) : (
-            <ModelPage key={p.serial} p={p} v={v} textless={textless} overText={<CopyButton p={p} v={v} className="mb-2 self-start" />} />
+            <ModelPage key={p.serial} p={p} v={v} textless={textless} overText={<CopyButton className="mb-2 self-start" />} />
           )
         }
       </TextPage>
       <FileParts files={files} screens={false} />
-    </>
+    </UseYourAi>
   );
 };
 

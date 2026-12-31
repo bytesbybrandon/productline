@@ -46,7 +46,8 @@ test("FR-001: the button stands over the text on each side", async ({ page }) =>
   for (const side of ["", "&side=architecture", "&side=screens"]) {
     await visit(page, billing, side);
     await expect(button(page)).toHaveCount(1);
-    expect((await button(page).boundingBox())!.y).toBeLessThan((await modelText(page).boundingBox())!.y);
+    // The side that has loaded replaces what stood there, so an element found just before may have no box any more.
+    await expect(async () => expect((await button(page).boundingBox())!.y).toBeLessThan((await modelText(page).boundingBox())!.y)).toPass();
     await open(page);
     await page.keyboard.press("Escape");
     await expect(button(page)).toBeFocused();

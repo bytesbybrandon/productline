@@ -6,7 +6,9 @@ import { reportError } from "@/lib/report-error";
 function pressed() {
   const at = document.activeElement as HTMLElement | null;
   const menu = at?.closest("[role=menu]")?.getAttribute("aria-labelledby");
-  return menu ? document.getElementById(menu) : at;
+  const from = menu ? document.getElementById(menu) : at;
+  // A side that arrived meanwhile has a button of its own, and on a phone the menu; what is out of sight takes no focus.
+  return { focus: () => (from?.isConnected ? [from] : document.querySelectorAll<HTMLElement>("[data-testid=projects-menu], [data-use-ai]")).forEach((x) => x.focus()) };
 }
 
 /**

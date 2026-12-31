@@ -127,6 +127,19 @@ test("a statement goes where its name or its boundary is, else to the end", () =
   assert.deepEqual(putIn(twice, "B -> go(id)\n  --[default]--> [z { id }]", parse).added, [{ name: "go", context: "" }]);
 });
 
+test("a policy without a name is known by what starts it, and is new when two could be meant", () => {
+  const model = "A -> open(id)\n  --[default]--> [opened { id }]\n";
+  const [mail, bill, log] = ["mail", "bill", "log"].map((x) => `opened -> ${x}er -> ${x}(id)\n`);
+  const after = (mine: string, piece: string) => {
+    const put = putIn(model + mine, piece, parse);
+    return [parse(put.text).policies.length, put.added.length, lost(model + mine, put.text).lines.length];
+  };
+  assert.deepEqual(after(mail, log), [1, 0, 0]);
+  assert.deepEqual(after(mail + bill, log), [3, 1, 0]);
+  assert.deepEqual(after(mail, bill + log), [3, 2, 0]);
+  assert.deepEqual(after("", bill + log), [2, 2, 0]);
+});
+
 test("statements that share a line cannot be put in by themselves", () => {
   assert.throws(() => putIn("actor A actor B\n", "actor A { auth: none }", parse), Apart);
 });

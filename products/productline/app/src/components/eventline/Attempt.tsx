@@ -249,7 +249,7 @@ export function Attempt({ p, v, textless, onList }: { p: ProjectTab; v: ModelVie
   return (
     <>
       <Bar a={a} name={p.record.name} onList={onList} onCopy={() => p.addProjects([{ name: "", text: p.record.text }])} />
-      {compared ? <Reference p={p} v={v} text={reference} {...slots} /> : <ModelPage p={p} v={v} {...slots} overText={<>{slots.overText}<CopyButton p={p} v={v} className="mb-2 self-start" /></>} />}
+      {compared ? <Reference p={p} v={v} text={reference} {...slots} /> : <ModelPage p={p} v={v} {...slots} overText={<>{slots.overText}<CopyButton className="mb-2 self-start" /></>} />}
     </>
   );
 }
