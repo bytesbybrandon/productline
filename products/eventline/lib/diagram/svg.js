@@ -188,7 +188,7 @@ const ofContext = (board) => (board.context ? ` · ${board.context}` : '');
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(geometry + N + E + G) where N = boxes and note lines, E = arrows, G = boundary groups (derived by reading the code)
+ * - Complexity: O(geometry + N log N + E + G) where N = boxes and note lines, E = arrows, G = boundary groups (derived by reading the code)
  * - Cyclomatic Complexity (CC): 14 measured; target <= 8, over budget
  * - Branch Coverage: 92.9% measured; target >= 90%
  * - CRAP Score: 14.1 measured; threshold <= 10, over budget
@@ -212,7 +212,9 @@ function renderBoard(board, opts = {}) {
   for (const e of geo.edges) inner += `<g class="ed" data-from="${esc(e.edge.from)}" data-to="${esc(e.edge.to)}">${arrowSvg(e, t)}</g>`;
   const notes = new Map();
   for (const nt of geo.notes) (notes.get(nt.of) || notes.set(nt.of, []).get(nt.of)).push(nt);
-  for (const n of board.nodes) {
+  // Tab and a screen reader take the boxes in this order: by column, then from the top (#607).
+  const inOrder = [...board.nodes].sort((a, b) => a.col - b.col || geo.boxes.get(a.id).y - geo.boxes.get(b.id).y);
+  for (const n of inOrder) {
     const g = geo.boxes.get(n.id);
     const tip = n.fullNotes && n.fullNotes.length ? `<title>${esc(n.fullNotes.join(' | '))}</title>` : '';
     const nt = opts.links && opts.links.get(originalOf(n)); // a repeat leads where its original leads
