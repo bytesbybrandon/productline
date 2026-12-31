@@ -79,6 +79,23 @@ test("on a phone the drawing is as high as its diagram, up to 70% of the window 
   expect((await page.locator(".mp-drawing").boundingBox())!.height).toBe(heights[1]);
 });
 
+test("on a phone a press right after typing reaches its button, although the drawing grows (#623)", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seed(page, [record("a", "")], "#project=a");
+  await expect(page.getByTestId("model-status")).toHaveAttribute("data-kind", "empty");
+  const high = async () => (await page.locator(".mp-drawing").boundingBox())!.height;
+  const before = await high();
+  await addArchitecture(page).hover();
+  await modelText(page).fill(billing);
+  await page.mouse.down();
+  await expect(board(page)).toBeVisible();
+  expect(await high()).toBe(before);
+  await page.mouse.up();
+  await expect(nodes(page).first()).toBeInViewport();
+  await hideSide(page, "Architecture");
+  expect(await high()).toBeGreaterThan(before + 100);
+});
+
 test.describe("with a finger", () => {
   test.use({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
 

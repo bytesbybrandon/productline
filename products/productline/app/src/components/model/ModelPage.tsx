@@ -86,6 +86,24 @@ function useMarked(lit: number[], text: string, textless: boolean, told: string)
   return [marked, (on: boolean) => setPressedIn(on ? text : null)] as const;
 }
 
+/**
+ * The drawing keeps its height while a press lasts. A press takes the focus from the text, which draws what was typed at once,
+ * and a button that then moves from under the pointer would miss the press (#623).
+ */
+function useHeldHeight() {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = ref.current!;
+    const off = new AbortController();
+    const on = { capture: true, signal: off.signal };
+    addEventListener("pointerdown", () => (el.style.height = `${el.getBoundingClientRect().height}px`), on);
+    // After the click, which follows in the same task.
+    for (const end of ["pointerup", "pointercancel", "contextmenu"]) addEventListener(end, () => setTimeout(() => (el.style.height = "")), on);
+    return () => off.abort();
+  }, []);
+  return ref;
+}
+
 interface Props {
   p: ProjectTab;
   v: ModelView;
@@ -115,6 +133,7 @@ export function ModelPage({ p, v, textless, overText, sideSwitch, underDrawing, 
   const Title = titled ? "h2" : "h1";
   const textId = useId();
   const editor = useRef<EditorHandle>(null);
+  const pane = useHeldHeight();
   const [split, saveSplit] = useChoice("split");
   const [drawing, retry] = useDrawing();
   const text = p.record.text;
@@ -219,7 +238,7 @@ export function ModelPage({ p, v, textless, overText, sideSwitch, underDrawing, 
         </div>
       </section>
       {!textless && <Edge value={percent} onChange={(n) => saveSplit(String(n))} controls="model" />}
-      <section aria-labelledby={`${textId}-title`} className="mp-drawing">
+      <section ref={pane} aria-labelledby={`${textId}-title`} className="mp-drawing">
         {overDrawing}
         <div className={sideSwitch ? "mp-head" : "sr-only"}>
           <Title id={`${textId}-title`} className="text-sm font-semibold">
