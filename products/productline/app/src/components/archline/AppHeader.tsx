@@ -131,7 +131,7 @@ export function AppHeader(p: Props) {
       <IconAction label={p.leftOpen ? "Hide design panel" : "Show design panel"} pressed={p.leftOpen} onClick={p.onToggleLeft}>
         <ListChecks className="h-4 w-4" />
       </IconAction>
-      <Link to="/" aria-label={p.homeLabel ?? "archline home"} className={cn("rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", p.projectBar && "home-link is-tight")}>
+      <Link to="/" aria-label={p.homeLabel ?? "archline home"} className="home-link is-tight rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <Logo name={p.wordmark} />
       </Link>
       {p.projectBar}
