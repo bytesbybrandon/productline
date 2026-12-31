@@ -95,12 +95,12 @@ test("one drag of a slider is one step of the project's undo, however long it is
   const radius = () => styleOf(page, "--t-card");
   const card = page.getByRole("slider", { name: "Corners, card", exact: true });
   await expect.poll(radius).toBe("8px");
-  await grab(page, card, 0.5);
+  await grab(page, card, 16);
   await expect.poll(radius).toBe("16px"); // the screens follow while it is held
   await page.waitForTimeout(2300); // longer than the pause that ends a run of typing
-  await slide(page, card, 0.75);
+  await slide(page, card, 24);
   await page.mouse.up();
-  await grab(page, card, 0.25);
+  await grab(page, card, 8);
   await page.mouse.up();
   await expect(card).toBeFocused();
   await expect(file(page)).toHaveValue(/"card": \{[^}]*"\$value": "8px"/);

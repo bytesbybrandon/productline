@@ -352,8 +352,8 @@ test("a slider names its group and its unit, and changes only its own value, onc
   await expect(text).toHaveValue(/"body-size": \{ "\$value": "17px" \}/);
   // One drag is one step of the browser's undo, and the text follows when it is let go.
   const before = await text.inputValue();
-  await grab(page, slider("Corners, card"), 0.5);
-  await slide(page, slider("Corners, card"), 0.25);
+  await grab(page, slider("Corners, card"), 16);
+  await slide(page, slider("Corners, card"), 8);
   await expect.poll(() => styleOf(page, "--t-card")).toBe("8px");
   await expect(text).toHaveValue(before);
   await page.mouse.up();
@@ -368,8 +368,8 @@ test("a slider that comes back to where it was leaves the text as the screens sh
   const text = tokensText(page);
   await text.fill('{ "color": { "accent": { "$value": "#123456" } } }');
   const card = page.getByRole("slider", { name: "Corners, card", exact: true });
-  await grab(page, card, 0.5);
-  await slide(page, card, 0.25);
+  await grab(page, card, 16);
+  await slide(page, card, 8);
   await page.mouse.up();
   await expect(text).toHaveValue(/"card": \{ "\$value": "8px" \}/);
   await text.fill(accent("#654321"));

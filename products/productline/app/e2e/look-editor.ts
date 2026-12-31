@@ -3,15 +3,25 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 export const title = (page: Page) => page.getByRole("heading", { name: "tokens.json" });
 
-/** Moves the mouse to `part` of a slider's way; the knob is 16 px wide. */
-export async function slide(page: Page, slider: Locator, part: number) {
+/** Moves the held slider to a value. Browsers draw the knob in different sizes, so the last pixels are found by looking. */
+export async function slide(page: Page, slider: Locator, to: number) {
   const at = (await slider.boundingBox())!;
-  await page.mouse.move(at.x + 8 + (at.width - 16) * part, at.y + at.height / 2, { steps: 4 });
+  const [min, max] = await slider.evaluate((el: HTMLInputElement) => [Number(el.min), Number(el.max)]);
+  let x = at.x + 8 + ((at.width - 16) * (to - min)) / (max - min);
+  for (let i = 0; i < 20; i++) {
+    await page.mouse.move(x, at.y + at.height / 2, { steps: 4 });
+    const now = Number(await slider.inputValue());
+    if (now === to) return;
+    x += Math.sign(to - now);
+  }
+  throw new Error(`the slider did not reach ${to}`);
 }
-export async function grab(page: Page, slider: Locator, part: number) {
+export async function grab(page: Page, slider: Locator, to: number) {
   await slider.scrollIntoViewIfNeeded();
-  await slide(page, slider, part);
+  const at = (await slider.boundingBox())!;
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
   await page.mouse.down();
+  await slide(page, slider, to);
 }
 
 const top = (at: Locator) => at.evaluate((el) => Math.round(el.getBoundingClientRect().top));
@@ -31,7 +41,7 @@ export function phoneEditor(open: (page: Page) => Promise<unknown>, press: strin
       const small = page.getByRole("slider", { name: "Text sizes, small", exact: true });
       const done = page.getByRole("button", { name: "Done" });
       const undo = page.getByRole("button", { name: "Undo changes" });
-      await grab(page, small, 0.9);
+      await grab(page, small, 1.2);
       await page.mouse.up();
       // Letting go moves nothing: the slider, the screen and the two buttons are where they were.
       for (const at of [small, done, undo]) await expect(at).toBeInViewport({ ratio: 1 });
