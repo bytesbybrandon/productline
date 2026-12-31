@@ -752,6 +752,24 @@ function placeUnusedWorkers(model, g, part) {
 }
 
 /**
+ * Declared events nothing uses yet: the first step of a model is its events (#493), so each gets a box after everything else, in written order, with no edges.
+ * They are no loose ends: pruneBoard keeps them.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(N + e log e) where N = boxes placed, e = events (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 2.0 measured; threshold <= 10
+ * - Caching: none
+ */
+function placeUnusedEvents(model, g, h, part) {
+  const own = [...model.events.values()].filter((e) => e.declared && !Model.isUsed(model, e.name) && (!part.context || e.declared.context === part.context));
+  let col = Math.max(g.end, ...[...g.nodes.values()].map((n) => n.col + 1));
+  for (const e of own.sort((a, b) => a.declared.line - b.declared.line)) triggerEvent(g, h, e.name, col++);
+}
+
+/**
  * The rest of the read models, once the policies have placed every event box: the arrow from each source that had no box before (369),
  * and the notes, which name the sources that have none.
  *
@@ -1118,6 +1136,7 @@ function layoutBoard(model, todo, part = model) {
   keepTogether(g, cmds);
   placeRepeats(g);
   placeUnusedWorkers(model, g, part);
+  placeUnusedEvents(model, g, h, part);
   for (const cmd of cmds) g.slices.push({ type: model.actorKind(cmd.actor) === 'external' ? 'translation' : 'state change', name: cmd.name, nodes: [...new Set(membersOf.get(cmd))] });
   const list = [...g.nodes.values()];
   const cols = Math.max(-1, ...list.map((n) => n.col)) + 1;
@@ -1181,7 +1200,7 @@ function pruneBoard(board, model) {
   const drop = unusedIds(model);
   if (drop.size === 0) return board;
   const feeds = new Set(board.edges.filter((e) => !drop.has(e.to)).flatMap((e) => [e.from, e.to]));
-  for (const n of board.nodes) if ((n.assumed || n.declared) && n.kind === 'event' && !feeds.has(n.id)) drop.add(n.id); // an outside event that only a loose end reads goes with it
+  for (const n of board.nodes) if ((n.assumed || n.declared) && n.kind === 'event' && !feeds.has(n.id) && Model.isUsed(model, n.label)) drop.add(n.id); // an outside event that only a loose end reads goes with it
   const nodes = board.nodes.filter((n) => !drop.has(n.id));
   const edges = board.edges.filter((e) => !drop.has(e.from) && !drop.has(e.to));
   const groups = board.groups.map((g) => ({ ...g, members: g.members.filter((id) => !drop.has(id)) })).filter((g) => g.members.length > 0);

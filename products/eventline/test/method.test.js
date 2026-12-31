@@ -141,12 +141,27 @@ test('an outside event that only a read model uses has a box just before it, and
 });
 
 test('a model without a box gives an empty board, in every format', () => {
-  for (const text of ['event sensor-read\n', 'actor guest\n']) {
-    assert.equal(board(text).cols, 0);
-    for (const format of ['svg', 'mermaid', 'dot']) assert.doesNotMatch(render(parse(text), 'eventmodel', format), /NaN|Infinity/, format);
-  }
-  const lanes = `context Sensors {\n  event sensor-read\n}\ncontext Rooms {\n  guest -> look()\n    --[default]--> [looked]\n}\n`;
+  const text = 'actor guest\n';
+  assert.equal(board(text).cols, 0);
+  for (const format of ['svg', 'mermaid', 'dot']) assert.doesNotMatch(render(parse(text), 'eventmodel', format), /NaN|Infinity/, format);
+  const lanes = `context Sensors {\n  actor guest\n}\ncontext Rooms {\n  guest -> look()\n    --[default]--> [looked]\n}\n`;
   assert.deepEqual(buildBoard(parse(lanes), { context: 'Sensors' }).nodes, []);
+});
+
+test('a list of events alone draws them in the order they are written, and they stay while the rest is written (#493)', () => {
+  const events = 'event room-added\nevent room-booked\nevent guest-checked-in\n';
+  const row = (b) => b.nodes.filter((n) => n.kind === 'event').sort((x, y) => x.col - y.col).map((n) => `${n.label} ${n.sub || 'recorded'}`);
+  const alone = board(events);
+  assert.deepEqual(row(alone), ['room-added declared', 'room-booked declared', 'guest-checked-in declared']);
+  assert.deepEqual(alone.edges, []);
+  for (const format of ['svg', 'mermaid', 'dot']) for (const name of ['room-added', 'room-booked', 'guest-checked-in']) assert.match(render(parse(events), 'eventmodel', format), new RegExp(name), format);
+  // The next step is a command. A read model nothing reads is a loose end; an event nobody uses yet is not.
+  const next = parse(`${events}guest -> book(roomId)${OUT}[room-booked { roomId }]\nreadmodel Loose(id) = [seen-elsewhere] => { id }\n`);
+  for (const showUnused of [true, false]) {
+    const b = buildBoard(next, { showUnused });
+    assert.deepEqual(row(b).filter((x) => !x.startsWith('seen-')), ['room-booked recorded', 'room-added declared', 'guest-checked-in declared']);
+    assert.equal(b.nodes.some((n) => n.id === 'view:Loose'), showUnused);
+  }
 });
 
 /* Given and then for a read model, as the seventh step of the workshop writes them. */
