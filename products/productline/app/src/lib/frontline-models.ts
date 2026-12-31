@@ -234,7 +234,7 @@ export function createModels(kit: Kit) {
     session.flush();
     if (session.state.id !== null) {
       if (!store.update(session.state.id, { name: to }).ok) said = "This browser could not keep the new name.";
-      session.storageChanged();
+      session.storageChanged(null);
     } else {
       // A starter is kept from its first name too.
       session.openDraft(session.state.text, to);
@@ -330,9 +330,9 @@ export function createModels(kit: Kit) {
     flush: () => session.flush(),
     setTokens, undoTokens,
     closeWrong: () => { wrong = null; changed(); },
-    /** Another tab wrote to storage. A model it deleted keeps its tokens here, for a save as new. */
-    elsewhere: () => {
-      session.storageChanged();
+    /** Another tab wrote this value to storage. A model it deleted keeps its tokens here, for a save as new. */
+    elsewhere: (written?: string | null) => {
+      session.storageChanged(written);
       const { id, status } = session.state;
       if (id === null || under !== id || status === "deleted") return;
       const theirs = kit.tokens.get(id);
