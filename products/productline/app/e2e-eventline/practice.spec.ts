@@ -83,6 +83,8 @@ for (const width of [1280, 390]) {
     await sure(page, "Finish");
     // The button that was pressed is gone, so the focus goes to the bar's title.
     await expect(bar(page).getByRole("heading")).toBeFocused();
+    // The page's own title comes first, and the model under it (#496).
+    expect(await page.getByRole("heading").evaluateAll((all) => all.slice(0, 2).map((h) => `${h.tagName} ${h.textContent!.trim().split(":")[0]}`))).toEqual(["H1 Practice", "H2 Model"]);
     await expect(modelText(page)).toHaveJSProperty("readOnly", true);
     await page.getByRole("checkbox", { name: needs[0].text }).check();
     await page.getByRole("checkbox", { name: needs[2].text }).check();

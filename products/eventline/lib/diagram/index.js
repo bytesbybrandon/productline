@@ -7,7 +7,7 @@ const { toMermaid, toDot } = require('./export');
 const { BUILDERS } = require('./system');
 const { buildTimeline } = require('./timeline');
 const { renderTimeline } = require('./timeline-svg');
-const { KINDS, FORMATS } = require('./kinds');
+const { KINDS, FORMATS, systemName } = require('./kinds');
 const { linkMap, sourceRanges } = require('./links');
 const { checkContext } = require('../summary');
 
@@ -28,6 +28,9 @@ function timeline(model, format, theme, opts) {
   return renderTimeline(buildTimeline(model, opts), { theme, links: opts.links ? resolveLinks(model, 'timeline', format, opts) : null });
 }
 
+/* The board is shared by every caller of buildBoard, so a caller's own name goes on a copy. */
+const named = (model, opts, board) => ({ ...board, title: systemName(model, opts, board.title) });
+
 /* Returns the diagram as text. Throws an Error with .code NO_CONTEXTS or NO_FLOWS when there is nothing to draw, and SVG_ONLY for the timeline in another format.
    opts.links turns on links between diagrams: each box that leads somewhere becomes a link, to <diagram>.<ext>#<box>
    beside the file (opts.linkBase prefixes that, opts.href replaces how a target becomes an address). */
@@ -47,7 +50,7 @@ function render(model, kind, format = 'svg', theme = 'light', opts = {}) {
   if (!FORMATS[format]) throw new Error(`Unknown format "${format}". Choose one of: ${Object.keys(FORMATS).join(', ')}`);
   checkContext(model, opts);
   if (kind === 'timeline') return timeline(model, format, theme, opts);
-  const diagram = kind === 'eventmodel' ? buildBoard(model, { showUnused: opts.showUnused !== false, profile: opts.profile, profiles: opts.profiles, extensions: opts.extensions, context: opts.context }) : BUILDERS[kind](model, opts);
+  const diagram = kind === 'eventmodel' ? named(model, opts, buildBoard(model, { showUnused: opts.showUnused !== false, profile: opts.profile, profiles: opts.profiles, extensions: opts.extensions, context: opts.context })) : BUILDERS[kind](model, opts);
   const links = opts.links ? resolveLinks(model, kind, format, opts) : null;
   if (format === 'svg') return (kind === 'eventmodel' ? renderBoard : renderGraph)(diagram, { theme, links, ranges: kind === 'eventmodel' ? null : sourceRanges(model, kind) });
   const graph = kind === 'eventmodel' ? boardToGraph(diagram) : diagram;

@@ -17,6 +17,7 @@ export interface Shown {
   html: string;
   drawn: Screen[];
   coverage: CoverageItem[];
+  /** The system's name; productline puts the project's there when the model has none (#476). */
   system: string | null;
   /** The parsed model, for the names the editor's completion offers. */
   model: unknown;

@@ -24,7 +24,7 @@ export function FindingMarks({ found }: { found: [line: number, severity: Severi
       {layer &&
         createPortal(
           found.map(([n, severity]) => (
-            <span key={n} className="me-found" data-testid="finding-mark" data-line={n} data-severity={severity} style={{ top: `calc(var(--me-pad) + ${n - 1} * var(--me-line))` }}>
+            <span key={n} className="me-found" data-testid="finding-mark" data-line={n} data-severity={severity} style={{ top: `calc(var(--me-pad) + ${n - 1} * 1lh)` }}>
               {GLYPH[severity]}
             </span>
           )),

@@ -1,7 +1,7 @@
 import { decodeDocument, decodeShare, encodeDocument, parse, webDocumentStore, type ArchDocument, type Result } from "@/lib/archline";
 import type { Stored, TabStore, Texts } from "@/lib/document-tab";
 import { putOtherTexts, readOtherTexts } from "@/lib/other-texts";
-import { keepRejected } from "@/lib/rejected-document";
+import { keepRejected, removeRejected } from "@/lib/rejected-document";
 import { reportError } from "@/lib/report-error";
 import { SHARE_PREFIX, shareHash } from "@/lib/share-link";
 import type { Notice } from "@/lib/notice";
@@ -77,6 +77,14 @@ export function removeOther(text: string, texts: string | null) {
   if (saved(store.remove(OTHER_KEY), "the other copy couldn't be deleted")) putOtherTexts(null);
 }
 
+/** Why the engine refuses a stored text, or null when it opens now. */
+export function refusalOf(raw: string): string | null {
+  const r = webDocumentStore(() => ({ getItem: () => raw }) as unknown as Storage, { parse }).load(STORAGE_KEY);
+  return r.ok ? null : r.error.message;
+}
+
+export const deleteRejected = (text: string) => removeRejected(STORAGE_KEY, text);
+
 export function shareHashFromLocation(): string | null {
   const hash = window.location.hash;
   return hash.startsWith(SHARE_PREFIX) ? hash.slice(SHARE_PREFIX.length) : null;
@@ -103,15 +111,8 @@ export function loadInitial(baseline: ArchDocument): InitialLoad {
   if (!storageAvailable) reportError(stored.error, "browser storage couldn't be read");
 
   let storedDoc: ArchDocument | undefined;
-  let storedNotice: Notice | undefined;
   if (stored.ok) storedDoc = stored.value ?? undefined;
-  else if (storageAvailable) {
-    keepRejected(STORAGE_KEY);
-    storedNotice = {
-      tone: "error",
-      message: `Your saved document couldn't be restored, so the baseline is shown. ${stored.error.message}`,
-    };
-  }
+  else if (storageAvailable) keepRejected(STORAGE_KEY); // the page says so for as long as that copy is there
 
   const hash = shareHashFromLocation();
   if (hash !== null) {
@@ -143,7 +144,7 @@ export function loadInitial(baseline: ArchDocument): InitialLoad {
   }
 
   if (storedDoc) return { doc: storedDoc, saved, shared: false, storageAvailable };
-  return { doc: baseline, saved, shared: false, notice: storedNotice, storageAvailable };
+  return { doc: baseline, saved, shared: false, storageAvailable };
 }
 
 export function shareUrl(doc: ArchDocument): string {

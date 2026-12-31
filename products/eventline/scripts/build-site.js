@@ -53,7 +53,7 @@ const SPLIT = new Map([
 const TIMELINE = new Map([[lib('diagram/timeline.js'), ['buildTimeline']], [lib('diagram/timeline-svg.js'), ['renderTimeline']]]);
 const KIND_NAMES = ['context', 'contextmap', 'flow'];
 /* The modules both files need, bundled once in site/eventline.js and published on window.eventline.modules. */
-const SHARED = ['summary.js', 'keywords.js', 'flows.js', 'model.js', 'diagram/svg.js', 'diagram/geometry.js'].map(lib);
+const SHARED = ['summary.js', 'keywords.js', 'flows.js', 'model.js', 'diagram/svg.js', 'diagram/geometry.js', 'diagram/kinds.js'].map(lib);
 const loadedFrom = (global) => `function loaded() { var d = window.${global}; if (d) return d; var e = new Error('The diagram file has not loaded yet.'); e.code = 'NOT_LOADED'; throw e; }`;
 const forward = (name) => `function () { return loaded().${name}.apply(null, arguments); }`;
 function splitStub(names, global = 'eventlineDiagrams') {

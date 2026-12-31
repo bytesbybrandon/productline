@@ -2,6 +2,7 @@
 
 const Model = require('../model');
 const { OUTSIDE } = require('../summary');
+const { systemName } = require('./kinds');
 
 /*
  * The timeline (#478): one column for each step, its slice's name on top, and one straight line down.
@@ -186,7 +187,7 @@ function buildTimeline(model, opts = {}) {
   const steps = slices.flatMap((g) => g.steps);
   placeOutside(model, steps);
   nameMissingReads(model, steps);
-  return { title: model.system ? model.system.name : 'Model', context: opts.context || null, slices, steps, nodes: steps.flatMap(nodesOf) };
+  return { title: systemName(model, opts), context: opts.context || null, slices, steps, nodes: steps.flatMap(nodesOf) };
 }
 
 module.exports = { buildTimeline };

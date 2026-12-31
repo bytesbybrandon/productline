@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import type { Run } from "@/lib/frontline-lines";
 import { hlLine } from "@/lib/model/highlight";
 
-const top = (line: number) => `calc(var(--me-pad) + ${line - 1} * var(--me-line))`;
+const top = (line: number) => `calc(var(--me-pad) + ${line - 1} * 1lh)`;
 
 /**
  * The mock's line numbers and marks (spec 081 FR-018, FR-019), in a layer under spec 074's editor, whose files stay as they are.
@@ -35,7 +35,7 @@ export function ModelLines({ text, count, runs, wrote }: { text: string; count: 
   return (
     <div ref={layer} className="lines" aria-hidden="true">
       <div ref={down}>
-        {runs.map((r) => <i key={r.from} className={`is-${r.mark}`} style={{ top: top(r.from), height: `calc(${r.to - r.from + 1} * var(--me-line))` }} />)}
+        {runs.map((r) => <i key={r.from} className={`is-${r.mark}`} style={{ top: top(r.from), height: `calc(${r.to - r.from + 1} * 1lh)` }} />)}
       </div>
       <div ref={both}>
         <pre className="no">{Array.from({ length: count }, (_, i) => i + 1).join("\n")}</pre>

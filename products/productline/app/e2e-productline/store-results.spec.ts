@@ -64,6 +64,12 @@ for (const [why, project, words] of [
     await expect(page.getByRole("button", { name: "Add Architecture" })).toHaveCount(0);
     await expect(page.locator("[data-node-id]")).toHaveCount(0);
 
+    await expect(page.getByTestId("notice-unreadable")).toContainText("Download it first if you want to keep it.");
+    const raw = await page.evaluate((k) => localStorage.getItem(k), `${MODEL_KEY}a`);
+    const file = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download the project" }).click();
+    expect(fs.readFileSync(await (await file).path(), "utf8")).toBe(raw);
+
     await page.getByRole("button", { name: "Discard the unreadable part" }).click();
     await page.getByRole("button", { name: "Cancel" }).click();
     expect((await stored(page, "a")).project).toEqual(project);
