@@ -52,7 +52,7 @@ test('the homepage links to the app and the sitemap lists it', () => {
 
 test('the top bar button and the footer open the app, and the section keeps its id', () => {
   assert.ok(html.includes('<a class="cta cta--bar" href="app/"><span><span class="cta__long">Open the </span>app</span></a>'), 'top bar button opens the app');
-  assert.match(read('site/site.css'), /@media \(max-width: 360px\) \{[^}]*\.cta__long \{/);
+  assert.match(read('site/site.css'), /@media \(max-width: 22\.5rem\) \{[^}]*\.cta__long \{/);
   const foot = html.match(/<footer class="pf-foot">[\s\S]*?<\/footer>/)[0];
   assert.ok(foot.includes('<a href="#play">Write one</a>'), 'footer links the section');
   assert.ok(foot.includes('<a href="app/">App</a>'), 'footer links the app');

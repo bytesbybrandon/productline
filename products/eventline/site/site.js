@@ -616,5 +616,25 @@
     $('.pf-board', model).tabIndex = 0;
   }
 
-  if (window.Frontstage) window.Frontstage.mount(document.body);
+  const stages = window.Frontstage && window.Frontstage.mount(document.body);
+
+  /* With large or widely spaced text a lens can be higher than the window. Then the two lenses follow each other and nothing is pinned. */
+  const premise = $('#premise');
+  const lenses = $$('.pf-lens__a, .pf-lens__b', premise);
+  function fitLenses() {
+    const [y, was] = [scrollY, premise.classList.contains('is-long')];
+    const part = [...lenses].reverse().concat($$('.scene')).find((el) => { // what the reader has before them
+      const { top, bottom } = el.getBoundingClientRect();
+      return top <= innerHeight / 2 && bottom > innerHeight / 2 && (el !== lensB || was || premise.getBoundingClientRect().bottom < innerHeight * 1.5);
+    });
+    const top = part && part.getBoundingClientRect().top;
+    premise.classList.remove('is-long');
+    const long = lenses.some((el) => el.scrollHeight > el.clientHeight);
+    premise.classList.toggle('is-long', long);
+    if (was !== long && stages) stages.layout();
+    const to = was !== long && part && y > 0 ? scrollY + part.getBoundingClientRect().top - top : y;
+    if (Math.abs(scrollY - to) > 1) scrollTo({ top: to, behavior: 'instant' });
+  }
+  const lensText = new ResizeObserver(fitLenses);
+  for (const el of [premise.firstElementChild, ...$$('h2, p, ol', premise)]) lensText.observe(el);
 })();
