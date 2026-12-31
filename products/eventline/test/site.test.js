@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { parse } = require('../lib/parser');
-const { summarize } = require('../lib/summary');
+const { summarize } = require('../lib/overview');
 const { render } = require('../lib/diagram');
 
 const root = path.join(__dirname, '..');
@@ -169,6 +169,21 @@ test('with site/diagrams.js loaded, every diagram, link and check is what lib/ g
   assert.equal(outcome(() => b.render(b.parse(read('examples/rate-limiter.dsl')), 'flow')), 'throws NO_FLOWS');
 });
 
+test('site/eventline.js leaves out only what the command line and the package use, and no page or browser module asks for it (#631)', () => {
+  const lib = require('../lib');
+  const b = browser(false).eventline;
+  const missing = Object.keys(lib).filter((name) => b[name] === undefined);
+  assert.deepEqual(missing.sort(), ['contextOf', 'contexts']);
+  // A module in the browser that took something from lib/overview.js would get undefined there.
+  const { bundles } = require('../scripts/build-site');
+  const inBrowser = new Set(Object.values(bundles()).flatMap((x) => x.bundled).filter((f) => f !== 'lib/index.js'));
+  assert.ok(inBrowser.has('lib/parser.js') && !inBrowser.has('lib/overview.js') && !inBrowser.has('lib/output.js'));
+  for (const f of inBrowser) assert.doesNotMatch(read(f), /require\('[./]*\/overview'\)/, f);
+  const scripts = ['site', 'site/app'].flatMap((dir) => fs.readdirSync(path.join(root, dir)).filter((f) => f.endsWith('.js')).map((f) => `${dir}/${f}`)).filter((f) => !['site/eventline.js', 'site/diagrams.js', 'site/timeline.js', 'site/format.js'].includes(f));
+  assert.ok(scripts.includes('site/playground.js') && scripts.includes('site/app/editor.js'));
+  for (const f of scripts) assert.doesNotMatch(read(f), new RegExp(`\\.(${missing.join('|')})\\(`), f);
+});
+
 test('site/diagrams.js holds its own modules and takes the shared ones from site/eventline.js (#196)', () => {
   const { bundles, SHARED } = require('../scripts/build-site');
   const b = bundles();
@@ -304,12 +319,9 @@ test('Fit width and Fit height stop at a readable size, and Fit width enlarges o
   assert.equal(fitScale('fit-height', pane, { w: 500, h: 288 }), 2, 'Fit height enlarges as before');
 });
 
-test('the contexts of a model are in site/eventline.js alone, and one context of every diagram draws once site/diagrams.js loads (#072)', () => {
+test('one context of the board draws with site/eventline.js alone, and of every diagram once site/diagrams.js loads (#072)', () => {
   const text = read('test/fixtures/context-view/shop.dsl');
-  const lib = require('../lib');
   const alone = browser(false).eventline;
-  assert.equal(JSON.stringify(alone.contexts(alone.parse(text))), JSON.stringify(lib.contexts(lib.parse(text))));
-  assert.equal(alone.contextOf(alone.parse(text), 'countStock'), 'Stock');
   assert.equal(alone.render(alone.parse(text), 'eventmodel', 'svg', 'dark', { context: 'Stock' }), render(parse(text), 'eventmodel', 'svg', 'dark', { context: 'Stock' }));
   const b = browser(true).eventline;
   for (const kind of ['context', 'contextmap']) {
