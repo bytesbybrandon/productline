@@ -222,6 +222,13 @@ function Unloaded({ onLoaded }: { onLoaded: () => void }) {
   );
 }
 
+/** In the drawing's place while there is none. `onLoaded` is there while the timeline's code is not. */
+function Undrawn({ behind, none, onStart, onLoaded }: { behind?: string | null; none?: string; onStart?: (text: string) => void; onLoaded?: () => void }) {
+  if (onLoaded) return <Unloaded onLoaded={onLoaded} />;
+  if (behind) return null;
+  return onStart ? <Start onStart={onStart} /> : <p className="mp-note text-sm text-muted-foreground">{none ?? "The drawing appears here."}</p>;
+}
+
 interface Asked {
   engine: DrawingEngine;
   model: Drawable | null;
@@ -310,9 +317,9 @@ interface Props {
  * # Performance & Risk Budget
  * - Tier: P2 (app view)
  * - Complexity: O(M) per new model or choice, where M = its size: the engine's render; O(1) otherwise
- * - Cyclomatic Complexity (CC): 15 measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 13 measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e drawing.spec.ts, drawing-tools.spec.ts and contexts.spec.ts reach each branch; target >= 70%
- * - CRAP Score: 15.0 at full coverage; threshold <= 25
+ * - CRAP Score: 13.0 at full coverage; threshold <= 25
  * - Caching: the drawing, on the model and the choices
  */
 export function ModelBoard({ engine, model, systemName, error, textless, marked, v, places, badges, onOpen, onFind, onDrawn, onPress, onStart }: Props) {
@@ -378,9 +385,7 @@ export function ModelBoard({ engine, model, systemName, error, textless, marked,
         <ContextOverview rows={rows} onOpen={onOpen} />
       ) : (
         <TabsContent value={kind} tabIndex={-1} className="mb-panel mt-0">
-          {unloaded ? (
-            <Unloaded onLoaded={onLoaded} />
-          ) : svg ? (
+          {svg ? (
             <BoardCanvas
               key={drawnAt}
               svg={svg}
@@ -398,7 +403,7 @@ export function ModelBoard({ engine, model, systemName, error, textless, marked,
               bar={<ZoomBar v={v} scale={scale} onZoom={zoomTo} />}
             />
           ) : (
-            !behind && (onStart ? <Start onStart={onStart} /> : <p className="mp-note text-sm text-muted-foreground">{none ?? "The drawing appears here."}</p>)
+            <Undrawn behind={behind} none={none} onStart={onStart} onLoaded={unloaded ? onLoaded : undefined} />
           )}
         </TabsContent>
       )}
