@@ -64,7 +64,7 @@ export function useModels(examples: Record<string, string>, exampleTokens: Recor
       if (models.atRisk()) e.preventDefault();
     };
     // A null key is the whole storage cleared.
-    const other = (e: StorageEvent) => { if (e.key === null || theirKey(e.key)) models.elsewhere(e.newValue); };
+    const other = (e: StorageEvent) => { if (e.key === null || theirKey(e.key)) models.elsewhere(e.newValue, e.key); };
     document.addEventListener("visibilitychange", hidden);
     addEventListener("pagehide", models.flush);
     addEventListener("beforeunload", leaving);

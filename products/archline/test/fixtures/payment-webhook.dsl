@@ -44,7 +44,7 @@ from [WebhookDedupView(stripeEventId) @eventual as dedup]
   ]
 
 // 3b. Dedup read model: has this webhook event already been captured?
-readmodel WebhookDedupView(stripeEventId) = [payment-captured(invoiceId)] => {
+readmodel WebhookDedupView(stripeEventId) = [payment-captured(stripeEventId)] => {
   seen
 } @arch.cache(bergcache, ttl=24h)
 

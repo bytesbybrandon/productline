@@ -1,44 +1,23 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "3a128142634fdbb53190babb14a32fd7f1887962e6c4822e30889b3841a17380",
-  "source_fingerprint": "231bc8cccffcf94787f99f3097cefe02a258366fc16b05f08ae085248be3e9af",
-  "checkpoint_hash": "dde1655c59c0e4ef0250a1fbb024625157a8cf9e5e4741159af21caf231adb5d",
+  "plan_hash": "41c4866f5b84155b780cecf8323da884e17f9a56f233ff6909472dbb188811dd",
+  "source_fingerprint": "a1c89e692eb834854998c6297da124ec001e9f234c6a76eea98161dfa214b670",
+  "checkpoint_hash": "69d46e3ddbae272340530b1f35d05c1f3e9422c7438a007df04a1b9be7b91713",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "specs/100-copy-for-your-ai/spec.md",
+      "path": "products/eventline/docs/LANGUAGE.md",
       "status": "completed",
-      "output_hash": "e5e8a680259364d55d7086d1d327a62acb1d1c4f9a6d66225abbe687574dc724"
+      "output_hash": "7e757d071ae64fa324e2388c4aa6218dc5a0e423eb68e534743d8ef412d30aa5"
     },
     {
       "id": "OP-002",
       "type": "edit",
-      "path": "products/productline/README.md",
+      "path": "products/eventline/docs/RULES.md",
       "status": "completed",
-      "output_hash": "c05e37f47c02170db8100cf412592b5f9672a3a165f3852b57fcdb064234af30"
-    },
-    {
-      "id": "OP-003",
-      "type": "edit",
-      "path": "products/eventline/README.md",
-      "status": "completed",
-      "output_hash": "85f5e0e308ff8767275b8f378a3c0d44bd92defa6ea7b6597b7cb5187d2ceb9f"
-    },
-    {
-      "id": "OP-004",
-      "type": "edit",
-      "path": "products/productline/app/landing/docs/index.html",
-      "status": "completed",
-      "output_hash": "c27cf0d811b7bc61be4b54ba033599d6020faad37a6f05032865af9285c669eb"
-    },
-    {
-      "id": "OP-005",
-      "type": "edit",
-      "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
-      "status": "completed",
-      "output_hash": "87e094cb70b4ac62d8653bb74a426b800eb68ff06e598e07d13f3efa736ef718"
+      "output_hash": "7edd3a1c1226646d2410fbcf339eef9cfe74d6c4f4f651d689428fedfcb2a593"
     }
   ]
 }

@@ -211,7 +211,7 @@ function Unloaded({ onLoaded }: { onLoaded: () => void }) {
     if (typeof timeline === "object") onLoaded();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timeline]);
-  if (timeline !== "failed") return <p role="status" className="mp-note text-sm text-muted-foreground">Loading the timeline.</p>;
+  if (timeline !== "failed") return <p role="status" data-coming className="mp-note text-sm text-muted-foreground">Loading the timeline.</p>;
   return (
     <div role="alert" className="mp-note text-sm">
       <p>The timeline did not load.</p>

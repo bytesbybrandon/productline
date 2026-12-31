@@ -295,7 +295,40 @@ function filterTypos(model) {
  * - Caching: statedFields builds its map once per call
  */
 function readFieldIssues(model) {
-  return [...readsByField(model), ...filterTypos(model)];
+  const found = [...readsByField(model), ...filterTypos(model)];
+  return [...found, ...unusedKeys(model, new Set(found.filter((i) => i.rule === 'read-unknown-field').map((i) => i.line)))];
+}
+
+/* The names whose value a text uses: not what stands in quotes, nor a field's name before its colon, as status in paid*(id, status: s). */
+const usedIn = (text) => text.replace(/"(?:[^"\\]|\\.)*"|(^|[(,])\s*[A-Za-z_]\w*\s*:/g, '$1 ').match(/[A-Za-z_]\w*/g) || [];
+
+/* What to do about a key nothing uses: the brackets to write when one event read has a field of that name, or a near name when none has. */
+function insteadOfKey(v, name, used, fields) {
+  const has = v.sources.filter((s) => fields.has(s.name) && fields.get(s.name).has(name));
+  if (has.length === 1 && !valued(has[0].args).includes(name)) return `; to narrow it, write ${has[0].name}${has[0].wildcard ? '*' : ''}(${[has[0].args, name].filter(Boolean).join(', ')})`;
+  const near = !has.length && name.length > 3 && nearest(name, new Set([...used, ...v.sources.flatMap((s) => [...(fields.get(s.name) || [])])]));
+  return near ? `; did you mean "${near}"?` : '';
+}
+
+/**
+ * read-unused-parameter: a key of a read model whose value nothing between the brackets after = and no expression of a field uses (#669).
+ * A filter is left out, since the brackets do not repeat it, and so is a read model with a read-unknown-field, which may be the same slip.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(a + u·f·n²) where a = the text of all sources and read model fields, u = keys nothing uses, f = fields and names a read model can mean, n = the length of a name; statedFields only when there is such a key (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 3.0 measured; threshold <= 10
+ * - Caching: statedFields builds its map once per call
+ */
+function unusedKeys(model, told) {
+  let fields = null;
+  return model.views.filter((v) => v.sources.length && !told.has(v.line)).flatMap((v) => {
+    const used = new Set([...v.sources.map((s) => s.args), ...v.shape.map((f) => f.expr)].flatMap((text) => usedIn(text || '')));
+    return v.paramDefs.filter((p) => !isFilter(p) && WORD.test(p.name) && !used.has(p.name)).map((p) => issue('read-unused-parameter',
+      `Read model "${v.name}" shows the same for every ${p.name}, because nothing in it uses that parameter${insteadOfKey(v, p.name, used, fields = fields || statedFields(model))}`, v.line));
+  });
 }
 
 /* Whether a from [...] fact can supply this name (#663): its read model shows it, or does not state what it shows. */

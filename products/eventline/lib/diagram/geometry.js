@@ -768,5 +768,4 @@ function boardGeometry(board) {
   }
 }
 
-module.exports = { boardGeometry, gridOf, routeEdges, assignTracks, polyline, noteLines, nodeSize, textW, sansW, textBox, noteW, outlineCrossings, inBracket, rectOf,
-  M, LABEL_W, TOP, BOX_H, DOWN_X, LABEL_X, TREE_NOTE, TRACK, EDGE, LABELLED, PAD, SIZE };
+module.exports = { boardGeometry, gridOf, routeEdges, noteLines, nodeSize, textW }; // gridOf, routeEdges and noteLines for tests

@@ -134,6 +134,7 @@ An `@accept` for a namespace that is not loaded is counted in `unchecked-namespa
 | [`dependency-cycle`](#dependency-cycle) | eventline | core | core | info | order |
 | [`event-contract-mismatch`](#event-contract-mismatch) | eventline | core | core | warn | fields |
 | [`read-unknown-field`](#read-unknown-field) | eventline | core | core | warn | fields |
+| [`read-unused-parameter`](#read-unused-parameter) | eventline | core | core | info | fields |
 | [`read-unknown-event`](#read-unknown-event) | eventline | core | core | warn | references |
 | [`unread-event`](#unread-event) | eventline | core | core | warn | references |
 | [`unknown-annotation`](#unknown-annotation) | eventline | core | core | warn | references |
@@ -1692,6 +1693,36 @@ user -> pay(id, status)
   --[default]--> [paid { id, status }]
 
 readmodel OpenPayments(id) = [paid*(id, status: "open")] => { id }
+```
+
+### read-unused-parameter
+
+**A read model has a parameter that nothing in it uses.**
+Severity: info.
+Category: fields.
+
+A parameter such as customerId says which list is read.
+When it stands neither between the brackets after = nor in a count(...), sum(...) or other expression of a field, the read model shows the same for every value.
+A filter, such as status? or amount: range, is not checked.
+
+How to fix it: Write the parameter between the brackets of an event that has it, make it a filter with ?, or take it out.
+
+Instead of:
+
+```text
+user -> order(orderId, customerId)
+  --[default]--> [ordered { orderId, customerId }]
+
+readmodel Orders(customerId) = [ordered*] => { orderId }
+```
+
+write:
+
+```text
+user -> order(orderId, customerId)
+  --[default]--> [ordered { orderId, customerId }]
+
+readmodel Orders(customerId) = [ordered*(customerId)] => { orderId }
 ```
 
 ### read-unknown-event

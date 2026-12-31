@@ -147,8 +147,8 @@ test("scenario 5: a sender without an actor line is found, and its box is select
 });
 
 test("scenario 5: a boundary flashes, a worker is a name, and one that is not drawn says so", async ({ page }) => {
-  // Admin sends the command in this text, so the worker has a box of its own.
-  await open(page, billing.replace("context Billing {", "context Billing {\n  event unused { id }").replace("reminder-sender -> sendReminder(accountId: id)", "Admin -> sendReminder(accountId: id)"));
+  // Admin sends the command in this text, so the worker has a box of its own. An event that a command only checks has none.
+  await open(page, billing.replace("context Billing {", "context Billing {\n  event audited { id }\n  Admin -> closeBooks(id)\n    on [audited(id)]\n    --[default]--> [books-closed { id }]").replace("reminder-sender -> sendReminder(accountId: id)", "Admin -> sendReminder(accountId: id)"));
   await finder(page).fill("Invoice");
   await names(page).getByText("Invoice", { exact: true }).click();
   const parts = board(page).locator('.gp[data-id="bnd:Invoice"]');
@@ -157,9 +157,9 @@ test("scenario 5: a boundary flashes, a worker is a name, and one that is not dr
   await finder(page).fill("reminder-sender");
   await finder(page).press("Enter");
   await expect.poll(() => selected(page)).toEqual(["pol:reminder-sender"]);
-  await finder(page).fill("unused");
+  await finder(page).fill("audited");
   await finder(page).press("Enter");
-  await expect(told(page)).toHaveText("unused is in the text, but not in this drawing.");
+  await expect(told(page)).toHaveText("audited is in the text, but not in this drawing.");
 });
 
 test("scenario 6: the caret goes to another context's drawing, and typing does not", async ({ page }) => {
@@ -269,7 +269,7 @@ test("a context of the large model is drawn within 100 ms of the press", async (
 // Issue 572: on a phone a context could open on an empty corner of its drawing.
 test("on a phone every context opens with a whole box in sight, and one that has it anyway starts at the corner", async ({ page }) => {
   test.slow();
-  await page.setViewportSize({ width: 390, height: 800 });
+  await page.setViewportSize({ width: 390, height: 600 }); // a higher window gives the drawing the room to show a box anyway (#623)
   await open(page, large);
   const opened = async () => {
     await expect(board(page).locator(".nd").first()).toBeAttached();
