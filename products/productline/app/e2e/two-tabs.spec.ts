@@ -238,7 +238,6 @@ test("a document saved before revisions opens unchanged and unwritten; exports a
   await page.getByRole("button", { name: "Share link" }).click();
   await expect(page.getByText("Share link copied", { exact: true })).toBeVisible();
   const url = await page.evaluate(() => navigator.clipboard.readText());
-  await expect(page.getByTestId("announcer")).toContainText("copied");
   const blob = page.waitForEvent("download");
   await page.getByRole("button", { name: "Document menu" }).click();
   await page.getByRole("menuitem", { name: /Export JSON/ }).click();
@@ -268,7 +267,7 @@ test("a full browser: nothing stored is replaced, and the work waits while the v
     };
   });
   await zones(page, "2");
-  await expect(page.getByTestId("announcer")).toContainText("Couldn't save to browser storage");
+  await expect(page.locator("[data-sonner-toast]")).toContainText("Couldn't save to browser storage");
   await stay(page);
   await page.getByRole("link", { name: "archline home" }).click();
   await expect(page.getByTestId("live-drawing")).toBeVisible();

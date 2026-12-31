@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
 import { ChevronDown, Map as MapIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { keepFocus } from "@/lib/keep-focus";
 import type { Point, View } from "@/lib/archline";
 import { NODE_H, NODE_W, type Rect } from "@/lib/layout";
 import { cn } from "@/lib/utils";
@@ -55,7 +56,7 @@ export function Minimap({ visible, nodes, positions, edges, box, containerRef, s
         variant="outline"
         size="icon"
         className="h-9 w-9 rounded-xl bg-card/95 shadow-sm [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
-        onClick={() => setOpen(true)}
+        onClick={() => keepFocus(() => setOpen(true), '[aria-label="Hide minimap"]')}
         aria-label="Show minimap"
         title="Show minimap"
       >
@@ -102,7 +103,7 @@ export function Minimap({ visible, nodes, positions, edges, box, containerRef, s
           variant="ghost"
           size="icon"
           className="h-6 w-6 rounded-lg [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9"
-          onClick={() => setOpen(false)}
+          onClick={() => keepFocus(() => setOpen(false), '[aria-label="Show minimap"]')}
           aria-label="Hide minimap"
           title="Hide minimap"
         >

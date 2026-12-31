@@ -65,6 +65,7 @@ export function SideDrawer({ side, label, open, onClose, children }: Props) {
         aria-orientation="vertical"
         aria-label={`Resize ${label}`}
         aria-valuenow={width}
+        aria-valuetext={`${Math.round(width * remInPx())} pixels wide`}
         aria-valuemin={DRAWER_MIN}
         aria-valuemax={DRAWER_MAX}
         tabIndex={0}

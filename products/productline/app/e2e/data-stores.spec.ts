@@ -78,5 +78,5 @@ test("an @arch annotation archline can't read is reported with its line", async 
   await page.goto("./app");
   await page.getByRole("tab", { name: "Model" }).click();
   await page.getByTestId("eventline-text").fill(ORDERS.join("\n").replace("@arch.shard(orderId)", "@arch.shard(customerId)"));
-  await expect(page.getByRole("alert")).toContainText("Write @arch.shard(field), with one of the boundary's parameters (orderId) (line 2)");
+  await expect(page.getByTestId("import-error")).toContainText("Write @arch.shard(field), with one of the boundary's parameters (orderId) (line 2)");
 });

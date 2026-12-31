@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, Crosshair, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { KIND_LABELS, type Reason, type View } from "@/lib/archline";
+import { afterStatement, kindWords, representedBy } from "@/lib/node-words";
 import { kindIcon } from "./KindIcon";
 import { cn } from "@/lib/utils";
 
@@ -53,7 +54,7 @@ export function TracePanel({ view, selectedNodeId, selectedRef, tracedIds, added
               <KindBadge kind={node.kind} />
               <div className="min-w-0">
                 <p className="break-words font-mono text-sm font-semibold">{node.label}</p>
-                <p className="text-xs text-muted-foreground">{node.detail ?? KIND_LABELS[node.kind] ?? node.kind}</p>
+                <p className="text-xs text-muted-foreground">{kindWords(node)}</p>
               </div>
             </div>
 
@@ -69,6 +70,7 @@ export function TracePanel({ view, selectedNodeId, selectedRef, tracedIds, added
                       <span>
                         <span className="text-muted-foreground">{e.pull ? "pulled by" : "pushes to"} </span>
                         <span className="font-medium">{labelOf(e.to)}</span>
+                        <span className="sr-only">: </span>
                         <span className="ml-1 break-words font-mono text-muted-foreground">{e.label}</span>
                         <Guards guards={e.guards} />
                       </span>
@@ -80,6 +82,7 @@ export function TracePanel({ view, selectedNodeId, selectedRef, tracedIds, added
                       <span>
                         <span className="text-muted-foreground">{e.pull ? "pulls from" : "pushed by"} </span>
                         <span className="font-medium">{labelOf(e.from)}</span>
+                        <span className="sr-only">: </span>
                         <span className="ml-1 break-words font-mono text-muted-foreground">{e.label}</span>
                         <Guards guards={e.guards} />
                       </span>
@@ -92,9 +95,9 @@ export function TracePanel({ view, selectedNodeId, selectedRef, tracedIds, added
         )}
 
         {selectedRef && (
-          <p className="rounded-xl border border-trace/40 bg-trace-bg px-3 py-2 text-sm text-trace" role="status" data-testid="ref-status">
-            <span className="font-mono font-semibold">{selectedRef}</span> is represented by {tracedIds.size} node
-            {tracedIds.size === 1 ? "" : "s"}, highlighted below and in the diagram.
+          <p className="rounded-xl border border-trace/40 bg-trace-bg px-3 py-2 text-sm text-trace" data-testid="ref-status">
+            <span className="font-mono font-semibold">{selectedRef}</span>
+            {representedBy(tracedIds.size)}
           </p>
         )}
       </section>
@@ -114,6 +117,7 @@ export function TracePanel({ view, selectedNodeId, selectedRef, tracedIds, added
                 <button
                   type="button"
                   aria-pressed={selected}
+                  data-listed={n.id}
                   onClick={() => onSelectNode(selected ? null : n.id)}
                   className={cn(
                     "flex w-full items-center gap-2.5 rounded-xl border border-transparent px-2.5 py-2 text-left text-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -188,7 +192,8 @@ function StandsFor({ node, selectedRef, onSelectRef, onSelectLine, linked }: { n
 }
 
 /** One reason in a sentence. Its statement opens the architecture text at its line. */
-function Because({ reason: { why, statement, line, more, note }, onSelectLine, linked }: { reason: Reason } & Pick<Props, "onSelectLine" | "linked">) {
+function Because({ reason, onSelectLine, linked }: { reason: Reason } & Pick<Props, "onSelectLine" | "linked">) {
+  const { why, statement, line } = reason;
   const code = <span className="break-words font-mono text-foreground">{statement}</span>;
   return (
     <p className="text-xs text-muted-foreground">
@@ -207,10 +212,7 @@ function Because({ reason: { why, statement, line, more, note }, onSelectLine, l
         ) : (
           code
         ))}
-      {line && `, line ${line}`}
-      {more && `, and ${more} more ${more === 1 ? "line" : "lines"}`}
-      {note && `: ${note}`}
-      {!why.endsWith(".") && "."}
+      {afterStatement(reason)}
     </p>
   );
 }
