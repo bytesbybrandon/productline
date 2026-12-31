@@ -13,30 +13,32 @@ The compressed JavaScript each route loads, counted by `scripts/check-route-weig
 
 | Build | Route | Kind | Ceiling | Measured 2026-12-30 |
 |---|---|---|---|---|
-| archline | `/` | public page | 200 kB | 172.86 kB |
+| archline | `/` | public page | 200 kB | 172.87 kB |
 | archline | `/docs/<slug>` | public page | 200 kB | 186.95 kB |
 | archline | `/app` | tool page | 285 kB | 279.70 kB |
-| archline | "Copy for your AI": the dialog, the tasks and the guide, loaded on the press | chunk | 12 kB | 9.05 kB |
-| productline | `/` | tool page | 285 kB | 245.29 kB |
+| archline | "Copy for your AI": the dialog, the tasks and the guide, loaded on the press | chunk | 12 kB | 9.37 kB |
+| productline | `/` | tool page | 285 kB | 245.40 kB |
 | productline | completion, loaded after `/` with the drawing | chunk | 14 kB | 10.72 kB |
-| productline | the drawing with the Context row, loaded after `/` | chunk | 80 kB | 76.95 kB |
-| productline | the timeline, loaded when it is first drawn | chunk | 6 kB | 5.14 kB |
-| productline | Screens, loaded when that side opens | chunk | 55 kB | 53.53 kB |
+| productline | the drawing with the Context row, loaded after `/` | chunk | 80 kB | 76.94 kB |
+| productline | the timeline, loaded when it is first drawn | chunk | 6 kB | 5.15 kB |
+| productline | Screens, loaded when that side opens | chunk | 55 kB | 53.54 kB |
 | productline | Architecture, loaded after `/` | chunk | 65 kB | 61.23 kB |
 | productline | frontline's engine for a name's screen, loaded at the first chosen name that can be on one, while Screens is on | chunk | 25 kB | 21.61 kB |
 | productline | the code for files, loaded when one is opened, dropped or downloaded | chunk | 5 kB | 4.45 kB |
-| productline | "Copy for your AI": the dialog, the tasks and the guide, loaded on the press | chunk | 12 kB | 11.46 kB |
-| eventline's own app | `/` | tool page | 245 kB | 238.45 kB |
+| productline | "Use your AI": the dialog, the tasks and the guide, loaded on the press | chunk | 12 kB | 11.92 kB |
+| productline | "Paste the answer", loaded when it is opened in that dialog | chunk | 8 kB | 7.64 kB |
+| eventline's own app | `/` | tool page | 245 kB | 238.57 kB |
 | eventline's own app | completion, loaded after `/` with the drawing | chunk | 14 kB | 10.72 kB |
 | eventline's own app | the drawing with the Context row, loaded after `/` | chunk | 80 kB | 71.73 kB |
 | eventline's own app | the timeline, loaded when it is first drawn | chunk | 6 kB | 5.13 kB |
 | eventline's own app | the code for files, loaded when one is opened, dropped or downloaded | chunk | 5 kB | 4.51 kB |
 | eventline's own app | practice with its prompts, loaded when the list or an attempt opens | chunk | 8 kB | 7.38 kB |
-| eventline's own app | "Copy for your AI": the dialog, the tasks and the guide, loaded on the press | chunk | 12 kB | 8.82 kB |
+| eventline's own app | "Use your AI": the dialog, the tasks and the guide, loaded on the press | chunk | 12 kB | 9.35 kB |
+| eventline's own app | "Paste the answer", loaded when it is opened in that dialog | chunk | 8 kB | 7.63 kB |
 | frontline | `/` | public page | 200 kB | 185.77 kB |
 | frontline | `/docs` | public page | 200 kB | 189.85 kB |
 | frontline | `/app` | tool page | 285 kB | 234.65 kB |
-| frontline | "Copy for your AI": the dialog, the tasks and the guide, loaded on the press | chunk | 26 kB | 24.60 kB |
+| frontline | "Copy for your AI": the dialog, the tasks and the guide, loaded on the press | chunk | 26 kB | 24.92 kB |
 | the landing page | `/` | public page without an engine | 10 kB | 3.74 kB |
 | the landing page | the Room, loaded when its place is about to be seen | chunk | 15 kB | 4.68 kB |
 | productline's docs | `/docs/` | public page without an engine | 10 kB | 2.34 kB |
@@ -49,7 +51,7 @@ productline's landing page and its docs load no engine and no framework, so thei
 The drawing is the pane beside the Model's text, the list of what the checks find, and eventline's engine; `/` works without it, and its limit is its own (spec 078 FR-004).
 The builds leave out the `why` and `example` of eventline's rules, which no page shows: "why" links to the docs site.
 Completion is the editor's suggestions, their sentences and frontline's annotations.
-productline fetches it soon after the page, together with the drawing, so the split saves nothing in total: the two add 87.7 kB to the 245.29 kB of `/`.
+productline fetches it soon after the page, together with the drawing, so the split saves nothing in total: the two add 87.7 kB to the 245.40 kB of `/`.
 frontline's `/app` fetches completion when its editor first gets the focus, so its row leaves out those 10.72 kB.
 Screens is frontline's engine and the parts of its page, and the build fails when `/` would load any of them at first.
 Practice leaves out the reference models, each a file of its own that loads when a person asks for it after Finish.

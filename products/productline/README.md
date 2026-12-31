@@ -44,7 +44,8 @@ Its parts are frontline's own, loaded when the side opens.
 The diagram follows the text 140 ms after the last key, and a half-typed line keeps the last good diagram with a note that it is behind.
 A build check fails a build when it holds another's modules, and productline never writes the keys archline's app saves.
 [Spec 071](../../specs/071-productline-app-shell/spec.md), [spec 078](../../specs/078-productline-model-diagrams/spec.md) and [spec 086](../../specs/086-productline-screens/spec.md) give the details.
-"Copy for your AI" copies the model with a task, what the checks found and a short guide to the language, for a person to paste into the AI they use; nothing is sent anywhere.
+"Use your AI" copies the model with a task, what the checks found and a short guide to the language, for a person to paste into the AI they use; nothing is sent anywhere.
+"Paste the answer" in the same dialog finds the model in the reply, and shows what would change and what would be lost before anything does.
 The guide and its parts are Markdown files in `app/src/copy/`, and a test runs their examples through the three engines.
 [Spec 100](../../specs/100-copy-for-your-ai/spec.md) gives the details.
 
