@@ -40,6 +40,7 @@ import { START, type Profile } from "@/lib/model/findings";
 import type { Shown } from "@/lib/model/contexts-view";
 import type { Diagram } from "@/lib/model/board-view";
 import { headOf, readLinkView, withSide, writeLinkView, type LinkView } from "@/lib/model/link-view";
+import { tooLarge, type Large } from "@/lib/model/too-large";
 import { STARTER } from "@/lib/model/starter";
 import { ATTEMPTS, BIG_LINKS, LAST_NOTED, MODEL_ONLY, NEWER, THING, WHY_PRACTICE } from "@/lib/words";
 
@@ -127,6 +128,8 @@ interface Tab {
   biggerPage: string | null;
   /** What was on screen when it was last downloaded: leaving that loses nothing. */
   downloaded: ProjectRecord | Draft | null;
+  /** The size of a text that is not read, drawn or put into the editor before the person says so (#401). */
+  large: Large | null;
   /** This tab's version from before one of its own writes brought in a text of another tab whose event is still to come. */
   ahead: ProjectRecord | null;
 }
@@ -230,6 +233,9 @@ const broughtBy = (heard: ProjectRecord | null, mine: ProjectRecord, stored: Pro
 const lastRead = (t: Tab) => t.ahead ?? t.base!;
 /** After a clash nothing was undone, so the version to choose against the other tab's is the one on screen. */
 const heldBy = (r: Failure, t: Tab, to: ProjectRecord) => (r.reason === "conflict" ? t.record : to);
+/** What stands for a project during a visit; a draft has only its text. */
+const keyOf = (r: ProjectRecord | Draft) => r.id ?? r.text;
+const askedAbout = (r: ProjectRecord | Draft, anyway: Set<string>) => (anyway.has(keyOf(r)) ? null : tooLarge(r.text));
 const DRAFT = "#draft";
 /** The checks a project opens with: during an attempt only the language's, so that no hint helps (spec 099, practice). */
 const startOf = (r: ProjectRecord | Draft): Profile => (attemptIn(r) === "active" ? "core" : START);
@@ -324,6 +330,13 @@ export function useProject() {
   // The tokens editor while it is open: `sure` asks before a text in it that is not applied is lost, and `drop` lets that text go.
   const waits = useRef<{ sure: () => boolean; drop: () => void } | null>(null);
   const sure = useCallback(() => waits.current?.sure() ?? true, []);
+  // What the person opened although it is large, since the page loaded.
+  const anyway = useRef(new Set<string>());
+  /** Whether to ask after a change that is not typed: one from a text of a usual size to a large one. */
+  const askedAfter = (from: ProjectRecord | Draft, to: ProjectRecord | Draft) => {
+    const large = askedAbout(to, anyway.current);
+    return large && tooLarge(from.text) ? tab.current!.large : large;
+  };
   // The last thing that did not happen because nothing can be saved; a new one each time, so that every press is answered.
   const [stopped, setStopped] = useState<{ what: string; why: string } | null>(null);
 
@@ -344,6 +357,8 @@ export function useProject() {
     if (redrawTimer.current) clearTimeout(redrawTimer.current);
     redrawTimer.current = null;
     t.behind = null;
+    // Not empty, so that the menu's actions stay on.
+    if (t.large) return void (t.status = { kind: "ok", message: "" });
     t.status = statusOf(t.record.text, cachedParse);
     if (t.status.model) {
       t.names = t.status.model;
@@ -450,6 +465,7 @@ export function useProject() {
         linked: false,
         biggerPage: null,
         downloaded: null,
+        large: askedAbout(record, anyway.current),
         ahead: null,
       };
       if (saved(record)) store.setMeta({ last: record.id });
@@ -459,6 +475,17 @@ export function useProject() {
     },
     [newHistory, redraw],
   );
+
+  /** Opens a large project after all; it is asked about again on the next visit. */
+  const openLarge = useCallback(() => {
+    const t = tab.current!;
+    anyway.current.add(keyOf(t.record));
+    t.large = null;
+    focus.current = true;
+    redraw();
+    t.savedArch = t.goodArch;
+    sync();
+  }, [redraw, sync]);
 
   // FR-020: the project #project= names, else the last one opened here, else a new one.
   const open = useCallback(
@@ -639,14 +666,32 @@ export function useProject() {
     [flushFirst, ensureSaved, adopt, fail, stop, sync],
   );
 
-  // A correction from the Screens side: a step of its own, whatever was typed just before it (spec 086 FR-013).
+  /** Another text for the model: a step of its own, whatever was typed just before it. A name that follows the text goes on following it. */
+  const replaceText = useCallback(
+    (text: string, what: string) => change((c) => ({ ...c, text, name: c.name === modelName(c.text) ? modelName(text) : c.name }), what)?.ok === true,
+    [change],
+  );
+  // A correction from the Screens side (spec 086 FR-013).
   const correct = useCallback(
     (text: string) => {
       const { fixed, record } = tab.current!;
-      const r = change((c) => ({ ...c, text, name: c.name === modelName(c.text) ? modelName(text) : c.name }), "The correction was not made");
-      if (r?.ok) tab.current!.fixed = [...fixed, record.text];
+      if (replaceText(text, "The correction was not made")) tab.current!.fixed = [...fixed, record.text];
     },
-    [change],
+    [replaceText],
+  );
+  /** The answer of an AI, once the person takes it (spec 100). */
+  const takeAnswer = useCallback(
+    (text: string) => {
+      const t = tab.current!;
+      const was = t.large;
+      t.large = askedAfter(t.record, { ...t.record, text });
+      const taken = replaceText(text, "The answer was not taken");
+      if (!taken) t.large = was;
+      if (t.large) focus.current = true;
+      sync();
+      return taken;
+    },
+    [replaceText, sync],
   );
 
   // Shows a side of the open project, one press of Back from the side before it (spec 078 FR-035, FR-036).
@@ -758,6 +803,7 @@ export function useProject() {
       t.redoable += which === "undo" ? 1 : -1;
       t.fixed = which === "undo" ? t.fixed.slice(0, -1) : [];
       t.goodArch = null;
+      t.large = askedAfter(pair[0], r.record);
       adopt(r.record, pair[1]);
       reveal(pair);
       sync();
@@ -1148,6 +1194,9 @@ export function useProject() {
     parse: cachedParse,
     fixed: t.fixed,
     correct,
+    takeAnswer,
+    large: t.large,
+    openLarge,
     serial: t.serial,
     fromLink: !!t.link,
     opensAt: t.opensAt,

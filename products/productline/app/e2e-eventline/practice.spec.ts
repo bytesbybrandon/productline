@@ -418,12 +418,19 @@ test("an attempt is checked for language only, then by Event Modeling; a set cho
 });
 
 for (const [state, change, there] of [["running", {}, 0], ["paused", paused, 0], ["finished", finished, 1]] as const) {
-  test(`spec 100 FR-002: "Copy for your AI" is ${there ? "there again" : "not there"} in an attempt that is ${state}`, async ({ page }) => {
+  test(`spec 100 FR-002: "Use your AI" is ${there ? "there again" : "not there"} in an attempt that is ${state}`, async ({ page }) => {
     const all = kept(change);
-    const entry = page.getByRole("menuitem", { name: "Copy for your AI" });
+    const entry = page.getByRole("menuitem", { name: "Use your AI" });
     await visit(page, all, `#project=${idsOf(all)[0]}`);
     await expect(bar(page)).toBeVisible();
-    await expect(button(page, "Copy for your AI")).toHaveCount(there);
+    await expect(button(page, "Use your AI")).toHaveCount(there);
+    if (there) {
+      // Its text cannot be edited, so no answer can be taken.
+      await button(page, "Use your AI").click();
+      await expect(page.getByTestId("copy-dialog")).toContainText("In the copy:");
+      await expect(button(page, "Paste the answer")).toHaveCount(0);
+      await page.keyboard.press("Escape");
+    }
     await page.setViewportSize({ width: 390, height: 844 });
     await openProjects(page);
     await expect(entry).toHaveCount(there);
@@ -438,11 +445,17 @@ test("spec 100: an ordinary model of eventline's app is copied with its hints an
   await (await openProjects(page)).getByRole("menuitem", { name: /^Open Billing/ }).click();
   await page.waitForLoadState("networkidle");
   page.on("request", (r) => asked.push(r.url()));
-  await button(page, "Copy for your AI").click();
+  await button(page, "Use your AI").click();
   const dialog = page.getByTestId("copy-dialog");
   await expect(dialog).toContainText("your model, what the checks found (3 hints) and a short guide to the language");
   await dialog.getByRole("button", { name: "Copy", exact: true }).click();
-  await expect(toasts(page).first()).toContainText("Copied for your AI.");
+  await expect(dialog).toContainText("Copied. Paste it into the AI you use, and come back here with its answer.");
+  await dialog.getByRole("textbox", { name: "The answer" }).fill(`\`\`\`\n${billing.replace("openInvoice", "startInvoice")}\`\`\``);
+  await dialog.getByRole("button", { name: "Read the answer" }).click();
+  await expect(dialog).toContainText("the command openInvoice");
+  await dialog.getByRole("button", { name: "Take it" }).click();
+  await expect(toasts(page).first()).toContainText("The answer is in your model.");
+  await expect(modelText(page)).toHaveValue(/startInvoice/);
   expect(asked.some((u) => u.includes("CopyDialog"))).toBe(true);
   expect(asked.filter((u) => !u.startsWith(new URL("assets/", baseURL).href))).toEqual([]);
 });

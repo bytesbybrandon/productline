@@ -270,7 +270,8 @@
      "from": "evt:username-claimed",
      "to": "cmd:claimUsername",
      "kind": "decides",
-     "label": "*"
+     "label": "",
+     "starred": "*"
     }
    ],
    "slices": [

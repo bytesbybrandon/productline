@@ -106,7 +106,7 @@ function Waiting({ p, v, files, held, failed, onRetry }: ArchitectureProps & { h
             <div className="mt-3 min-h-[2.3125rem] shrink-0 px-4 md:mt-0 md:min-h-10 md:pt-3 lg:hidden">{says}</div>
             <div className="min-h-0 flex-1 overflow-y-auto">
               <div className="flex min-h-full flex-col p-4">
-                <CopyButton p={p} v={v} className="mb-2 self-start" />
+                <CopyButton className="mb-2 self-start" />
                 <ModelPanel p={p} className="model-panel-fill" />
               </div>
             </div>

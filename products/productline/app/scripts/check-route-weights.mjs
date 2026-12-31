@@ -4,9 +4,10 @@
 import fs from "node:fs";
 import { gzipSync } from "node:zlib";
 
-// 200 kB for a public page; /app, the workspace, has its own 285 kB, about 10% over what it loads today (260 kB).
+// 200 kB for a public page; a workspace has its own: 285 kB, and 282 kB for archline's /app since its unused message list went (#629).
 const CEILING = 200_000;
 const APP_CEILING = 285_000;
+const ARCHLINE_APP_CEILING = 282_000;
 // eventline's app: productline's Model side alone (spec 099).
 const EVENTLINE_CEILING = 245_000;
 // What productline's page loads after itself for the drawing: the drawing pane and eventline's engine (spec 078 FR-004).
@@ -37,6 +38,9 @@ const PRACTICE_CEILING = 8_000;
 // "Copy for your AI": its dialog, tasks and guide, asked for on the press (spec 100 FR-016). frontline has no other dialog, so its own brings the library.
 const COPY = "src/copy/CopyDialog.tsx";
 const COPY_CEILING = 12_000;
+// "Paste the answer" in the same dialog, asked for on its press, in the two apps that take one (#654).
+const ANSWER = "src/copy/AnswerPart.tsx";
+const ANSWER_CEILING = 8_000;
 const FRONTLINE_COPY_CEILING = 26_000;
 // productline's landing page and its docs: no engine and no framework (spec 094 FR-004).
 const LANDING_CEILING = 10_000;
@@ -49,7 +53,7 @@ const BUILDS = [
     routes: [
       { route: "/", pages: [], ceiling: CEILING },
       { route: "/docs/<slug>", pages: ["src/pages/Docs.tsx"], ceiling: CEILING },
-      { route: "/app", pages: ["src/pages/Index.tsx"], ceiling: APP_CEILING },
+      { route: "/app", pages: ["src/pages/Index.tsx"], ceiling: ARCHLINE_APP_CEILING },
     ],
   },
   { name: "productline", dist: "../dist-productline/", routes: [{ route: "/", pages: [], ceiling: APP_CEILING }], later: { name: "the drawing", ceiling: DRAWING_CEILING, sides: true } },
@@ -114,7 +118,9 @@ for (const { name, dist: folder, entry: page, routes, later, room, copy = COPY_C
   const { pages } = routes.at(-1);
   if (manifest[COPY]) {
     const there = chunksOf(manifest, [entry, ...pages]);
-    report(`${name}, the copy for an AI`, weigh([...chunksOf(manifest, [COPY])].filter((key) => !there.has(key))), copy);
+    const dialog = chunksOf(manifest, [COPY]);
+    report(`${name}, the copy for an AI`, weigh([...dialog].filter((key) => !there.has(key))), copy);
+    if (manifest[ANSWER]) report(`${name}, the answer of an AI`, weigh([...chunksOf(manifest, [ANSWER])].filter((key) => !there.has(key) && !dialog.has(key))), ANSWER_CEILING);
   }
   if (later) {
     // Every chunk the page can still ask for, so a new one counts too.

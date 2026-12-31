@@ -32,6 +32,7 @@ That script loads the Room, the example as blocks on a canvas, when its place is
 That build fails when an engine refuses the example, no longer draws a name that a page marks, or reads the docs' examples in another way than the page says.
 productline's build opens a project from this store and shows its Model: the text beside its drawing.
 A model with several contexts and more than 60 names opens on a card for each context, and is then drawn one context at a time.
+A model above 8,000 lines or 400 kB can stop the page for many seconds, so the app first shows its size, with buttons to download it, to open it anyway and, when it is saved here, to delete it; the next visit asks again.
 Under the text, eventline's checks say what they find and how to fix it, and each finding leads to its lines and its box.
 Once Architecture or Screens is added, a switch shows one side at a time, and the address keeps it as `&side=model`, `&side=architecture` or `&side=screens`.
 A chosen set of checks other than Event Modeling, which every model starts with, stands there too, as `&p=`.
@@ -44,7 +45,8 @@ Its parts are frontline's own, loaded when the side opens.
 The diagram follows the text 140 ms after the last key, and a half-typed line keeps the last good diagram with a note that it is behind.
 A build check fails a build when it holds another's modules, and productline never writes the keys archline's app saves.
 [Spec 071](../../specs/071-productline-app-shell/spec.md), [spec 078](../../specs/078-productline-model-diagrams/spec.md) and [spec 086](../../specs/086-productline-screens/spec.md) give the details.
-"Copy for your AI" copies the model with a task, what the checks found and a short guide to the language, for a person to paste into the AI they use; nothing is sent anywhere.
+"Use your AI" copies the model with a task, what the checks found and a short guide to the language, for a person to paste into the AI they use; nothing is sent anywhere.
+"Paste the answer" in the same dialog finds the model in the reply, and shows what would change and what would be lost before anything does.
 The guide and its parts are Markdown files in `app/src/copy/`, and a test runs their examples through the three engines.
 [Spec 100](../../specs/100-copy-for-your-ai/spec.md) gives the details.
 
