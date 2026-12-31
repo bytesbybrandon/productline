@@ -1,16 +1,44 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "21edc10c7e5901cd2f2b5fdc075521dc4a396d3e148f71653e06288c1da9e527",
-  "source_fingerprint": "10b08c87d5d951897fa3fdfd98b39d2d1581830a9fbc88eca545f33c28537ad0",
-  "checkpoint_hash": "035288fd95ee61fa25915a80d7ae7200d0c76d8d96c10110a4166e35da40da6b",
+  "plan_hash": "39e10716af921f4d78d4d8c8d5a3f136bd1c2800c54fc9c3f4a2d24da874471c",
+  "source_fingerprint": "c368eeb8b346d3e9b1ccd961ca088ffacff47c54ae7b9474996a4f17b7f68013",
+  "checkpoint_hash": "27b7953c3f9c1222a169d0c767827e2080f2ad58945061348748a2a6d4d51ed2",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/eventline/docs/INTERVIEW_SIMULATION.md",
+      "path": "products/productline/README.md",
       "status": "completed",
-      "output_hash": "89e4a860547c67fdd05e35165d60b75f24386ca6b5b827a81a33dae934befc8e"
+      "output_hash": "2449af5f3a1217158fe79e681a8394350f7596481af69b9e84cedb9baeec00b7"
+    },
+    {
+      "id": "OP-002",
+      "type": "edit",
+      "path": "products/archline/docs/guardrails/FRONTEND.md",
+      "status": "completed",
+      "output_hash": "f1c68379b83ca14430c9a12e7d5e7265b418dc1cddf1a8a30c2fc272d386d4fa"
+    },
+    {
+      "id": "OP-003",
+      "type": "edit",
+      "path": "products/productline/app/docs/design-gaps.md",
+      "status": "completed",
+      "output_hash": "9555689e05f768db71533aad744f47f237a32aa6207c822a1753a80b2c121f65"
+    },
+    {
+      "id": "OP-004",
+      "type": "edit",
+      "path": "products/productline/app/scripts/check-route-weights.mjs",
+      "status": "completed",
+      "output_hash": "af878f6c03270db6b80f481a052c134808e4ac4242aa39ffbc14303a61504cef"
+    },
+    {
+      "id": "OP-005",
+      "type": "edit",
+      "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
+      "status": "completed",
+      "output_hash": "e023e2f8d6ddc85823265e8d1edf6ece5b3d474d831b5f605a10873f5ce7f275"
     }
   ]
 }
