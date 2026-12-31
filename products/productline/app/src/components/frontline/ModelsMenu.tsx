@@ -10,6 +10,8 @@ interface Props {
   onPick: (at: string) => void;
   onFiles: (files: File[]) => void;
   onDelete: (id: string, name: string) => void;
+  /** On a phone, where nothing stands over the text (spec 100 FR-001). */
+  onCopyForAi: () => void;
 }
 
 /** One model in the menu: a button to open it, marked when it is open, and Delete for a kept one. */
@@ -37,7 +39,7 @@ function Entry({ name, at, open, changed, onPick, onDelete }: { name: string; at
  * - CRAP Score: 5.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-export function ModelsMenu({ models, examples, onPick, onFiles, onDelete }: Props) {
+export function ModelsMenu({ models, examples, onPick, onFiles, onDelete, onCopyForAi }: Props) {
   const { on, setOn, root, button, close } = useMenu();
   const file = useRef<HTMLInputElement>(null);
   const { at, name } = models.view;
@@ -70,6 +72,7 @@ export function ModelsMenu({ models, examples, onPick, onFiles, onDelete }: Prop
           <div className="menu__acts">
             <button type="button" className="btn btn--ink" onClick={() => pick(NEW)}>New model</button>
             <button type="button" className="btn" onClick={() => { close(); file.current!.click(); }}>Open a .dsl file</button>
+            <button type="button" className="btn md:!hidden" onClick={() => { close(); onCopyForAi(); }}>Copy for your AI</button>
           </div>
           <p>Or drop a .dsl file anywhere on the page. A tokens .json file dropped there gives the open model its look.</p>
           <h2>Your models, kept in this browser</h2>

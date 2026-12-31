@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import {
   BookOpen,
   CloudOff,
+  Copy,
   Download,
   FolderOpen,
   Link2,
@@ -58,6 +59,7 @@ interface Props {
   onExport?: () => void;
   onImportFile?: () => void;
   onShare?: () => void;
+  onCopyForAi?: () => void;
   docs?: boolean;
   /** The logo link's name, "archline home" unless given, and the wordmark, archline's unless given. */
   homeLabel?: string;
@@ -182,6 +184,11 @@ export function AppHeader(p: Props) {
             {p.onShare && (
               <DropdownMenuItem onSelect={p.onShare} className="rounded-lg">
                 <Link2 className="mr-2 h-4 w-4" /> Copy share link
+              </DropdownMenuItem>
+            )}
+            {p.onCopyForAi && (
+              <DropdownMenuItem onSelect={p.onCopyForAi} className="rounded-lg md:hidden">
+                <Copy className="mr-2 h-4 w-4" /> Copy for your AI
               </DropdownMenuItem>
             )}
             {p.onExport && (
