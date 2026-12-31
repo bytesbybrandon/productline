@@ -7,7 +7,9 @@ import { clamp, easeInOut, fold, foldAt, heroGoal, passed, sheetPull, towards, t
 
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const tall = matchMedia("(min-width: 60rem) and (min-height: 42rem) and (prefers-reduced-motion: no-preference)"); // the same query as in the CSS
-export const roomNow = (): Room => (still.matches ? "still" : tall.matches ? "tall" : "small");
+/** Whether the stages stay put: the window has the room, and the text fits into them. */
+const pinned = (root: HTMLElement) => tall.matches && !root.classList.contains("is-long");
+export const roomNow = (root: HTMLElement): Room => (still.matches ? "still" : pinned(root) ? "tall" : "small");
 const smooth = (): ScrollBehavior => (still.matches ? "auto" : "smooth");
 
 /** One sheet on its host, which comes away at `lean` radians. */
@@ -63,10 +65,10 @@ function start(root: HTMLElement, on: () => Events, off: AbortSignal) {
   let open = new Set([...tiles, ...strips].map((t) => t.key));
   let [lift, gone, moving, atEnd, before, tally] = [0, false, false, false, 0, false];
 
-  const goal = () => heroGoal(roomNow(), placeOf(act), gone, lift);
+  const goal = () => heroGoal(roomNow(root), placeOf(act), gone, lift);
 
   function pullTiles(ms: number): boolean {
-    const [room, place] = [roomNow(), placeOf(wall)];
+    const [room, place] = [roomNow(root), placeOf(wall)];
     let there = true;
     tiles.forEach((t, i) => {
       t.pulled = Math.max(t.pulled, sheetPull(room, i, place, t.el.getBoundingClientRect().top)); // film doesn't stick back down
@@ -96,9 +98,9 @@ function start(root: HTMLElement, on: () => Events, off: AbortSignal) {
     if (off.aborted) return;
     const ms = Math.min(now - before, 50);
     before = now;
-    const there = ease(first, goal(), tall.matches ? 11 : 4, ms);
+    const there = ease(first, goal(), pinned(root) ? 11 : 4, ms);
     const rest = pullTiles(ms);
-    if (passed(roomNow(), placeOf(act), get("#said").getBoundingClientRect().top)) on().onPassed();
+    if (passed(roomNow(root), placeOf(act), get("#said").getBoundingClientRect().top)) on().onPassed();
     paintHead();
     showTally();
     moving = !(there && rest);
@@ -111,23 +113,65 @@ function start(root: HTMLElement, on: () => Events, off: AbortSignal) {
     requestAnimationFrame(step);
   }
 
+  /** Where the first sheet is off and the question is there to read. */
+  const revealed = () => act.offsetTop + (pinned(root) ? (act.offsetHeight - innerHeight) * 0.72 : 0);
+
   /** Takes the first sheet off without anyone having to scroll for it. */
   function reveal() {
     gone = true;
-    scrollTo({ top: tall.matches ? act.offsetTop + (act.offsetHeight - innerHeight) * 0.72 : act.offsetTop, behavior: smooth() });
+    scrollTo({ top: revealed(), behavior: smooth() });
     kick();
   }
 
   /** Makes the screen as large as its side of the bench, and the parts under the sheets small enough for the wall, all by the same amount. */
-  function fit() {
+  function size() {
     const parts = all(".tiles .sheet");
     for (const el of [screen, ...parts]) el.style.zoom = "1";
-    if (tall.matches) {
+    if (pinned(root)) {
       screen.style.zoom = String(Math.min(easel.clientWidth / screen.offsetWidth, easel.clientHeight / screen.offsetHeight, 1.2));
       const highest = (els: HTMLElement[]) => Math.max(...els.map((el) => el.offsetHeight));
       const room = tilesBox.clientHeight - highest(all(".tile__fix")) - highest(all(".tile__code")) - 80; // the space around the rows
       const zoom = String(Math.max(0.5, Math.min(1, room / highest(parts))));
       for (const part of parts) part.style.zoom = zoom;
+    }
+  }
+
+  /** Whether all words are inside their sheets of film, and inside the stages where these stay put. */
+  function fits() {
+    const box = (el: Element) => el.getBoundingClientRect();
+    const title = box(get("h1.shout"));
+    if (title.top < box(get(".head")).bottom || title.bottom > box(get(".say__foot")).top) return false;
+    const end = pinned(root) ? box(get(".wall__pin")).bottom : Infinity;
+    if (tiles.some(({ el }) => [...el.querySelectorAll(".tile__why, .sheet")].some((words) => box(words).bottom > Math.min(box(el).bottom, end)))) return false;
+    if (!pinned(root)) return true;
+    const kept = parseFloat(getComputedStyle(get(".ask")).paddingBottom); // the room for .ask__kept
+    return box(get(".ask__line")).top >= box(stage).top && box(get(".ask form")).bottom + kept <= box(stage).bottom;
+  }
+
+  /** What the reader has before them: what has the focus, or else the first part in view. */
+  function reading() {
+    const seen = (el: Element) => { const { top, bottom } = el.getBoundingClientRect(); return bottom > 0 && top < innerHeight; };
+    const focus = document.activeElement;
+    if (focus && focus !== document.body && root.contains(focus) && seen(focus)) return focus;
+    return [first.k < 0.5 ? say : get(".ask"), ...tiles.map((t) => t.el), ...all(".dress__say, .dress__frame, .last > *")].find(seen);
+  }
+
+  /** Fits the page to the window and the text. Where that starts or stops the stages staying put, the reader keeps their place. */
+  function fit() {
+    const [y, was, part] = [scrollY, root.classList.contains("is-long"), reading()];
+    const top = part?.getBoundingClientRect().top ?? 0;
+    root.classList.remove("is-long");
+    size();
+    const long = !fits();
+    if (long) {
+      root.style.setProperty("--head", `${get(".head").offsetHeight}px`);
+      root.classList.add("is-long");
+      size();
+    }
+    if (scrollY !== y) scrollTo({ top: y, behavior: "instant" }); // the page was too short for it in between
+    if (was !== long && part && y > 0) {
+      const back = pinned(root) && stage.contains(part) && first.k >= 0.5;
+      scrollTo({ top: back ? revealed() : scrollY + part.getBoundingClientRect().top - top, behavior: "instant" });
     }
     kick();
   }
@@ -181,6 +225,10 @@ function start(root: HTMLElement, on: () => Events, off: AbortSignal) {
   const end = new IntersectionObserver(([entry]) => { atEnd = entry.isIntersecting; settleStrips(); showTally(); }, { threshold: 0.4 });
   end.observe(last);
   off.addEventListener("abort", () => end.disconnect());
+  // Someone's own spacing or size of the text can come at any time.
+  const words = new ResizeObserver(fit);
+  for (const el of all(".shout, .say__foot, .ask__line, .ask h2, .ask > p, .tile b, .tile__why, .tile__fix, .wall__say")) words.observe(el);
+  off.addEventListener("abort", () => words.disconnect());
   document.fonts.ready.then(() => { if (!off.aborted) fit(); });
   fit();
   return {
