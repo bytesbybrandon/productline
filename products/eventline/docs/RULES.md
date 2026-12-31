@@ -469,7 +469,7 @@ Category: references.
 
 A guard that decides from a read model value alone, read without @strong, can let two requests both pass, because the read model may not have caught up with the events.
 A guard that also counts events the command reads in on [...] is reference data and stays quiet.
-A read model is known only by its alias or name, so a bare word in a guard, such as shortUrlExists, is not caught.
+A read model is known only by its alias or name, so a guard in other words, such as shortUrlExists or the seat is taken, is not caught.
 
 How to fix it: Read the events with a * fact in on [...] and branch on count(...), as in Absence checks.
 Or, if the read model is updated in the same write, declare it @update(inline), or mark the read @strong.
