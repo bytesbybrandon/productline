@@ -188,7 +188,7 @@ export function ProjectsMenu({ name, rows, actions: given, empty, exportedAt, do
         </ItemOr>
         {given.copyForAi && (
           <DropdownMenuItem onSelect={given.copyForAi} className="rounded-lg md:hidden">
-            <Copy className="mr-2 h-4 w-4" aria-hidden="true" /> Copy for your AI
+            <Copy className="mr-2 h-4 w-4" aria-hidden="true" /> Use your AI
           </DropdownMenuItem>
         )}
         {downloads}

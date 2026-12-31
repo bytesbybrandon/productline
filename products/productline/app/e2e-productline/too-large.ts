@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { billing, modelText, openProjects, record, savedState, seed, stored } from "./helpers";
+import { billing, modelText, openProjects, record, savedState, seed, stored, undoButton } from "./helpers";
 
 // #401: a project that would stop the page for seconds is not opened without a question, whatever way it comes in; eventline's app runs these too.
 // Comments make it long and leave the drawing small, so that "Open it anyway" does not wait for long here.
@@ -35,6 +35,41 @@ export function testsOfLargeProjects() {
     await expect(ask(page)).toBeVisible();
     await expect(modelText(page)).toHaveCount(0);
     expect((await stored(page, "a")).text).toBe(large);
+  });
+
+  test("an answer that makes the project too large is taken and not opened, and Undo brings the old one back", async ({ page }) => {
+    await seed(page, [record("a", billing, { name: "Shop" })], "#project=a");
+    await page.getByRole("button", { name: "Use your AI" }).click();
+    await page.getByRole("button", { name: "Paste the answer" }).click();
+    await page.getByRole("textbox", { name: "The answer" }).evaluate((box: HTMLTextAreaElement, text) => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(box, text); // typing it would take minutes
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+    }, large);
+    await page.getByRole("button", { name: "Read the answer" }).click();
+    await page.getByRole("button", { name: "Take it" }).click();
+    await expect(ask(page).getByRole("heading", { name: "Shop is very large" })).toBeVisible();
+    await expect(modelText(page)).toHaveCount(0);
+    expect((await stored(page, "a")).text).toBe(large);
+    await undoButton(page).click();
+    await expect(ask(page)).toHaveCount(0);
+    await expect(modelText(page)).toHaveValue(billing);
+    await page.getByRole("button", { name: "Redo (Ctrl+Shift+Z)" }).click();
+    await expect(ask(page)).toBeVisible();
+    await press(page, "Open it anyway");
+    await expect(modelText(page)).toHaveValue(large);
+  });
+
+  test("on a phone the menu has \"Use your AI\" only once the large project is open", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await seed(page, [record("a", large, { name: "Shop" })], "#project=a");
+    await expect(ask(page)).toBeVisible();
+    const item = (await openProjects(page)).getByRole("menuitem", { name: "Use your AI" });
+    await expect(item).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await press(page, "Open it anyway");
+    await expect(modelText(page)).toHaveValue(large);
+    await openProjects(page);
+    await expect(item).toBeVisible();
   });
 
   test("the projects menu works beside the question, which takes the focus", async ({ page }) => {
