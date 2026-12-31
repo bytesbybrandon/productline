@@ -145,6 +145,8 @@ export interface WorkspaceProps {
   modelPanel?: ReactNode;
   /** archline's header items: Reset, Open JSON, Export JSON, Share and the docs. */
   documentActions?: boolean;
+  /** "Copy for your AI", over archline's own text box and in its menu on a phone (spec 100). */
+  onCopyForAi?: () => void;
   /** The logo link's name and the wordmark. */
   homeLabel?: string;
   wordmark?: [string, string];
@@ -215,7 +217,7 @@ function useShownLine(asked: number | null | undefined, onSelected: (() => void)
  * - CRAP Score: not measured; threshold <= 25
  * - Caching: none
  */
-const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wordmark, canvasNotice, underHeader, projectBar, chosen, archFrame, leftOpens, onLeft, opensOn, selectsLine, onSelected, underCanvas, part, overview }: WorkspaceProps) => {
+const WorkspaceBody = ({ useDocument, modelPanel, documentActions, onCopyForAi, homeLabel, wordmark, canvasNotice, underHeader, projectBar, chosen, archFrame, leftOpens, onLeft, opensOn, selectsLine, onSelected, underCanvas, part, overview }: WorkspaceProps) => {
   const engine = useEngine();
   const [announcement, setAnnouncement] = useState("");
   const announce = useCallback((message: string) => setAnnouncement(message), []);
@@ -569,6 +571,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
             onExport={documentActions ? exportJson : undefined}
             onImportFile={documentActions ? () => jsonInput.current?.click() : undefined}
             onShare={documentActions ? shareLink : undefined}
+            onCopyForAi={onCopyForAi}
             docs={documentActions}
             homeLabel={homeLabel}
             wordmark={wordmark}
@@ -598,7 +601,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
             {/* Under the close button while the panel has one. */}
             <div className="min-h-0 min-w-0 flex-1 overflow-y-auto md:max-lg:mt-10">
               <TabsContent value="model" className={FILL_TAB}>
-                {modelPanel ?? (model && <ImportPanel {...model} current={doc.draft?.source ?? null} onLoad={loadModel} />)}
+                {modelPanel ?? (model && <ImportPanel {...model} current={doc.draft?.source ?? null} onLoad={loadModel} onCopyForAi={onCopyForAi} />)}
               </TabsContent>
               <TabsContent value="load" className="mt-0 p-4">
                 <Whole part={part} />

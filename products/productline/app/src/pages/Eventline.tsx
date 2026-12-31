@@ -3,6 +3,7 @@ import { FileText } from "lucide-react";
 import { AppToaster } from "@/components/AppToaster";
 import { Practice } from "@/components/eventline/Practice";
 import { FileParts } from "@/components/productline/FileParts";
+import { CopyButton } from "@/components/productline/CopyForAi";
 import { ProjectBar } from "@/components/productline/ProjectBar";
 import { infoBox } from "@/components/productline/ProjectNotices";
 import { TextPage } from "@/components/productline/TextPage";
@@ -66,7 +67,7 @@ const Eventline = () => {
           list || p.record.practice ? (
             <Practice key={p.serial} p={p} v={v} textless={textless} list={list} onList={onList} onBack={() => setListAt(null)} />
           ) : (
-            <ModelPage key={p.serial} p={p} v={v} textless={textless} />
+            <ModelPage key={p.serial} p={p} v={v} textless={textless} overText={<CopyButton p={p} v={v} className="mb-2 self-start" />} />
           )
         }
       </TextPage>
