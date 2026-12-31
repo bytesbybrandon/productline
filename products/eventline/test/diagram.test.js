@@ -980,6 +980,30 @@ test('repeats: the repeats beside one box share a new column of their own', () =
   assert.equal(b.nodes.filter((n) => n.col === reps[0].col).every((n) => n.repeatOf), true, 'nothing else sits in the new column');
 });
 
+test('repeats: the events under one command share one repeat of each original, and other commands have their own (#666)', () => {
+  const facts = 'room-asked*(roomId), room-given*(roomId), room-refused*(roomId)';
+  const loop = (more = '') => `guest -> askRoom(roomId)\non [ ${facts}${more} ]\n  --[default]--> [ room-asked { roomId } ]
+readmodel OpenRequests() = [ room-asked*, room-given*, room-refused*, room-closed*, room-opened* ] => { roomId }
+policy Answer = every 1 hours\nfrom [ OpenRequests ] -> desk -> answer(roomId)
+desk -> answer(roomId)\non [ ${facts} ]\n  --[free]--> [ room-given { roomId } ]\n  --[default]--> [ room-refused { roomId } ]`;
+  const beside = (b, ...events) => {
+    const ids = events.map((e) => `evt:${e}`);
+    const reps = b.nodes.filter((n) => n.repeatOf && b.edges.some((e) => e.to === n.id && ids.includes(e.from)));
+    for (const n of reps) {
+      assert.equal(n.col, byId(b, ids[0]).col + 1);
+      assert.deepEqual(b.edges.filter((e) => e.to === n.id).map((e) => e.from).sort(), ids, 'an arrow from each event');
+    }
+    return reps.map((n) => n.repeatOf).sort();
+  };
+  const b = buildBoard(parse(loop()));
+  assert.deepEqual(beside(b, 'room-given', 'room-refused'), ['cmd:askRoom', 'view:OpenRequests']);
+  assert.equal(b.nodes.filter((n) => n.repeatOf).length, 2);
+  const two = buildBoard(parse(`${loop(', room-closed*(roomId), room-opened*(roomId)')}\nclerk -> close(roomId)\nfrom [ OpenRequests ]\n  --[old]--> [ room-closed { roomId } ]\n  --[default]--> [ room-opened { roomId } ]`));
+  assert.deepEqual(beside(two, 'room-given', 'room-refused'), ['cmd:askRoom', 'view:OpenRequests']);
+  assert.deepEqual(beside(two, 'room-closed', 'room-opened'), ['view:OpenRequests']);
+  for (const x of [b, two]) assert.deepEqual(backward(x), []);
+});
+
 test('repeats svg: the mark, the attributes, the original link, and the legend entry only when present', () => {
   // the command gets an @link so the original and its repeat have a link to compare
   const svg = render(parse(READ_BEFORE_WRITTEN.replace('user -> add(x)', 'user -> add(x) @link(url="https://example.com/add")')), 'eventmodel', 'svg', 'dark', { links: true });

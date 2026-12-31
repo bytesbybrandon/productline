@@ -999,18 +999,23 @@ const repeatSub = (o) => (o.sub && Object.keys(dashFlags(o)).length ? `repeat ·
 /* The flags that draw a box dashed, copied onto its repeats. */
 const dashFlags = (o) => Object.fromEntries(['assumed', 'declared', 'implied', 'planned', 'elsewhere'].filter((k) => o[k] || (k === 'declared' && o[k] === false)).map((k) => [k, o[k]])); // declared: false is "not declared"
 
-/* The arrows that run from a later column to an earlier one, grouped by the box they leave. */
+/* The arrows that run from a later column to an earlier one, grouped by the box they leave; the events of one column, under one command, count as one box (#666). */
 function backwardGroups(g) {
   const col = (id) => g.nodes.get(id).col;
   const groups = new Map();
-  for (const e of g.edges) if (col(e.from) > col(e.to)) (groups.get(e.from) || groups.set(e.from, []).get(e.from)).push(e);
+  for (const e of g.edges) {
+    if (col(e.from) <= col(e.to)) continue;
+    const from = g.nodes.get(e.from);
+    const key = from.kind === 'event' ? from.col : e.from;
+    (groups.get(key) || groups.set(key, []).get(key)).push(e);
+  }
   return [...groups.values()];
 }
 
 /* A repeat box: its original's kind, label and dashed look, marked as a repeat, with no notes or lines of its own. */
 const repeatFields = (o, hang) => ({ kind: o.kind, repeatOf: o.id, sub: repeatSub(o), ...dashFlags(o), ...(hang ? { indent: 26 } : {}) });
 
-/* One box's repeats: under it for a command, whose only backward arrows go to events another command owns, else in a new column right of it;
+/* The repeats of one box, or of the events under one command: under it for a command, whose only backward arrows go to events another command owns, else in a new column right of it;
    one repeat per original, the arrows rewired to them. */
 function placeGroup(g, list, repeatId) {
   const anchor = g.nodes.get(list[0].from);
@@ -1030,7 +1035,7 @@ function placeGroup(g, list, repeatId) {
  * Last phase: no arrow runs back in time. Each arrow from a later column to an earlier one is rewired, one for one,
  * to a repeat of its target in a new column just right of its source, so a repeat is never left of its original.
  * A command's emit into an event another command owns hangs the repeat under the command.
- * One repeat per original per box it sits beside; one new column per such box.
+ * One repeat per original per box it sits beside; one new column per such box. The events under one command are one such box.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
