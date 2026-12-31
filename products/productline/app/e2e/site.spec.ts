@@ -195,7 +195,7 @@ for (const [name, values] of [
 }
 
 test("each example and drawing on a page of the docs has a name of its own (#607)", async ({ page }) => {
-  for (const slug of ["getting-started", "arch-language", "reading-the-diagram", "loads"]) {
+  for (const slug of ["getting-started", "reading-the-diagram", "loads", "arch-language", "rules"]) {
     await page.goto(`./docs/${slug}`);
     await expect(page.getByRole("main").getByRole("group").first()).toBeVisible();
     const names = await page.getByRole("main").locator('[role="group"]').evaluateAll((all) => all.map((el) => el.getAttribute("aria-label")));
