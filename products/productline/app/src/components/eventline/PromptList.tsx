@@ -5,6 +5,7 @@ import { ConfirmDialog, type ConfirmRequest } from "@/components/archline/Confir
 import { Button } from "@/components/ui/button";
 import { useAttempts } from "@/hooks/use-attempt";
 import type { ProjectTab } from "@/hooks/use-project";
+import { focusText } from "@/lib/focus-text";
 import { dayOf, met, promptOf, prompts, timeLeft, timeUsed } from "@/lib/practice";
 import { focusOn, giveUpRequest } from "./ask";
 import "./practice.css";
@@ -31,7 +32,7 @@ export function PromptList({ p, onBack }: { p: ProjectTab; onBack: () => void })
   const from = p.record.practice?.promptId;
   const back = () => {
     flushSync(onBack);
-    document.getElementById("model")?.focus();
+    focusText();
   };
   return (
     <section id="model" tabIndex={-1} aria-labelledby="practice-title" className="pr-page">

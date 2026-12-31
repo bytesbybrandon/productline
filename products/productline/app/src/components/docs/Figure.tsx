@@ -13,6 +13,8 @@ interface Props {
   /** An eventline model, and what to call it. */
   model: string;
   name: string;
+  /** What this drawing has that another of the same name on the page has not, for a screen reader. */
+  shows?: string;
   /** The .arch lines added to it. Keep the array outside the component, so the drawing isn't made again. */
   lines?: string[];
   /** The letter that marks what the lines changed. */
@@ -23,7 +25,7 @@ interface Props {
 }
 
 /** A drawing in the docs, made by the engine from the model and the lines the text is about. */
-export function Figure({ model, name, lines, rev, flow, children }: Props) {
+export function Figure({ model, name, shows, lines, rev, flow, children }: Props) {
   const [moving, setMoving] = useAnimatePreference();
   const engine = useEngine();
   const doc = useMemo(() => {
@@ -42,7 +44,7 @@ export function Figure({ model, name, lines, rev, flow, children }: Props) {
 
   return (
     <figure className="al-sheet al-sheet-grid mt-8 overflow-hidden rounded-2xl">
-      <div tabIndex={0} role="group" aria-label={`Drawing of ${name}`} className="overflow-x-auto p-2 -outline-offset-2 sm:p-4">
+      <div tabIndex={0} role="group" aria-label={`Drawing of ${name}${shows ? ` with ${shows}` : ""}`} className="overflow-x-auto p-2 -outline-offset-2 sm:p-4">
         <div className="mx-auto max-w-drawing md:min-w-drawing">
           <Drawing
             label={`${name}: ${parts.map((p) => p.label).join(", ")}.`}
