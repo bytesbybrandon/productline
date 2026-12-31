@@ -88,12 +88,13 @@ What the rule set changes:
 What is drawn:
 
 - A policy that starts on `from [...]` has no event; its processor sits right of the latest read model it reads.
-- A declared event is drawn only when something uses it.
-  When nothing records it and it starts a policy or feeds a read model, its box is filled, has a dashed outline and says `declared` instead of `assumed`.
+- A declared event that nothing records has a filled box with a dashed outline that says `declared` instead of `assumed`.
+  When nothing uses it either, the box stands after everything else, in written order and without an arrow.
 - A dotted "decides from" arrow runs from each event box a command reads in `on [...]` to the command.
   Facts with no box stay in the command's `checks ...` note and still count for its place.
 - A repeat looks like its original and leads where it leads, and is left out of the counts, the slices, the boundary brackets and the Mermaid and DOT exports.
 - `showUnused: false`, which the playground uses while "Show loose ends" is off, leaves out the read models and declared workers that nothing uses.
+  Declared events that nothing uses stay, because a model starts with them.
   The comments of `unusedIds` and `liveEvents` in `lib/diagram/board.js` say what counts as used.
 - `systemName` is what every diagram calls a model that has no `system` block; productline gives the project's name.
   Without it, the board says `eventline model` and the other diagrams say `System`.

@@ -396,6 +396,7 @@ A boundary is a dynamic consistency boundary and partition strategy, without rig
 A command states the one it decides in with `in BoundaryName(key)` after its parameters.
 It gives one argument per declared key, in order, each any expression, such as `in Order(orderId, tenant(id))` ([`boundary-arity`](./RULES.md#boundary-arity)).
 A boundary with no keys, `boundary Global()`, is bound as `in Global()`.
+Once a model has a boundary, a command that decides from the events recorded in it, but states no condition of its own, gets a hint ([`boundary-left-out`](./RULES.md#boundary-left-out)).
 
 There are no fixed streams: a decision's boundary is the query it reads, and its [append condition](#append-conditions) checks the write against that read.
 So a [tag query](#tag-queries) states a boundary too, and a command may state both.
@@ -774,7 +775,7 @@ A flow is named like a policy, declared once in the model, and stands at the top
 
 - A step names a command, a read model or a named policy, as a reference at the top level does; `Shop.checkout` names the one in `Shop` ([`flow-step`](./RULES.md#flow-step)).
 - A command that only a policy runs, such as `sendReceipt` above, counts as a command in that policy's context.
-- Each step must lead to the next through an event or a policy ([`flow-gap`](./RULES.md#flow-gap)).
+- Each step must lead to the next through an event, a policy, or a [named screen](#triggers) that shows the read model and sends the command ([`flow-gap`](./RULES.md#flow-gap)).
 - A flow is one path: an alternative, such as a payment that fails, is a flow of its own, and may share the first steps.
 
 `eventline-axi diagram flow` draws each flow as a row of steps, and the playground highlights a flow you pick on the board.
@@ -819,9 +820,11 @@ user -> addItem(cartId, sku)
 The field list is optional and written like a recorded payload, where `name: expression` counts as the field `name`.
 An event is declared once in the whole model, and inside a `context` it belongs to that context while nothing records it.
 
-It stays off the board until something records it, checks it with `on [...]`, folds it in a read model or starts an automation from it ([`event-declared-unused`](./RULES.md#event-declared-unused)).
+The board draws it from the start, so a model can [begin as a list of events](./EVENT-MODELING.md#starting-with-the-events).
+While nothing records it, its box says `declared` instead of `assumed`, or `declared · Shop` when it is declared inside `context Shop`.
+It stands after everything else, in the order the events are written, until something records it, checks it with `on [...]`, folds it in a read model or starts an automation from it ([`event-declared-unused`](./RULES.md#event-declared-unused)).
 Scenario steps and annotations do not count.
-When nothing records a used event, the board says `declared` instead of `assumed`, or `declared · Shop` when it is declared inside `context Shop`.
+An event that nothing records and commands only check has no box: it is named in their `checks` notes.
 
 The field list is the event's contract, which every recording must match ([`event-contract-mismatch`](./RULES.md#event-contract-mismatch)).
 A recording may add computed fields, and read models and `on [...]` facts may use them.

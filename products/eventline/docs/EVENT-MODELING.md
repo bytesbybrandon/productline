@@ -57,6 +57,23 @@ The [eventline language](./LANGUAGE.md) draws on Event Modeling, and [some thing
 - An event from outside that a read model uses has a box of its own, with a dashed outline.
 - The dashed arrow means "read model read".
 
+### Starting with the events
+
+Event Modeling starts by writing down the events that come to mind.
+In eventline that is a list of `event` lines:
+
+```eventline
+system Hotel {}
+
+event room-added
+event room-booked
+event guest-checked-in
+```
+
+The board draws them in the order they are written, each marked `declared`, because nothing records them yet.
+When a command records one, as in `Guest -> bookRoom(roomId)` with `--> [room-booked]`, its box moves under that command and loses the mark.
+The others wait after everything else.
+
 ### Words for the same thing
 
 Event Modeling, SliceRM and eventline do not always use the same word.

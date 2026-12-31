@@ -241,7 +241,7 @@ See [Named policies](./LANGUAGE.md#named-policies).
 ### Declared event
 
 `event item-added { cartId, sku }`: an event written down before, or without, anything that records it.
-It stays off the board until something uses it, and is marked `declared` rather than assumed when nothing records it.
+The board draws it before anything uses it, and marks it `declared` rather than assumed while nothing records it.
 Its field list is the contract its recordings are checked against.
 See [Predefined events](./LANGUAGE.md#predefined-events).
 

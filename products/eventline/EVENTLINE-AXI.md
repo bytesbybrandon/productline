@@ -42,6 +42,8 @@ npx eventline-axi validate <file> --profile eventmodeling
 npx eventline-axi validate <file> --profile opinionated
 npx eventline-axi validate <file> --profile slicerm
 
+# The output ends with the set it checked with and how to choose another; -f json gives the findings alone
+
 # validate exits 1 when a finding is an unaccepted error and 0 otherwise, the same in every format (toon, text and json)
 
 # Several profiles, applied in order, later ones winning; an extension's profile is namespace:name

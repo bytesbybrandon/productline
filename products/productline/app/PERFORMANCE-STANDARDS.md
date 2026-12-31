@@ -17,25 +17,25 @@ The compressed JavaScript each route loads, counted by `scripts/check-route-weig
 | archline | `/docs/<slug>` | public page | 200 kB | 186.95 kB |
 | archline | `/app` | tool page | 285 kB | 279.70 kB |
 | archline | "Copy for your AI": the dialog, the tasks and the guide, loaded on the press | chunk | 12 kB | 9.05 kB |
-| productline | `/` | tool page | 285 kB | 245.35 kB |
+| productline | `/` | tool page | 285 kB | 245.07 kB |
 | productline | completion, loaded after `/` with the drawing | chunk | 14 kB | 10.72 kB |
-| productline | the drawing with the Context row, loaded after `/` | chunk | 80 kB | 77.00 kB |
-| productline | the timeline, loaded when it is first drawn | chunk | 6 kB | 5.14 kB |
+| productline | the drawing with the Context row, loaded after `/` | chunk | 80 kB | 76.95 kB |
+| productline | the timeline, loaded when it is first drawn | chunk | 6 kB | 5.15 kB |
 | productline | Screens, loaded when that side opens | chunk | 55 kB | 53.54 kB |
-| productline | Architecture, loaded after `/` | chunk | 65 kB | 61.24 kB |
-| productline | frontline's engine for a name's screen, loaded at the first chosen name that can be on one, while Screens is on | chunk | 25 kB | 21.61 kB |
+| productline | Architecture, loaded after `/` | chunk | 65 kB | 61.23 kB |
+| productline | frontline's engine for a name's screen, loaded at the first chosen name that can be on one, while Screens is on | chunk | 25 kB | 21.62 kB |
 | productline | the code for files, loaded when one is opened, dropped or downloaded | chunk | 5 kB | 4.45 kB |
 | productline | "Copy for your AI": the dialog, the tasks and the guide, loaded on the press | chunk | 12 kB | 11.46 kB |
-| eventline's own app | `/` | tool page | 245 kB | 238.50 kB |
+| eventline's own app | `/` | tool page | 245 kB | 238.19 kB |
 | eventline's own app | completion, loaded after `/` with the drawing | chunk | 14 kB | 10.72 kB |
-| eventline's own app | the drawing with the Context row, loaded after `/` | chunk | 80 kB | 71.78 kB |
+| eventline's own app | the drawing with the Context row, loaded after `/` | chunk | 80 kB | 71.73 kB |
 | eventline's own app | the timeline, loaded when it is first drawn | chunk | 6 kB | 5.13 kB |
 | eventline's own app | the code for files, loaded when one is opened, dropped or downloaded | chunk | 5 kB | 4.51 kB |
-| eventline's own app | practice with its prompts, loaded when the list or an attempt opens | chunk | 8 kB | 7.39 kB |
+| eventline's own app | practice with its prompts, loaded when the list or an attempt opens | chunk | 8 kB | 7.38 kB |
 | eventline's own app | "Copy for your AI": the dialog, the tasks and the guide, loaded on the press | chunk | 12 kB | 8.83 kB |
 | frontline | `/` | public page | 200 kB | 185.77 kB |
 | frontline | `/docs` | public page | 200 kB | 189.85 kB |
-| frontline | `/app` | tool page | 285 kB | 234.65 kB |
+| frontline | `/app` | tool page | 285 kB | 234.46 kB |
 | frontline | "Copy for your AI": the dialog, the tasks and the guide, loaded on the press | chunk | 26 kB | 24.60 kB |
 | the landing page | `/` | public page without an engine | 10 kB | 3.74 kB |
 | the landing page | the Room, loaded when its place is about to be seen | chunk | 15 kB | 4.68 kB |
@@ -79,6 +79,20 @@ A budget is the pause before the work plus the work, written as both, so a longe
 
 Each timing spec runs on the largest example, `twitter-pure.dsl`, except frontline's, which run on the models in their rows; productline's editor and drawing also run on `e2e-productline/fixtures/model-30k.dsl`, a model of 30 kB, with everything drawn, and opening a context on `model-large.dsl`, a model of 72 kB with 20 contexts.
 Marks are named `pl:<what>`, set only in the build that needs them, as `pl:key`, `pl:drawn` and `pl:painted` are today.
+
+### On a slow processor
+
+Targets for productline's Model side in Chromium with the processor slowed 4 times, on two models: `model-30k.dsl` with everything drawn, and `model-large.dsl` with one context.
+No check in CI holds them, because its machines differ too much; measure by hand before and after a change to the editor or the drawing, both builds in turn.
+
+| After a key | Target | `model-30k.dsl`, 2026-12-31 | `model-large.dsl`, 2026-12-31 |
+|---|---|---|---|
+| the model is redrawn, the 140 ms pause included | < 1,000 ms | 354 to 685 ms | 220 to 411 ms |
+| the typed letter shows with its highlighting | < 300 ms | 60 to 143 ms | 93 to 215 ms |
+| the longest single piece of work, which blocks the page | < 600 ms | 185 to 464 ms | 66 to 157 ms |
+
+The numbers are the lowest and the highest median of four runs on one machine, which was twice as fast at one time of that day as at another.
+`model-large.dsl` with everything drawn, and the Screens and Architecture sides, have no target yet (#649).
 
 ## Code tiers
 
