@@ -9,7 +9,7 @@ import type { ArchDocument, DraftService, Result, Share } from "@/lib/archline";
 
 const SHARE_TEXT: Record<Share, { title: string; detail: string }> = {
   store: { title: "Share one store", detail: "Separate services, one database or event store." },
-  deployment: { title: "Deploy together", detail: "One service with one store." },
+  deployment: { title: "Deploy together", detail: "Each service keeps its own store." },
 };
 
 interface Props {
