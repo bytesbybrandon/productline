@@ -52,12 +52,70 @@ test("on a phone the drawing is above the text and stays while the text scrolls"
   await expect(edge(page)).toBeHidden();
   const pane = page.locator(".mp-drawing");
   const [drawing, text] = [(await pane.boundingBox())!, (await modelText(page).boundingBox())!];
-  expect(Math.abs(drawing.height - 844 * 0.46)).toBeLessThan(2);
+  expect(Math.abs(drawing.height - 844 * 0.7)).toBeLessThan(2); // the event model needs all of it (#623)
   expect(text.y).toBeGreaterThanOrEqual(drawing.y + drawing.height);
   expect(text.y).toBeLessThan(844 - 100); // in view without scrolling
   await page.evaluate(() => scrollTo(0, 1e6));
   await expect(board(page)).toBeInViewport();
   expect((await pane.boundingBox())!.y).toBeLessThanOrEqual(56);
+});
+
+test("on a phone the drawing is as high as its diagram, up to 70% of the window (#623)", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  const heights = [];
+  for (const name of ["Event model", "Timeline", "Context", "Context map"]) {
+    await page.getByRole("tab", { name, exact: true }).click();
+    await expect(board(page)).toBeVisible();
+    expect(await board(page).evaluate((b) => b.scrollHeight - b.clientHeight), name).toBe(0);
+    heights.push((await page.locator(".mp-drawing").boundingBox())!.height);
+  }
+  expect(heights[1]).toBeLessThan(heights[0] - 50); // the timeline is lower
+  expect(Math.max(...heights)).toBeLessThanOrEqual(844 * 0.7 + 1);
+  // A choice to draw it larger scrolls in the same room.
+  await page.getByRole("tab", { name: "Timeline", exact: true }).click();
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  expect(await board(page).evaluate((b) => b.scrollHeight - b.clientHeight)).toBeGreaterThan(0);
+  expect((await page.locator(".mp-drawing").boundingBox())!.height).toBe(heights[1]);
+});
+
+test("on a phone the text stands still when the drawing's code arrives (#623)", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let letIn = () => {};
+  const wait = new Promise<void>((done) => (letIn = done));
+  // Before the first visit, or the browser has the code already. The page that asked first is gone by then.
+  await page.route(/\/ModelBoard-[^/]*\.js$/, async (route) => { await wait; await route.continue().catch(() => {}); });
+  await seed(page, [record("a", billing)], "#project=a");
+  await expect(page.getByText("Loading the drawing.")).toBeVisible();
+  const at = async () => Math.round((await modelText(page).boundingBox())!.y);
+  const before = await at();
+  letIn();
+  await expect(board(page)).toBeVisible();
+  expect(await at()).toBe(before);
+});
+
+test.describe("with a finger", () => {
+  test.use({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
+
+  test("a swipe on the drawing scrolls it to its end, and then the page (#623)", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "only Chromium's protocol sends a real swipe");
+    await open(page);
+    const cdp = await page.context().newCDPSession(page);
+    const swipeUp = async () => {
+      const b = (await board(page).boundingBox())!;
+      const [x, y] = [250, Math.round(b.y + b.height - 14)];
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+      for (let i = 1; i <= 10; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - i * 11 }] });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    };
+    const drawn = () => board(page).evaluate((b) => b.scrollTop);
+    const scrolled = () => page.evaluate(() => scrollY);
+    await swipeUp();
+    await expect.poll(drawn).toBeGreaterThan(50);
+    expect(await scrolled()).toBe(0);
+    await expect.poll(async () => { await swipeUp(); return scrolled(); }).toBeGreaterThan(50);
+    expect(await board(page).evaluate((b) => b.scrollHeight - b.clientHeight - b.scrollTop)).toBeLessThan(2);
+  });
 });
 
 test("on a phone a long parse error scrolls, by keyboard too, and leaves the drawing its room", async ({ page }) => {

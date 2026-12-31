@@ -231,7 +231,7 @@ export function ModelPage({ p, v, textless, overText, sideSwitch, underDrawing, 
           </div>
         </div>
         {drawing === "waiting" && (
-          <p role="status" className="mp-note text-sm text-muted-foreground">
+          <p role="status" data-coming={!!text} className="mp-note text-sm text-muted-foreground">
             Loading the drawing.
           </p>
         )}

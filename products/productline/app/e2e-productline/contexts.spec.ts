@@ -260,7 +260,7 @@ test("a context of the large model is drawn within 100 ms of the press", async (
 // Issue 572: on a phone a context could open on an empty corner of its drawing.
 test("on a phone every context opens with a whole box in sight, and one that has it anyway starts at the corner", async ({ page }) => {
   test.slow();
-  await page.setViewportSize({ width: 390, height: 800 });
+  await page.setViewportSize({ width: 390, height: 600 }); // a higher window gives the drawing the room to show a box anyway (#623)
   await open(page, large);
   const opened = async () => {
     await expect(board(page).locator(".nd").first()).toBeAttached();
