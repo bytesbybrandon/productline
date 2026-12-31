@@ -10,6 +10,7 @@ const { EXPLANATIONS } = require('./explanations');
 const { responseOf } = require('./model');
 const { blockComments } = require('./comments');
 const { flowPaths } = require('./flows');
-const { contexts, contextOf, contextTies } = require('./summary');
+const { contextTies } = require('./summary');
+const { contexts, contextOf } = require('./overview');
 
 module.exports = { parse, ParseError, check, RULES, render, linkMap, KINDS, KEYWORDS, SERVICE_KINDS, USUAL_TYPES, ANNOTATION_TABLE, ANNOTATIONS, EXPLANATIONS, declarationPattern, responseOf, blockComments, flowPaths, contexts, contextOf, contextTies };

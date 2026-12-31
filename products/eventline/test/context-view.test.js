@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const lib = require('../lib');
-const summary = require('../lib/summary');
+const summary = { ...require('../lib/summary'), ...require('../lib/overview') };
 const { largeText } = require('./fixtures/large-model');
 
 const SHOP = fs.readFileSync(path.join(__dirname, 'fixtures', 'context-view', 'shop.dsl'), 'utf8');
