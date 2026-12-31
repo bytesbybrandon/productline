@@ -819,9 +819,11 @@ user -> addItem(cartId, sku)
 The field list is optional and written like a recorded payload, where `name: expression` counts as the field `name`.
 An event is declared once in the whole model, and inside a `context` it belongs to that context while nothing records it.
 
-It stays off the board until something records it, checks it with `on [...]`, folds it in a read model or starts an automation from it ([`event-declared-unused`](./RULES.md#event-declared-unused)).
+The board draws it from the start, so a model can [begin as a list of events](./EVENT-MODELING.md#starting-with-the-events).
+While nothing records it, its box says `declared` instead of `assumed`, or `declared · Shop` when it is declared inside `context Shop`.
+It stands after everything else, in the order the events are written, until something records it, checks it with `on [...]`, folds it in a read model or starts an automation from it ([`event-declared-unused`](./RULES.md#event-declared-unused)).
 Scenario steps and annotations do not count.
-When nothing records a used event, the board says `declared` instead of `assumed`, or `declared · Shop` when it is declared inside `context Shop`.
+An event that nothing records and commands only check has no box: it is named in their `checks` notes.
 
 The field list is the event's contract, which every recording must match ([`event-contract-mismatch`](./RULES.md#event-contract-mismatch)).
 A recording may add computed fields, and read models and `on [...]` facts may use them.
