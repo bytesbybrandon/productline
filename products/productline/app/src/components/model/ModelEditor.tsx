@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CompletionList } from "./CompletionList";
 import { blockSpans, loadCompletion, matchBracket, onBackspace, onEnter, onTab, onType, type Ask, type Edit, type Suggestion } from "@/lib/eventline-app";
-import { paint } from "@/lib/model/highlight";
+import { changedLines, paint } from "@/lib/model/highlight";
 import { splitName } from "@/lib/model/board-lines";
 import { reportError } from "@/lib/report-error";
 import "./model-editor.css";
@@ -85,7 +85,7 @@ const loadOnce = () =>
  * and editing help from complete.js and editing.js, each edit one step of the browser's undo.
  *
  * # Performance & Risk Budget
- * - Tier: P1 (every key: the highlight is the whole text again, research R3; SC-002 is 50 ms at 30 kB)
+ * - Tier: P1 (every key: the page gets only the lines that changed, #443; SC-002 is 50 ms at 30 kB)
  * - Complexity: O(T) per key where T = text length, the highlight; at most two parses for a suggestion, 2.4 ms at 24 kB
  * - Cyclomatic Complexity (CC): each inner function on its own: onKeyDown 12, listKey 10, openList 6, accept 1,
  *   applyEdit 5, placeList 6, paintMatch 3 and 5 in its loop, measureAt 1, reveal 3, measured with ESLint's complexity rule; target <= 12
@@ -106,7 +106,8 @@ export function ModelEditor(p: Props) {
   const [active, setActive] = useState(0);
   const inserting = useRef(false);
   const escAt = useRef(0);
-  const html = useMemo(() => paint(p.text, blockSpans(p.text)) + "\n", [p.text]);
+  const painted = useMemo(() => paint(p.text, blockSpans(p.text)).split("\n"), [p.text]);
+  const onPage = useRef<string[]>([]);
 
   const rows = useMemo(() => p.text.split("\n"), [p.text]);
 
@@ -264,6 +265,16 @@ export function ModelEditor(p: Props) {
     marks.current!.style.transform = `translateY(${-t.scrollTop}px)`;
   };
 
+  // One block for each line, and only the changed ones are new: the browser lays out just those (#443).
+  useLayoutEffect(() => {
+    const { from, gone, come } = changedLines(onPage.current, painted);
+    const lines = hl.current!.children;
+    for (let i = 0; i < gone; i++) lines[from].remove();
+    const html = come.map((line) => `<div>${line}\n</div>`).join("");
+    if (lines[from]) lines[from].insertAdjacentHTML("beforebegin", html);
+    else hl.current!.insertAdjacentHTML("beforeend", html);
+    onPage.current = painted;
+  }, [painted]);
   useLayoutEffect(placeList, [placeList, active]);
   useLayoutEffect(() => {
     if (list) listEl.current?.children[active]?.scrollIntoView({ block: "nearest" });
@@ -272,7 +283,7 @@ export function ModelEditor(p: Props) {
   useLayoutEffect(() => {
     const f = requestAnimationFrame(() => performance.mark("pl:painted"));
     return () => cancelAnimationFrame(f);
-  }, [html]);
+  }, [painted]);
   useEffect(() => {
     if (!p.autoFocus) return;
     // A frame later, once the menu that opened this project has closed and released focus.
@@ -304,7 +315,7 @@ export function ModelEditor(p: Props) {
         </div>
       </div>
       <div className="me-hl" aria-hidden="true">
-        <div ref={hl} dangerouslySetInnerHTML={{ __html: html }} />
+        <div ref={hl} />
       </div>
       <div ref={probe} className="me-probe" aria-hidden="true" />
       <textarea

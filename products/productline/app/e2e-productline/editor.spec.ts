@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { createRequire } from "node:module";
-import { architecturePart, addArchitecture, billing, blank, modelText, openProjects, record, seed } from "./helpers";
+import { architecturePart, addArchitecture, billing, blank, example, modelText, openProjects, record, seed } from "./helpers";
 
 // Spec 074 User Stories 2 and 3, FR-020 to FR-042, and the ten behaviours of eventline's app-editor.test.js.
 const editing = createRequire(import.meta.url)("../../../eventline/site/app/editing.js");
@@ -396,4 +396,44 @@ test.describe("editing help", () => {
     expect((await sel(page)).value).toBe("system Done {}\n");
     await expect(page.getByRole("button", { name: "Format" })).toBeDisabled();
   });
+});
+
+test("the highlighted copy after typing, pasting, undo and another model is the one a fresh page draws, line under line (#443)", async ({ page, browser }) => {
+  const copy = (of: Page) => of.locator(".me-hl > div").evaluate((el) => el.innerHTML);
+  const fresh = await (await browser.newContext()).newPage();
+  await seed(page, [record("a", billing)], "#project=a");
+  const text = modelText(page);
+  const same = async () => {
+    const now = await text.inputValue();
+    await seed(fresh, [record("c", now)], "#project=c");
+    await expect(modelText(fresh)).toHaveValue(now);
+    expect(await copy(page)).toBe(await copy(fresh));
+    expect(await page.locator(".me-hl > div").evaluate((el) => el.textContent)).toBe(`${now}\n`);
+    // Each line of the copy is as high as the text's own.
+    const [lines, high] = await page.locator(".me-hl > div").evaluate((el) => [el.children.length, el.getBoundingClientRect().height]);
+    expect(high / lines).toBeCloseTo(await text.evaluate((t) => parseFloat(getComputedStyle(t).lineHeight)), 3);
+  };
+  const at = (words: string) => text.evaluate((t: HTMLTextAreaElement, w) => {
+    t.focus();
+    t.setSelectionRange(t.value.indexOf(w), t.value.indexOf(w));
+  }, words);
+  const paste = (words: string) => page.evaluate((w) => document.execCommand("insertText", false, w), words);
+
+  await at("refundInvoice");
+  await page.keyboard.type("x");
+  await same();
+  await paste("/* a note\nover three\n\nlines */ ");
+  await expect(page.locator(".me-hl .t-cm", { hasText: "over three" })).toHaveCount(1);
+  await same();
+  await at("system");
+  await paste("/*"); // everything up to the next end of a comment
+  await same();
+  await page.keyboard.press("Control+z");
+  await page.keyboard.press("Control+z");
+  await same();
+  await text.fill(example("twitter-pure.dsl"));
+  await same();
+  await text.fill("");
+  await same();
+  await fresh.context().close();
 });
