@@ -1007,7 +1007,7 @@ service Stripe @id(stripe)
 
 event invoice-paid { invoiceId, amount } @id(invoice-paid)
 
-view OpenInvoices(accountId) = [invoice-opened*, invoice-paid*] => { invoiceId } @id(open-invoices)
+view OpenInvoices = [invoice-opened*, invoice-paid*] => { invoiceId } @id(open-invoices)
 
 policy NotifyOnPayment = invoice-paid @id(notify-on-payment)
   -> notification-worker -> sendReceipt(invoiceId)
@@ -1117,6 +1117,7 @@ readmodel Payments(payeeId, status?, amount?: range) = [payment-queued*(payeeId)
 | `amount?: range` | A filter from one value to another, either of which may be left out |
 | `period: range` | The same, but the reader has to give it |
 
+The key belongs between the brackets after `=`, or in a `count(...)` or `sum(...)`; when nothing uses it, the read model shows the same for every value ([`read-unused-parameter`](./RULES.md#read-unused-parameter)).
 A filter is not repeated between the brackets after `=`, which say what the read model holds.
 Its name may also be no field, such as `search?` or `limit?`; a name that is close to a field is reported as a typo ([`read-unknown-field`](./RULES.md#read-unknown-field)).
 

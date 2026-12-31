@@ -258,4 +258,4 @@ function renderBoard(board, opts = {}) {
 }
 
 /* graph.js draws the system diagrams with these; it is split from this file so the site can load it on demand (#196). */
-module.exports = { ofContext, renderBoard, THEMES, shape, edgePath, edgeSvg, defs, headId, wrap, idAttr, rangesAttr, anchored, badges, esc, n1, SANS };
+module.exports = { renderBoard, THEMES, shape, edgePath, edgeSvg, defs, headId, wrap, idAttr, rangesAttr, anchored, badges, esc, n1, SANS };
