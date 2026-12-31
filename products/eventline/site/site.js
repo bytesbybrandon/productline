@@ -611,30 +611,73 @@
     model.removeAttribute('data-sc-span');
     rail.removeAttribute('data-sc-pan');
     $('.pf-board', model).classList.add('pf-board--flat');
-  } else if (reduced.matches) {
-    // With reduced motion frontstage hands the pan back as a scroll region, so the keyboard needs to reach it too.
-    $('.pf-board', model).tabIndex = 0;
   }
 
   const stages = window.Frontstage && window.Frontstage.mount(document.body);
 
-  /* With large or widely spaced text a lens can be higher than the window. Then the two lenses follow each other and nothing is pinned. */
+  /* With large or widely spaced text a pinned scene can need more height than the window. Then nothing in it is pinned, and its parts follow each other. */
   const premise = $('#premise');
   const lenses = $$('.pf-lens__a, .pf-lens__b', premise);
-  function fitLenses() {
-    const [y, was] = [scrollY, premise.classList.contains('is-long')];
-    const part = [...lenses].reverse().concat($$('.scene')).find((el) => { // what the reader has before them
-      const { top, bottom } = el.getBoundingClientRect();
-      return top <= innerHeight / 2 && bottom > innerHeight / 2 && (el !== lensB || was || premise.getBoundingClientRect().bottom < innerHeight * 1.5);
-    });
-    const top = part && part.getBoundingClientRect().top;
-    premise.classList.remove('is-long');
-    const long = lenses.some((el) => el.scrollHeight > el.clientHeight);
-    premise.classList.toggle('is-long', long);
-    if (was !== long && stages) stages.layout();
-    const to = was !== long && part && y > 0 ? scrollY + part.getBoundingClientRect().top - top : y;
+  const board = $('.pf-board', model);
+  const lead = $('.pf-board__lead', board);
+  const lastWords = $('.pf-proof__final', pStage);
+  const out = $('.pf-proof__out', pStage);
+  const box = (el) => el.getBoundingClientRect();
+  /* Whether the words from one element to another start above the room of a stage, below its bar, or end under it. */
+  const over = (stage, from, to, end) => box(from).top < box(stage).top + $('.bar').offsetHeight || box(to).bottom > end;
+  const tooHigh = new Map([
+    [premise, () => lenses.some((el) => el.scrollHeight > el.clientHeight)],
+    [model, () => over(board, lead.firstElementChild, lead.lastElementChild, box($('#trace')).top)],
+    [proof, () => over(pStage, lastWords.firstElementChild, lastWords.lastElementChild, box(out).left < box(lastWords).right ? box(out).top : box(pStage).bottom)
+      || box(pStatus).bottom > box(pStage).bottom],
+  ]);
+  /* Where each scene stood when the page last settled. With the scroll position it says what the reader has before them, also when the text has since changed. */
+  const pageHeight = () => document.documentElement.scrollHeight;
+  const layout = () => ({
+    y: scrollY,
+    height: pageHeight(),
+    pinned: !premise.classList.contains('is-long'),
+    parts: [...$$('.scene'), ...lenses].map((el) => ({ el, top: box(el).top + scrollY, height: box(el).height })),
+  });
+  let was = layout();
+  addEventListener('scroll', () => { if (pageHeight() === was.height) was.y = scrollY; }, { passive: true });
+  function settle(measure) {
+    const cut = scrollY + innerHeight >= pageHeight() - 1; // a page that got shorter has moved the reader up to its end
+    const y = cut ? Math.max(scrollY, was.y) : scrollY;
+    if (measure) {
+      for (const s of tooHigh.keys()) s.classList.remove('is-long');
+      const long = [...tooHigh.keys()].filter((s) => tooHigh.get(s)());
+      for (const s of long) s.classList.add('is-long');
+      // The keyboard needs to reach what scrolls sideways: the drawing there, or the pan that frontstage hands back as a scroll region with reduced motion.
+      const scrolls = long.includes(model) ? boardFig : reduced.matches && rail.matches('[data-sc-pan]') && board;
+      for (const el of [board, boardFig]) {
+        if (el === scrolls) el.tabIndex = 0;
+        else el.removeAttribute('tabindex');
+      }
+      if (stages) stages.layout(); // also when only the text above a scene has grown
+    }
+    const now = layout();
+    const to = placeIn(now, y, measure);
+    was = now;
     if (Math.abs(scrollY - to) > 1) scrollTo({ top: to, behavior: 'instant' });
   }
-  const lensText = new ResizeObserver(fitLenses);
-  for (const el of [premise.firstElementChild, ...$$('h2, p, ol', premise)]) lensText.observe(el);
+  /* The scroll position that shows the reader in the new layout what they had at y in the last one. */
+  function placeIn(now, y, measure) {
+    const middle = ({ top, height }) => top <= y + innerHeight / 2 && top + height > y + innerHeight / 2;
+    const at = (layout, el) => layout.parts.find((p) => p.el === el);
+    const scene = was.parts.find((p) => p.el.matches('.scene') && middle(p));
+    if (!scene || y === 0) return y;
+    const next = at(now, scene.el);
+    if (scene.el === premise && was.pinned !== now.pinned) { // a lens that had the window, or gets it
+      if (was.pinned) return at(now, scene.top + scene.height < y + innerHeight * 1.5 ? lensB : lenses[0]).top;
+      const lens = lenses.map((el) => at(was, el)).find(middle);
+      return lens ? (lens.el === lensB ? next.top + next.height - innerHeight : next.top) : next.top + y - scene.top;
+    }
+    const share = scene.height > innerHeight ? (y - scene.top) / (scene.height - innerHeight) : 0;
+    if (!measure || share <= 0 || Math.abs(next.height - scene.height) < 1) return next.top + y - scene.top;
+    return share > 1 ? next.top + next.height + y - scene.top - scene.height : next.top + share * (next.height - innerHeight);
+  }
+  const text = new ResizeObserver(() => settle(true)); // not of the words that change while a scene plays
+  for (const el of [premise.firstElementChild, board, pStage, ...$$('h2, p, ol', premise), ...$$('h2, p', lead), $('#proof-h'), ...lastWords.children]) text.observe(el);
+  new ResizeObserver(() => settle(false)).observe(document.body); // a scene that grew while it played
 })();

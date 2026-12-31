@@ -53,6 +53,97 @@ for (const width of [1280, 760, 390, 320]) {
   });
 }
 
+const WIDE = '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }';
+/** eventline's page with normal text, a reader's own spacing ('wider') or the browser's text at twice the size ('larger'). */
+async function reader(width, height, text) {
+  const tab = await browser.newPage({ viewport: { width, height } });
+  if (text === 'larger') await (await tab.context().newCDPSession(tab)).send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+  await tab.goto(`http://127.0.0.1:${server.address().port}/`);
+  await tab.locator('.pf-board__fig svg').waitFor();
+  await tab.evaluate(() => document.fonts.ready);
+  if (text === 'wider') await tab.addStyleTag({ content: WIDE });
+  await tab.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  return tab;
+}
+/** The words of the board's scene and the proof's that something hides: the top bar's room, the end of the stage, or what stands below them. */
+const hidden = (tab) => tab.evaluate(() => {
+  const box = (s) => document.querySelector(s).getBoundingClientRect();
+  const within = (stage, all) => all.filter(([el, end]) => el.getBoundingClientRect().top < box(stage).top + document.querySelector('.bar').offsetHeight || el.getBoundingClientRect().bottom > end);
+  const [out, last] = [box('.pf-proof__out'), box('.pf-proof__final')];
+  const under = out.left < last.right && out.top > last.top ? out.top : box('.pf-proof').bottom;
+  return [
+    ...within('.pf-board', [...document.querySelectorAll('.pf-board__lead > *')].map((el) => [el, document.querySelector('#model').matches('.is-long') ? box('.pf-board__fig').top : box('#trace').top])),
+    ...within('.pf-proof', [...[...document.querySelectorAll('.pf-proof__final > *')].map((el) => [el, under]), [document.querySelector('#proof-status'), box('.pf-proof').bottom]]),
+  ].map(([el]) => el.textContent.slice(0, 40));
+});
+
+for (const [width, height, text, letGo] of [
+  [1280, 800, 'normal', ''], [390, 844, 'normal', ''], [640, 400, 'normal', 'proof'], [320, 256, 'normal', 'model proof'],
+  [1280, 672, 'wider', 'model proof'], [390, 844, 'larger', 'model proof'],
+]) {
+  test(`the board's scene and the proof show all their words with ${text} text at ${width} by ${height} px (#644)`, async () => {
+    const tab = await reader(width, height, text);
+    assert.deepEqual(await hidden(tab), []);
+    assert.equal(await tab.evaluate(() => ['model', 'proof'].filter((id) => document.getElementById(id).matches('.is-long')).join(' ')), letGo);
+    assert.equal(await tab.evaluate(() => document.documentElement.scrollWidth), width);
+    // Scrolling through the proof runs each command once, and shows the last words.
+    for (let share = 0; share <= 1; share += 0.05) {
+      await tab.locator('#proof').evaluate((el, share) => scrollTo({ top: el.offsetTop + (el.offsetHeight - innerHeight) * share, behavior: 'instant' }), share);
+      await tab.waitForTimeout(40);
+    }
+    await tab.waitForFunction(() => getComputedStyle(document.querySelector('.pf-proof__final')).opacity === '1');
+    const events = await tab.locator('#proof-stream b').allTextContents();
+    for (const type of ['tweet-created', 'user-followed', 'tweet-liked', 'tweet-retweeted', 'tweet-deleted']) assert.equal(events.filter((e) => e === type).length, 1, type);
+    await tab.close();
+  });
+}
+
+test('a reader of the proof keeps their place when it lets go and when it is pinned again, and later scenes start where they stand (#644)', async () => {
+  const tab = await reader(1280, 672, 'normal');
+  const reading = () => tab.evaluate(() => document.querySelector('.blk.is-active')?.dataset.blk);
+  await tab.locator('#proof').evaluate((el) => scrollTo({ top: el.offsetTop + (el.offsetHeight - innerHeight) * 0.47, behavior: 'instant' }));
+  await tab.waitForFunction(() => document.querySelector('.blk.is-active')?.dataset.blk === 'likeTweet');
+  const style = await tab.addStyleTag({ content: WIDE });
+  await tab.waitForFunction(() => document.querySelector('#proof').matches('.is-long'));
+  await tab.waitForTimeout(300);
+  assert.equal(await reading(), 'likeTweet');
+  const { top, bottom } = await tab.locator('.blk.is-active').evaluate((el) => el.getBoundingClientRect().toJSON());
+  assert.ok(bottom > 0 && top < 672, `the command is at ${top} to ${bottom} px`);
+  await style.evaluate((el) => el.remove());
+  await tab.waitForFunction(() => !document.querySelector('#proof').matches('.is-long'));
+  await tab.waitForTimeout(300);
+  assert.equal(await reading(), 'likeTweet');
+  await tab.close();
+});
+
+for (const [id, share] of [['premise', 0.95], ['model', 0.5], ['play', 0], ['faq', 0], ['run', 0]]) {
+  test(`a reader of #${id} keeps their place when the text grows and when it is normal again (#644)`, async () => {
+    const tab = await reader(1280, 672, 'normal');
+    const lens = () => tab.locator('#lens-b').evaluate((el) => el.getBoundingClientRect().top);
+    const top = () => tab.locator(`#${id}`).evaluate((el) => el.getBoundingClientRect().top);
+    await tab.locator(`#${id}`).evaluate((el, share) => scrollTo({ top: el.offsetTop + Math.max(0, el.offsetHeight - innerHeight) * share, behavior: 'instant' }), share);
+    await tab.waitForTimeout(300);
+    const before = await top();
+    const style = await tab.addStyleTag({ content: WIDE });
+    await tab.waitForFunction(() => document.querySelector('#proof').matches('.is-long'));
+    await tab.waitForTimeout(300);
+    if (id === 'premise') assert.ok(Math.abs(await lens()) <= 2, `the second lens is at ${await lens()} px`);
+    else if (id !== 'model') assert.ok(Math.abs(await top() - before) <= 2, `#${id} was at ${before} and is at ${await top()} px`);
+    await style.evaluate((el) => el.remove());
+    await tab.waitForFunction(() => !document.querySelector('#proof').matches('.is-long'));
+    await tab.waitForTimeout(300);
+    assert.ok(Math.abs(await top() - before) <= (id === 'premise' ? 672 * 0.05 : 2), `#${id} was at ${before} and is back at ${await top()} px`);
+    await tab.close();
+  });
+}
+
+test('the scenes play where they stand after the text above them has grown (#644)', async () => {
+  const tab = await reader(1280, 800, 'wider');
+  const [played, real] = await tab.evaluate(() => ['top', 'el'].map((k) => window.Frontstage.instances[0].acts.filter((a) => a.pinned).map((a) => Math.round(k === 'top' ? a.top : a.el.getBoundingClientRect().top + scrollY))));
+  assert.deepEqual(played, real);
+  await tab.close();
+});
+
 for (const width of [1280, 390]) {
   test(`"Open the app" stays in the top bar with the browser's text at twice the size at ${width} px (#496)`, async () => {
     const tab = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion: 'reduce' });
