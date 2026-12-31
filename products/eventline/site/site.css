@@ -416,6 +416,8 @@ code, pre, kbd { font-family: var(--sc-font-mono); font-variant-ligatures: none;
 .is-long .pf-lens { position: relative; height: auto; overflow: visible; }
 .is-long :is(.pf-lens__a, .pf-lens__b) { position: relative; min-height: 100svh; clip-path: none !important; }
 .is-long .pf-lens__edge { display: none; }
+.is-long .pf-lens__copy { min-width: 0; overflow-wrap: anywhere; }
+.is-long .pf-lens__row code { overflow-wrap: anywhere; }
 
 @media (max-height: 760px) and (min-width: 1001px) {
   .pf-hero__copy h1 { font-size: var(--sc-t-3xl); }

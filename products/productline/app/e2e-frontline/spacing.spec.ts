@@ -85,3 +85,16 @@ test("a reader keeps their place when the stages let go and when they stay put a
     await expect(page.locator(part)).toBeInViewport();
   }
 });
+
+test("with wider text, scrolling through the page takes off every sheet of film", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("./");
+  await page.addStyleTag({ content: WIDE });
+  await expect.poll(() => staysPut(page)).toBe(false);
+  for (let y = 0, end = await page.evaluate(() => document.documentElement.scrollHeight); y < end; y += 250) {
+    await page.mouse.wheel(0, 250);
+    await page.waitForTimeout(60);
+  }
+  await expect(page.locator(".last__go")).toContainText("Every gap in the tool library has an answer");
+  await expect(page.locator(".film--say:not([inert])")).toHaveCount(0);
+});

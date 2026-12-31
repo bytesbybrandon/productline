@@ -67,6 +67,7 @@ for (const [width, height] of [[1280, 672], [390, 844], [390, 664]]) {
       const style = await tab.addStyleTag({ content: css });
       await tab.waitForFunction(() => document.querySelector('#premise').classList.contains('is-long'));
       assert.deepEqual(await cut(), []);
+      assert.equal(await tab.evaluate(() => document.documentElement.scrollWidth), width);
       assert.ok(Math.abs(await top()) <= 2, `#proof is at ${await top()} px`);
       await style.evaluate((el) => el.remove());
       await tab.waitForFunction(() => !document.querySelector('#premise').classList.contains('is-long'));
