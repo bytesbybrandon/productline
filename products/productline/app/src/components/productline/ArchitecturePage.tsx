@@ -72,11 +72,11 @@ function Waiting({ p, v, files, held, failed, onRetry }: ArchitectureProps & { h
     </p>
   );
   return (
-    <div className="flex h-[100dvh] flex-col overflow-hidden bg-background" data-testid="architecture-frame">
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-background" data-testid="architecture-frame" data-details={v.unfolded || undefined}>
       <SkipLink target="diagram-region">Skip to diagram</SkipLink>
       <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-card/90 px-3 max-xs:gap-1 max-xs:px-2 sm:px-4">
         <span className={ICON} />
-        <Link to="/" aria-label={HOME} className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <Link to="/" aria-label={HOME} className="home-link is-tight rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <Logo name={WORDMARK} />
         </Link>
         <ProductlineBar p={p} v={v} files={files} tight="sm" />
