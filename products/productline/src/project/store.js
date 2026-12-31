@@ -3,7 +3,7 @@
 // writes the record itself and keeps every field it does not own; test/contract.test.js runs both on one storage.
 import { MODEL, INDEX, META, ARCHLINE_DOCUMENT, TIMELINE_LIMIT, modelName, sameText, checkProject, architectureOn } from './record.js';
 import { equal } from './equal.js';
-import { mergeScreens, sameScreens } from './screens.js';
+import { mergeScreens, sameScreens, tokensFile } from './screens.js';
 import { DEFAULT_ARCH, webDocumentStore } from 'archline-axi';
 import { drawable } from './architecture.js';
 
@@ -61,9 +61,7 @@ function conflicts(b, n, s) {
   if (clash(b, n, s)) parts.push('model');
   const [na, sa] = [n.project?.architecture, s.project?.architecture];
   if (na && sa && clash(b.project?.architecture ?? {}, na, sa)) parts.push('architecture');
-  // A tokens file is replaced as a whole and has no rev of its own.
-  const [bt, nt, st] = [b, n, s].map((r) => r.project?.screens?.tokens);
-  if (nt !== bt && st !== bt && nt !== st) parts.push('screens');
+  if (n.project?.screens && s.project?.screens && clash(tokensFile(b), tokensFile(n), tokensFile(s))) parts.push('screens');
   return parts;
 }
 
@@ -221,7 +219,11 @@ export function createProjectStore(storage, deps, { attempts = false } = {}) {
       const parts = conflicts(base, base, stored);
       if (!heard) return parts;
       const arch = (r) => r.project?.architecture;
-      const over = { model: overwrote(base, heard, stored), architecture: arch(base) && overwrote(arch(base), arch(heard), arch(stored)) };
+      const over = {
+        model: overwrote(base, heard, stored),
+        architecture: arch(base) && overwrote(arch(base), arch(heard), arch(stored)),
+        screens: base.project?.screens && heard.project?.screens && overwrote(...[base, heard, stored].map(tokensFile)),
+      };
       return ['model', 'architecture', 'screens'].filter((p) => over[p] || parts.includes(p));
     },
     // Undo and redo: the change from `from` to `to`, applied onto the stored record. A text change from another tab clears the undo list
