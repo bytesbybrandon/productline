@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "react-router-dom";
 import { PanelLeft } from "lucide-react";
@@ -112,6 +112,8 @@ const Frontline = () => {
   const pane = useModelPane();
   const size = useSize(ui.size);
   const { shown, from, error, line, pending, take } = useRun(text, typed);
+  // On the drawn screens only: a model that does not name its system goes by its name in the menu (#624).
+  const named = useMemo(() => shown && { ...shown, system: shown.system ?? name }, [shown, name]);
   const leave = useRef(() => setFull(false)).current;
   useFull(full, leave);
   useEffect(() => history.replaceState(history.state, "", writeAddress({ ...ui, model: at })), [ui, at]);
@@ -212,7 +214,7 @@ const Frontline = () => {
         <section className="stage" id="stage" tabIndex={-1} aria-label="Screens">
           <StageTop shown={shown} open={open} page={page} ui={ui} size={size} full={full} playing={playing} onShow={show} onPage={() => setPage(true)} onSize={(size) => setUi((u) => ({ ...u, size }))} onFull={() => setFull(true)} />
           <StateBar shown={shown} open={page ? null : open} play={play} ui={ui} look={look} full={full} error={error} onShow={show} />
-          {shown && <Shown shown={shown} open={open} page={page} ui={ui} size={size} look={look} base={writeAddress({ ...ui, model: at, screen: null, state: "normal" })} full={full} error={error} play={play} onShow={(s) => (playing ? setSaid("Exit opens the other screens.") : show(s))} onPress={(p) => { if (!play.pressed(p)) setSaid(wouldRecord(shown.model, p)); }} onLeave={leave} />}
+          {shown && <Shown shown={named!} open={open} page={page} ui={ui} size={size} look={look} base={writeAddress({ ...ui, model: at, screen: null, state: "normal" })} full={full} error={error} play={play} onShow={(s) => (playing ? setSaid("Exit opens the other screens.") : show(s))} onPress={(p) => { if (!play.pressed(p)) setSaid(wouldRecord(shown.model, p)); }} onLeave={leave} />}
           {text.trim() === "" && <p className="blank">This model is empty. Paste or type an eventline model beside this, open a .dsl file, or pick an example from the menu.</p>}
           <div className="says">
             <ModelNotice models={models} onKeep={() => answer(models.keepMine)} onLoad={() => answer(loadOther)} onSaveAsNew={() => answer(models.saveAsNew)} onDownload={save} onRestore={restore}><TokensNotice models={models} onDownload={() => saveFile(fileName(name, "tokens.json"), models.view.tokens!, "application/json")} /></ModelNotice>
