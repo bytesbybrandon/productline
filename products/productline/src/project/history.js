@@ -53,9 +53,10 @@ export function createHistory({ schedule, onEnd, limit = UNDO_LIMIT }) {
   }
   return {
     // An edit of the model's text, the .arch text or the tokens file: the first starts a burst, each one pushes its end 2 s on.
-    edit(before, after) {
+    // While a slider or a color is held, no pause ends it; the edit that says it was let go has the pause again.
+    edit(before, after, held = false) {
       if (burst) burst.cancel();
-      burst = { start: burst?.start ?? before, latest: after, cancel: schedule(flush, BURST_MS) };
+      burst = { start: burst?.start ?? before, latest: after, cancel: held ? () => {} : schedule(flush, BURST_MS) };
     },
     // Any other change ends the burst and is a step of its own.
     change(before, after) {

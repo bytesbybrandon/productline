@@ -39,6 +39,28 @@ test("Ctrl+Z inside the text box is the browser's undo; outside it is the projec
   await expect(page.getByTestId("style-label")).toContainText("monolith");
 });
 
+test("two changes within the pause: two runs of typing are one step, and typing and a choice are two", async ({ page }) => {
+  await withArchitecture(page);
+  const box = modelText(page);
+  await box.focus();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type("// one");
+  await page.waitForTimeout(500); // less than the 2 s that end a run
+  await page.keyboard.type("// two");
+  await undoButton(page).click();
+  await expect(box).toHaveValue(billing);
+  await box.focus();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type("// three");
+  await page.getByRole("radio", { name: "Microservices" }).click();
+  await expect(page.getByTestId("style-label")).toContainText("microservices");
+  await undoButton(page).click();
+  await expect(page.getByTestId("style-label")).toContainText("monolith");
+  await expect(box).toHaveValue(`${billing}// three`);
+  await undoButton(page).click();
+  await expect(box).toHaveValue(billing);
+});
+
 test("typing and deleting back to the same text records no step: one undo takes back Add Architecture", async ({ page }) => {
   const id = await withArchitecture(page);
   const box = modelText(page);
