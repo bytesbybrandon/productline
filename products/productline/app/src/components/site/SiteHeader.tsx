@@ -29,7 +29,7 @@ export function SiteHeader({ wide }: { wide?: boolean }) {
           ))}
           <Link
             to="/app"
-            className="flex h-10 items-center rounded-xl border border-current px-4 transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
+            className="flex min-h-10 items-center rounded-xl border border-current px-4 transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
           >
             Open archline
           </Link>
