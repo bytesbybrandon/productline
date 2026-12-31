@@ -3,7 +3,7 @@ import { SkipLink } from "@/components/SkipLink";
 import type { Box, Range } from "@/lib/model/board-lines";
 import { lineage, traceWords, type Arrow } from "@/lib/model/board-trace";
 import { linkedBox, safeHref, type Diagram } from "@/lib/model/board-view";
-import { limit, scaleFor, STEP, wheelAxis, type Zoom } from "@/lib/model/board-zoom";
+import { limit, roomFor, scaleFor, STEP, wheelAxis, type Zoom } from "@/lib/model/board-zoom";
 import "./board.css";
 
 const IDLE = matchMedia("(any-hover: hover)").matches ? "Point at a box to trace its lineage. Press it to find its lines." : "Press a box to find its lines.";
@@ -399,6 +399,7 @@ export function BoardCanvas(props: Props) {
         tabIndex={0}
         data-testid="board"
         className={light ? "board is-light" : "board"}
+        style={{ "--board-room": `${roomFor(size.height)}px` } as React.CSSProperties}
         onKeyDown={onKeyDown}
         onPointerOver={(ev) => ev.pointerType !== "touch" && hover(ev.target)}
         onPointerLeave={(ev) => ev.pointerType !== "touch" && setOver(null)}
