@@ -111,6 +111,19 @@ test("one drag of a slider is one step of the project's undo, however long it is
   await expect(undoButton(page)).toBeDisabled();
 });
 
+test("Ctrl+Z with the focus on a picked color takes it back", async ({ page }) => {
+  await open(page, accent("#123456"));
+  await menu(page, "Edit here");
+  const color = page.getByLabel("accent", { exact: true });
+  await color.fill("#654321");
+  await expect.poll(() => look(page)).toBe("#654321");
+  await expect(file(page)).toHaveValue(/#654321/);
+  await color.focus();
+  await page.keyboard.press("Control+z");
+  await expect.poll(() => look(page)).toBe("#123456");
+  await expect(file(page)).toHaveValue(accent("#123456"));
+});
+
 phoneEditor((page) => open(page), "Edit look");
 
 test("typing in the tokens file is one step of the project's undo, and each Undo and Redo shows what it changed", async ({ page }) => {

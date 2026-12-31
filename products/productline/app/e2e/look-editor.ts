@@ -62,6 +62,21 @@ export function phoneEditor(open: (page: Page) => Promise<unknown>, press: strin
       await expect(page.getByRole("button", { name: press })).toBeFocused();
     });
 
+  test("the whole file is reached with Tab from the editor's top, and typed into", async ({ page }) => {
+    await open(page);
+    await page.getByRole("button", { name: press }).click();
+    await expect(title(page)).toBeFocused();
+    const text = page.getByLabel("The whole file");
+    const reached = () => text.evaluate((el) => el === document.activeElement);
+    // Two buttons, eleven colors, seven sliders and a link stand before it.
+    for (let i = 0; i < 25 && !(await reached()); i++) await page.keyboard.press("Tab");
+    await expect(text).toBeFocused();
+    const was = await text.inputValue();
+    await page.keyboard.press("Control+End");
+    await page.keyboard.type(" ");
+    await expect(text).toHaveValue(`${was} `);
+  });
+
   test("on a phone held sideways the look's editor stands under the screens, as on a page", async ({ page }) => {
     await page.setViewportSize({ width: 844, height: 390 });
     await open(page);
