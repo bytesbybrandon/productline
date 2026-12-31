@@ -487,7 +487,7 @@ user -> authenticate(email, password)
 user -> makeRequest(resourceId)
   on [
     user-authenticated(userId),
-    request-logged*(userId, currentMinute)
+    request-logged*(userId, requestMinute: currentMinute)
   ]
   from [
     UserTierCache(userId) @fresh<24h> as tier

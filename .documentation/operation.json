@@ -1,23 +1,16 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "e71b26e3967e0f156ca5bcbed00f73fd61f182c127bf9fe182c38371e5532d91",
-  "source_fingerprint": "a3d9abbd56c9ebcade2d9786eceb3cc94df237af95a0444c6e0c35fad1b29604",
-  "checkpoint_hash": "6e5f7d6ad767705319196c85e38adba49a65200e7c45eb2ea087fb83b3a58d7d",
+  "plan_hash": "21edc10c7e5901cd2f2b5fdc075521dc4a396d3e148f71653e06288c1da9e527",
+  "source_fingerprint": "10b08c87d5d951897fa3fdfd98b39d2d1581830a9fbc88eca545f33c28537ad0",
+  "checkpoint_hash": "035288fd95ee61fa25915a80d7ae7200d0c76d8d96c10110a4166e35da40da6b",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "specs/086-productline-screens/spec.md",
+      "path": "products/eventline/docs/INTERVIEW_SIMULATION.md",
       "status": "completed",
-      "output_hash": "16bac4a0e264c9ef148eb4271b8aed23a5c3d873fef9b10b5a66a4b0d3e285a4"
-    },
-    {
-      "id": "OP-002",
-      "type": "edit",
-      "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
-      "status": "completed",
-      "output_hash": "b02a31cb363e4d63619fcc48dbca1242471ee1bb4f6126ac17bd1b0eebd6f033"
+      "output_hash": "89e4a860547c67fdd05e35165d60b75f24386ca6b5b827a81a33dae934befc8e"
     }
   ]
 }
