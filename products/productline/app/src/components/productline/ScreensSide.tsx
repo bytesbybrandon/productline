@@ -100,11 +100,11 @@ function useTokens(p: SideProps["p"], tokens: string | null, level: Address["lev
     look.setPlain(false);
     if (level !== "design") go({ level: "design" });
   };
-  const type = (to: string | null) => {
+  const type = (to: string | null, held?: boolean) => {
     mine.current = to;
     setWrong(null);
     setSaid("");
-    p.typeTokens(to);
+    p.typeTokens(to, held);
     design();
   };
   // Undo and Redo show what they changed: the file in the full design, and the model's text in the editor's place.
