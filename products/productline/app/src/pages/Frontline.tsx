@@ -16,6 +16,7 @@ import { useModelPane } from "@/hooks/use-model-pane";
 import { say, useRun } from "@/hooks/use-run";
 import { useSize } from "@/hooks/use-size";
 import { useUndoKeys } from "@/hooks/use-undo-keys";
+import { stepIn } from "@/lib/text-undo";
 import { saveFile } from "@/lib/save-file";
 import { MOST, idOf, readAddress, wouldRecord, writeAddress, type Address, type Level } from "@/lib/frontline-view";
 import { readTokens, setBy } from "@/lib/frontline-design";
@@ -71,10 +72,10 @@ function Top({ models, full, pane, level, look, play, off, onSay, onLevel, onLea
 /** The undo of the model's text for a key pressed outside it: Chromium does it by itself, Firefox and Safari only in the text that has the focus. */
 const inText = (step: "undo" | "redo") => () => {
   const [had, y] = [document.activeElement as HTMLElement | null, window.scrollY];
-  const box = document.querySelector<HTMLElement>(".tokens-pane textarea") ?? document.querySelector<HTMLElement>("#model-pane textarea")!;
+  const box = document.querySelector<HTMLTextAreaElement>(".tokens-pane textarea") ?? document.querySelector<HTMLTextAreaElement>("#model-pane textarea")!;
   if (!box.offsetParent) return; // the tokens file is hidden with the pane
   box.focus({ preventScroll: true });
-  document.execCommand(step);
+  stepIn(box, step);
   box.blur(); // the page itself can have had the focus, and takes none
   had?.focus({ preventScroll: true });
   window.scrollTo(0, y);
