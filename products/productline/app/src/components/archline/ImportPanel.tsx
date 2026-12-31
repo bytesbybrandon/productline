@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react";
-import { AlertCircle, FileUp, Sparkles } from "lucide-react";
+import { AlertCircle, Copy, FileUp, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -20,6 +20,7 @@ interface Props {
   current: SourceInfo | null;
   /** Puts an example or a file in the box. */
   onLoad: (text: string, name: string) => void;
+  onCopyForAi?: () => void;
 }
 
 /** The parser's message, and the line it names, which a press selects in the text. It is said at once only for a file: the workspace says what is wrong in the text, once nobody types. */
@@ -52,7 +53,7 @@ function Problem({ id, role, message, text, onLine }: { id: string; role?: "aler
 }
 
 /** archline's Model tab: the model's text, with an example or a file to start from. */
-export function ImportPanel({ text, problem, type, leave, current, onLoad }: Props) {
+export function ImportPanel({ text, problem, type, leave, current, onLoad, onCopyForAi }: Props) {
   const [example, setExample] = useState(EXAMPLES[0].id);
   const [unread, setUnread] = useState<string | null>(null);
   const area = useRef<HTMLTextAreaElement>(null);
@@ -120,6 +121,14 @@ export function ImportPanel({ text, problem, type, leave, current, onLoad }: Pro
         </Button>
         <input ref={fileRef} type="file" accept=".dsl,.txt,text/plain" className="sr-only" tabIndex={-1} onChange={openFile} aria-hidden="true" />
       </div>
+
+      {/* On a phone the Document menu has it (spec 100 FR-001). */}
+      {onCopyForAi && (
+        <Button variant="outline" className="h-10 self-start rounded-xl max-md:hidden" onClick={onCopyForAi}>
+          <Copy className="mr-1.5 h-4 w-4" aria-hidden="true" />
+          Copy for your AI
+        </Button>
+      )}
 
       <div className="flex grow flex-col space-y-1.5">
         <div className="flex items-baseline justify-between">

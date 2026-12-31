@@ -1,8 +1,10 @@
 import { useRef, useState } from "react";
+import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/archline/ConfirmDialog";
 import { RefusedCopy } from "@/components/archline/RefusedCopy";
 import { ClashDialog, OtherCopy } from "@/components/archline/TwoTabs";
 import { Workspace, type WorkspaceProps } from "@/components/archline/Workspace";
+import { useCopyForAi } from "@/hooks/use-copy-for-ai";
 import { useArchlineDocument } from "@/hooks/use-archline-document";
 import { keepFocus } from "@/lib/keep-focus";
 
@@ -28,6 +30,10 @@ const Index = () => {
   const [deleting, setDeleting] = useState<string | null>(null);
   const [hiddenRefused, setHiddenRefused] = useState<string | null>(null);
   const { other, refused } = d;
+  const forAi = useCopyForAi(
+    () => ({ model: d.model.text, architecture: d.archText }),
+    (title, description, failed) => void (failed ? toast.error : toast.success)(title, { description, duration: 10_000 }),
+  );
   return (
     <>
       <Workspace
@@ -36,6 +42,7 @@ const Index = () => {
           return d;
         }}
         documentActions
+        onCopyForAi={forAi.ask}
         canvasNotice={
           <>
             {refused !== null && refused !== hiddenRefused && (
@@ -75,6 +82,7 @@ const Index = () => {
         onClose={() => setDeletingRefused(null)}
       />
       <ClashDialog d={d} />
+      {forAi.dialog}
     </>
   );
 };

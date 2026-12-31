@@ -79,6 +79,7 @@ interface Props {
   id: number;
   onName: (name: string) => void;
   onDownload: () => void;
+  onCopyForAi: () => void;
   text: string;
   shown: Shown | null;
   /** The text `shown` was read from, and whether a newer one is still to be read. */
@@ -120,7 +121,7 @@ function NameBox({ name, fixed, off, onName, onDownload }: { name: string; fixed
  * - CRAP Score: 14.0 at full coverage; threshold <= 15
  * - Caching: none
  */
-export function ModelPane({ name, example, id, onName, onDownload, text, shown: drawn, from, pending, wrote, target, errorLine, pane, off, onType, onShow, handle }: Props) {
+export function ModelPane({ name, example, id, onName, onDownload, onCopyForAi, text, shown: drawn, from, pending, wrote, target, errorLine, pane, off, onType, onShow, handle }: Props) {
   const large = text.length > MOST;
   // A text too large to draw is plain: no colours, marks or names, whose work on every key would freeze the page.
   const shown = large ? null : drawn;
@@ -135,6 +136,7 @@ export function ModelPane({ name, example, id, onName, onDownload, text, shown: 
         <NameBox key={`name ${id}`} name={name} fixed={example} off={pane.hidden} onName={onName} onDownload={onDownload} />
         <p className="note" id="model-note">Paste or edit an eventline model. {example ? "Your first change makes a copy, kept in this browser." : "It is kept in this browser as you type."}</p>
         <LineKey place={light.place} off={pane.hidden} onShow={onShow} />
+        <button type="button" className="btn max-md:!hidden" disabled={pane.hidden} onClick={onCopyForAi}>Copy for your AI</button>
         <Numbered key={id} light={light} text={text} wrote={wrote} large={large}>
           <ModelEditor
             text={text}

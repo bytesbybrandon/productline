@@ -146,8 +146,8 @@ program
 program
   .command('diagram <kind> <file>')
   .option(EXTENSION, EXTENSION_HELP, collect, [])
-  .description('Draw a diagram: eventmodel | context | contextmap | flow')
-  .option('-f, --format <fmt>', 'svg | mermaid | dot', 'svg')
+  .description('Draw a diagram: eventmodel | timeline | context | contextmap | flow')
+  .option('-f, --format <fmt>', 'svg | mermaid | dot (the timeline: svg)', 'svg')
   .option('-t, --theme <theme>', 'light | dark', 'light')
   .option('-o, --out <path>', 'Write to a file instead of stdout')
   .option('-p, --profile <name>', 'Draw the board under a rule set: core (default) | eventmodeling | opinionated | slicerm, or an extension\'s ns:name. Repeatable. A list that includes eventmodeling draws the to-do read model an event-started automation implies.', collect, [])

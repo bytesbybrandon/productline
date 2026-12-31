@@ -97,7 +97,7 @@ const FrontlineDocs = () => {
 
           <h2 id="first-screens">Your first screens</h2>
           <p>Open your <code>.dsl</code> file in <Link to="/app/">the app</Link>, or paste its text. The screens and the list of gaps change as you type. Choose Full design to see the screens as people would, in your own look when you open <a href="#tokens-file">a tokens file</a>. Press Play to walk <a href="#flows">a flow</a> of the model screen by screen. The app keeps your models in this browser only, so press Download to get a file.</p>
-          <p>To change that look in the app, press <strong>Edit look</strong>. It opens the model's tokens file, or a new one when the model has none. Pick a color or change the text, and the screens follow. A mistake is named under the text and applied only once it is fixed.</p>
+          <p>To change that look in the app, press <strong>Edit look</strong>. It opens the model's tokens file, or a new one when the model has none. Pick a color, move a slider or change the text, and the screens follow. A mistake is named under the text and applied only once it is fixed.</p>
           <p>Or run frontline on a file. The first command counts what it found, the second lists every gap with its line, and the third writes a page you can open in any browser.</p>
           <Shell label="Commands to run frontline on a file">{FIRST.join("\n")}</Shell>
           <p>No model yet? Press New model in the app for a small one to change, open <Link to="/app/?model=tool-library">the example</Link>, or start with <a href={__EVENTLINE_BASE__}>eventline</a>.</p>

@@ -68,6 +68,21 @@ test('US1.2: positions and the cache stay through a model edit; US1.3: a half-ty
   assert.equal(deps.pending(), 0);
 });
 
+test('while a control is held no pause ends the burst, and once it is let go the pause does', () => {
+  const { a, deps, r } = setup();
+  type(a.history, r, '// a');
+  const typed = a.history.flush().record;
+  const to = (from, add) => ({ ...from, text: from.text + add });
+  a.history.edit(typed, to(typed, '1'), true);
+  assert.equal(deps.pending(), 0);
+  a.history.edit(to(typed, '1'), to(typed, '12'), true);
+  a.history.edit(to(typed, '12'), to(typed, '12'));
+  assert.equal(a.history.size(), 1);
+  deps.fire();
+  assert.equal(a.history.size(), 2);
+  assert.equal(a.history.undo()[1].text, typed.text);
+});
+
 test('FR-019: a burst ends on flush, on any other change, on undo and on a change from another tab', () => {
   const { a, deps, r } = setup();
   const t1 = type(a.history, r, '\n// a');

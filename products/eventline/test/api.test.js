@@ -11,7 +11,7 @@ test('the package entry parses, checks and draws a model', () => {
   assert.equal(model.commands[0].branches[0].reject, 'NOPE');
   assert.ok(Array.isArray(api.check(model)));
   assert.match(api.render(model, 'eventmodel'), /^<svg/);
-  assert.deepEqual(api.KINDS.slice(0, 2), ['eventmodel', 'context']);
+  assert.deepEqual(api.KINDS.slice(0, 2), ['eventmodel', 'timeline']);
   assert.throws(() => api.parse('user -> go('), api.ParseError);
 });
 
@@ -60,7 +60,7 @@ test('the check entry exposes parse and check, finds what the main entry finds a
   const found = entry.check(entry.parse(text));
   assert.equal(found.filter((f) => f.rule.startsWith('link-')).length, 4);
   const loaded = Object.keys(require.cache).filter((k) => k.startsWith(lib)).map((k) => path.relative(lib, k));
-  assert.deepEqual(loaded.filter((f) => /^diagram[\\/]/.test(f)).map((f) => path.basename(f)).sort(), ['board.js', 'flow.js', 'kinds.js', 'links.js', 'system.js']);
+  assert.deepEqual(loaded.filter((f) => /^diagram[\\/]/.test(f)).map((f) => path.basename(f)).sort(), ['board.js', 'flow.js', 'kinds.js', 'links.js', 'system.js', 'timeline.js']);
   assert.deepEqual(loaded.filter((f) => ['explanations.js', 'format.js', 'folder.js'].includes(f)), []);
   const main = require('eventline-axi');
   assert.deepEqual(found, main.check(main.parse(text)));

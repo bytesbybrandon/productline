@@ -79,6 +79,8 @@ interface Tab {
   savedArch: string | null;
   /** The text the last key was typed in; a run is about one text. */
   typedIn: Part;
+  /** The last edit came from a control that is held, such as a slider. */
+  held?: boolean;
   opened: Opened | null;
   /** The first error of the text while the diagram is behind it, with the parser's line (FR-031). */
   behind: string | null;
@@ -538,12 +540,13 @@ export function useProject() {
   }, [fail]);
 
   const edit = useCallback(
-    (part: Part, make: <R extends ProjectRecord | Draft>(before: R) => R) => {
+    (part: Part, make: <R extends ProjectRecord | Draft>(before: R) => R, held = false) => {
       const t = tab.current!;
       if (t.readOnly) return;
       performance.mark("pl:key");
-      if (t.typedIn !== part) flushFirst();
+      if (t.typedIn !== part || (held && !t.held)) flushFirst();
       t.typedIn = part;
+      t.held = held;
       const next = make(t.record);
       const record = ensureSaved();
       if (!record) {
@@ -551,7 +554,7 @@ export function useProject() {
       } else {
         const after = make(record);
         // After a failed save the step starts from what is stored, so the text that was not saved is saved with this one.
-        t.history.edit(t.storageOk ? record : (t.base ?? record), after);
+        t.history.edit(t.storageOk ? record : (t.base ?? record), after, held);
         t.record = after;
         t.redoable = 0;
         t.fixed = [];
@@ -682,7 +685,7 @@ export function useProject() {
   /** The Screens side's tokens file, or null for none; false when it could not be saved, which a message says. */
   const setTokens = useCallback((tokens: string | null) => change((r) => setTokensOf(r, tokens), "The tokens file was not changed")?.ok === true, [change]);
   /** The same file while it is typed: a part of the run, as in the texts. */
-  const typeTokens = useCallback((tokens: string | null) => edit("screens", (r) => setTokensOf(r as ProjectRecord, tokens) as typeof r), [edit]);
+  const typeTokens = useCallback((tokens: string | null, held?: boolean) => edit("screens", (r) => setTokensOf(r as ProjectRecord, tokens) as typeof r, held), [edit]);
 
   // An Architecture change from the workspace, mapped onto the project (research R6, data-model.md).
   const commit = useCallback(

@@ -18,7 +18,7 @@ test('OUTPUTS lists every file build-site.js writes in site/, and every write go
   assert.deepEqual(OUTPUTS, [
     'twitter-pure.dsl', 'assets/eventmodel.svg',
     'examples/rate-limiter.dsl', 'examples/payment-webhook.dsl', 'examples/billing.dsl', 'examples/twitter-pure.dsl',
-    'eventline.js', 'format.js', 'diagrams.js', 'playground.js',
+    'eventline.js', 'format.js', 'diagrams.js', 'timeline.js', 'playground.js',
   ]);
   const src = fs.readFileSync(path.join(root, 'scripts', 'build-site.js'), 'utf8');
   const main = src.slice(src.indexOf('async function main()'));

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Redo2, Undo2 } from "lucide-react";
 import { SkipLink } from "@/components/SkipLink";
 import { Logo } from "@/components/productline/Logo";
+import { CopyButton } from "@/components/productline/CopyForAi";
 import { ModelPanel } from "@/components/productline/ModelPanel";
 import { ProductlineBar } from "@/components/productline/ProductlineBar";
 import { CanvasNotices, LinkNotice, ProjectNotices, Unreadable } from "@/components/productline/ProjectNotices";
@@ -105,6 +106,7 @@ function Waiting({ p, v, files, held, failed, onRetry }: ArchitectureProps & { h
             <div className="mt-3 min-h-[2.3125rem] shrink-0 px-4 md:mt-0 md:min-h-10 md:pt-3 lg:hidden">{says}</div>
             <div className="min-h-0 flex-1 overflow-y-auto">
               <div className="flex min-h-full flex-col p-4">
+                <CopyButton p={p} v={v} className="mb-2 self-start" />
                 <ModelPanel p={p} className="model-panel-fill" />
               </div>
             </div>

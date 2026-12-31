@@ -177,7 +177,7 @@ test('command variants merge into one column', () => {
 test('every kind and format renders, with every edge landing on a drawn node', () => {
   for (const f of ['twitter-pure.dsl', 'rate-limiter.dsl']) {
     const m = load(f);
-    for (const kind of KINDS.filter((k) => k !== 'contextmap' && k !== 'flow')) {
+    for (const kind of KINDS.filter((k) => !['timeline', 'contextmap', 'flow'].includes(k))) {
       const svg = render(m, kind, 'svg');
       assert.match(svg, /^<svg[\s\S]*<\/svg>\s*$/);
       assert.ok(!/NaN|undefined/.test(svg), `${f} ${kind}: bad number or label in svg`);
@@ -1040,8 +1040,9 @@ test('#370: a range is printed as one on the board, since it is not asked for as
 test('a model without a system goes by the name its caller gives, and by each diagram\'s own word without one (#476)', () => {
   const text = 'context Shop {\n  user -> buy(id)\n    --[default]--> [bought { id }]\n}\nflow Buying { buy, bought }\n';
   const model = parse(text);
-  const alone = { eventmodel: 'eventline model', context: 'System', contextmap: 'System', flow: 'System' };
-  for (const kind of KINDS) for (const format of kind === 'context' ? ['svg', 'mermaid', 'dot'] : ['svg', 'dot']) { // Mermaid has no title
+  const alone = { eventmodel: 'eventline model', timeline: 'System', context: 'System', contextmap: 'System', flow: 'System' };
+  const formats = { context: ['svg', 'mermaid', 'dot'], timeline: ['svg'] }; // Mermaid has no title
+  for (const kind of KINDS) for (const format of formats[kind] || ['svg', 'dot']) {
     const plain = render(model, kind, format);
     const named = render(model, kind, format, 'light', { systemName: 'Acme & Co' });
     assert.ok(plain.includes(alone[kind]) && !plain.includes('Acme'), `${kind} ${format}`);

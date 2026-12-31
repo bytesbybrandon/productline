@@ -8,7 +8,7 @@ const { acceptRule, canAccept } = require('@productline/kernel/diagnostics');
 const { coreIssues } = require('./core');
 const { flowIssues } = require('./flows');
 const { annotationIssues } = require('./annotations');
-const { scheduleIssues, scenarioStepIssues, scenarioFieldIssues, readFieldIssues, hotspotIssues, acceptIssues, eventContract, dependencyCycles, sliceOf } = require('./profile');
+const { scheduleIssues, scenarioStepIssues, scenarioFieldIssues, readFieldIssues, hotspotIssues, acceptIssues, eventContract, dependencyCycles } = require('./profile');
 
 const DOCS = 'https://bytesbybrandon.github.io/productline/eventline/docs/rules/#';
 
@@ -37,9 +37,9 @@ function statements(model) {
     list.push({ ...entry, from: entry.line, to: entry.endLine });
     for (const sc of s.scenarios || []) list.push({ ...entry, from: sc.line, to: lastStep(sc) });
   };
-  for (const c of model.commands) add('command', c.name, c, sliceOf(c.annotations));
-  for (const v of model.views) add('view', v.name, v, sliceOf(v.annotations));
-  for (const p of model.policies) add('policy', Model.policyName(p), p, sliceOf(p.annotations));
+  for (const c of model.commands) add('command', c.name, c, Model.sliceOf(c.annotations));
+  for (const v of model.views) add('view', v.name, v, Model.sliceOf(v.annotations));
+  for (const p of model.policies) add('policy', Model.policyName(p), p, Model.sliceOf(p.annotations));
   for (const b of model.boundaries) add('boundary', b.name, b);
   for (const c of model.contexts) add('context', c.name, c);
   for (const a of model.actors) add('actor', a.name, a);

@@ -416,3 +416,33 @@ test("an attempt is checked for language only, then by Event Modeling; a set cho
   await expect(bar(page)).toHaveCount(0);
   await expectSet("Event Modeling");
 });
+
+for (const [state, change, there] of [["running", {}, 0], ["paused", paused, 0], ["finished", finished, 1]] as const) {
+  test(`spec 100 FR-002: "Copy for your AI" is ${there ? "there again" : "not there"} in an attempt that is ${state}`, async ({ page }) => {
+    const all = kept(change);
+    const entry = page.getByRole("menuitem", { name: "Copy for your AI" });
+    await visit(page, all, `#project=${idsOf(all)[0]}`);
+    await expect(bar(page)).toBeVisible();
+    await expect(button(page, "Copy for your AI")).toHaveCount(there);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openProjects(page);
+    await expect(entry).toHaveCount(there);
+  });
+}
+
+test("spec 100: an ordinary model of eventline's app is copied with its hints and the guide to the language, and nothing else is asked for", async ({ page, baseURL }) => {
+  // Only Chromium lets a test use the real clipboard.
+  await page.addInitScript(() => { navigator.clipboard.writeText = async () => {}; });
+  const asked: string[] = [];
+  await visit(page, keptByToday((s) => void s.create({ name: "Billing", text: billing })));
+  await (await openProjects(page)).getByRole("menuitem", { name: /^Open Billing/ }).click();
+  await page.waitForLoadState("networkidle");
+  page.on("request", (r) => asked.push(r.url()));
+  await button(page, "Copy for your AI").click();
+  const dialog = page.getByTestId("copy-dialog");
+  await expect(dialog).toContainText("your model, what the checks found (3 hints) and a short guide to the language");
+  await dialog.getByRole("button", { name: "Copy", exact: true }).click();
+  await expect(toasts(page).first()).toContainText("Copied for your AI.");
+  expect(asked.some((u) => u.includes("CopyDialog"))).toBe(true);
+  expect(asked.filter((u) => !u.startsWith(new URL("assets/", baseURL).href))).toEqual([]);
+});

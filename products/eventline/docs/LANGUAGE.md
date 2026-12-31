@@ -1181,7 +1181,7 @@ readmodel Rooms() = [room-added*] => { roomId }
 ### Linking diagrams
 
 `eventline-axi diagram --links` turns a box into a link to the same thing in another diagram.
-A flow step and its box on the board open each other, a context on the context map opens its first command or read model, and an actor or outside system on the board opens the system context.
+A flow step and its box on the board open each other, a box of the timeline opens the same box on the board, a context on the context map opens its first command or read model, and an actor or outside system on the board opens the system context.
 `@link` on a command, read model, policy or boundary replaces that element's derived links in every diagram:
 
 ```eventline
@@ -1190,7 +1190,7 @@ readmodel Orders(orderId) = [order-placed*(orderId)] => { status: text }
   @link(url="https://wiki.example.com/runbooks/orders")
 ```
 
-- `to` is a diagram: `eventmodel`, `context`, `contextmap` or `flow`.
+- `to` is a diagram: `eventmodel`, `timeline`, `context`, `contextmap` or `flow`.
   `node` is a box id on it, such as `view:Orders`, `cmd:postTweet`, `sys` or `flow:PlaceOrder:2`; leave it out to open the whole diagram.
 - `url` is an address instead, and `label` is the tooltip.
 - A box with several links shows one arrow badge for each and opens the first.

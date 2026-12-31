@@ -50,10 +50,14 @@
   .tokens-pane .btn { min-height: 2.25rem; padding: 0 0.8rem; font-size: 0.875rem; }
   .tokens-pane__file { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; font-size: 0.875rem; }
   .tokens-pane__file a { text-decoration: underline; }
-  .tokens-pane__file label, .swatches legend { font-size: 0.875rem; font-weight: 600; }
+  .tokens-pane__file label, .tokens-pane legend { font-size: 0.875rem; font-weight: 600; }
   .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 0.2rem 0.6rem; }
   .swatches label { display: flex; align-items: center; gap: 0.5rem; min-height: 2.25rem; font: 400 0.8125rem/1.2 var(--mono); cursor: pointer; }
   .swatches input { flex: none; width: 2rem; height: 1.75rem; padding: 0; border: 1px solid var(--soft); border-radius: 2px; background: none; cursor: pointer; }
+  .tokens-pane__controls { display: grid; gap: 0.6rem; }
+  .sliders label { display: grid; grid-template-columns: 5.2rem minmax(0, 1fr) minmax(4.2rem, auto); align-items: center; gap: 0.6rem; min-height: 2.25rem; font: 400 0.8125rem/1.2 var(--mono); }
+  .sliders input { width: 100%; margin: 0; accent-color: var(--ink); cursor: pointer; }
+  .sliders span { text-align: right; }
   .tokens-pane textarea { flex: 1 0 16rem; width: 100%; padding: 0.75rem; border: 1px solid var(--soft); border-radius: 2px; background: var(--field); color: var(--ink); font: 400 0.8125rem/1.6 var(--mono); resize: none; tab-size: 2; }
   .tokens-pane textarea[aria-invalid="true"] { border: 2px solid var(--film); }
   .tokens-pane__state { font-size: 0.875rem; overflow-wrap: anywhere; }
@@ -129,6 +133,8 @@
   .says { position: sticky; bottom: 1rem; z-index: 3; margin-top: 1rem; pointer-events: none; }
   .say, .kept { width: fit-content; max-width: 100%; margin-top: 0.4rem; pointer-events: auto; padding: 0.6rem 1rem; background: var(--ink); color: var(--sheet); font-size: 0.9375rem; }
   .say:empty, .kept:empty { display: none; }
+  /* In one column the stage is taller than the window, and the button can be below it: what was copied is said in the window. */
+  @media (max-width: 1150px) { .say:not([data-copied=""]) { position: fixed; inset: auto 1rem 1rem; margin: 0 auto; } }
 
   .cover { grid-area: cover; overflow: auto; padding: 1rem 0 2rem; background: var(--sheet); border-left: 1px solid var(--rule); }
   /* A check that fails is also taller, for people who do not tell red from blue. Many checks take more rows. */
@@ -303,4 +309,19 @@
   .page { width: 100%; height: 70vh; border: 1px solid var(--ink); background: var(--sheet); }
   :where(.gen--wire) .g-placeholder td { color: var(--t-muted); }
   .cover-wrap { display: contents; }
+}
+
+/* On a phone the look's editor is the lower half of the window, so that the screens above it are in sight while a slider moves, and the
+   whole of it while the file is typed. A phone on its side is too low for two halves. The doubled class goes before both pages' own rules. */
+@media (max-width: 30rem), (max-width: 56.24rem) and (min-height: 30rem) {
+  :where(.fl) section.tokens-pane.tokens-pane { position: fixed; inset: auto 0 0; z-index: 20; height: 50vh; height: 50dvh; min-height: 0; padding: 0 1rem 1rem; overflow: auto; background: var(--sheet); border-top: 2px solid var(--ink); }
+  :where(.fl) section.tokens-pane.tokens-pane:has(textarea:focus) { height: 100vh; height: 100dvh; }
+  :where(.fl) .tokens-pane.tokens-pane .tokens-pane__top { position: sticky; top: 0; z-index: 1; margin-inline: -1rem; padding: 0.5rem 1rem; background: var(--sheet); }
+  :where(.fl) .tokens-pane.tokens-pane h2 { flex: 1 0 auto; font-size: 0.9375rem; }
+  :where(.fl) .tokens-pane.tokens-pane .tokens-pane__top .btn { padding: 0 0.6rem; }
+  :where(.fl) .tokens-pane.tokens-pane textarea { scroll-margin-top: 6rem; font-size: 1rem; /* a smaller one makes some phones zoom in */ }
+  body:has(.tokens-pane) { padding-bottom: 50vh; padding-bottom: 50dvh; }
+  /* The page's messages stand over it. */
+  body:has(.tokens-pane) .says { position: fixed; inset: auto 1rem calc(50vh + 0.5rem); }
+  body:has(.tokens-pane) .says .say:not(:empty) { position: static; }
 }

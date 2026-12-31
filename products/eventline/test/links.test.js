@@ -11,8 +11,7 @@ const example = (name) => fs.readFileSync(path.join(__dirname, '..', 'examples',
 const drawable = (model) => KINDS.filter((k) => { try { render(model, k); return true; } catch (e) { if (e.code) return false; throw e; } });
 const ids = (svg) => new Set([...svg.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
 
-// payment-webhook's issuer is neither a declared actor nor an outside system, so nothing on its board leads elsewhere
-for (const [name, links] of [['twitter-pure', true], ['billing', true], ['rate-limiter', true], ['payment-webhook', false]]) {
+for (const [name, links] of [['twitter-pure', true], ['billing', true], ['rate-limiter', true], ['payment-webhook', true]]) {
   test(`every link in ${name} lands on a box that is drawn in the diagram it names`, () => {
     const model = parse(example(name));
     const kinds = drawable(model);

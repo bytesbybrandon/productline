@@ -68,5 +68,11 @@ for (const [label, opts] of [['large', {}], ['large-ctx', { context: 'Stock' }]]
   console.log([label.padEnd(10), String(large.length).padEnd(8), ms(() => parse(large), 5).padEnd(9), ''.padEnd(9), ms(() => render(parse(large), 'eventmodel', 'svg', 'light', opts), 5).padEnd(9)].join(' '));
 }
 
+// The timeline (#478), its parse included. After the table, so that what it leaves in memory does not slow the edit loop's cells.
+for (const n of [1, 10, 50]) {
+  const text = build(n, copy);
+  console.log(`timeline ${n}x: ${ms(() => render(parse(text), 'timeline'), 5)} ms`);
+}
+
 // The bundles and their limits come from bundle-limits.json, measured as the tests and the CI report measure them.
 for (const { file, gzip, limit } of measure()) console.log(`${file}: ${gzip} bytes gzip, limit ${limit}`);
