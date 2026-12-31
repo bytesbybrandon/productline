@@ -147,7 +147,7 @@
           <h2 id="model-h" class="sc-display sc-display--md">One model, one timeline.</h2>
           <p class="sc-body">Commands, events and read models, in the order one leads to the next. Nobody drew this board, and it is not a picture: point at a box and the board traces its lineage. All of it comes from the 78 lines you are about to read.</p>
         </div>
-        <figure class="pf-board__fig">
+        <figure class="pf-board__fig" aria-label="Event model board of TwitterAPI">
           <img src="assets/eventmodel.svg" width="3028" height="576" alt="Event model board derived from twitter-pure.dsl, in three rows: actors and processors on top, commands and read models in the middle, events at the bottom. Six commands each have the one who sends them above and their events beneath, grouped into three consistency boundaries: UserTimeline, UserFollows and TweetFeed. The read models UserTimeline and TweetDetails sit right of the events that feed them. The trending-analyzer and notification-worker processors sit in the top row, each started from an implied read model that the event before it feeds, and notification-worker sends sendLikeNotification, which records like-notification-sent.">
         </figure>
       </div>
