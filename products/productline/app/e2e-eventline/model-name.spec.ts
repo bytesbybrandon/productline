@@ -11,6 +11,7 @@ async function open(page: Page, model: { name?: string; text: string }) {
 }
 async function download(page: Page, menu: Locator, item: string) {
   const [file] = await Promise.all([page.waitForEvent("download"), menu.getByRole("menuitem", { name: item, exact: true }).click()]);
+  await expect(page.getByRole("menu")).toHaveCount(0); // one on its way out would take the focus from the next
   return { name: file.suggestedFilename(), text: fs.readFileSync(await file.path(), "utf8") };
 }
 
