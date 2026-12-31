@@ -16,7 +16,7 @@ module.exports = {
   run(model, opts) {
     const Formatter = require('../output');
     const fmt = new Formatter(opts.format);
-    const rows = require('../summary').contexts(model);
+    const rows = require('../overview').contexts(model);
     if (!rows.length) console.error('Wrap statements in context Name { ... } to make contexts');
     const shown = opts.format === 'json' ? rows : rows.map((r) => ({ ...r, uses: r.uses.join(', '), usedBy: r.usedBy.join(', ') }));
     console.log(fmt.formatOutput('contexts', shown, ['name', 'role', 'description', 'commands', 'readmodels', 'events', 'uses', 'usedBy']));

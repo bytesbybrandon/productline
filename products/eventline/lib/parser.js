@@ -39,10 +39,13 @@ const QIDENT = /[A-Za-z_][A-Za-z0-9_]*(?:-[A-Za-z0-9_]+)*(?:\.[A-Za-z_][A-Za-z0-
 /* What to write instead. The first sentence of a message says what is wrong, the second is one of these;
    test/parse-messages.test.js parses every example in them. */
 const UNCLOSED = {
-  '(': '. Add ")" after the arguments, as in buy(itemId)',
-  '{': '. Add "}" after what belongs in it, as in { itemId }',
-  '[': '. Add "]" after the last name, as in [item-bought], or after a condition, as in --[in stock]-->',
+  '(': '")" after the arguments, as in buy(itemId)',
+  '{': '"}" after what belongs in it, as in { itemId }',
+  '[': '"]" after the last name, as in [item-bought], or after a condition, as in --[in stock]-->',
 };
+const CLOSES = { '(': ')', '{': '}', '[': ']' };
+const opens = (ch, braces) => ch === '{' || (!braces && (ch === '(' || ch === '['));
+const closes = (ch, braces) => ch === '}' || (!braces && (ch === ')' || ch === ']'));
 const OPEN_STRING = ', because a text in it has no closing quotation mark. Add the mark, as in @note("text")';
 const NAME_FORM = 'A name starts with a letter or _, then has letters, digits, _ or -';
 const COMMAS = 'Write a comma between two names, as in [item-added, item-removed]';
@@ -121,7 +124,15 @@ class Scanner {
 
   /* A bracket that opens at `start` and never closes. A string without its closing mark took the cursor past the end. */
   unclosed(open, start) {
-    throw new ParseError(`The "${open}" is never closed${this.i > this.s.length ? OPEN_STRING : UNCLOSED[open]}`, this.lineAt(start));
+    throw new ParseError(`The "${open}" is never closed${this.i > this.s.length ? OPEN_STRING : `. Add ${UNCLOSED[open]}`}`, this.lineAt(start));
+  }
+
+  /* The bracket that opens at `start` meets a closing one at the cursor, which has to be of its kind. */
+  match(start) {
+    const open = this.s[start];
+    if (CLOSES[open] === this.s[this.i]) return;
+    const [line, at] = [this.lineAt(start), this.lineAt()];
+    throw new ParseError(`The "${open}" is closed by "${this.s[this.i]}"${at > line ? ` on line ${at}` : ''}. Write ${UNCLOSED[open]}`, line);
   }
 
   ws() {
@@ -151,6 +162,13 @@ class Scanner {
   eat(str) {
     if (this.peek(str)) { this.i += str.length; return true; }
     return false;
+  }
+
+  /* Takes `word` when it stands alone, so "as" is not read out of "assets". */
+  eatWord(word) {
+    if (!this.peek(word) || /[\w-]/.test(this.s[this.i + word.length] || '')) return false;
+    this.i += word.length;
+    return true;
   }
 
   expect(str, what, advice) {
@@ -183,16 +201,13 @@ class Scanner {
 
   /* Reads a balanced region. The cursor must be on the opener. Returns the inner
      text with comments removed. Quotes are respected, so brackets inside strings
-     never count. With `braces`, only "{" and "}" count, as in an extension block.
-     `what` and `advice` are for a caller that has not looked for the opener yet. */
-  balanced(braces, what, advice) {
+     never count, and each bracket needs the closing one of its kind. With `braces`, only "{" and "}" count, as in an extension block.
+     With `words`, as in a guard, the brackets inside are plain words, such as the range [0, 10), and only the outer pair has to match. */
+  balanced(braces, words) {
     this.ws();
-    const open = this.s[this.i];
-    const close = { '(': ')', '{': '}', '[': ']' }[open];
-    if (!close) this.fail(`Expected ${what}`, advice);
     const start = this.i;
     this.i++;
-    let depth = 1;
+    const opened = [start];
     let out = '';
     while (this.i < this.s.length) {
       const ch = this.s[this.i];
@@ -208,15 +223,22 @@ class Scanner {
         while (this.i < this.s.length && this.s[this.i] !== '\n') this.i++;
         continue;
       }
-      if (braces ? ch === '{' : ch === '(' || ch === '{' || ch === '[') depth++;
-      else if (braces ? ch === '}' : ch === ')' || ch === '}' || ch === ']') {
-        depth--;
-        if (depth === 0) { this.i++; return out; }
+      if (opens(ch, braces)) opened.push(this.i);
+      else if (closes(ch, braces)) {
+        const at = opened.pop();
+        if (!words || !opened.length) this.match(at);
+        if (!opened.length) { this.i++; return out; }
       }
       out += ch;
       this.i++;
     }
-    this.unclosed(open, start);
+    this.unclosed(this.s[start], start);
+  }
+
+  /* Reads a balanced region that has to open with the bracket `what` starts with, as in '"(" after the name'. */
+  wanted(what, advice) {
+    if (!this.peek(what[1])) this.fail(`Expected ${what}`, advice);
+    return this.balanced();
   }
 
   /* Reads a balanced region as balanced(braces) does and returns the text between the brackets as written, comments and spacing kept. */
@@ -467,7 +489,7 @@ function parseFact(text, line, queries, idMsg) {
   const fresh = ann.fresh || (ann.eventual && 'eventual') || (ann.strong && 'strong') || null;
   if (fresh) fact.freshness = fresh === true ? null : fresh;
   if (ann.optional) fact.optional = true;
-  if (sc.eat('as')) fact.alias = sc.ident('another name after "as"', IDENT, 'Write it as in [item-added as added]');
+  if (sc.eatWord('as')) fact.alias = sc.ident('another name after "as"', IDENT, 'Write it as in [item-added as added]');
   if (!sc.eof) sc.fail(`Expected "," or "]" after "${squash(text.slice(0, sc.i))}"`, COMMAS);
   return fact;
 }
@@ -532,15 +554,19 @@ function parseEmissions(sc, refusal) {
   return emits;
 }
 
-/* The text in brackets at the cursor, or '' when none opens there: parentheses with nothing in them may be left out. */
-const optionalArgs = (sc) => { sc.ws(); return '([{'.includes(sc.s[sc.i] || ' ') ? sc.balanced() : ''; };
+/* The text in brackets at the cursor, or '' when none opens there: parentheses with nothing in them may be left out. Any bracket will do without `what`. */
+function optionalArgs(sc, what, advice) {
+  sc.ws();
+  if (!'([{'.includes(sc.s[sc.i] || ' ')) return '';
+  return what ? sc.wanted(what, advice) : sc.balanced();
+}
 
 const atGuard = (sc) => sc.peek('--[') || sc.peek('-[');
 
 function parseGuard(sc) {
   const long = sc.peek('--[');
   sc.i += long ? 2 : 1; // onto the "[", for balanced()
-  const guard = squash(sc.balanced());
+  const guard = squash(sc.balanced(false, true));
   if (!sc.eat(long ? '-->' : '->')) throw new ParseError(`A guard opens and closes with the same arrow: --[guard]--> or -[guard]-> (this one opened with "${long ? '--[' : '-['}")`, sc.lineAt());
   return guard;
 }
@@ -627,7 +653,7 @@ function addExternals(byName, val, line, note) {
 function parseSystem(sc, model) {
   const line = sc.lineAt();
   const name = sc.ident('a system name');
-  const body = sc.balanced(false, '"{" after the system name', 'Write system Shop { }');
+  const body = sc.wanted('"{" after the system name', 'Write system Shop { }');
   const sys = { name, externals: [], dataClassification: [], constraints: [], attrs: {}, line };
   const externals = new Map();
   const note = noter(model, `System ${name}`);
@@ -722,7 +748,7 @@ function parseWorker(sc, model) {
 function parseBoundary(sc, model) {
   const line = sc.lineAt();
   const name = sc.ident('a boundary name');
-  const params = splitTop(sc.balanced(false, '"(" after the boundary name', 'Write what identifies it, as in boundary Order(orderId)'));
+  const params = splitTop(sc.wanted('"(" after the boundary name', 'Write what identifies it, as in boundary Order(orderId)'));
   const annotations = parseAnnotations(sc);
   model.boundaries.push(nsOn({ name, params, annotations, line, ...splitFrom(annotations, line), ...idFrom(annotations, line) }, annotations));
 }
@@ -743,11 +769,11 @@ function parseView(sc, model) {
   const name = sc.ident('a read model name');
   const paramDefs = parseParams(optionalArgs(sc));
   if (sc.peek('=>') || !sc.eat('=')) sc.fail('Expected "=" after the read model name', VIEW_FORM);
-  const sources = parseFactList(sc.balanced(false, '"[" after "="', VIEW_FORM), line, false, SOURCE_ID);
+  const sources = parseFactList(sc.wanted('"[" after "="', VIEW_FORM), line, false, SOURCE_ID);
   let shape = [];
   if (sc.peek('=') || sc.peek('{')) { // neither can start the next statement
     sc.expect('=>', '"=>" before the read model shape', VIEW_FORM);
-    shape = parseFields(sc.balanced(false, '"{" after "=>"', VIEW_FORM));
+    shape = parseFields(sc.wanted('"{" after "=>"', VIEW_FORM));
   }
   const annotations = parseAnnotations(sc);
   const id = idFrom(annotations, line);
@@ -1116,7 +1142,7 @@ function parsePolicy(sc, model, trigger, line) {
       if (sc.peek('[')) rule.emits = parseEmissions(sc);
       else {
         const cname = sc.ident('a command name', QIDENT);
-        rule.command = { name: cname, args: squash(optionalArgs(sc)) };
+        rule.command = { name: cname, args: squash(optionalArgs(sc, '"(" after the command name', WORKER_FORM)) };
       }
     }
     if (!rule.command && rule.emits.length === 0) throw new ParseError(`Policy ${what} needs a command or at least one event after ->`, rline);

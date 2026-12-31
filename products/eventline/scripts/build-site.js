@@ -5,7 +5,8 @@
  *   site/assets/eventmodel.svg     the event model board, derived by eventline itself
  *   site/examples/*.dsl            the models the playground starts from
  *   site/eventline.js              lib/index.js bundled for the browser and minified with terser, so the playground runs the real parser;
- *                                  its rule catalogue leaves out each rule's why, fix and example, which only docs/RULES.md and the CLI show (#213)
+ *                                  its rule catalogue leaves out each rule's why, fix and example, which only docs/RULES.md and the CLI show (#213),
+ *                                  and lib/overview.js, which only the CLI and the npm package use (#631)
  *   site/format.js                 lib/format.js alone, for the modeling app, using the parser in site/eventline.js (#30)
  *   site/diagrams.js               every diagram but the board, loaded by the page when first needed, using the modules site/eventline.js shares (#196)
  *   site/timeline.js               the timeline alone, loaded when it is first opened, using the modules site/eventline.js shares (#478)
@@ -112,7 +113,7 @@ function browserCatalogue() {
 function bundles() {
   const shared = new Map(SHARED.map((f) => [f, `module.exports = window.eventline.modules[${JSON.stringify(rel(f))}];`]));
   return {
-    main: bundle(lib('index.js'), 'eventline', new Map([...[...SPLIT].map(([f, names]) => [f, splitStub(names)]), ...[...TIMELINE].map(([f, names]) => [f, splitStub(names, 'eventlineTimeline')]), [lib('rules/catalogue.js'), browserCatalogue()]]), SHARED),
+    main: bundle(lib('index.js'), 'eventline', new Map([...[...SPLIT].map(([f, names]) => [f, splitStub(names)]), ...[...TIMELINE].map(([f, names]) => [f, splitStub(names, 'eventlineTimeline')]), [lib('rules/catalogue.js'), browserCatalogue()], [lib('overview.js'), 'module.exports = {};']]), SHARED),
     // The formatter alone (#30): the app loads it after eventline.js, whose parse and blockComments it uses instead of a second parser.
     format: bundle(lib('format.js'), 'eventlineFormat', new Map([[lib('parser.js'), 'module.exports = window.eventline;'], [lib('comments.js'), 'module.exports = window.eventline;']])),
     diagrams: bundle(path.join(__dirname, 'diagrams-entry.js'), 'eventlineDiagrams', shared),

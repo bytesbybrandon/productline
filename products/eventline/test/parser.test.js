@@ -325,3 +325,11 @@ test('ANNOTATIONS no longer knows slo, ops or cost (#197)', () => {
   for (const name of ['slo', 'ops', 'cost']) assert.ok(!ANNOTATIONS.includes(name), name);
   assert.ok(ANNOTATIONS.includes('split'));
 });
+
+/* Issue 453: what stays allowed. The refusals are in fixtures/guarantee/models.js. */
+test('a guard is words, so a half-open range in it is no wrong bracket, and as is a word of its own', () => {
+  assert.equal(parse('U -> go(x)\n  --[x in [0, 10)]--> reject LOW\n  --> [done]').commands[0].branches[0].guard, 'x in [0, 10)');
+  assert.doesNotThrow(() => parse('U -> go() @note("a ] )")\n  --> [done]'));
+  const [plain, broken] = parse('view V(x) = [a as assets, b as\n  other] => { x }').views[0].sources;
+  assert.deepEqual([plain.alias, broken.alias], ['assets', 'other']);
+});

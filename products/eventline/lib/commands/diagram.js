@@ -4,7 +4,8 @@ const fs = require('fs');
 const path = require('path');
 const { KINDS, FORMATS, render } = require('../diagram');
 const { buildBoard } = require('../diagram/board');
-const { largeModel, contextNames } = require('../summary');
+const { contextNames } = require('../summary');
+const { largeModel } = require('../overview');
 
 /* What render needs from the command's options: links, the profile list (repeatable --profile) with the loaded extensions (#160), and the one context to draw (#072). */
 const view = (opts) => ({ links: !!opts.links, linkBase: opts.linkBase, profiles: [].concat(opts.profile || []), extensions: opts.extensions, context: opts.context });

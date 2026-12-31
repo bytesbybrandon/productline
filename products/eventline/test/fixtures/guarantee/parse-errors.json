@@ -353,5 +353,80 @@
   "text": "U -> go()\n  --[a]--> [b @id(x)]",
   "error": "An event's id goes on its declaration: event b { ... } @id(...) (line 2)",
   "line": 2
+ },
+ {
+  "text": "U -> go(x]\n  --> [e]",
+  "error": "The \"(\" is closed by \"]\". Write \")\" after the arguments, as in buy(itemId) (line 1)",
+  "line": 1
+ },
+ {
+  "text": "context C {\n  U -> go(x\n    --> [e { x }]\n}",
+  "error": "The \"(\" is closed by \"}\" on line 4. Write \")\" after the arguments, as in buy(itemId) (line 2)",
+  "line": 2
+ },
+ {
+  "text": "view V(x) = [\n  a,\n  b\n) => { x }",
+  "error": "The \"[\" is closed by \")\" on line 4. Write \"]\" after the last name, as in [item-bought], or after a condition, as in --[in stock]--> (line 1)",
+  "line": 1
+ },
+ {
+  "text": "event e { list: [x) }",
+  "error": "The \"[\" is closed by \")\". Write \"]\" after the last name, as in [item-bought], or after a condition, as in --[in stock]--> (line 1)",
+  "line": 1
+ },
+ {
+  "text": "U -> go()\n  on [a*(x], b]\n  --> [e]",
+  "error": "The \"(\" is closed by \"]\". Write \")\" after the arguments, as in buy(itemId) (line 2)",
+  "line": 2
+ },
+ {
+  "text": "U -> go()\n  --[x > 5)--> [e]",
+  "error": "The \"[\" is closed by \")\". Write \"]\" after the last name, as in [item-bought], or after a condition, as in --[in stock]--> (line 2)",
+  "line": 2
+ },
+ {
+  "text": "U -> go()\n  --> [e { x )]",
+  "error": "The \"{\" is closed by \")\". Write \"}\" after what belongs in it, as in { itemId } (line 2)",
+  "line": 2
+ },
+ {
+  "text": "e -> w -> go(x]",
+  "error": "The \"(\" is closed by \"]\". Write \")\" after the arguments, as in buy(itemId) (line 1)",
+  "line": 1
+ },
+ {
+  "text": "boundary B[x]",
+  "error": "Expected \"(\" after the boundary name, found \"[x]\". Write what identifies it, as in boundary Order(orderId) (line 1)",
+  "line": 1
+ },
+ {
+  "text": "view V(x) = { a } => { x }",
+  "error": "Expected \"[\" after \"=\", found \"{ a } => { x }\". Write a read model as view Cart(cartId) = [item-added] => { items } (line 1)",
+  "line": 1
+ },
+ {
+  "text": "view V(x) = [a] => [x]",
+  "error": "Expected \"{\" after \"=>\", found \"[x]\". Write a read model as view Cart(cartId) = [item-added] => { items } (line 1)",
+  "line": 1
+ },
+ {
+  "text": "system S [ ]",
+  "error": "Expected \"{\" after the system name, found \"[ ]\". Write system Shop { } (line 1)",
+  "line": 1
+ },
+ {
+  "text": "e -> w -> go[x]",
+  "error": "Expected \"(\" after the command name, found \"[x]\". A worker needs \"->\" and its command, as in mailer -> sendMail(itemId) (line 1)",
+  "line": 1
+ },
+ {
+  "text": "view V(x) = [a assets] => { x }",
+  "error": "Expected \",\" or \"]\" after \"a\", found \"assets\". Write a comma between two names, as in [item-added, item-removed] (line 1)",
+  "line": 1
+ },
+ {
+  "text": "view V(x) = [a as-of] => { x }",
+  "error": "Expected \",\" or \"]\" after \"a\", found \"as-of\". Write a comma between two names, as in [item-added, item-removed] (line 1)",
+  "line": 1
  }
 ]

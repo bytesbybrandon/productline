@@ -128,7 +128,7 @@
         "why": "specs/067 batch B3 (lib/rules/ids.js)"
       },
       "lib/parser.js balanced": {
-        "crap": 24,
+        "crap": 19,
         "why": "specs/067 batch B4 (lib/parser.js)"
       },
       "lib/parser.js splitTop": {

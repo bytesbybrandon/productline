@@ -48,6 +48,17 @@ test("the switch draws the same screen, state, size and place as the full design
   await expect(page).not.toHaveURL(/level/);
 });
 
+test("#624: a model without a system goes by its name in the menu, in the wireframe and in the full design", async ({ page }) => {
+  await page.goto("./app/?model=tool-library&screen=ToolPage");
+  await model(page).fill((await model(page).inputValue()).replace(/^system [^{]*\{[^}]*\}\n/m, ""));
+  await page.locator("#model-name").fill("Acme tools");
+  await page.locator("#model-name").blur();
+  for (const [name, drawn] of [["Wireframe", page.locator(".one .gen--wire")], ["Full design", design(page)]] as const) {
+    await level(page, name).check();
+    await expect(drawn.locator(".g-nav b")).toHaveText("Acme tools");
+  }
+});
+
 for (const [screen, at, fact, words] of [
   ["CataloguePage", "@front.cards", "@front.old(5m)", "This can be up to 5 minutes old."],
   ["ToolPage", 'part="Details")', "@front.old", "This can be out of date."],
