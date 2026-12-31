@@ -7,6 +7,8 @@ const examples = new URL("../../../eventline/examples/", import.meta.url);
 export const example = (name: string) => fs.readFileSync(new URL(name, examples), "utf8");
 /** The billing example as the app ships it: "Open the billing example" writes these lines. */
 export const billing = fs.readFileSync(new URL("../src/examples/frontline/billing.dsl", import.meta.url), "utf8");
+/** The same model without the name of its system, and with a flow, so that it has all five diagrams. */
+export const nameless = `${billing.replace(/^system [^{]*\{[^}]*\}\n/m, "")}\nflow Refund { openInvoice, refundInvoice }\n`;
 
 export const MODEL_KEY = "eventline.app.v1.model.";
 export const INDEX_KEY = "eventline.app.v1.index";

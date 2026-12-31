@@ -1,9 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { addArchitecture, billing, board, record, seed, stored } from "./helpers";
+import { addArchitecture, billing, board, nameless, record, seed, stored } from "./helpers";
 
 // #476: a model that does not name its system goes by the project's name on each side, for display only.
-const nameless = `${billing.replace(/^system [^{]*\{[^}]*\}\n/m, "")}\nflow Refund { openInvoice, refundInvoice }\n`;
-
 test("a model without a system goes by the project's name, and nothing of that is saved", async ({ page }) => {
   expect(nameless).not.toMatch(/^system/m);
   await seed(page, [{ ...record("a", nameless), name: "Acme invoices" }], "#project=a");
