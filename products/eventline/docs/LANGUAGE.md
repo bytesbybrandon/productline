@@ -396,6 +396,7 @@ A boundary is a dynamic consistency boundary and partition strategy, without rig
 A command states the one it decides in with `in BoundaryName(key)` after its parameters.
 It gives one argument per declared key, in order, each any expression, such as `in Order(orderId, tenant(id))` ([`boundary-arity`](./RULES.md#boundary-arity)).
 A boundary with no keys, `boundary Global()`, is bound as `in Global()`.
+Once a model has a boundary, a command that decides from the events recorded in it, but states no condition of its own, gets a hint ([`boundary-left-out`](./RULES.md#boundary-left-out)).
 
 There are no fixed streams: a decision's boundary is the query it reads, and its [append condition](#append-conditions) checks the write against that read.
 So a [tag query](#tag-queries) states a boundary too, and a command may state both.

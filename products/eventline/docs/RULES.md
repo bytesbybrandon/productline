@@ -69,6 +69,7 @@ An `@accept` for a namespace that is not loaded is counted in `unchecked-namespa
 | [`from-facts`](#from-facts) | eventline | core | core | warn | references |
 | [`unknown-boundary`](#unknown-boundary) | eventline | core | core | error | boundary |
 | [`boundary-arity`](#boundary-arity) | eventline | core | core | warn | boundary |
+| [`boundary-left-out`](#boundary-left-out) | eventline | core | core | info | boundary |
 | [`view-from-view`](#view-from-view) | eventline | core | core | error | references |
 | [`missing-default`](#missing-default) | eventline | core | core | warn | structure |
 | [`always-repeated`](#always-repeated) | eventline | core | core | warn | structure |
@@ -257,6 +258,56 @@ boundary Order(orderId, tenantId)
 user -> place(orderId, tenantId) in Order(orderId, tenantId)
   on [order-placed*(orderId)]
   --[default]--> [order-placed { orderId, tenantId }]
+```
+
+### boundary-left-out
+
+**A command leaves out the boundary of the events it decides from.**
+Severity: info.
+Category: boundary.
+
+The model declares a boundary, and commands in it record events that this command decides from.
+The command itself names no boundary, tag query or append condition, so nothing makes its write fail when another decision was recorded in between, and both can pass.
+A model that declares no boundary never gets this hint.
+
+How to fix it: Name the boundary after the parameters, as in buySeat(seatId) in Seat(seatId), query the events by tag: on [event*(#tag: value)], or state @append(...).
+
+Instead of:
+
+```text
+actor Fan
+event seat-held { seatId }
+event seat-sold { seatId }
+boundary Seat(seatId)
+
+Fan -> holdSeat(seatId) in Seat(seatId)
+  on [seat-held*(seatId)]
+  --[count(seat-held) > 0]--> reject SEAT_TAKEN
+  --[default]--> [seat-held { seatId }]
+
+Fan -> buySeat(seatId)
+  on [seat-held*(seatId), seat-sold*(seatId)]
+  --[count(seat-sold) > 0]--> reject ALREADY_SOLD
+  --[default]--> [seat-sold { seatId }]
+```
+
+write:
+
+```text
+actor Fan
+event seat-held { seatId }
+event seat-sold { seatId }
+boundary Seat(seatId)
+
+Fan -> holdSeat(seatId) in Seat(seatId)
+  on [seat-held*(seatId)]
+  --[count(seat-held) > 0]--> reject SEAT_TAKEN
+  --[default]--> [seat-held { seatId }]
+
+Fan -> buySeat(seatId) in Seat(seatId)
+  on [seat-held*(seatId), seat-sold*(seatId)]
+  --[count(seat-sold) > 0]--> reject ALREADY_SOLD
+  --[default]--> [seat-sold { seatId }]
 ```
 
 ### view-from-view
