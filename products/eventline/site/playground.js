@@ -117,7 +117,7 @@
    */
   function inlineSvg(text) {
     const id = 'b' + (++boardSeq);
-    const doc = new DOMParser().parseFromString(text.replace(/id="arr"/g, `id="${id}-arr"`).replace(/url\(#arr\)/g, `url(#${id}-arr)`).replace(/id="t"/, `id="${id}-t"`).replace(/id="d"/, `id="${id}-d"`).replace('aria-labelledby="t d"', `aria-labelledby="${id}-t ${id}-d"`), 'image/svg+xml');
+    const doc = new DOMParser().parseFromString(text.replace(/( id="|url\(#)((?:head|t|d)-)/g, `$1${id}-$2`).replace(/aria-labelledby="(\S+) /, `aria-labelledby="${id}-$1 ${id}-`), 'image/svg+xml');
     if (doc.querySelector('parsererror')) return null;
     return document.importNode(doc.documentElement, true);
   }

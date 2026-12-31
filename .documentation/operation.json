@@ -1,23 +1,16 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "54a1957f78c5bbc7d8ec49de9c430815f36c96d8a847cc52594cbe4002d3f1ea",
-  "source_fingerprint": "4f47aeebaa3604c290c1b4510293d72e7058c8444dcb14d4cdcd6501b4a70358",
-  "checkpoint_hash": "61f88f47f75770e200f3aec46a51c81bf3fe160b180ce6d3d3da8a2bef37fe43",
+  "plan_hash": "46ee1ac1ddb6dfb710a5db47cbe7abcbf44dfbb5a8863c1add3175140f1d226a",
+  "source_fingerprint": "2d57905f9d1b8270e4c1d056c973c2bba24b8bf531a792f88b67eaea1ef01fd6",
+  "checkpoint_hash": "587aab042dfc7aa6af1cd07536391ea300650483732f7a6a83ffa8075f872500",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/eventline/docs/EVENT-MODELING.md",
+      "path": "products/eventline/docs/RULES.md",
       "status": "completed",
-      "output_hash": "8f3daac295737c46a31c0a78a38cfd856258a912c3f1d609fb8eec4e7a9025e4"
-    },
-    {
-      "id": "OP-002",
-      "type": "edit",
-      "path": "products/eventline/site/index.html",
-      "status": "completed",
-      "output_hash": "cec3791e036a262b36cbbe380be1d7ec20fcc598545f0eb313a76348fc034b5e"
+      "output_hash": "c27ec10e1cbf3a34b05cecb1a66b156d99e51c657db0f895f3570c666a7332ee"
     }
   ]
 }

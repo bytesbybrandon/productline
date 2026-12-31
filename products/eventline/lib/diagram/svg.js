@@ -80,8 +80,14 @@ function badges(targets, g, t) {
   }).join('');
 }
 
-function defs(t) {
-  return `<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="${t.line}"/></marker></defs>`;
+/* Drawings on one page share ids, and the first element with an id counts for all. So each id is named after what it holds:
+   an arrowhead after its colour, a title and a description after their text (its FNV-1a hash). */
+const headId = (ink) => `head-${ink.slice(1)}`;
+const defs = (ink) => `<defs><marker id="${headId(ink)}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="${ink}"/></marker></defs>`;
+function textId(kind, text) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  return `${kind}-${(h >>> 0).toString(36)}`;
 }
 
 function edgePath(a, b, back, bump = 0) {
@@ -112,7 +118,7 @@ function edgePath(a, b, back, bump = 0) {
 
 function edgeSvg(e, p, t) {
   const dash = e.style === 'dashed' ? ' stroke-dasharray="5 4"' : e.style === 'dotted' ? ' stroke-dasharray="1.5 3"' : '';
-  const path = `<path d="${p.d}" fill="none" stroke="${t.line}" stroke-width="1.4"${dash} marker-end="url(#arr)"/>`;
+  const path = `<path d="${p.d}" fill="none" stroke="${t.line}" stroke-width="1.4"${dash} marker-end="url(#${headId(t.line)})"/>`;
   const label = e.label
     ? `<text x="${n1(p.mx)}" y="${n1(p.my - 4)}" text-anchor="middle" font-family="${SANS}" font-size="10" fill="${t.soft}" stroke="${t.bg}" stroke-width="3" paint-order="stroke">${esc(e.label)}</text>`
     : '';
@@ -120,10 +126,11 @@ function edgeSvg(e, p, t) {
 }
 
 function wrap(width, height, title, desc, t, inner) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Math.ceil(width)} ${Math.ceil(height)}" width="${Math.ceil(width)}" height="${Math.ceil(height)}" role="img" aria-labelledby="t d">
-<title id="t">${esc(title)}</title><desc id="d">${esc(desc)}</desc>
+  const [name, more] = [textId('t', title), textId('d', desc)];
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Math.ceil(width)} ${Math.ceil(height)}" width="${Math.ceil(width)}" height="${Math.ceil(height)}" role="img" aria-labelledby="${name} ${more}">
+<title id="${name}">${esc(title)}</title><desc id="${more}">${esc(desc)}</desc>
 <rect width="100%" height="100%" fill="${t.bg}"/>
-${defs(t)}
+${defs(t.line)}
 ${inner}
 </svg>
 `;
@@ -149,7 +156,7 @@ function arrowSvg(e, t) {
   const d = e.points.map(([x, y], i) => (i === 0 ? `M${n1(x)} ${n1(y)}` : x === e.points[i - 1][0] ? `V${n1(y)}` : y === e.points[i - 1][1] ? `H${n1(x)}` : `L${n1(x)} ${n1(y)}`)).join(' ');
   const dash = e.edge.kind === 'reads' ? ' stroke-dasharray="5 4"' : e.edge.kind === 'decides' ? ' stroke-dasharray="1.5 3"' : '';
   const label = e.label ? `<text x="${n1(e.label.bx)}" y="${n1(e.label.by)}" font-family="${SANS}" font-size="10" fill="${t.soft}" stroke="${t.bg}" stroke-width="3" paint-order="stroke">${esc(e.label.text)}</text>` : '';
-  return `<path d="${d}" fill="none" stroke="${t.line}" stroke-width="1.4"${dash} marker-end="url(#arr)"/>${label}`;
+  return `<path d="${d}" fill="none" stroke="${t.line}" stroke-width="1.4"${dash} marker-end="url(#${headId(t.line)})"/>${label}`;
 }
 
 /* The legend's boxes and arrow notes; the conditional ones only when the board has them. */
@@ -233,4 +240,4 @@ function renderBoard(board, opts = {}) {
 }
 
 /* graph.js draws the system diagrams with these; it is split from this file so the site can load it on demand (#196). */
-module.exports = { ofContext, renderBoard, THEMES, shape, edgePath, edgeSvg, wrap, idAttr, rangesAttr, anchored, badges, esc, n1, SANS };
+module.exports = { ofContext, renderBoard, THEMES, shape, edgePath, edgeSvg, defs, headId, wrap, idAttr, rangesAttr, anchored, badges, esc, n1, SANS };
