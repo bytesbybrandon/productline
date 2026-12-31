@@ -875,11 +875,12 @@ u -> go(id) from [A.V(id)]
 Severity: warn.
 Category: triggers.
 
-Each step of a flow leads to the next through an event or a policy: an event the step records that the next step reads, folds or starts on, a policy that reacts to it and runs the next command, or a read model the next step reads.
+Each step of a flow leads to the next through an event, a policy or a screen: an event the step records that the next step reads, folds or starts on, a policy that reacts to it and runs the next command, a read model the next step reads, or a named screen that shows the read model and sends the next command.
 Without that, the flow as written cannot happen; when nothing in the model leads to the next step at all, the finding says nothing triggers it.
 A connection counts whether or not a context publishes the event.
 
 How to fix it: Add the policy or read model that connects them, or fix the order of the steps.
+When a person sees the read model and then sends the command, give both the same screen: @trigger(type=ui, name="...").
 
 Instead of:
 

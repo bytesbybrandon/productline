@@ -774,7 +774,7 @@ A flow is named like a policy, declared once in the model, and stands at the top
 
 - A step names a command, a read model or a named policy, as a reference at the top level does; `Shop.checkout` names the one in `Shop` ([`flow-step`](./RULES.md#flow-step)).
 - A command that only a policy runs, such as `sendReceipt` above, counts as a command in that policy's context.
-- Each step must lead to the next through an event or a policy ([`flow-gap`](./RULES.md#flow-gap)).
+- Each step must lead to the next through an event, a policy, or a [named screen](#triggers) that shows the read model and sends the command ([`flow-gap`](./RULES.md#flow-gap)).
 - A flow is one path: an alternative, such as a payment that fails, is a flow of its own, and may share the first steps.
 
 `eventline-axi diagram flow` draws each flow as a row of steps, and the playground highlights a flow you pick on the board.

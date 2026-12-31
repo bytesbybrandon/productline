@@ -24,6 +24,7 @@ const json = (x) => JSON.parse(JSON.stringify(x));
 const err = (text) => { try { parse(text); } catch (e) { return [e.message.replace(/ \(line \d+\)$/, ''), e.line]; } return null; };
 const flowFindings = (m) => check(m).filter((f) => f.rule.startsWith('flow-')).map((f) => [f.rule, f.severity, f.message, f.line]);
 const gaps = (text) => flowFindings(parse(text)).filter((f) => f[0] === 'flow-gap').map((f) => f[2]);
+const SEEN = (trigger) => `view V(id) = [x-done*(id)] => { id }\n  @trigger(${trigger})\n`;
 const CMD = (actor, name, event, extra = '') => `${actor} -> ${name}(id)${extra}\n  -[default]-> [${event} { id }]\n`;
 
 /* ------------------------------------------------------------ the statement */
@@ -103,6 +104,12 @@ const cells = [
   ['read model -> command through an automation from it', `view V(id) = [x-done*(id)] => { id }\nfrom [V] -> w -> b(id)\n${CMD('w', 'b', 'b-done')}`, 'V, b', true],
   ['read model -> read model, always a gap', 'view V(id) = [x-done*(id)] => { id }\nview W(id) = [x-done*(id)] => { id }', 'V, W', false],
   ['read model -> policy that reads it', 'view V(id) = [x-done*(id)] => { id }\npolicy P = from [V] -> w -> [p-done { id }]', 'V, P', true],
+  ['read model -> command on the same named screen (#539)', `${SEEN('type=ui, name="Page", part="list"')}${CMD('u', 'b', 'b-done', '\n  @trigger(type=ui, name="Page", part="button")')}`, 'V, b', true],
+  ['read model -> command on another screen', `${SEEN('type=ui, name="Page"')}${CMD('u', 'b', 'b-done', '\n  @trigger(type=ui, name="Other")')}`, 'V, b', false],
+  ['read model -> command on screens without a name', `${SEEN('type=ui')}${CMD('u', 'b', 'b-done', '\n  @trigger(type=ui)')}`, 'V, b', false],
+  ['read model -> command that share an endpoint, not a screen', `${SEEN('type=endpoint, name="Page"')}${CMD('u', 'b', 'b-done', '\n  @trigger(type=endpoint, name="Page")')}`, 'V, b', false],
+  ['command -> read model on the same screen that it does not feed', `${CMD('u', 'b', 'b-done', '\n  @trigger(type=ui, name="Page")')}${SEEN('type=ui, name="Page"')}`, 'b, V', false],
+  ['read model -> read model on the same screen', `${SEEN('type=ui, name="Page"')}${SEEN('type=ui, name="Page"').replace('V(', 'W(')}`, 'V, W', false],
   ['policy -> command it runs', `policy P = x-done { id } -> w -> b(id)\n${CMD('w', 'b', 'b-done')}`, 'P, b', true],
   ['policy -> command that reads an event it records', `policy P = x-done { id } -> w -> [p-done { id }]\n${CMD('u', 'b', 'b-done', '\n  on [p-done(id)]')}`, 'P, b', true],
   ['policy -> read model fed by an event it records', 'policy P = x-done { id } -> w -> [p-done { id }]\nview V(id) = [p-done*(id)] => { id }', 'P, V', true],
