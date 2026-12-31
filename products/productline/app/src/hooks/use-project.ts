@@ -880,6 +880,7 @@ export function useProject() {
     if (t.notice?.kind !== "conflict") return;
     const r = store.keepMine(t.notice.mine);
     t.notice = null;
+    t.ahead = null;
     if (r.ok) adopt(r.record);
     else fail(r, t.record);
     sync();
@@ -889,6 +890,7 @@ export function useProject() {
     if (!saved(t.record)) return;
     const r = store.loadTheirs(t.record.id);
     t.notice = null;
+    t.ahead = null;
     if (r.ok) {
       t.history.external(r.record, ["model"]);
       t.redoable = 0;
