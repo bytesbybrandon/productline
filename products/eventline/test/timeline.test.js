@@ -174,3 +174,12 @@ test('the command line draws it as svg and says why it has no other format', () 
   assert.equal(dot.status, 1);
   assert.match(dot.stderr, /^error: the timeline is drawn as svg only, not as dot$/m);
 });
+
+test('a box is called what the event model calls it: a person an actor, an outside system an external, a read model\'s screen a screen (#635)', () => {
+  const model = parse(`system Shop {\n  external: stripe (payments)\n}\nactor clerk\nclerk -> open(id)\n  --> [opened { id }]\nstripe -> settle(id)\n  --> [settled { id }]\nstripe -> refund(id) @trigger(type=ui, name="Portal")\n  --> [refunded { id }]\nreadmodel Orders(id) = [opened] => { id } @trigger(type=ui, name="Order list")\nopened -> mailer -> [mail-sent { id }]\n`);
+  const kinds = (diagram) => new Map([...render(model, diagram).matchAll(/<g class="nd"(?: data-of="[^"]*")? data-id="([^"]*)" data-kind="([^"]*)"/g)].map(([, id, kind]) => [id, kind]));
+  const [line, board] = [kinds('timeline'), kinds('eventmodel')];
+  assert.deepEqual(['actor:open', 'actor:settle', 'actor:refund', 'screen:Orders'].map((id) => line.get(id)), ['actor', 'external', 'external', 'screen']);
+  for (const [id, kind] of line) if (board.has(id)) assert.equal(kind, board.get(id), id);
+  assert.deepEqual(new Set(buildTimeline(model).nodes.map((n) => n.kind)), new Set(line.values()), 'the links see the same kinds');
+});
