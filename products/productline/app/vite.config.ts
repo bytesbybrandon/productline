@@ -385,6 +385,16 @@ const noTextDiagrams: Plugin = {
   resolveId: (id, importer) => (id === "./export" && importer?.endsWith("/eventline-axi/lib/diagram/index.js") ? path.resolve(import.meta.dirname, "src/lib/no-text-diagrams.ts") : undefined),
 };
 
+// eventline's timeline, in a chunk of its own: its drawings get a stand-in, and src/lib/timeline.ts the two files, which the package does not export (#478).
+const laterTimeline: Plugin = {
+  name: "later-timeline",
+  enforce: "pre",
+  resolveId: (id, importer) => {
+    if (/^\.\/timeline(-svg)?$/.test(id) && /\/eventline-axi\/lib\/diagram\/(index|links)\.js$/.test(importer ?? "")) return path.resolve(import.meta.dirname, "src/lib/timeline-stub.ts");
+    if (/^eventline-axi\/lib\/diagram\/timeline(-svg)?$/.test(id)) return path.join(path.dirname(createRequire(import.meta.url).resolve("eventline-axi/package.json")), `${id.slice("eventline-axi/".length)}.js`);
+  },
+};
+
 export default defineConfig(({ mode }) => {
   const build = mode === "productline" || mode === "frontline" || mode === "eventline" ? mode : "archline";
   const { base, routes, outDir } = BUILDS[build];
@@ -398,7 +408,7 @@ export default defineConfig(({ mode }) => {
     define: { __SITE_BASE__: JSON.stringify(pages.site), __ARCHLINE_BASE__: JSON.stringify(pages.archline), __EVENTLINE_BASE__: JSON.stringify(pages.root), __FRONTLINE_BASE__: JSON.stringify(pages.frontline), ...(build === "frontline" && { __FRONTLINE_HELP__: cli("help"), __FRONTLINE_VERSION__: cli("--version") }) },
     // The manifest lets scripts/check-route-weights.mjs follow each route's chunks (spec 010 SC-007).
     build: { manifest: true, outDir },
-    plugins: [engineVersion, shortRules, pageSwaps(build), react(), routeCopies(routes), moduleGraphCheck(build), ...(build === "productline" || build === "eventline" ? [noTextDiagrams] : [])],
+    plugins: [engineVersion, shortRules, pageSwaps(build), react(), routeCopies(routes), moduleGraphCheck(build), ...(build === "productline" || build === "eventline" ? [noTextDiagrams, laterTimeline] : [])],
     // The kept files are UMD: prebundled, the dev server reads them as CommonJS, as the build does (spec 074 FR-003).
     optimizeDeps: { include: Object.keys(KEPT) },
     resolve: {
