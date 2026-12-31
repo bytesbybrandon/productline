@@ -95,8 +95,8 @@ select.mb-field { max-width: 12rem; }
 .mf-more a { line-height: 1.5rem; }
 .mf-all { justify-self: start; }
 @media (max-width: 899px) {
-  /* Tab goes as the parts stand here, the drawing above the text. A part with a tabindex of -1 would fall out of the order, so not on the Screens side, whose stage has one. */
-  .model-page:not(.sc) { reading-flow: flex-visual; }
+  /* Tab goes as the parts stand here, the drawing above the text. A part with a tabindex of -1 would fall out of the order, so none has one. */
+  .model-page { reading-flow: flex-visual; }
   .mb-where { flex-wrap: nowrap; }
   .mb-near { display: none; }
   /* A drawing above the text is as high as its diagram at the smallest size, but at most 70% of the window, and ten lines of the text stay in view (#623). A low window has its own rule below. */
