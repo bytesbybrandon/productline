@@ -137,9 +137,20 @@
       else if (result.reason === 'deleted') markDeleted();
       else set({ status: 'failed', theirs: null });
     }
-    // Storage has no lock, so two tabs saving in the same instant write the same revision. The one overwritten shows by its text only.
+    // Storage has no lock, so a tab that read the model before this tab saved writes its own text under the same revision, or
+    // puts the older one back.
     function overwritten(current) {
-      return !!current && current.rev === rev && current.text !== baseText;
+      return !!current && !(current.rev > rev) && current.text !== baseText;
+    }
+    // The other tab may have saved again since. Each save has an event of its own, so the one that wrote over this text is still heard.
+    function overwrote(heard, current) {
+      return heard.rev === rev && heard.text !== baseText && current.text !== baseText;
+    }
+    function heardIn(written) {
+      try {
+        var model = JSON.parse(written);
+        return model.id === state.id ? model : null;
+      } catch (e) { return null; }
     }
     function autosave() {
       cancelAutosave = null;
@@ -194,14 +205,18 @@
       cancelAutosave = deps.schedule(autosave, AUTOSAVE_MS);
     }
 
-    function storageChanged() {
+    // `written` is the new value of a storage event, or null after a write of this tab, which has no event. A newer text is taken only
+    // with the event that brings it: until then an earlier event may still say that it was not built on this tab's text.
+    function storageChanged(written) {
       if (state.id === null) return;
       var current = store.get(state.id);
       if (!current) return markDeleted();
-      if (overwritten(current)) return markConflict(current);
+      var heard = heardIn(written);
+      if (overwritten(current) || (heard && overwrote(heard, current))) return markConflict(current);
       if (current.rev === rev && state.status !== 'deleted') {
         return set({ name: current.name, readOnly: isReadOnly(current) });
       }
+      if (written !== undefined && !(heard && heard.rev === current.rev && heard.text === current.text)) return;
       if (state.status === 'saved') adopt(current); else markConflict(current);
     }
 

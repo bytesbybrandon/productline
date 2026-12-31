@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
+import { canHoldSaves, savedOverUnheard } from "../e2e/held-saves";
 import { menuButton, pick } from "./models";
 
 // Spec 082: new, open, drop, name, download, keep and delete, with two tabs and with storage that is blocked or full.
@@ -191,6 +192,20 @@ test("two tabs that save in the same instant: the overwritten text is still ther
   await clash("system Again { }");
   await notice(page).getByRole("button", { name: "Load the other" }).click();
   await expect(model(page)).toHaveValue("system Again { }");
+});
+
+test("the other tab saves over a text and again before this page hears of it: the page asks, and both texts are kept (#362)", async ({ page }) => {
+  await canHoldSaves(page);
+  await page.goto("./app/?model=billing");
+  await model(page).fill("system Mine { }");
+  await expect.poll(() => kept(page)).toEqual(["billing copy"]);
+  const key = `frontline.app.v1.model.${new URL(page.url()).searchParams.get("model")}`;
+  await savedOverUnheard(page, key, ["system Theirs { }", "system Again { }"]);
+  await expect(notice(page)).toContainText("Another tab changed this model too.");
+  await expect(model(page)).toHaveValue("system Mine { }");
+  await notice(page).getByRole("button", { name: "Keep mine" }).click();
+  expect((await kept(page)).sort()).toEqual(["billing copy", "billing copy (other tab)"]);
+  await expect(model(page)).toHaveValue("system Mine { }");
 });
 
 for (const hidden of [false, true]) {

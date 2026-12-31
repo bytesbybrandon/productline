@@ -145,8 +145,8 @@ function boxPen(opts, t, w) {
     seen.add(key);
     pen.svg += `<g class="nd"${again ? ` data-of="${esc(id)}"` : idAttr(opts, id)} data-id="${esc(key)}" data-kind="${kind}" data-label="${esc(label)}"${rangesAttr(ranges)}>${anchored(body, links)}${again ? '' : badges(links, at, t)}</g>`;
   };
-  pen.box = (id, kind, x, y, h, name, { sub, dashed, ranges, as = kind }) => { const at = { x, y, w, h }; add(id, kind, name, box(look[as], at, name, sub, dashed, t) + (kind === 'view' ? underline(at, t) : ''), at, ranges); };
-  pen.screen = (who, x, y, ranges) => add(who.id, 'actor', who.name || who.screen || '', screen(who, x, y, w, t), { x, y, w }, ranges);
+  pen.box = (id, kind, x, y, h, name, { sub, dashed, ranges, as = kind, label = name }) => { const at = { x, y, w, h }; add(id, kind, label, box(look[as], at, name, sub, dashed, t) + (kind === 'view' ? underline(at, t) : ''), at, ranges); };
+  pen.screen = (who, x, y, ranges) => add(who.id, who.box, who.name || who.screen || '', screen(who, x, y, w, t), { x, y, w }, ranges);
   return pen;
 }
 
@@ -164,8 +164,8 @@ function boxPen(opts, t, w) {
 function drawStep(s, x, g, pen) {
   const ranges = [[s.el.line, s.el.endLine]], { who } = s;
   if (who && who.kind === 'screen') pen.screen(who, x, g.y1, ranges);
-  else if (who) pen.box(who.id, who.kind === 'processor' ? 'policy' : 'actor', x, g.y1 + 26, 38, who.name, { sub: who.sub, ranges });
-  if (s.name) pen.box(s.id, s.kind, x, g.y2, BOX, s.name, { sub: s.note, dashed: s.dashed, ranges });
+  else if (who) pen.box(who.id, who.box, x, g.y1 + 26, 38, who.name, { sub: who.sub, ranges, as: who.kind === 'processor' ? 'policy' : 'actor' });
+  if (s.name) pen.box(s.id, s.kind, x, g.y2, BOX, s.name, { sub: s.note, dashed: s.dashed, ranges, label: s.label });
   s.events.forEach((e, k) => pen.box(`evt:${e}`, 'event', x, g.y3 + k * STACK, EVENT, e, {}));
   s.outside.forEach((e, k) => pen.box(`evt:${e.name}`, 'event', x, g.y3 + (s.events.length + k) * STACK, EVENT, e.name, { sub: e.note, as: 'outside' }));
 }

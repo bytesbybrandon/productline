@@ -174,3 +174,22 @@ test('the command line draws it as svg and says why it has no other format', () 
   assert.equal(dot.status, 1);
   assert.match(dot.stderr, /^error: the timeline is drawn as svg only, not as dot$/m);
 });
+
+test('a box is called what the event model calls it: a person an actor, an outside system an external, a read model\'s screen a screen (#635)', () => {
+  const model = parse(`system Shop {\n  external: stripe (payments)\n}\nactor clerk\nclerk -> open(id)\n  --> [opened { id }]\nstripe -> settle(id)\n  --> [settled { id }]\nstripe -> refund(id) @trigger(type=ui, name="Portal")\n  --> [refunded { id }]\nreadmodel Orders(id) = [opened] => { id } @trigger(type=ui, name="Order list")\nopened -> mailer -> [mail-sent { id }]\n`);
+  const kinds = (diagram) => new Map([...render(model, diagram).matchAll(/<g class="nd"(?: data-of="[^"]*")? data-id="([^"]*)" data-kind="([^"]*)"/g)].map(([, id, kind]) => [id, kind]));
+  const [line, board] = [kinds('timeline'), kinds('eventmodel')];
+  assert.deepEqual(['actor:open', 'actor:settle', 'actor:refund', 'screen:Orders'].map((id) => line.get(id)), ['actor', 'external', 'external', 'screen']);
+  for (const [id, kind] of line) if (board.has(id)) assert.equal(kind, board.get(id), id);
+  assert.deepEqual(new Set(buildTimeline(model).nodes.map((n) => n.kind)), new Set(line.values()), 'the links see the same kinds');
+});
+
+test('a command and a read model are told with their parameters, as on the event model, and drawn with the short name (#635)', () => {
+  const model = parse(`clerk -> open(id, note?)\n  --> [opened { id, at }]\nreadmodel Daily(id, day: range) = [opened(id)] => { id, day: at }\nfrom [Daily(id, day)] -> sweeper -> open(id, note)\nopened -> mailer -> send()\n`);
+  const boxes = (diagram) => [...render(model, diagram).matchAll(/<g class="nd"[^>]*? data-id="((?:cmd|view):[^"~]*)[^"]*"[^>]* data-label="([^"]*)"[^>]*>(.*?)<\/g>/g)];
+  const labels = (diagram) => new Map(boxes(diagram).map(([, id, label]) => [id, label]));
+  const line = labels('timeline'), board = labels('eventmodel');
+  assert.deepEqual([...line], [['cmd:open', 'open(id, note?)'], ['view:Daily', 'Daily(id, day: range)'], ['cmd:send', 'send']]);
+  for (const id of ['cmd:open', 'view:Daily']) assert.equal(line.get(id), board.get(id), id);
+  for (const [, id, , drawn] of boxes('timeline')) assert.match(drawn, new RegExp(`>${id.split(':')[1]}</text>`), id);
+});

@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { test, expect, type BrowserContext, type Page } from "@playwright/test";
+import { canHoldSaves, savedOverUnheard } from "../e2e/held-saves";
 import { MODEL_KEY, billing, burstWritten, marks, modelText, nodeNamed, storage, stored, undoButton, withArchitecture, openProjects } from "./helpers";
 
 // Spec 071 US3 scenarios 3 to 5, FR-043, research R7. Two pages in one context share storage and its events.
@@ -131,6 +132,34 @@ test("two tabs that save in the same instant: the overwritten text stays, and th
   await expect(modelText(a)).toHaveValue(`${mine}// more\n`);
   expect((await stored(a, id)).text).toBe(theirs);
 });
+
+for (const [when, act] of Object.entries({
+  "at rest": async () => {},
+  "with typing in the .arch text": async (a: Page) => {
+    await a.getByRole("tab", { name: "Arch" }).click();
+    await a.getByTestId("arch-text").pressSequentially("# more\n");
+  },
+  "after a change of its own that brought the other text in": async (a: Page, id: string) => {
+    await a.getByRole("radio", { name: "Microservices" }).click();
+    await expect.poll(async () => (await stored(a, id)).project.architecture.text).toMatch(/microservices/);
+  },
+})) {
+  test(`the other tab saves over a text and again before this tab hears of it, ${when}: the dialog asks, and both texts are kept (#362)`, async ({ context }) => {
+    const a = await context.newPage();
+    await canHoldSaves(a);
+    const id = await withArchitecture(a);
+    const [mine, ...theirs] = ["mine", "theirs", "theirs again"].map((who) => `${billing}\n// ${who}\n`);
+    await modelText(a).fill(mine);
+    await burstWritten(a, id, mine);
+    await a.goto(`./#project=${id}&side=architecture`); // the same page, with the Architecture side
+    await savedOverUnheard(a, MODEL_KEY + id, theirs, () => act(a, id));
+    await expect(a.getByTestId("conflict-dialog")).toBeVisible();
+    await a.getByRole("button", { name: "Keep this tab's version" }).click();
+    await expect.poll(async () => (await stored(a, id)).text).toBe(mine);
+    const texts = Object.entries(await storage(a)).filter(([k]) => k.startsWith(MODEL_KEY)).map(([, v]) => JSON.parse(v!).text);
+    expect(texts.sort()).toEqual([mine, theirs[1]].sort());
+  });
+}
 
 // eventline's own app has no browser suite. It is plain files on the same storage, so its real page is opened here.
 test("eventline's app: a text saved over in the same instant stays, also when typing goes on, and a reload asks", async ({ context }) => {

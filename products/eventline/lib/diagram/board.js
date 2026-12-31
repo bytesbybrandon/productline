@@ -190,7 +190,7 @@ function lookups(model, part) {
     mark: (name) => factMark(assumed(name), !!(model.events.get(name) || {}).declared, elsewhere(name)),
     declaredEv: (name) => assumed(name) && !!(model.events.get(name) || {}).declared, // used, declared, nothing records it
     declaredSub: (name) => { const ctx = model.events.get(name).declared.context; return ctx ? `declared · ${ctx}` : 'declared'; },
-    viewLabel: (name) => { const v = views.get(name); return v ? `${name}(${v.params.map((p, i) => (v.paramDefs[i].type === 'range' ? `${p}: range` : p)).join(', ')})` : name; },
+    viewLabel: (name) => { const v = views.get(name); return v ? Model.signature(name, v) : name; },
   };
 }
 
@@ -328,7 +328,7 @@ function placeCommands(model, g, h, cmds, part) {
       const ck = model.actorKind(caller.actor);
       return g.put(cmd.actorIds[i], 'actor', declared ? declared.name : caller.actor, col, { kind: ck === 'external' ? 'external' : 'actor', ranges: caller.lines.map((l) => [l, l]) });
     });
-    const c = g.put(`cmd:${cmd.name}`, 'command', `${cmd.name}(${cmd.params.join(', ')})`, col, { kind: 'command', sub: planned ? 'planned' : slice, slice, planned, ranges: cmd.ranges, notes: commandNotes(cmd, []), ...refusalsField(cmd), fullNotes: cmd.notes, checks: [] }); // placeDecides sets checks once every event box is placed
+    const c = g.put(`cmd:${cmd.name}`, 'command', Model.signature(cmd.name, cmd), col, { kind: 'command', sub: planned ? 'planned' : slice, slice, planned, ranges: cmd.ranges, notes: commandNotes(cmd, []), ...refusalsField(cmd), fullNotes: cmd.notes, checks: [] }); // placeDecides sets checks once every event box is placed
     [...cmd.callers.values()].forEach((caller, i) => {
       const { id } = actors[i];
       if (senders.has(id)) g.asked.set(id, triggerArrow(caller, box)); // the processor's own arrow says it
