@@ -5,7 +5,7 @@ const { renderBoard } = require('./svg');
 const { renderGraph } = require('./graph');
 const { toMermaid, toDot } = require('./export');
 const { BUILDERS } = require('./system');
-const { KINDS, FORMATS } = require('./kinds');
+const { KINDS, FORMATS, systemName } = require('./kinds');
 const { linkMap, sourceRanges } = require('./links');
 const { checkContext } = require('../summary');
 
@@ -17,6 +17,9 @@ function resolveLinks(model, kind, format, opts) {
   for (const [id, targets] of Object.entries(linkMap(model)[kind] || {})) out.set(id, targets.map((t) => ({ href: href(t), title: `Open ${t.label}`, target: t })));
   return out;
 }
+
+/* The board is shared by every caller of buildBoard, so a caller's own name goes on a copy. */
+const named = (model, opts, board) => ({ ...board, title: systemName(model, opts, board.title) });
 
 /* Returns the diagram as text. Throws an Error with .code NO_CONTEXTS or NO_FLOWS when there is nothing to draw.
    opts.links turns on links between diagrams: each box that leads somewhere becomes a link, to <diagram>.<ext>#<box>
@@ -36,7 +39,7 @@ function render(model, kind, format = 'svg', theme = 'light', opts = {}) {
   if (!KINDS.includes(kind)) throw new Error(`Unknown diagram "${kind}". Choose one of: ${KINDS.join(', ')}`);
   if (!FORMATS[format]) throw new Error(`Unknown format "${format}". Choose one of: ${Object.keys(FORMATS).join(', ')}`);
   checkContext(model, opts);
-  const diagram = kind === 'eventmodel' ? buildBoard(model, { showUnused: opts.showUnused !== false, profile: opts.profile, profiles: opts.profiles, extensions: opts.extensions, context: opts.context }) : BUILDERS[kind](model, opts);
+  const diagram = kind === 'eventmodel' ? named(model, opts, buildBoard(model, { showUnused: opts.showUnused !== false, profile: opts.profile, profiles: opts.profiles, extensions: opts.extensions, context: opts.context })) : BUILDERS[kind](model, opts);
   const links = opts.links ? resolveLinks(model, kind, format, opts) : null;
   if (format === 'svg') return (kind === 'eventmodel' ? renderBoard : renderGraph)(diagram, { theme, links, ranges: kind === 'eventmodel' ? null : sourceRanges(model, kind) });
   const graph = kind === 'eventmodel' ? boardToGraph(diagram) : diagram;

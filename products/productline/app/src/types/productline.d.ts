@@ -82,6 +82,7 @@ declare module "productline-project" {
     findSame(shared: Shared): ProjectRecord | null;
     records(): ProjectRecord[];
     archlineDocument(): string | null;
+    raw(id: string): string | null;
     discardProject(id: string): WriteResult;
     meta(): Record<string, unknown>;
     setMeta(fields: Record<string, unknown>): { ok: true; meta: Record<string, unknown> } | Failure;

@@ -95,6 +95,8 @@ What is drawn:
 - A repeat looks like its original and leads where it leads, and is left out of the counts, the slices, the boundary brackets and the Mermaid and DOT exports.
 - `showUnused: false`, which the playground uses while "Show loose ends" is off, leaves out the read models and declared workers that nothing uses.
   The comments of `unusedIds` and `liveEvents` in `lib/diagram/board.js` say what counts as used.
+- `systemName` is what every diagram calls a model that has no `system` block; productline gives the project's name.
+  Without it, the board says `eventline model` and the other diagrams say `System`.
 
 Order and geometry:
 

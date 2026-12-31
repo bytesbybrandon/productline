@@ -31,6 +31,7 @@ function TextSide({ p, v, files }: { p: ProjectTab; v: ModelView; files: Project
             p={p}
             v={v}
             textless={textless}
+            systemName={p.record.name}
             overText={<TextFiles p={p} v={v} />}
             sideSwitch={<SideSwitch v={v} />}
             underDrawing={<SidesPanel p={p} v={v} />}

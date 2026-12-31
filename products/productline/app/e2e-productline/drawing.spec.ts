@@ -40,7 +40,9 @@ test("a half-typed line keeps the last drawing and says it is behind, until the 
   await expect(box(page, "cmd:refundInvoice")).toBeVisible();
   const before = await drawnIds(page);
   await modelText(page).fill(`${billing}\nUser -> \n`);
-  await expect(behind(page)).toHaveRole("status");
+  // Said once, by the line under the text; heard.spec.ts has the case where that is hidden (#496).
+  await expect(page.getByTestId("model-status")).toHaveRole("status");
+  await expect(behind(page).getByRole("status")).toBeEmpty();
   await expect(behind(page)).toHaveText(/^Behind: .* Line \d+ cannot be read: see under the text\.$/);
   expect(await drawnIds(page)).toEqual(before);
   await modelText(page).fill(billing);
