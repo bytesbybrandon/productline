@@ -55,13 +55,13 @@ test("declared services own the commands they are written with", async ({ page }
 
   // MatchService reacts to the event itself, with no separate worker in between; it reads it from the bus (spec 009 B1, B2).
   await nodes.getByRole("button", { name: /^MatchService service/ }).click();
-  await expect(page.getByTestId("node-details")).toContainText("Event Busprofile-interests-updated");
+  await expect(page.getByTestId("node-details")).toContainText("Event Bus: profile-interests-updated");
   await expect(page.getByTestId("node-details")).toContainText("PotentialMatchesNeedsCheck");
 
   // As functions, the event reaches the command the policy names.
   await page.getByRole("radio", { name: "Serverless" }).click();
   await nodes.getByRole("button", { name: /^updatePotentialMatches/ }).click();
-  await expect(page.getByTestId("node-details")).toContainText("Event Busprofile-interests-updated");
+  await expect(page.getByTestId("node-details")).toContainText("Event Bus: profile-interests-updated");
 });
 
 test("each service is sized from the load of its own operations", async ({ page }) => {

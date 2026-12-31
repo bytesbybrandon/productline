@@ -17,7 +17,7 @@ const JOBS = [
   { suite: 'frontline', name: 'frontline', run: 'npm run e2e:frontline' },
   { suite: 'eventline', name: 'eventline', run: 'npm run e2e:eventline' },
   // Undo, focus and saving, where the browsers differ.
-  ...['productline', 'frontline', 'eventline'].map((suite) => ({ suite, name: `${suite}-firefox-webkit`, run: `npm run e2e:firefox-webkit -- --project='${suite}-*'` })),
+  ...['archline', 'productline', 'frontline', 'eventline'].map((suite) => ({ suite, name: `${suite}-firefox-webkit`, run: `npm run e2e:firefox-webkit -- --project='${suite}-*'` })),
 ];
 
 // What only one app's build holds: FORBIDDEN in the app's vite.config.ts keeps each path out of the other builds,

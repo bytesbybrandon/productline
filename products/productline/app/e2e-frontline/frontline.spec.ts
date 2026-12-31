@@ -12,7 +12,8 @@ test("billing loads with its screens, tabs and coverage", async ({ page }) => {
   await page.goto("./app/?model=billing");
   await expect(menuButton(page)).toContainText("billing");
   await expect(page).toHaveTitle("billing.dsl - frontline");
-  await expect(tabs(page).getByRole("button")).toHaveText(["All screens", "InvoicesPage2 gaps", "InvoiceStatusScreen2 gaps", "OverdueInvoicesScreen1 gaps", "Wireframe page"]);
+  await expect(tabs(page).getByRole("button")).toHaveText(["All screens", "InvoicesPage2 2 gaps", "InvoiceStatusScreen2 2 gaps", "OverdueInvoicesScreen1 1 gap", "Wireframe page"]);
+  await expect(tabs(page).getByRole("button", { name: "OverdueInvoicesScreen 1 gap", exact: true })).toBeVisible();
   await expect(page.locator(".thumb")).toHaveCount(3);
   await expect(page.locator(".thumb.is-suggested")).toHaveCount(2);
   await expect(page.locator("#cover-h")).toHaveText("7 gaps");
