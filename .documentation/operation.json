@@ -1,23 +1,16 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "e71b26e3967e0f156ca5bcbed00f73fd61f182c127bf9fe182c38371e5532d91",
-  "source_fingerprint": "a3d9abbd56c9ebcade2d9786eceb3cc94df237af95a0444c6e0c35fad1b29604",
-  "checkpoint_hash": "6e5f7d6ad767705319196c85e38adba49a65200e7c45eb2ea087fb83b3a58d7d",
+  "plan_hash": "ee82872b182e241779479fde2e80daeeda425907c3d8d4335a51f36fe6b93451",
+  "source_fingerprint": "a632c5cc886980cdcd7efcac6e21c212babb6035eb3c49c5d6c6c50191d2b8d4",
+  "checkpoint_hash": "27b7953c3f9c1222a169d0c767827e2080f2ad58945061348748a2a6d4d51ed2",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "specs/086-productline-screens/spec.md",
+      "path": "products/eventline/docs/EVENT-MODELING.md",
       "status": "completed",
-      "output_hash": "16bac4a0e264c9ef148eb4271b8aed23a5c3d873fef9b10b5a66a4b0d3e285a4"
-    },
-    {
-      "id": "OP-002",
-      "type": "edit",
-      "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
-      "status": "completed",
-      "output_hash": "b02a31cb363e4d63619fcc48dbca1242471ee1bb4f6126ac17bd1b0eebd6f033"
+      "output_hash": "83081f7c316bf1e6bf2257885926bc67c8e65cf200a9dffb3b4988697f6fe7fb"
     }
   ]
 }
