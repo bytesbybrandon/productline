@@ -56,6 +56,7 @@ test("the link holds the model as the app reads it", () => {
 test("the drawings mark the name on each side, and the build fails without it", async () => {
   const drawn = await drawings();
   for (const [place, mark] of [["model-near", "command"], ["arch-near", "service"], ["screen", "form"]]) assert.match(drawn[place], new RegExp(`data-line="${mark}"`));
+  for (const place of ["model-near", "model-whole"]) assert.doesNotMatch(drawn[place], /class="star"|every matching event/, place); // no legend on this page (#667)
   for (const [service] of SERVICES) assert.ok(drawn["arch-whole"].includes(`>${service}<`), service); // the Room names them too
   await assert.rejects(drawings("actor A { auth: session"), /./);
   await assert.rejects(drawings(text({ does: "close an invoice" })), /openInvoice/);
