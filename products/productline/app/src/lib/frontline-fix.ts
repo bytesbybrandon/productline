@@ -91,11 +91,13 @@ function accepts(was: Shown, now: Shown, steps: Step[], moved: (line: number) =>
 }
 
 interface Written { text: string; seen: Shown; line: number }
+/** The parser of the page; without one, eventline's own. */
+type Parse = (text: string) => unknown;
 
 /** The text with one edit for each step, when the engine accepts it, and its first changed line. The edits are all of one sort. */
-function tryEdits(text: string, seen: Shown, steps: Step[], edits: Edit[]): Written | null {
+function tryEdits(text: string, seen: Shown, steps: Step[], edits: Edit[], parse?: Parse): Written | null {
   const next = edited(text, edits);
-  const now = next === text ? null : runFrontline(next);
+  const now = next === text ? null : runFrontline(next, undefined, parse);
   if (!now?.ok) return null;
   const each = (next.split("\n").length - text.split("\n").length) / edits.length; // a line added, rewritten or gone
   const moved = (line: number) => line + each * edits.filter((e) => e.line < line).length;
@@ -113,18 +115,18 @@ function placesFor(text: string, seen: Shown, { gap, add }: Step): Edit[] {
 }
 
 /** One line written: the first place in the element that the engine accepts, or null when there is none. */
-function write(text: string, seen: Shown, step: Step): Written | null {
+function write(text: string, seen: Shown, step: Step, parse?: Parse): Written | null {
   for (const e of placesFor(text, seen, step)) {
-    const done = tryEdits(text, seen, [step], [e]);
+    const done = tryEdits(text, seen, [step], [e], parse);
     if (done) return done;
   }
   return null;
 }
 
 /** Every line of a suggestion at its first place, judged once: the usual case, and one engine run however many parts it has. */
-function writeAll(text: string, seen: Shown, steps: Step[]): Written | null {
+function writeAll(text: string, seen: Shown, steps: Step[], parse?: Parse): Written | null {
   const first = steps.flatMap((s) => placesFor(text, seen, s).slice(0, 1));
-  return first.length === steps.length && steps.length > 1 ? tryEdits(text, seen, steps, first) : null;
+  return first.length === steps.length && steps.length > 1 ? tryEdits(text, seen, steps, first, parse) : null;
 }
 
 /**
@@ -138,13 +140,13 @@ function writeAll(text: string, seen: Shown, steps: Step[]): Written | null {
  * - CRAP Score: 7.0 at full coverage; threshold <= 15
  * - Caching: none
  */
-export function settle(text: string, seen: Shown, gap: Gap, ask: Ask): Settled {
+export function settle(text: string, seen: Shown, gap: Gap, ask: Ask, parse?: Parse): Settled {
   const steps = stepsFor(text, seen, gap, ask);
-  const whole = writeAll(text, seen, steps);
+  const whole = writeAll(text, seen, steps, parse);
   let now: Written = whole ?? { text, seen, line: 0 };
   // One by one when that fails, each at the first place that holds. From the bottom up, so the lines the engine gave for the parts above still hold.
   for (const step of whole ? [] : [...steps].sort((a, b) => b.gap.line - a.gap.line)) {
-    const next = write(now.text, now.seen, step);
+    const next = write(now.text, now.seen, step, parse);
     if (!next) return { ok: false, copy: steps.map((s) => copyOf(text, seen, s)) };
     now = next;
   }

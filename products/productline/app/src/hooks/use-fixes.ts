@@ -16,10 +16,13 @@ interface Options {
   /** The engine's result for exactly this text; null while it is pending or the text does not parse. */
   shown: Shown | null;
   editor: React.RefObject<EditorHandle | null>;
-  setText: (text: string, typed: boolean) => void;
+  /** False when the page did not take the text. */
+  setText: (text: string, typed: boolean) => void | boolean;
   onShow: (screen: string | null, state?: string, at?: Target) => void;
   /** Takes the engine's result for a text that a correction has just written, so that it is not read again. */
   take?: (text: string, shown: Shown) => void;
+  /** The page's own parser, so that a correction's text is parsed once for all that show it (spec 086 FR-015). */
+  parse?: (text: string) => unknown;
   /** The page's own undo list, when it has one: the text before each correction still on top of it, and its undo, false when the person says no to it (spec 086 FR-014). */
   steps?: { before: string[]; undo: () => boolean };
 }
@@ -52,7 +55,7 @@ function insertLarge({ from, to, insert }: ReturnType<typeof changeBetween>, nex
  * - CRAP Score: 8.0 at full coverage; threshold <= 15
  * - Caching: none
  */
-export function useFixes({ text, shown, editor, setText, onShow, take, steps }: Options) {
+export function useFixes({ text, shown, editor, setText, onShow, take, parse, steps }: Options) {
   // The text before each action, for Undo.
   const [own, setBefore] = useState<string[]>([]);
   const before = steps?.before ?? own;
@@ -83,23 +86,23 @@ export function useFixes({ text, shown, editor, setText, onShow, take, steps }: 
     if (box().offsetParent && !insertLarge(change, next)) editor.current!.apply({ ...change, selStart: caret, selEnd: caret });
     writing.current = false;
     // The editor has already sent the same text through type, unless the browser refused its edit.
-    setText(next, false);
+    const taken = setText(next, false) !== false;
     // The editor takes focus and, where the panes stack, pulls the page down to itself.
     had?.focus({ preventScroll: true });
     window.scrollTo(0, y);
+    return taken;
   };
 
   const act = (gap: Gap, ask: Ask, index: number) => {
     if (!shown) return;
-    const r = settle(text, shown, gap, ask);
+    const r = settle(text, shown, gap, ask, parse);
     if (!r.ok) {
       setNote({ says: "Nothing was written, because no place in the text is safe for it. What to change by hand is under the gap.", gap, copy: r.copy });
       return;
     }
     const at = placeOf(shown, gap);
     hold();
-    write(r.text);
-    take?.(r.text, r.seen);
+    if (write(r.text)) take?.(r.text, r.seen);
     editor.current!.reveal(r.line);
     setBefore((b) => [...b, text]);
     setNote({ says: wordsAfter(r, ask) });

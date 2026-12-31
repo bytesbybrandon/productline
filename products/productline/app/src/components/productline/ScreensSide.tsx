@@ -244,7 +244,7 @@ function useScreens(side: SideProps) {
   const typed = useRef(false);
   const editor = useRef<EditorHandle>(null);
   const size = useSize(ui.size);
-  const { shown, from, error, line, pending } = useRun(text, typed, { pause: REDRAW_MS, parse: p.parse, last: p.namesText });
+  const { shown, from, error, line, pending, take } = useRun(text, typed, { pause: REDRAW_MS, parse: p.parse, last: p.namesText });
   // On the drawn screens only: a model that does not name its system goes by the project's name (#476).
   const named = useMemo(() => shown && { ...shown, system: shown.system ?? p.record.name }, [shown, p.record.name]);
   const leave = useRef(() => onFull(false)).current;
@@ -275,10 +275,11 @@ function useScreens(side: SideProps) {
       typed.current = byHand;
       mine.current = next;
       setSaid("");
-      if (byHand) p.type(next);
-      else p.correct(next);
+      return byHand ? p.type(next) : p.correct(next);
     },
     onShow: show,
+    take,
+    parse: p.parse,
     steps: { before: p.fixed, undo: () => { if (!edit.sure()) return false; edit.unapplied.current = false; mine.current = p.fixed.at(-1)!; p.undo(); return true; } },
   });
   // A text that came from elsewhere, such as the header's Undo: what the panel said of the last correction is over.
