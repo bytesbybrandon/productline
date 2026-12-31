@@ -35,6 +35,13 @@ export function Hero({ gap, result, written, late, message, onPeel }: Props) {
   return (
     <section className="act" aria-labelledby="shout">
       <div className="peel">
+        <div className="film film--say">
+          <h1 className="shout" id="shout"><Shout /></h1>
+          <div className="say__foot">
+            <p>frontline turns your event model into screens, then covers in red whatever they leave out.</p>
+            <button type="button" className="btn btn--sheet" onClick={onPeel}>Peel it back</button>
+          </div>
+        </div>
         <div className="bench">
           <Question refusal={refusal} written={written} message={message}>
             <Link className="btn btn--ink" to={`/app/?model=tool-library&level=design&screen=${screen.name}&state=${encodeURIComponent(state)}`}>Open this screen in the app</Link>
@@ -48,13 +55,6 @@ export function Hero({ gap, result, written, late, message, onPeel }: Props) {
         <div className="cast" />
         <div className="film film--cut" />
         <div className="film film--veil" />
-        <div className="film film--say">
-          <h1 className="shout" id="shout"><Shout /></h1>
-          <div className="say__foot">
-            <p>frontline turns your event model into screens, then covers in red whatever they leave out.</p>
-            <button type="button" className="btn btn--sheet" onClick={onPeel}>Peel it back</button>
-          </div>
-        </div>
         <div className="flap" aria-hidden="true"><div className="film film--flap"><p className="shout"><Shout /></p></div></div>
         <div className="film film--gleam" />
       </div>

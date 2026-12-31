@@ -90,5 +90,15 @@ export interface Part {
 export const stackCopies = (view: View) =>
   view.nodes.map((node) => ({ node, label: node.label, instances: node.instances ?? 1, count: node.ceiling ?? 1 }));
 
+/** What a demand did to the parts, for whoever does not see the drawing (#496). A part that runs other copies has another label. */
+export function redrawn(before: Part[], after: Part[]): string {
+  const had = new Set(before.map((p) => p.label));
+  const has = new Set(after.map((p) => p.node.id));
+  const fresh = after.filter((p) => !had.has(p.label)).map((p) => p.label);
+  const gone = before.filter((p) => !has.has(p.node.id)).map((p) => p.label);
+  if (!fresh.length && !gone.length) return "Redrawn with the same parts.";
+  return ["Redrawn.", fresh.length && `New or changed: ${fresh.join(", ")}.`, gone.length && `Gone: ${gone.join(", ")}.`].filter(Boolean).join(" ");
+}
+
 export const partsOf = (view: View, added: Map<string, DemandKey>): Part[] =>
   stackCopies(view).map((p) => ({ ...p, addedBy: added.get(p.node.id) ?? null }));

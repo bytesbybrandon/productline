@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { listen } from "./said";
 
 test("the landing page leads to the app and the docs", async ({ page }) => {
   await page.goto("./");
@@ -123,6 +124,22 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
 }
+
+test("a changed demand says what it did to the drawing, and the opening says nothing (#496)", async ({ page }) => {
+  await page.goto("./");
+  const said = await listen(page);
+  await expect(page.getByTestId("live-drawing")).toHaveAccessibleName(/800 requests a second.*Queue/);
+  expect(await said()).toEqual([]);
+  const rush = page.getByRole("button", { name: "absorb 10× the reservations" });
+  await rush.click();
+  await expect(page.getByTestId("live-drawing")).not.toHaveAccessibleName(/Queue/);
+  const [without, ...rest] = await said();
+  expect(rest).toEqual([]);
+  expect(without).toMatch(/^Redrawn\..*Gone: .*Queue/);
+  await page.getByRole("button", { name: "keep the seat map fast" }).click();
+  await expect(page.getByTestId("live-drawing")).toHaveAccessibleName(/Read Cache/);
+  expect(await said()).toEqual([expect.stringMatching(/^Redrawn\. New or changed: .*Read Cache/)]);
+});
 
 test("changing the architecture file settles its warnings", async ({ page }) => {
   await page.goto("./");

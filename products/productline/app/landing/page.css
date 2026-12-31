@@ -36,7 +36,7 @@ code, pre { font-family: var(--font-mono); font-size: 0.92em; }
 .skip:focus { top: 1rem; }
 .big { font-weight: 740; font-stretch: 72%; line-height: 0.9; letter-spacing: -0.035em; text-wrap: balance; }
 
-.go { display: inline-flex; align-items: center; min-height: 3.2rem; padding: 0 1.4rem; border: 2px solid var(--ink); font-weight: 680; text-decoration: none; white-space: nowrap; }
+.go { display: inline-flex; align-items: center; min-height: 3.2rem; padding: 0 1.4rem; border: 2px solid var(--ink); font-weight: 680; text-decoration: none; }
 .go:hover { background: var(--tint); }
 .go--ink { background: var(--ink); color: var(--page); }
 .go--ink:hover { background: var(--soft); }
@@ -45,8 +45,8 @@ code, pre { font-family: var(--font-mono); font-size: 0.92em; }
 .mark { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; margin-right: auto; font-size: 1.25rem; font-weight: 750; font-stretch: 110%; letter-spacing: -0.025em; text-decoration: none; }
 .head nav { display: flex; gap: 0.4rem 1.6rem; }
 .head nav a { display: inline-flex; align-items: center; min-height: 2.75rem; }
-.head .go { min-height: 2.75rem; padding: 0 1.1rem; }
-.mode { width: 2.75rem; height: 2.75rem; border: 0; background: none; cursor: pointer; }
+.head .go { min-height: 2.75rem; padding: 0 1.1rem; } /* In more lines where someone's own text spacing takes more room (WCAG 1.4.12), and only after .mode is as narrow as it gets. */
+.mode { flex-shrink: 9999; width: 2.75rem; min-width: 1.5rem; height: 2.75rem; padding: 0; border: 0; background: none; cursor: pointer; }
 .mode svg { display: block; margin: auto; }
 .mode .sun, [data-mode="dark"] .mode .moon { display: none; }
 [data-mode="dark"] .mode .sun { display: inline; }
@@ -104,7 +104,7 @@ code, pre { font-family: var(--font-mono); font-size: 0.92em; }
 
 .room { position: relative; }
 .room canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-.turn { position: absolute; left: var(--pad); bottom: 1rem; display: flex; border: 2px solid var(--ink); background: var(--page); }
+.turn { position: absolute; left: var(--pad); bottom: 1rem; display: flex; flex-wrap: wrap; border: 2px solid var(--ink); background: var(--page); }
 .turn button { min-height: 2.75rem; padding: 0 1rem; border: 0; background: none; font-weight: 650; cursor: pointer; }
 .turn button:hover { background: var(--tint); }
 .turn button[aria-pressed="true"] { background: var(--ink); color: var(--page); }
@@ -132,6 +132,7 @@ code, pre { font-family: var(--font-mono); font-size: 0.92em; }
 .keep dl { margin-top: clamp(2rem, 4vw, 4rem); }
 .keep dl > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: center; gap: 0.5rem 4rem; padding: clamp(0.8rem, 1.6vw, 1.4rem) 0; border-top: 2px solid var(--ink); }
 .keep dt { font: 400 clamp(1.7rem, 4.6vw, 4.6rem)/1 var(--font-mono); letter-spacing: -0.06em; color: var(--soft); }
+.keep dt { overflow-wrap: anywhere; }
 .keep dt b { font-weight: 600; color: var(--ink); }
 
 /* Yellow in both modes. */
@@ -180,7 +181,7 @@ code, pre { font-family: var(--font-mono); font-size: 0.92em; }
   .three { height: auto; }
   .art { flex: none; height: 17rem; }
   .hero { grid-template: "say say" auto "stand stand" minmax(0, 1fr) "pause turn" auto "part part" auto "name name" auto / auto minmax(0, 1fr); gap: 0.8rem 0; padding-top: 4.6rem; }
-  .part { grid-area: part; justify-self: start; }
+  .part { grid-area: part; justify-self: start; white-space: normal; }
   .stand { min-height: 16rem; }
   .hero h1 { font-size: min(14.5vw, 5rem); }
   .hero__say p { margin-top: 0.7rem; font-size: 1.0625rem; line-height: 1.4; }

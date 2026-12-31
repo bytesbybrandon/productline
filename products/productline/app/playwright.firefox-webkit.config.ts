@@ -1,15 +1,15 @@
 import { defineConfig } from "@playwright/test";
 import fs from "node:fs";
 
-// The specs about undo, focus, what is said and saving again in Firefox and in WebKit, Safari's engine; the other two configs run all of them in Chromium.
+// The specs about undo, focus, what is said, saving and text spacing again in Firefox and in WebKit, Safari's engine; the other two configs run all of them in Chromium.
 const pages = JSON.parse(fs.readFileSync(new URL("../../../pages.json", import.meta.url), "utf8"));
 const PORT = 4236;
 const origin = `http://localhost:${PORT}`;
 const SPECS = {
-  archline: /\/heard\.spec\.ts$/,
-  productline: /\/(undo|project-files|store-results|layout|tokens|focus-back)\.spec\.ts$/,
-  frontline: /\/(fixes|panes|play|models|heard)\.spec\.ts$/,
-  eventline: /\/(addresses|parts|practice|focus-back)\.spec\.ts$/,
+  archline: /\/(heard|spacing)\.spec\.ts$/,
+  productline: /\/(undo|project-files|store-results|layout|tokens|focus-back|spacing)\.spec\.ts$/,
+  frontline: /\/(fixes|panes|play|models|heard|spacing)\.spec\.ts$/,
+  eventline: /\/(addresses|parts|practice|focus-back|spacing)\.spec\.ts$/,
 };
 
 export default defineConfig({
