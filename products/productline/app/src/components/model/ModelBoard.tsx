@@ -253,7 +253,7 @@ function useRendered({ engine, model, kind, theme, loose, shown, links, profile,
   const [last, setLast] = useState("");
   if (drawing.svg !== undefined && drawing.svg !== last) setLast(drawing.svg);
   const svg = drawing.svg ?? last;
-  return { svg, refused: drawing.refused, none: drawing.none, unloaded: drawing.unloaded, onLoaded: () => setLoads((n) => n + 1) };
+  return { svg, refused: drawing.refused, none: drawing.none, unloaded: drawing.unloaded, empty: !svg && !drawing.unloaded, onLoaded: () => setLoads((n) => n + 1) };
 }
 
 /** What a press or a zoom did, in words for a screen reader (#496): the last of them, once. */
@@ -324,15 +324,15 @@ export function ModelBoard({ engine, model, systemName, error, textless, marked,
   const [scale, setScale] = useState(1);
   const kind = shownDiagram(v.diagram, model);
   const theme = light ? (light === "on" ? "light" : "dark") : mode;
-  const { svg, refused, none, unloaded, onLoaded } = useRendered({ engine, model, kind, theme, loose: loose === "on", shown, links: v.links, profile: v.profile, systemName });
+  const { svg, refused, none, unloaded, empty, onLoaded } = useRendered({ engine, model, kind, theme, loose: loose === "on", shown, links: v.links, profile: v.profile, systemName });
   const [names, askNames] = useNames(model);
   const { heard, setWords, zoomTo } = useHeard(v, scale, marked, places.told);
   // With nothing drawn there is no box to select. The canvas reports the rest.
   useEffect(() => {
-    if (!svg && !unloaded) onDrawn([]);
+    if (empty) onDrawn([]);
     // Only when the drawing goes, not while the timeline's code is on its way.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [svg]);
+  }, [empty]);
   const behind = error ?? refused;
   const overview = shown === OVERVIEW;
   const drawnAt = `${kind} ${shown}`;
