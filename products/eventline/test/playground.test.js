@@ -185,7 +185,7 @@ const LINKED = read('test/fixtures/links-flow.dsl');
 const LOADING = 'Loading the diagram…';
 const FAILED = "Couldn't load the diagram file. Check your connection and try again.";
 // The page gives each board's ids a prefix (inlineSvg); without it the SVG is what render() returned.
-const svgOf = (h) => { const c = h.board().children[0]; return c && c.svgText && c.svgText.replace(/\bb\d+-(arr|t|d)\b/g, '$1'); };
+const svgOf = (h) => { const c = h.board().children[0]; return c && c.svgText && c.svgText.replace(/\bb\d+-(?=(?:head|t|d)-)/g, ''); };
 const edit = (h, text) => { h.part('#pg-text').value = text; h.part('#pg-text').fire('input'); h.flush(); };
 
 test('a blank model offers an example where the page allows it, and taking it counts as an edit', async () => {
