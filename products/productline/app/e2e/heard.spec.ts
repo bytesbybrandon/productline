@@ -101,6 +101,29 @@ test("what a message says is not said a second time", async ({ page }) => {
   expect((await said()).filter((s) => /Share link copied/.test(s))).toHaveLength(1);
 });
 
+// A region that comes to the page together with its words is not heard, so the messages' region must be there first.
+for (const [why, hash, words] of [
+  ["the browser's storage is blocked", "", "Browser storage is unavailable"],
+  ["a share link cannot be read", "#m=xxxx", "The share link couldn't be opened"],
+]) {
+  test(`a message raised while the page loads, because ${why}, comes to a region that is already there, and is said once`, async ({ page }) => {
+    await page.addInitScript((blocked) => {
+      if (blocked) Object.defineProperty(window, "localStorage", { get() { throw new Error("blocked"); } });
+      const w = window as unknown as { empty?: boolean };
+      new MutationObserver((_, o) => {
+        const region = document.querySelector("section[aria-live=polite]");
+        if (!region) return;
+        w.empty = !region.textContent;
+        o.disconnect();
+      }).observe(document, { subtree: true, childList: true });
+    }, !hash);
+    await page.goto(`./app${hash}`);
+    await expect(page.locator("section[aria-live=polite] [data-sonner-toast]")).toContainText(words);
+    expect(await page.evaluate(() => (window as unknown as { empty?: boolean }).empty)).toBe(true);
+    await expect(announcer(page)).toHaveText("");
+  });
+}
+
 test("a dialog from the Document menu gives the focus back to that menu", async ({ page }) => {
   await open(page);
   const menu = page.getByRole("button", { name: "Document menu" });
@@ -110,6 +133,7 @@ test("a dialog from the Document menu gives the focus back to that menu", async 
     await page.getByRole("menuitem", { name: /Reset to baseline/ }).press("Enter");
     const question = page.getByRole("alertdialog");
     await expect(question).toBeVisible();
+    await expect(page.locator("[role=menu]")).toHaveCount(0); // on its way out it still takes the focus
     if (answer === "Escape") await page.keyboard.press("Escape");
     else await question.getByRole("button", { name: answer }).press("Enter");
     await expect(question).toHaveCount(0);
@@ -117,49 +141,83 @@ test("a dialog from the Document menu gives the focus back to that menu", async 
   }
 });
 
-test("the selection, the minimap, the panels and focus mode leave the focus where it can go on", async ({ page }) => {
+const listed = (page: Page) => page.getByTestId("node-list").getByRole("button", { name: /^notification-worker/ });
+const detail = (page: Page) => page.getByTestId("node-details").getByRole("button", { name: "notification-worker", exact: true });
+
+test("Clear selection gives the focus to the box in the list", async ({ page }) => {
   await open(page);
-  const listed = page.getByTestId("node-list").getByRole("button", { name: /^notification-worker/ });
-  await listed.press("Enter");
+  await listed(page).press("Enter");
   await page.getByTestId("clear-selection").press("Enter");
   await expect(page.getByTestId("node-details")).toHaveCount(0);
-  await expect(listed).toBeFocused();
+  await expect(listed(page)).toBeFocused();
+});
 
-  await listed.press("Enter");
-  const name = page.getByTestId("node-details").getByRole("button", { name: "notification-worker", exact: true });
-  await name.focus();
+test("Escape in the details of a box gives the focus to the box in the list", async ({ page }) => {
+  await open(page);
+  await listed(page).press("Enter");
+  await detail(page).focus();
   await page.keyboard.press("Escape");
-  await expect(listed).toBeFocused();
+  await expect(page.getByTestId("node-details")).toHaveCount(0);
+  await expect(listed(page)).toBeFocused();
+});
 
-  await listed.press("Enter");
-  await name.press("Enter");
+test("Clear highlight gives the focus to the box in the list, or to the drawing when the list is not shown", async ({ page }) => {
+  await open(page);
+  await listed(page).press("Enter");
+  await detail(page).press("Enter");
   await page.getByRole("button", { name: "Clear highlight" }).press("Enter");
-  await expect(listed).toBeFocused();
+  await expect(listed(page)).toBeFocused();
 
-  await page.getByRole("button", { name: "Focus mode (presentation)" }).press("Enter");
-  await expect(page.getByRole("button", { name: /^Exit focus/ })).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("button", { name: "Focus mode (presentation)" })).toBeFocused();
+  await listed(page).press("Enter");
+  await detail(page).press("Enter");
+  await page.getByRole("button", { name: "Hide trace panel" }).click();
+  await page.getByRole("button", { name: "Clear highlight" }).press("Enter");
+  await expect(page.locator("#diagram-region")).toBeFocused();
+});
 
+test("focus mode gives the focus back to its button, by button and by key", async ({ page }) => {
+  await open(page);
+  for (const key of ["Enter", "Escape"]) {
+    await page.getByRole("button", { name: "Focus mode (presentation)" }).press("Enter");
+    await expect(page.getByRole("button", { name: /^Exit focus/ })).toBeFocused();
+    await page.keyboard.press(key);
+    await expect(page.getByRole("button", { name: "Focus mode (presentation)" })).toBeFocused();
+  }
+});
+
+test("the minimap's button keeps the focus, whichever of the two it is", async ({ page }) => {
+  await open(page);
   for (let i = 0; i < 6; i++) await page.getByRole("button", { name: "Zoom in" }).click();
   await page.getByRole("button", { name: "Hide minimap" }).press("Enter");
   await expect(page.getByRole("button", { name: "Show minimap" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "Hide minimap" })).toBeFocused();
-
-  await page.setViewportSize({ width: 900, height: 900 });
-  await page.getByRole("button", { name: "Close Model and design" }).press("Enter");
-  await expect(page.getByRole("button", { name: "Show design panel" })).toBeFocused();
 });
 
-test("the page has one main heading, its connections read as words, and the edge of a panel gives its width with a unit", async ({ page }) => {
-  await open(page);
+for (const [close, show] of [["Close Model and design", "Show design panel"], ["Close Trace, timeline and metrics", "Show trace panel"]])
+  test(`${close} on a small screen gives the focus to the button that shows it again`, async ({ page }) => {
+    await open(page);
+    await page.setViewportSize({ width: 900, height: 900 });
+    await page.getByRole("button", { name: close }).press("Enter");
+    await expect(page.getByRole("button", { name: show })).toBeFocused();
+  });
+
+test("the page has one main heading", async ({ page }) => {
+  await page.goto("./app");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Architecture");
+});
+
+test("the edge of a panel gives its width with a unit", async ({ page }) => {
+  await open(page);
   const edge = page.getByTestId("left-drawer-resize");
   await expect(edge).toHaveAttribute("aria-valuetext", "360 pixels wide");
   await edge.press("ArrowRight");
   await expect(edge).toHaveAttribute("aria-valuetext", "392 pixels wide");
-  await page.getByTestId("node-list").getByRole("button", { name: /^notification-worker/ }).press("Enter");
+});
+
+test("a connection reads as words, not as one", async ({ page }) => {
+  await open(page);
+  await listed(page).press("Enter");
   const connections = await page.getByTestId("node-details").locator("li").filter({ hasText: /^(pushes to|pushed by|pulls from|pulled by) / }).allTextContents();
   expect(connections.length).toBeGreaterThan(0);
   for (const words of connections) expect(words).toMatch(/^(pushes to|pushed by|pulls from|pulled by) .+: \S/);
