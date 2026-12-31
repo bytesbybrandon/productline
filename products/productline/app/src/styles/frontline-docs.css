@@ -7,6 +7,7 @@
 
   .head { display: flex; align-items: center; gap: 1rem; padding: 0.7rem var(--pad); background: var(--board); border-bottom: 1px solid var(--ink); }
   .head .btn { margin-left: auto; }
+  @media (max-width: 22rem) { .head { flex-wrap: wrap; } }
 
   .docs__page { display: grid; grid-template-columns: 15rem minmax(0, 46rem); gap: clamp(2rem, 6vw, 6rem); max-width: 76rem; margin: 0 auto; padding: 2.5rem var(--pad) 5rem; }
   .side { position: sticky; top: 1.5rem; align-self: start; max-height: calc(100vh - 3rem); overflow-y: auto; font-size: 0.9375rem; }
@@ -16,6 +17,7 @@
   .side a { display: block; padding: 0.3rem 0; line-height: 1.35; text-decoration: none; }
   .side a:hover { text-decoration: underline; }
 
+  main { overflow-wrap: break-word; } /* names in code have no spaces to break at */
   main:focus { outline: none; }
   h1 { font-size: clamp(2.4rem, 4.6vw, 3.8rem); font-weight: 720; font-stretch: 116%; letter-spacing: -0.035em; line-height: 1; }
   .lede { margin: 1.2rem 0 2.2rem; font-size: 1.25rem; line-height: 1.5; }
@@ -58,6 +60,7 @@
     .sum :is(tr, th, td) { display: block; }
     .sum tbody tr { padding: 0.7rem 0; border-bottom: 1px solid var(--rule); }
     .sum tbody :is(th, td) { padding: 0.1rem 0; border: 0; }
+    .sum tbody th { overflow-wrap: anywhere; }
     .sum td::before { content: attr(data-label); }
     .sum--names td:nth-child(n + 3) { display: inline; }
     .looks { grid-template-columns: minmax(0, 1fr); }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, type RefObject } from "react";
-import { clamp, easeInOut, fold, foldAt, heroGoal, passed, sheetPull, towards, type Place, type Room } from "@/lib/frontline-film";
+import { clamp, easeInOut, fold, foldAt, heroGoal, passed, sheetPull, sheetStart, towards, type Place, type Room } from "@/lib/frontline-film";
 
 // Moves the landing page's film (spec 076 FR-013, FR-014), as the mock's landing.js and peel.js do. It reads the scroll and never sets
 // or stops it, except when a press asks for the first sheet to come off. It writes custom properties, inert and class names on the page's
@@ -7,7 +7,9 @@ import { clamp, easeInOut, fold, foldAt, heroGoal, passed, sheetPull, towards, t
 
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const tall = matchMedia("(min-width: 60rem) and (min-height: 42rem) and (prefers-reduced-motion: no-preference)"); // the same query as in the CSS
-export const roomNow = (): Room => (still.matches ? "still" : tall.matches ? "tall" : "small");
+/** Whether the stages stay put: the window has the room, and the text fits into them. */
+const pinned = (root: HTMLElement) => tall.matches && !root.classList.contains("is-long");
+export const roomNow = (root: HTMLElement): Room => (still.matches ? "still" : pinned(root) ? "tall" : "small");
 const smooth = (): ScrollBehavior => (still.matches ? "auto" : "smooth");
 
 /** One sheet on its host, which comes away at `lean` radians. */
@@ -63,10 +65,13 @@ function start(root: HTMLElement, on: () => Events, off: AbortSignal) {
   let open = new Set([...tiles, ...strips].map((t) => t.key));
   let [lift, gone, moving, atEnd, before, tally] = [0, false, false, false, 0, false];
 
-  const goal = () => heroGoal(roomNow(), placeOf(act), gone, lift);
+  let [place, height] = [reading(), root.scrollHeight];
+
+  const goal = () => heroGoal(roomNow(root), placeOf(act), gone, lift);
 
   function pullTiles(ms: number): boolean {
-    const [room, place] = [roomNow(), placeOf(wall)];
+    if (!root.offsetWidth) return true; // as in fit()
+    const [room, place] = [roomNow(root), placeOf(wall)];
     let there = true;
     tiles.forEach((t, i) => {
       t.pulled = Math.max(t.pulled, sheetPull(room, i, place, t.el.getBoundingClientRect().top)); // film doesn't stick back down
@@ -96,12 +101,14 @@ function start(root: HTMLElement, on: () => Events, off: AbortSignal) {
     if (off.aborted) return;
     const ms = Math.min(now - before, 50);
     before = now;
-    const there = ease(first, goal(), tall.matches ? 11 : 4, ms);
+    const same = height === (height = root.scrollHeight); // when the text has just changed, fit() needs the place from before
+    if (same) place = reading();
+    const there = ease(first, goal(), pinned(root) ? 11 : 4, ms);
     const rest = pullTiles(ms);
-    if (passed(roomNow(), placeOf(act), get("#said").getBoundingClientRect().top)) on().onPassed();
+    if (passed(roomNow(root), placeOf(act), get("#said").getBoundingClientRect().top)) on().onPassed();
     paintHead();
     showTally();
-    moving = !(there && rest);
+    moving = !(there && rest && same);
     if (moving) requestAnimationFrame(step);
   }
   function kick() {
@@ -111,23 +118,74 @@ function start(root: HTMLElement, on: () => Events, off: AbortSignal) {
     requestAnimationFrame(step);
   }
 
+  /** Where the first sheet is off and the question is there to read. */
+  const revealed = () => act.offsetTop + (pinned(root) ? (act.offsetHeight - innerHeight) * 0.72 : 0);
+
   /** Takes the first sheet off without anyone having to scroll for it. */
   function reveal() {
     gone = true;
-    scrollTo({ top: tall.matches ? act.offsetTop + (act.offsetHeight - innerHeight) * 0.72 : act.offsetTop, behavior: smooth() });
+    scrollTo({ top: revealed(), behavior: smooth() });
     kick();
   }
 
   /** Makes the screen as large as its side of the bench, and the parts under the sheets small enough for the wall, all by the same amount. */
-  function fit() {
+  function size() {
     const parts = all(".tiles .sheet");
     for (const el of [screen, ...parts]) el.style.zoom = "1";
-    if (tall.matches) {
+    if (pinned(root)) {
       screen.style.zoom = String(Math.min(easel.clientWidth / screen.offsetWidth, easel.clientHeight / screen.offsetHeight, 1.2));
       const highest = (els: HTMLElement[]) => Math.max(...els.map((el) => el.offsetHeight));
       const room = tilesBox.clientHeight - highest(all(".tile__fix")) - highest(all(".tile__code")) - 80; // the space around the rows
       const zoom = String(Math.max(0.5, Math.min(1, room / highest(parts))));
       for (const part of parts) part.style.zoom = zoom;
+    }
+  }
+
+  /** Whether all words are inside their sheets of film, and inside the stages where these stay put. */
+  function fits() {
+    const box = (el: Element) => el.getBoundingClientRect();
+    const title = box(get("h1.shout"));
+    if (title.top < box(get(".head")).bottom || title.bottom > box(get(".say__foot")).top) return false;
+    const end = pinned(root) ? box(get(".wall__pin")).bottom : Infinity;
+    if (tiles.some(({ el }) => [...el.querySelectorAll(".tile__why, .sheet")].some((words) => box(words).bottom > Math.min(box(el).bottom, end)))) return false;
+    if (!pinned(root)) return true;
+    const kept = parseFloat(getComputedStyle(get(".ask")).paddingBottom); // the room for .ask__kept
+    return box(get(".ask__line")).top >= box(stage).top && box(get(".ask form")).bottom + kept <= box(stage).bottom;
+  }
+
+  /** What the reader has before them, and where: what has the focus, or else the part nearest to the middle of the window. */
+  function reading(): { part: Element; top: number } {
+    const away = (el: Element) => { const { top, bottom } = el.getBoundingClientRect(); return Math.max(top - innerHeight / 2, innerHeight / 2 - bottom, 0); };
+    const focus = document.activeElement;
+    const at = (part: Element) => ({ part, top: part.getBoundingClientRect().top });
+    if (focus && focus !== document.body && root.contains(focus) && away(focus) < innerHeight / 2) return at(focus);
+    const parts = [first.k < 0.5 ? say : get(".ask"), get(".wall__say"), ...tiles.map((t) => t.el), ...all(".dress__say, .dress__frame, .last > *")];
+    return at(parts.reduce((a, b) => (away(b) < away(a) ? b : a)));
+  }
+
+  /** Where to scroll for a part of a stage that stays put: there the scrolling plays the film, and does not move the part. */
+  function stageFor(part: Element) {
+    if (!pinned(root)) return null;
+    if (stage.contains(part)) return first.k < 0.5 ? null : revealed();
+    const turn = Math.max(0, tiles.findIndex((t) => t.el.contains(part)));
+    return wall.contains(part) ? wall.offsetTop + (wall.offsetHeight - innerHeight) * sheetStart(turn) : null;
+  }
+
+  /** Fits the page to the window and the text. Where that starts or stops the stages staying put, the reader keeps their place. */
+  function fit() {
+    if (!root.offsetWidth) return; // hidden while the app loads: without sizes, all film would come off
+    const [y, was, { part, top }] = [scrollY, root.classList.contains("is-long"), place];
+    root.classList.remove("is-long");
+    size();
+    const over = !fits();
+    if (over) {
+      root.style.setProperty("--head", `${get(".head").offsetHeight}px`);
+      root.classList.add("is-long");
+      size();
+    }
+    if (scrollY !== y) scrollTo({ top: y, behavior: "instant" }); // the page was too short for it in between
+    if (was !== over && y > 0) {
+      scrollTo({ top: stageFor(part) ?? scrollY + part.getBoundingClientRect().top - top, behavior: "instant" });
     }
     kick();
   }
@@ -161,6 +219,7 @@ function start(root: HTMLElement, on: () => Events, off: AbortSignal) {
     if (scrollY > 24 && !still.matches) gone = true; // with reduced motion only a press takes it off
     kick();
   });
+  listen(root, "focusin", kick); // another place to keep
   listen(window, "resize", fit);
   listen(still, "change", fit);
   const peel = get(".btn--sheet");
@@ -181,6 +240,10 @@ function start(root: HTMLElement, on: () => Events, off: AbortSignal) {
   const end = new IntersectionObserver(([entry]) => { atEnd = entry.isIntersecting; settleStrips(); showTally(); }, { threshold: 0.4 });
   end.observe(last);
   off.addEventListener("abort", () => end.disconnect());
+  // Someone's own spacing or size of the text can come at any time.
+  const words = new ResizeObserver(fit);
+  for (const el of all(".shout, .say__foot, .ask__line, .ask h2, .ask > p, .tile b, .tile__why, .tile__fix, .wall__say")) words.observe(el);
+  off.addEventListener("abort", () => words.disconnect());
   document.fonts.ready.then(() => { if (!off.aborted) fit(); });
   fit();
   return {
@@ -199,9 +262,9 @@ export type Peeling = ReturnType<typeof start>;
  * # Performance & Risk Budget
  * - Tier: P1 (one frame loop, only while something moves)
  * - Complexity: O(g) per frame where g = gaps, with one read and one write pass per sheet
- * - Cyclomatic Complexity (CC): the highest function here 7 measured by ESLint's complexity rule; target <= 12
+ * - Cyclomatic Complexity (CC): the highest function here 8 measured by ESLint's complexity rule; target <= 12
  * - Branch Coverage: e2e-frontline only; the numbers are in frontline-film.ts, under node --test; target >= 80%
- * - CRAP Score: 7.0 at full coverage; threshold <= 15
+ * - CRAP Score: 8.0 at full coverage; threshold <= 15
  * - Caching: none
  */
 export function usePeeling(root: RefObject<HTMLElement | null>, events: Events, open: Set<string>): RefObject<Peeling | null> {

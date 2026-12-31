@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "f86778f41133a705b79552ddaaf008bd5339bc32699b86001a5eb449d4388ac4",
-  "source_fingerprint": "8e03ae675f1395d5b689475ad61c5951040ee2891e5d780afd117881c64cb63e",
-  "checkpoint_hash": "a46f612ee9593dde2f8475daf64d3bc03e3f05e46627068ed89f97ee6de6f0d1",
+  "plan_hash": "d66666b784e5fc2dbc7e1eeab9c8ac652bf1d8141cc941db65ab9c0de0914298",
+  "source_fingerprint": "171829bc0f1ca6b1d397512f3395eee6cf526480f3b7bcc22bb2f02bd8b4bab0",
+  "checkpoint_hash": "0f9beb7233fabd40cc2276c006cfc55ae7559f00a3f563b8a9fef5718eda5f29",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
+      "path": "products/productline/app/docs/design-gaps.md",
       "status": "completed",
-      "output_hash": "f023db2bf77ad9f69881c78b206331695a03c15595d84af632ee382dd0919892"
+      "output_hash": "fe828fcfd7f0bd50cdd12213de8029cc3ad1fdefbcc99322246f68d32b2b313f"
     }
   ]
 }
