@@ -142,9 +142,9 @@ function outsideModel(model: Drawable, name: string): Place | null {
   return null;
 }
 
-/** Every name that can be asked for: those completion knows, and the workers and policies (FR-042). */
+/** Every name that can be asked for: those completion knows, the workers and policies (FR-042), and the senders without an `actor` line (#511). */
 export const namesOf = (model: Drawable, known: { label: string }[]) => [
-  ...new Set([...known.map((n) => n.label), ...model.policies.flatMap((p) => [p.name, ...p.rules.map((r) => r.worker)])].filter((n) => n !== null && n !== undefined)),
+  ...new Set([...known.map((n) => n.label), ...model.policies.flatMap((p) => [p.name, ...p.rules.map((r) => r.worker)]), ...model.commands.map((c) => c.actor)].filter((n) => n !== null && n !== undefined)),
 ];
 
 /** Whether a name is shown in the drawing that is open; a command of another context is there without its lines, so it is not. */

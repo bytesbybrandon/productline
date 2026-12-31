@@ -97,7 +97,7 @@ test("rename of a project that is not open, and a rename that fails, which keeps
   await item(page, "Rename Beta").click();
   await page.getByRole("dialog").getByLabel("Name").fill("Beta two");
   await page.getByRole("button", { name: "Rename" }).click();
-  expect((await stored(page, "b")).name).toBe("Beta two");
+  await expect.poll(async () => (await stored(page, "b")).name).toBe("Beta two");
   await fullStorage(page);
   await openProjects(page);
   await item(page, "Rename Gamma").click();
@@ -154,9 +154,9 @@ test("delete asks first, offers Undo for 10 seconds, and Undo brings every part 
   await item(page, "Delete Arch").click();
   await expect(page.getByRole("alertdialog")).toContainText("Delete Arch?");
   await page.getByRole("button", { name: "Delete" }).click();
-  expect(await stored(page, "d")).toBeNull();
+  await expect.poll(() => stored(page, "d")).toBeNull();
   await page.getByRole("button", { name: "Undo" }).click();
-  expect(await stored(page, "d")).toEqual(before);
+  await expect.poll(() => stored(page, "d")).toEqual(before);
 });
 
 test("deleting the open project opens an empty one, and Undo reopens it with focus in the editor", async ({ page }) => {
@@ -182,7 +182,7 @@ test("deleting the open project while its Architecture shows offers Undo too, wh
   await expect(modelText(page)).toHaveValue("");
   expect(await stored(page, id)).toBeNull();
   await page.getByRole("button", { name: "Undo", exact: true }).click();
-  expect(await stored(page, id)).toEqual(before);
+  await expect.poll(() => stored(page, id)).toEqual(before);
   await expect(modelText(page).first()).toHaveValue(billing);
 });
 
@@ -259,11 +259,12 @@ test("practice attempts are marked: finished opens read-only, running links to e
   }
   await expect(page.getByTestId("projects-list").getByRole("menuitem", { name: /^Open Run .* in eventline's app$/ })).toHaveAttribute("href", `${pages.root}app/#m=r`);
   await item(page, "Duplicate Done").click();
-  const copy = await page.evaluate((k) => {
+  const saved = () => page.evaluate((k) => {
     const ids: string[] = JSON.parse(localStorage.getItem(k)!);
     return ids.map((i) => JSON.parse(localStorage.getItem(`eventline.app.v1.model.${i}`)!)).find((r) => r.name === "Done copy");
   }, INDEX_KEY);
-  expect(copy).toMatchObject({ text: "system Done {}\n" });
+  await expect.poll(saved).toMatchObject({ text: "system Done {}\n" });
+  const copy = await saved();
   expect(copy.practice).toBeUndefined();
   expect(copy.project).toBeUndefined();
   await openProjects(page);
