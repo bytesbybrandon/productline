@@ -148,7 +148,10 @@ test("every example of the guide passes the checks of its product", (t) => {
   const check = (eventline as unknown as { check: (m: unknown, o: { profile: string }) => { rule: string }[] }).check;
   const examples = [...guide.model.matchAll(/```eventline\n([\s\S]*?)```/g)].map((m) => m[1]);
   assert.ok(examples.length);
-  for (const text of [...examples, block(guide.screens, "eventline")])
+  // The guide's sentence about filters, on its own read model.
+  const filtered = examples[0].replace("Loans(memberId: id)", "Loans(memberId: id, bookId?, borrowedAt?: range)");
+  assert.notEqual(filtered, examples[0]);
+  for (const text of [...examples, filtered, block(guide.screens, "eventline")])
     assert.deepEqual(check(parse(text), { profile: "eventmodeling" }).filter((f) => f.rule !== "unchecked-namespace"), []);
   const model = file("library.dsl", examples[0]);
   file("library.arch", block(guide.architecture, "arch"));

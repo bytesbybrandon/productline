@@ -114,8 +114,9 @@ A guard may stand before the worker, such as `--[older than 14 days]-->`, and ne
 
 A plain field of a read model is copied from an event; a total is computed, such as `loans: count(book-borrowed*(bookId))`.
 Count events with `count(seats-sold*(showId))` and add up a field, named after a dot, with `sum(seats-sold*(showId).seats)`; list the event among those the read model or command reads.
-A read model has no filter.
+A read model cannot leave events out by their values.
 An event among its sources takes a row off the list: "finished but not paid" is `[repair-finished*(id), repair-paid*(id)]`.
+A parameter with a question mark, `status?` or `amount?: range`, is a filter that whoever reads may leave out; the others are the key.
 
 Write the command that the worker runs too, with the worker as its actor.
 An outside system that calls yours is the actor of its command, by the same name as under `external:`.

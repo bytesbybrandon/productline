@@ -29,9 +29,11 @@ function same(text: string): Record<App, string> {
   return { productline: text, eventline: text, archline: text, frontline: text };
 }
 
+/** The checks stay silent about it, because a session or the server can give the key. */
+const KEYS = "For each command whose boundary key is not among its parameters, ask me where the key comes from.";
 const MISSED: Record<App, string> = {
-  productline: "Look for refusals that no command has, work that waits and that nobody starts, people who need to know, what breaks first at ten times the load, and screens or states that are missing.\nWhere a change in the model touches the architecture or the screens, ask about that too.",
-  eventline: "Look for refusals that no command has, work that waits and that nobody starts, and other people or systems that need to know.",
+  productline: `Look for refusals that no command has, work that waits and that nobody starts, people who need to know, what breaks first at ten times the load, and screens or states that are missing.\nWhere a change in the model touches the architecture or the screens, ask about that too.\n${KEYS}`,
+  eventline: `Look for refusals that no command has, work that waits and that nobody starts, and other people or systems that need to know.\n${KEYS}`,
   archline: "Look for what breaks first at ten times the load, what happens when a part fails, and choices that have no reason yet.",
   frontline: "Look for screens that are missing, states of a screen that nobody thought of, such as empty, refused or out of date, and words that people would not understand.",
 };
