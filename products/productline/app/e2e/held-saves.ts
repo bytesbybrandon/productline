@@ -16,19 +16,24 @@ export const canHoldSaves = (page: Page) =>
 
 /**
  * Another tab saves over a text that `page` saved, once for each of `texts`, before `page` hears of any of it (#362): it had read the
- * record before `page` saved, so its first save has the same revision; with `ahead` 1 it had read it after that. The writes and their events are real; the events only wait
- * until `meanwhile` is done, and then come in their order.
+ * record before `page` saved, so its first save has the same revision; with `ahead` 1 it had read it after that. With `tokens` the texts are
+ * tokens files (#637). The writes and their events are real; the events only wait until `meanwhile` is done, and then come in their order.
  */
-export async function savedOverUnheard(page: Page, key: string, texts: string[], meanwhile = async () => {}, ahead = 0) {
+export async function savedOverUnheard(page: Page, key: string, texts: string[], meanwhile = async () => {}, { ahead = 0, tokens = false } = {}) {
   const context = page.context();
   await context.route("**/blank.html", (route) => route.fulfill({ contentType: "text/html", body: "" }));
   const other = await context.newPage();
   await other.goto("./blank.html");
   await page.evaluate(() => { (window as unknown as { held: Held }).held.events = []; });
-  await other.evaluate(([key, texts, ahead]) => {
+  await other.evaluate(([key, texts, ahead, tokens]) => {
     const read = JSON.parse(localStorage.getItem(key)!);
-    texts.forEach((text, i) => localStorage.setItem(key, JSON.stringify({ ...read, text, rev: read.rev + i + ahead })));
-  }, [key, texts, ahead] as const);
+    const part = tokens ? read.project.screens : read;
+    const rev = part.rev ?? 0;
+    texts.forEach((text, i) => {
+      Object.assign(part, { [tokens ? "tokens" : "text"]: text, rev: rev + i + ahead });
+      localStorage.setItem(key, JSON.stringify(read));
+    });
+  }, [key, texts, ahead, tokens] as const);
   await other.close();
   await expect.poll(() => page.evaluate(() => (window as unknown as { held: Held }).held.events!.length)).toBe(texts.length);
   await meanwhile();
