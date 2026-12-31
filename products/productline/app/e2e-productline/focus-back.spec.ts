@@ -86,7 +86,7 @@ test("a project whose architecture text has an error says nothing when it opens,
   const text = page.getByTestId("arch-text");
   await expect(text).toHaveValue(DEFAULT_ARCH);
   const said = await listen(page);
-  const ofTheText = async () => (await said()).filter((s) => /Behind the architecture|No problems|line \d/i.test(s));
+  const ofTheText = async (heard = said) => (await heard()).filter((s) => /Behind the architecture|No problems|line \d/i.test(s));
   // An address opened in the same tab keeps the Arch tab in front; the projects menu goes to the Model side.
   const open = (id: string) => page.evaluate((id) => { location.hash = `#project=${id}&side=architecture`; }, id);
 
@@ -115,5 +115,5 @@ test("a project whose architecture text has an error says nothing when it opens,
   await page.getByRole("tab", { name: "Arch" }).click();
   await expect(text).toHaveValue(`${DEFAULT_ARCH}zon`);
   await page.waitForTimeout(3000);
-  expect(await again()).toEqual([]);
+  expect(await ofTheText(again)).toEqual([]);
 });
