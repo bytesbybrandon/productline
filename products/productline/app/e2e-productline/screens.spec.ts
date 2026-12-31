@@ -279,7 +279,7 @@ test("a tokens file changes only the drawn screens, is there after a reload, and
   await tokensMenu(page).getByRole("button", { name: "Remove" }).click();
   await expect(button(page, "Tokens file")).toBeFocused();
   await expect(page.locator(".say")).toContainText("Removed the tokens file.");
-  expect((await stored(page, "a")).project.screens).toEqual({ on: true });
+  expect((await stored(page, "a")).project.screens).toEqual({ on: true, rev: expect.any(Number) });
   await undoButton(page).click();
   await expect.poll(() => accent(page)).toBe("#123456");
 });
@@ -350,7 +350,7 @@ test("a dropped tokens file goes to the Screens side in sight, as it is on the d
   await drop(page, [["brand.json", text]]);
   await expect.poll(() => accent(page)).toBe("#123456");
   await expect(page.locator(".say")).toContainText("tokens.json sets 1 of 29 names");
-  expect((await stored(page, "a")).project.screens).toEqual({ on: true, tokens: text });
+  expect((await stored(page, "a")).project.screens).toEqual({ on: true, tokens: text, rev: 1 });
   await drop(page, [["wrong.json", '{ "color": { "accent": { "$value": "red" } } }']]);
   await expect(page.locator(".kept")).toContainText("wrong.json was not opened, and nothing has changed.");
   await drop(page, [["a.json", brand("#654321")], ["b.json", brand("#654321")]]);

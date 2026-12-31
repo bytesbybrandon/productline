@@ -58,10 +58,10 @@ const clash = (b, n, s) => n.text !== s.text && ((n.text !== b.text && s.rev !==
 
 function conflicts(b, n, s) {
   const parts = [];
+  const both = (part) => n.project?.[part] && s.project?.[part];
   if (clash(b, n, s)) parts.push('model');
-  const [na, sa] = [n.project?.architecture, s.project?.architecture];
-  if (na && sa && clash(b.project?.architecture ?? {}, na, sa)) parts.push('architecture');
-  if (n.project?.screens && s.project?.screens && clash(tokensFile(b), tokensFile(n), tokensFile(s))) parts.push('screens');
+  if (both('architecture') && clash(b.project?.architecture ?? {}, n.project.architecture, s.project.architecture)) parts.push('architecture');
+  if (both('screens') && clash(...[b, n, s].map(tokensFile))) parts.push('screens');
   return parts;
 }
 

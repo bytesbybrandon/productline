@@ -23,6 +23,7 @@ export const setTokens = (record, tokens) => {
 export const hideScreens = (record) => (record.project?.screens ? show(record, false) : record);
 
 const same = (a, b) => a?.on === b?.on && a?.tokens === b?.tokens;
+const untouched = (b, n) => same(b, n) && Boolean(b) === Boolean(n);
 // Whether a saved project `m` is the one of a link: a link that carries no Screens says nothing about it (FR-019), and none has a revision.
 export const sameScreens = (m, s) => !s || same(m.project?.screens, s);
 
@@ -38,7 +39,7 @@ export const sameScreens = (m, s) => !s || same(m.project?.screens, s);
  * - Caching: none
  */
 export function mergeScreens(b, n, s) {
-  if (same(b, n) && Boolean(b) === Boolean(n)) return s;
+  if (untouched(b, n)) return s;
   // Undo of the first Add: what another tab saved since stays, hidden.
   if (!n) return !s || same(b, s) ? undefined : { ...s, on: false };
   const out = { ...(s ?? n) };
