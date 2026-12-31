@@ -298,9 +298,13 @@ function readFieldIssues(model) {
   return [...readsByField(model), ...filterTypos(model)];
 }
 
-/* The names alone in a fact that its statement does not have as a parameter or boundary argument (#663), each with the other events read by that name, which may supply it. */
+/* Whether a from [...] fact can supply this name (#663): its read model shows it, or does not state what it shows. */
+const supplies = (from, name) => !from.target || from.target.els.some((v) => !v.shape.length || !lacks(new Set([...v.params.map(bare), ...v.shape.map((f) => f.name)]), name));
+
+/* The names alone in a fact that its statement does not have as a parameter, a boundary argument or a field of a read model it reads (#663), each with the other events read by that name, which may supply it. */
 function unknownHere(el, f, facts, inputs) {
-  return alone(f.args).filter((name) => !el.params.some((p) => bare(p) === name) && !inputs(el).has(name)).map((name) => [name, facts.filter((g) => g !== f && alone(g.args).includes(name)).map((g) => g.name)]);
+  return alone(f.args).filter((name) => !el.params.some((p) => bare(p) === name) && !inputs(el).has(name) && !(el.from || []).some((g) => supplies(g, name)))
+    .map((name) => [name, facts.filter((g) => g !== f && alone(g.args).includes(name)).map((g) => g.name)]);
 }
 
 function readsByField(model) {

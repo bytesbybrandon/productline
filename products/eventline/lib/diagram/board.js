@@ -101,15 +101,21 @@ function callerOf(g, cmd) {
   c.lines.push(cmd.line);
 }
 
-/* Dependency order: a command comes after the commands whose events or views it reads.
+/* Whether a step stays before an automation's command whose event it reads: when the step is written first and no automation runs it,
+   so the exception does not stand between two steps of the normal path (#541). */
+const staysFirst = (reader, recorder) => recorder.automated && !reader.automated && reader.at < recorder.at;
+
+/* Dependency order: a command comes after the commands whose events or views it reads, except where staysFirst says otherwise.
    Ties keep source order, with commands of one boundary kept together. */
 function orderCommands(model, part, cmds) {
+  const run = new Set(part.policies.flatMap((p) => p.rules.filter((rule) => rule.command).map((rule) => Model.refBox(rule.command))));
+  cmds.forEach((c, i) => { c.at = i; c.automated = run.has(c.name); });
   const emittedBy = new Map();
   cmds.forEach((c, i) => c.branches.forEach((b) => b.emits.forEach((e) => { if (!emittedBy.has(e.event)) emittedBy.set(e.event, new Set()); emittedBy.get(e.event).add(i); })));
   const viewFeeders = new Map(part.views.map((v) => [Model.box(model, 'view', v), new Set(v.sources.flatMap((s) => [...(emittedBy.get(s.name) || [])]))]));
   const deps = cmds.map((c, i) => {
     const d = new Set();
-    for (const f of c.on) (emittedBy.get(f.name) || []).forEach((j) => j !== i && d.add(j));
+    for (const f of c.on) (emittedBy.get(f.name) || []).forEach((j) => j !== i && !staysFirst(c, cmds[j]) && d.add(j));
     for (const f of c.from) (viewFeeders.get(Model.refBox(f)) || []).forEach((j) => j !== i && d.add(j));
     return d;
   });
@@ -792,17 +798,20 @@ function feedViews(model, g, part) {
 
 /**
  * What each unit uses, from the arrows into it. An event waits for its first recorder only, the command it hangs under or else
- * the first policy: a later one orders nothing, or it could come before a command whose events it reads.
+ * the first policy: a later one orders nothing, or it could come before a command whose events it reads. Nor does an event that a step
+ * reads from a later automation (staysFirst): placeRepeats draws the step again beside it.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(E) where E = arrows (derived by reading the code)
+ * - Complexity: O(E + c) where E = arrows, c = commands (derived by reading the code)
  * - Cyclomatic Complexity (CC): 7 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 7.0 measured; threshold <= 10
  * - Caching: none
  */
-function usesByUnit(g, unit) {
+function usesByUnit(g, unit, cmds) {
+  const byUnit = new Map(cmds.map((cmd) => [`cmd:${cmd.name}`, cmd]));
+  const orders = (e, from, to) => from !== to && !(e.kind === 'decides' && byUnit.has(from) && staysFirst(byUnit.get(to), byUnit.get(from)));
   const uses = new Map();
   const recorded = new Set();
   for (const e of g.edges) {
@@ -811,7 +820,7 @@ function usesByUnit(g, unit) {
       recorded.add(e.to);
     }
     const [from, to] = [unit(e.from), unit(e.to)];
-    if (from !== to) (uses.get(to) || uses.set(to, new Set()).get(to)).add(from);
+    if (orders(e, from, to)) (uses.get(to) || uses.set(to, new Set()).get(to)).add(from);
   }
   return uses;
 }
@@ -833,7 +842,7 @@ function usesByUnit(g, unit) {
 function orderColumns(g, cmds) {
   const unitOf = new Map(cmds.flatMap((cmd) => cmd.actorIds.map((id) => [id, `cmd:${cmd.name}`])));
   const unit = (id) => unitOf.get(id) || g.nodes.get(id).owner || id;
-  const uses = usesByUnit(g, unit);
+  const uses = usesByUnit(g, unit, cmds);
   const col = (id) => g.nodes.get(id).col;
   const byCol = (ids) => [...ids].sort((a, b) => col(a) - col(b));
   const at = new Map(); // unit -> its new column, undefined while what it uses is being placed
