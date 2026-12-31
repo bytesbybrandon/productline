@@ -232,13 +232,13 @@ function runSubcommand(name, file, opts, ...args) {
 /* The contexts table of a large model's home view (#072 FR-011). */
 function contextLines(model) {
   const Formatter = require(path.join(__dirname, '..', 'lib', 'output'));
-  const rows = require(path.join(__dirname, '..', 'lib', 'summary')).contexts(model).map((r) => ({ ...r, uses: r.uses.join(', '), usedBy: r.usedBy.join(', ') }));
+  const rows = require(path.join(__dirname, '..', 'lib', 'overview')).contexts(model).map((r) => ({ ...r, uses: r.uses.join(', '), usedBy: r.usedBy.join(', ') }));
   const table = new Formatter('toon').formatOutput('contexts', rows, ['name', 'role', 'description', 'commands', 'readmodels', 'events', 'uses', 'usedBy']).trimEnd();
   return [table];
 }
 
 function printHome(model, opts, file) {
-  const { summarize, systemLines, countLines, largeModel, contexts } = require(path.join(__dirname, '..', 'lib', 'summary'));
+  const { summarize, systemLines, countLines, largeModel, contexts } = require(path.join(__dirname, '..', 'lib', 'overview'));
   const large = largeModel(model); // #072: a large model opens on its contexts
   if (opts.format === 'json') {
     console.log(JSON.stringify({ file: file || null, ...summarize(model), ...(large ? { contexts: contexts(model) } : {}) }, null, 2));
