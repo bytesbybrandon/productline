@@ -228,7 +228,8 @@ function scenarioFieldIssues(model) {
 const valued = (args) => (args.includes(':') ? splitTop(args).map((p) => /^([A-Za-z_]\w*)\s*:/.exec(p)).filter((m) => m && m[1] !== 'window').map((m) => m[1]) : []);
 
 /* The names a read is given alone, as id in paid*(id): a field of the event, or a value the statement already has. */
-const alone = (args) => splitTop(args).map((p) => p.trim()).filter((p) => /^[A-Za-z_]\w*$/.test(p));
+const WORD = /^\s*[A-Za-z_]\w*\s*$/;
+const alone = (args) => (args.includes(',') ? splitTop(args) : [args]).filter((p) => WORD.test(p)).map((p) => p.trim());
 
 /* count(...) and sum(...) over an event or an alias, and the field after the dot: count(paid*(id)), sum(paid*(id).amount), sum(mine.amount). */
 const CALC = /\b(count|sum)\(\s*([A-Za-z_][\w-]*)\*?\s*(?:\([^()]*\))?\s*(?:\.\s*([A-Za-z_]\w*))?\s*\)/g;
@@ -299,13 +300,13 @@ function readFieldIssues(model) {
 
 /* The names alone in a fact that its statement does not have as a parameter or boundary argument (#663), each with the other events read by that name, which may supply it. */
 function unknownHere(el, f, facts, inputs) {
-  const own = inputs.get(caller(el)) || new Set(el.params.map(bare));
-  return alone(f.args).filter((name) => !own.has(name)).map((name) => [name, facts.filter((g) => g !== f && alone(g.args).includes(name)).map((g) => g.name)]);
+  return alone(f.args).filter((name) => !el.params.some((p) => bare(p) === name) && !inputs(el).has(name)).map((name) => [name, facts.filter((g) => g !== f && alone(g.args).includes(name)).map((g) => g.name)]);
 }
 
 function readsByField(model) {
   const out = [];
-  const inputs = commandInputs(model);
+  let takes = null; // built for the first name that is no parameter of its own statement
+  const inputs = (el) => (takes = takes || commandInputs(model)).get(caller(el)) || new Set();
   const reads = [...model.commands.map((c) => [c, c.on, `Command "${c.actor} -> ${c.name}"`]), ...model.views.map((v) => [v, v.sources, `Read model "${v.name}"`])]
     .flatMap(([el, facts, who]) => facts.flatMap((f) => [...valued(f.args).map((name) => [name]), ...unknownHere(el, f, facts, inputs)].map(([name, joins]) => ({ event: f.name, name, joins, said: `${who} reads "${f.name}" by "${name}"`, line: el.line }))));
   for (const c of calculations(model)) {
