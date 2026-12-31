@@ -97,7 +97,7 @@ declare module "eventline-app/session" {
     openModel(id: string): boolean;
     edit(text: string): void;
     flush(): void;
-    storageChanged(): void;
+    storageChanged(written?: string | null): void;
     keepMine(): void;
     loadTheirs(): void;
     saveAsNew(): void;
