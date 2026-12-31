@@ -35,19 +35,32 @@ for (const page of ['/', '/app/']) for (const width of [1280, 390]) {
   });
 }
 
-for (const width of [1280, 760, 390]) {
+for (const width of [1280, 760, 390, 320]) {
   test(`the top bar has room for a reader's own text spacing at ${width} px (#496)`, async () => {
     const tab = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion: 'reduce' });
     await tab.goto(`http://127.0.0.1:${server.address().port}/`);
     const over = () => tab.evaluate(() => [...document.querySelectorAll('.bar__log, .cta--bar')].filter((b) => {
       const [box, bar, range] = [b.getBoundingClientRect(), document.querySelector('.bar').getBoundingClientRect(), document.createRange()];
       range.selectNodeContents(b);
+      if (innerWidth <= 360 && b.matches('.cta--bar')) range.setStartAfter(b.querySelector('.cta__long')); // only for a screen reader there
       const text = range.getBoundingClientRect();
       return box.right > innerWidth || box.bottom > bar.bottom || text.right > box.right || text.bottom > box.bottom;
     }).map((b) => b.textContent));
     assert.deepEqual(await over(), []);
     await tab.addStyleTag({ content: '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }' });
     assert.deepEqual(await over(), []);
+    await tab.close();
+  });
+}
+
+for (const width of [1280, 390]) {
+  test(`"Open the app" stays in the top bar with the browser's text at twice the size at ${width} px (#496)`, async () => {
+    const tab = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion: 'reduce' });
+    await (await tab.context().newCDPSession(tab)).send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+    await tab.goto(`http://127.0.0.1:${server.address().port}/`);
+    assert.equal(await tab.evaluate(() => getComputedStyle(document.documentElement).fontSize), '32px');
+    const { left, right } = await tab.locator('.cta--bar').evaluate((el) => el.getBoundingClientRect().toJSON());
+    assert.ok(left >= 0 && right <= width, `from ${left} to ${right} px`);
     await tab.close();
   });
 }

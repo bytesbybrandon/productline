@@ -88,7 +88,7 @@ code, pre, kbd { font-family: var(--sc-font-mono); font-variant-ligatures: none;
 .cta--bar { min-height: 40px; padding: 0 1.1em; background: #ffd400; color: #0a0e1a; white-space: normal; text-align: center; }
 /* Below 361 px "Open the app" clips the top bar: show "app", keep the full name for assistive tech (as .sc-sr).
    The inner span keeps the space, which the flex link would trim. */
-@media (max-width: 360px) { .cta__long { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+@media (max-width: 22.5rem) { .cta__long { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 @media (hover: hover) and (pointer: fine) { .cta:hover { transform: translateY(-2px); } }
 .cta:active { transform: scale(0.97); }
 
@@ -375,12 +375,13 @@ code, pre, kbd { font-family: var(--sc-font-mono); font-variant-ligatures: none;
 .pf-log__list li code { grid-column: 3; color: #c2cadd; overflow-wrap: anywhere; }
 
 /* ------------------------------------------------------------- responsive -- */
-/* The bar holds both groups of links from 1240 px on, and the other products alone between 740 and 1000 px. There the event's name has room only on a wide screen. */
-@media (max-width: 1500px) { .bar, .bar__nav, .bar__products { gap: var(--sc-4); } .bar__nav { margin-left: var(--sc-3); } .bar__products { padding-left: var(--sc-4); } }
-@media (min-width: 1001px) and (max-width: 1239px), (max-width: 739px) { .bar__products { display: none; } }
-@media (min-width: 1240px) and (max-width: 1500px), (min-width: 740px) and (max-width: 1000px) { .bar__ev { display: none; } .bar__log { margin-left: auto; } }
+/* In rem, so that the bar gives way to larger text as it does to a small screen.
+   The bar holds both groups of links from 1240 px on, and the other products alone between 740 and 1000 px. There the event's name has room only on a wide screen. */
+@media (max-width: 93.75rem) { .bar, .bar__nav, .bar__products { gap: var(--sc-4); } .bar__nav { margin-left: var(--sc-3); } .bar__products { padding-left: var(--sc-4); } }
+@media (min-width: 62.5625rem) and (max-width: 77.4375rem), (max-width: 46.1875rem) { .bar__products { display: none; } }
+@media (min-width: 77.5rem) and (max-width: 93.75rem), (min-width: 46.25rem) and (max-width: 62.5rem) { .bar__ev { display: none; } .bar__log { margin-left: auto; } }
+@media (max-width: 62.5rem) { .bar__nav { display: none; } }
 @media (max-width: 1000px) {
-  .bar__nav { display: none; }
   .pf-hero__top { grid-template-columns: minmax(0, 1fr); align-content: start; padding-top: var(--sc-4); }
   .pf-hero__copy h1 { max-width: 14ch; font-size: var(--sc-t-3xl); }
   .pf-lens__row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sc-4) var(--sc-5); }
@@ -391,10 +392,19 @@ code, pre, kbd { font-family: var(--sc-font-mono); font-variant-ligatures: none;
   .pf-faq__wrap, .pf-run__wrap { grid-template-columns: minmax(0, 1fr); gap: var(--sc-6); }
   .pf-faq__wrap h2 { position: static; max-width: 14ch; }
 }
-@media (max-width: 640px) {
+@media (max-width: 40rem) {
   .bar { gap: var(--sc-3); }
   .bar__ev { display: none; }
   .bar__log { margin-left: auto; }
+}
+/* A phone with text of twice the size: the name wraps into a hidden second row and the sign stays. */
+@media (max-width: 16rem) {
+  .bar__mark { flex: 0 9999 auto; flex-wrap: wrap; height: 44px; min-width: 28px; overflow: hidden; }
+  .bar__mark svg { margin-block: 13px; }
+  .bar__mark span { line-height: 44px; }
+  .bar__mark:focus-visible { outline-offset: -2px; }
+}
+@media (max-width: 640px) {
   .pf-board__lead { padding-right: var(--sc-5); }
   .pf-cmd { flex-wrap: wrap; }
   .pf-cmd input { flex: 1 1 100%; font-size: var(--sc-t-xs); }
