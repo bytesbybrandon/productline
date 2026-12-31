@@ -52,8 +52,9 @@ The [eventline language](./LANGUAGE.md) draws on Event Modeling, and [some thing
   When the model names none, the board draws a dashed one labelled `implied read model` under `--profile eventmodeling`, `opinionated` or `slicerm`.
   Under the default `core` the event's arrow runs straight into the processor, because the model states no read model.
 - An event from outside, which nothing in the model records, goes straight into the processor under every rule set, as in a translation.
-- A command's `on [...]` facts are written on the command as a `checks ...` note, such as `checks item-added*`, and not as arrows.
-  A fact nothing in the model records reads `checks cart-opened (assumed)`.
+- A dotted arrow runs from each event a command reads in `on [...]` to that command.
+  A fact whose event has no box on the board is written on the command instead, as a `checks ...` note, such as `checks cart-opened (assumed)` when nothing in the model records it.
+  A star beside the arrow's head means that the command reads every matching event, perhaps none, as `item-added*` does.
 - An event from outside that a read model uses has a box of its own, with a dashed outline.
 - The dashed arrow means "read model read".
 

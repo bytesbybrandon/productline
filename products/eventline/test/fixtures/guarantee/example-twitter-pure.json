@@ -2265,7 +2265,8 @@
      "from": "evt:like-notification-sent",
      "to": "cmd:sendLikeNotification",
      "kind": "decides",
-     "label": "*"
+     "label": "",
+     "starred": "*"
     },
     {
      "from": "evt:tweet-created",

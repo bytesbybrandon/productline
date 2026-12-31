@@ -1666,12 +1666,15 @@ Category: fields.
 
 A read model's source or a command's on [...] can pick events by the value of a field, as in paid*(id, status: "open").
 The name before the colon is a field of the event, so a name it does not have matches nothing.
+A name alone, as in paid*(id), is a field of the event too, or a value the statement already has: a parameter, an argument of the command's boundary, a field of a read model it reads with from [...], or a field of another event in the list that is read by the same name.
+When it is none of these, it matches nothing either.
 A total names one too, after the dot in sum(paid*(id).amount).
 The argument window: is the time window and not a field.
-An event whose fields the model does not fully state is not checked, and neither is a name without a value.
+An event whose fields the model does not fully state is not checked, and neither is a parameter that the event has no field for.
 A filter, a parameter of a read model such as status? or amount?: range, is reported only when its name is close to a field.
 
 How to fix it: Fix the name, or add the field to the event.
+When the value has another name than the field, write both: paid*(payerId: userId).
 
 Instead of:
 
