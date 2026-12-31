@@ -36,14 +36,15 @@ async function architecture(page: Page) {
 }
 
 test("Architecture has one main heading, before its code is here too", async ({ page }) => {
+  await architecture(page);
   let go = () => {};
   const held = new Promise<void>((done) => (go = done));
   await page.route(/\/ArchitectureSide-/, async (route) => { await held; await route.continue(); });
-  const there = architecture(page);
+  // Safari's engine asks for the code before the page's load event, which then waits for it.
+  await page.reload({ waitUntil: "commit" });
   await expect(page.getByTestId("architecture-frame")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Architecture");
   go();
-  await there;
   await expect(page.getByTestId("architecture-frame")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Architecture");
 });
