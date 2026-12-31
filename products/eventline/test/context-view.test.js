@@ -112,9 +112,10 @@ test('a board of one context draws its own statements and only what they referen
   const m = shop();
   const board = buildBoard(m, { context: 'Stock' });
   assert.deepEqual(ids(board).filter((id) => !id.startsWith('rep:')).sort(), [
-    'actor:countStock', 'actor:recount', 'cmd:countStock', 'cmd:recount', 'cmd:retireProduct', 'evt:product-added', 'evt:stock-counted', 'evt:stock-recounted',
+    'actor:countStock', 'actor:recount', 'cmd:countStock', 'cmd:recount', 'cmd:retireProduct', 'evt:product-added', 'evt:stock-alerted', 'evt:stock-counted', 'evt:stock-recounted',
     'pol:retire-worker', 'pol:stock-worker', 'view:Products', 'view:StockedProducts',
   ]);
+  assert.equal(node(board, 'evt:stock-alerted').sub, 'declared · Stock', 'the declared event of this context that nothing uses yet (#493)');
   assert.equal(board.context, 'Stock');
   const whole = buildBoard(m);
   for (const id of ids(board).filter((x) => !x.startsWith('rep:'))) assert.ok(ids(whole).includes(id), `${id} has the whole board's id`);

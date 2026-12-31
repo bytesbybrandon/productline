@@ -275,11 +275,14 @@ test('board: a named policy keeps its results in source order and labels each wi
   assert.equal(em.edges.find((e) => e.from === 'policy:Rec' && e.to === 'evt:z-done').label, '');
 });
 
-test('board: a used declared event is styled declared; an unused one is absent', () => {
+test('board: a declared event is styled declared, used or not; an unused one stands last, without an arrow (#493)', () => {
   const b = buildBoard(parse('event cart-opened { cartId }\nevent ghost-seen { id }\nuser -> add(cartId)\non [cart-opened(cartId)]\n  --[default]--> [item-added { cartId }]\ncart-opened { cartId } -> w -> go(cartId)'));
   const ev = b.nodes.find((n) => n.id === 'evt:cart-opened');
   assert.equal(ev.sub, 'declared'); assert.ok(!ev.assumed);
-  assert.equal(b.nodes.some((n) => n.id === 'evt:ghost-seen'), false);
+  const ghost = b.nodes.find((n) => n.id === 'evt:ghost-seen');
+  assert.equal(ghost.sub, 'declared');
+  assert.ok(b.nodes.every((n) => n === ghost || n.col < ghost.col));
+  assert.ok(!b.edges.some((e) => e.from === ghost.id || e.to === ghost.id));
   // a policy starts on it, so it has a box: the command decides from it with an arrow, not a note
   assert.ok(b.edges.some((e) => originalId(e.from) === 'evt:cart-opened' && e.to === 'cmd:add' && e.kind === 'decides'));
   assert.ok(!b.nodes.find((n) => n.id === 'cmd:add').notes.some((x) => x.startsWith('checks')));

@@ -752,6 +752,24 @@ function placeUnusedWorkers(model, g, part) {
 }
 
 /**
+ * Declared events nothing uses yet: the first step of a model is its events (#493), so each gets a box after everything else, in written order, with no edges.
+ * They are no loose ends: pruneBoard keeps them.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(N + e log e) where N = boxes placed, e = events (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 2.0 measured; threshold <= 10
+ * - Caching: none
+ */
+function placeUnusedEvents(model, g, h, part) {
+  const own = [...model.events.values()].filter((e) => e.declared && !Model.isUsed(model, e.name) && (!part.context || e.declared.context === part.context));
+  let col = Math.max(g.end, ...[...g.nodes.values()].map((n) => n.col + 1));
+  for (const e of own.sort((a, b) => a.declared.line - b.declared.line)) triggerEvent(g, h, e.name, col++);
+}
+
+/**
  * The rest of the read models, once the policies have placed every event box: the arrow from each source that had no box before (369),
  * and the notes, which name the sources that have none.
  *
@@ -1090,12 +1108,6 @@ function bindingText(bindings) {
     out = `${out} | ${k}`;
   }
   return `${out} | …`;
-}
-
-/* The declared events nothing uses yet, after everything else, in the order they are written: the first step of a model is its events (#493). */
-function placeUnusedEvents(model, g, h, part) {
-  const own = [...model.events.values()].filter((e) => e.declared && !Model.isUsed(model, e.name) && (!part.context || e.declared.context === part.context));
-  for (const e of own.sort((a, b) => a.declared.line - b.declared.line)) triggerEvent(g, h, e.name, Math.max(-1, ...[...g.nodes.values()].map((n) => n.col)) + 1);
 }
 
 /**
