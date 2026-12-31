@@ -226,6 +226,10 @@ const sameTexts = (a: ProjectRecord, b: ProjectRecord) => textsOf(a).every((text
 // A newer text is taken only with the event that brings it: until then an earlier one may still say that it was not built on this tab's.
 const broughtBy = (heard: ProjectRecord | null, mine: ProjectRecord, stored: ProjectRecord | null): stored is ProjectRecord =>
   Boolean(heard && stored && textsOf(stored).every((text, i) => text === textsOf(heard)[i] || text === textsOf(mine)[i]));
+/** The version whose texts this tab last read or wrote; a text of another tab that it has not heard of is not in it. */
+const lastRead = (t: Tab) => t.ahead ?? t.base!;
+/** After a clash nothing was undone, so the version to choose against the other tab's is the one on screen. */
+const heldBy = (r: Failure, t: Tab, to: ProjectRecord) => (r.reason === "conflict" ? t.record : to);
 const DRAFT = "#draft";
 /** The checks a project opens with: during an attempt only the language's, so that no hint helps (spec 099, practice). */
 const startOf = (r: ProjectRecord | Draft): Profile => (attemptIn(r) === "active" ? "core" : START);
@@ -743,12 +747,12 @@ export function useProject() {
       if (!flushFirst()) return stop(what);
       const pair = which === "undo" ? t.history.undo() : t.history.redo();
       if (!pair) return sync();
-      const r = store.apply(pair[0], pair[1]);
+      const r = store.apply(pair[0], pair[1], lastRead(t));
       if (!r.ok) {
         // The step goes back in the list, for when there is room again.
         if (which === "undo") t.history.redo();
         else t.history.undo();
-        fail(r, pair[1]);
+        fail(r, heldBy(r, t, pair[1]));
         return stop(what);
       }
       t.redoable += which === "undo" ? 1 : -1;
