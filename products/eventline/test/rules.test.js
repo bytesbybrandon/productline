@@ -597,7 +597,7 @@ test('#663: a name alone that is no field of the event and no value the statemen
   assert.equal(lookup('readmodel Doors(room) = [door-made*(room)] => { id }\n'), 0, 'a field of a read model it reads');
   assert.equal(lookup('readmodel Doors(room) = [door-made*(room)] => { id }\n', 'other'), 1, 'which does not show this one');
   assert.equal(lookup('readmodel Doors(room) = [door-made*(room)] => {}\n'), 0, 'a read model that states no fields');
-  assert.equal(lookup('context A {\n  readmodel Doors(room) = [door-made*(room)] => { id }\n}\ncontext B {\n  readmodel Doors(room) = [door-made*(room)] => { colour }\n}\n'.replace('}\n}\ncontext B', '}\n}\ncontext B')), 0, 'one of two with this name');
+  assert.equal(lookup('context A {\n  readmodel Doors(room) = [door-made*(room)] => { id }\n}\ncontext B {\n  readmodel Doors(room) = [door-made*(room)] => { colour }\n}\n'), 0, 'one of two with this name');
   const FOLLOW = 'user -> follow(userId, targetId)\n  --[default]--> [followed { userId, targetId }]\nuser -> post(userId, text)\n  --[default]--> [posted { userId, text }]\n';
   const feed = (list) => wrongReads(`${FOLLOW}readmodel Feed(userId) = [${list}] => { text }`).length;
   assert.equal(feed('followed*(userId, targetId), posted*(targetId)'), 0, 'a join: another event in the list is read by it');

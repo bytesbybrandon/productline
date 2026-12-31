@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "cf398ff19571f9418fdb1ee085368c3d39d65c9d25d4cbe7fd4055e17c903e6e",
-  "source_fingerprint": "edd9389513f4677ab28c342466ab253336e33458750c050d6b99c41f3e3abda8",
-  "checkpoint_hash": "98dfde94c7e32f11647285f1a7e8875e456c0dcbcaee36c1bc372478c6fb444d",
+  "plan_hash": "21edc10c7e5901cd2f2b5fdc075521dc4a396d3e148f71653e06288c1da9e527",
+  "source_fingerprint": "10b08c87d5d951897fa3fdfd98b39d2d1581830a9fbc88eca545f33c28537ad0",
+  "checkpoint_hash": "035288fd95ee61fa25915a80d7ae7200d0c76d8d96c10110a4166e35da40da6b",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/eventline/docs/RULES.md",
+      "path": "products/eventline/docs/INTERVIEW_SIMULATION.md",
       "status": "completed",
-      "output_hash": "af4ad1cba0a55bc2ae7032b78ef81ece5fceced48cd29ba73df63390c2cdc665"
+      "output_hash": "89e4a860547c67fdd05e35165d60b75f24386ca6b5b827a81a33dae934befc8e"
     }
   ]
 }
