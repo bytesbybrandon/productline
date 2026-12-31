@@ -1,7 +1,7 @@
 import { settled } from "../e2e/settled";
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
-import { addArchitecture, billing, modelText, openProjects, record, seed, withArchitecture } from "./helpers";
+import { addArchitecture, billing, box, modelText, openProjects, record, seed, withArchitecture } from "./helpers";
 
 // Spec 074 User Story 5, FR-054 and SC-005.
 test("the Model alone has the projects menu, the editor, the status line, Format and Add Architecture, and nothing of Architecture", async ({ page }) => {
@@ -72,3 +72,13 @@ test("axe finds nothing serious with the completion list open", async ({ page })
   await expect(page.getByRole("listbox", { name: "Suggestions" })).toBeVisible();
   expect(await serious(page)).toEqual([]);
 });
+
+for (const mode of ["light", "dark"]) {
+  test(`axe finds nothing serious with the timeline drawn in ${mode}`, async ({ page }) => {
+    await page.addInitScript((m) => localStorage.setItem("productline.v1.ui.mode", m), mode);
+    await seed(page, [record("a", billing)], "#project=a&d=timeline");
+    await expect(page.getByRole("tab", { name: "Timeline", exact: true })).toHaveAttribute("aria-selected", "true");
+    await expect(box(page, "cmd:openInvoice")).toBeAttached();
+    expect(await serious(page)).toEqual([]);
+  });
+}

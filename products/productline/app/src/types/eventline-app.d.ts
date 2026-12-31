@@ -124,6 +124,14 @@ declare module "eventline-axi/format" {
   export function format(input: string): { text: string; error: (Error & { line?: number }) | null };
 }
 
+// Not exported by the package: vite.config.ts finds these two files.
+declare module "eventline-axi/lib/diagram/timeline" {
+  export function buildTimeline(...given: unknown[]): unknown;
+}
+declare module "eventline-axi/lib/diagram/timeline-svg" {
+  export function renderTimeline(...given: unknown[]): string;
+}
+
 declare module "eventline-app/practice" {
   export interface Practice {
     promptId: string;
