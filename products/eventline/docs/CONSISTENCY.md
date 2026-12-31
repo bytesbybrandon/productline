@@ -56,6 +56,9 @@ validate: 1 issue(s)
 
 issues[1]{severity,rule,message,line}:
   warn,lagging-guard,"Command \"user -> claimUsername\" decides \"taken.userId\" from read model \"Usernames\", which may lag its events, so two requests can both pass. Read the events with a * fact in on [...] and branch on count(...), or mark the read @strong if Usernames is updated in the same write",5
+
+help[1]:
+  - "Checked with `core`. Choose another set with `--profile`: core (the language), eventmodeling (also what Event Modeling asks for), opinionated (also eventline's own opinions) or slicerm (the strictest)"
 ```
 
 Two people can both claim the name before the projector writes the first claim.
@@ -297,6 +300,9 @@ validate: 1 issue(s)
 
 issues[1]{severity,rule,message,line}:
   warn,split-guard,"Command \"user -> claimUsername\" rejects TAKEN on \"count(username-claimed) > 0\" from \"username-claimed\", but boundary Username accepts writes during a split, so each region can pass the check on its own. State @split(refuse), or accept the finding with a reason.",5
+
+help[1]:
+  - "Checked with `core`. Choose another set with `--profile`: core (the language), eventmodeling (also what Event Modeling asks for), opinionated (also eventline's own opinions) or slicerm (the strictest)"
 ```
 
 Each region counts only the claims it has seen, so two people can claim the same name, one in each region, until the regions reconnect.
