@@ -23,9 +23,9 @@ const once = (text, pattern, what) => {
   return found;
 };
 
-/** One board for both modes: where the light and the dark one differ, a value that CSS sets. */
+/** One board for both modes: where the light and the dark one differ, a value that CSS sets. Its one arrowhead is named after its color, so it gets a name for both. */
 function board(model) {
-  const [light, dark] = ["light", "dark"].map((theme) => eventline.render(model, "eventmodel", "svg", theme).split(/(#[0-9a-f]{6})/));
+  const [light, dark] = ["light", "dark"].map((theme) => eventline.render(model, "eventmodel", "svg", theme).replace(/\bhead-[0-9a-f]{6}/g, "head").split(/(#[0-9a-f]{6})/));
   if (light.length !== dark.length) throw new Error("the landing page's drawings: eventline's light and dark boards differ in more than colors");
   const values = new Map();
   const svg = light.map((part, i) => {
@@ -119,7 +119,9 @@ export async function drawings(text = read("src/examples/frontline/billing.dsl")
     const { svg, light, dark } = board(parsed);
     const [, wide, high] = once(svg, /viewBox="0 0 (\d+) (\d+)"/, "eventline's board has no size");
     // Without the name of the system and the text only for screen readers: each place has a name of its own.
-    const plain = svg.replace(/<title[\s\S]*?<\/desc>/, "").replace(/<text[^>]*>BillingPlatform[^<]*<\/text>/, "");
+    const plain = svg.replace(/<title[\s\S]*?<\/desc>/, "").replace(/<text[^>]*>BillingPlatform[^<]*<\/text>/, "")
+      // The page cuts off the legend, which alone says what the star at an arrow means (#667).
+      .replace(/<path class="star"[^>]*><path[^>]*>|<text[^>]*>\* = [^<]*<\/text>/g, "");
     const command = once(plain, new RegExp(`data-id="cmd:${NAME}"[\\s\\S]*?</g>`), `eventline draws no ${NAME}`)[0];
     const model = put(plain, command, mark(command, [...command.matchAll(/<rect[^>]*>/g)].at(-1)[0], "command"), `eventline draws no ${NAME}`);
 
