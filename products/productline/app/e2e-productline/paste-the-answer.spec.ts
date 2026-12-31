@@ -142,6 +142,38 @@ test("a fault nobody expected is said, and the text stays", async ({ page }) => 
   await expect(box(page)).toHaveValue(reply(NOTICES));
 });
 
+test("a long answer that is pasted with the keys is never laid out in the box, and rows out of sight are not laid out (#675)", async ({ page }) => {
+  await open(page);
+  const lines = Array.from({ length: 3000 }, (_, i) => `// Note ${i}`).join("\n");
+  // The box as it would be drawn: the most text that it held.
+  await box(page).evaluate((el: HTMLTextAreaElement) => {
+    const seen = window as unknown as { held: number };
+    seen.held = 0;
+    new MutationObserver(() => { seen.held = Math.max(seen.held, el.value.length); }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true });
+  });
+  await page.evaluate((t) => navigator.clipboard.writeText(t), reply(`${mine}\n${lines}\n`));
+  await page.keyboard.press("Control+v");
+  await expect(title(page)).toHaveText("The changed model");
+  expect(await page.evaluate(() => (window as unknown as { held: number }).held)).toBe(0);
+  const last = dialog(page).getByRole("list", { name: "The difference" }).locator("li").last();
+  const drawn = () => last.locator("code").evaluate((el) => el.checkVisibility({ contentVisibilityAuto: true }));
+  expect(await drawn()).toBe(false);
+  await last.scrollIntoViewIfNeeded();
+  await expect.poll(drawn).toBe(true);
+  await expect(last).toContainText("// Note 2999");
+});
+
+test("what is in the box already stays when more is pasted at the caret", async ({ page }) => {
+  await open(page);
+  await box(page).fill("Before after");
+  await box(page).evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(7, 7));
+  await page.evaluate(() => navigator.clipboard.writeText("and "));
+  await page.keyboard.press("Control+v");
+  await expect(title(page)).toHaveText("No model in this answer");
+  await press(page, "Paste another");
+  await expect(box(page)).toHaveValue("Before and after");
+});
+
 test("where the page may not read the clipboard, the person pastes, and that is read at once", async ({ page }) => {
   await page.addInitScript(() => { navigator.clipboard.readText = () => Promise.reject(new DOMException("denied", "NotAllowedError")); });
   await open(page);
