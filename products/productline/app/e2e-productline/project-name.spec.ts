@@ -1,13 +1,16 @@
 import { expect, test } from "@playwright/test";
-import { addArchitecture, billing, record, seed, stored } from "./helpers";
+import { addArchitecture, billing, board, record, seed, stored } from "./helpers";
 
 // #476: a model that does not name its system goes by the project's name on each side, for display only.
-const nameless = billing.replace(/^system [^{]*\{[^}]*\}\n/m, "");
+const nameless = `${billing.replace(/^system [^{]*\{[^}]*\}\n/m, "")}\nflow Refund { openInvoice, refundInvoice }\n`;
 
 test("a model without a system goes by the project's name, and nothing of that is saved", async ({ page }) => {
   expect(nameless).not.toMatch(/^system/m);
   await seed(page, [{ ...record("a", nameless), name: "Acme invoices" }], "#project=a");
-  // The Model's drawing takes the name from the first eventline-axi release after 2.2.0; until then it keeps its own word.
+  for (const name of ["Event model", "Timeline", "Context", "Context map", "Flows"]) {
+    await page.getByRole("tab", { name, exact: true }).click();
+    await expect(board(page).locator("svg")).toContainText("Acme invoices");
+  }
   await addArchitecture(page).click();
   await expect(page.getByTestId("source-name")).toHaveText("Acme invoices");
   await page.getByRole("radio", { name: "Microservices", exact: true }).click();
@@ -24,6 +27,7 @@ test("a model without a system goes by the project's name, and nothing of that i
 
 test("a model that names its system keeps that name", async ({ page }) => {
   await seed(page, [{ ...record("a", billing), name: "Acme invoices" }], "#project=a");
+  await expect(board(page).locator("svg")).toContainText("BillingPlatform");
   await addArchitecture(page).click();
   await expect(page.getByTestId("source-name")).toHaveText("BillingPlatform");
 });
