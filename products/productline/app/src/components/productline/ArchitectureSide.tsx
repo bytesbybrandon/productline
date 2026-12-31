@@ -63,7 +63,7 @@ export function ArchitectureSide({ p, v, files, held, framed }: ArchitectureProp
   };
   return (
     // The panels stood in the frame already, so they do not slide in again.
-    <div className={framed ? "contents [&_aside]:animate-none" : "contents"}>
+    <div className={framed ? "contents [&_aside]:animate-none" : "contents"} data-details={v.unfolded || undefined}>
       <Workspace
         chosen={chosen}
         archFrame={(box, area) => (

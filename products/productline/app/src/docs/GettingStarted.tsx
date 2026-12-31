@@ -79,7 +79,7 @@ export default function GettingStarted() {
         Nodes a change added are highlighted, and the <strong>Timeline</strong> tab on the right lists it with every other
         change. Select any entry later to highlight it again. See <Link to="/docs/loads" className="font-medium text-primary hover:underline">Loads and promises</Link> for what each one adds.
       </P>
-      <Figure model={ORDER} name="order" lines={TRAFFIC} rev="A">
+      <Figure model={ORDER} name="order" shows="800 reads a second of OrderStatus" lines={TRAFFIC} rev="A">
         The same model once <strong>OrderStatus</strong> gets 800 requests a second. What that changed is marked in pencil.
       </Figure>
 

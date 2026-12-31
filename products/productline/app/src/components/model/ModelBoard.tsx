@@ -15,6 +15,7 @@ import { later } from "@/hooks/use-later";
 import { useNames } from "@/hooks/use-names";
 import { useMode } from "@/hooks/use-mode";
 import { useChoice, type ModelView } from "@/hooks/use-model-view";
+import { useZoomHeard } from "@/hooks/use-zoom-heard";
 import type { DrawingEngine } from "@/lib/eventline-app";
 import type { Box } from "@/lib/model/board-lines";
 import { diagramsOf, engineOptions, fileName, isEmpty, shownDiagram, type Diagram, type Drawable } from "@/lib/model/board-view";
@@ -31,7 +32,6 @@ const zoomOf = (v: ModelView, scale: number, onZoom: (to: Zoom) => void) => ({
   fit: (mode: Zoom) => onZoom(v.zoom === mode ? 1 : mode),
 });
 // A size is said once it stays: a wheel and a held key go through many.
-const SETTLED_MS = 400;
 
 /** The zoom bar. board.css puts it over the bottom of the drawing as on Architecture, but not where that is very low, or beside the line under a drawing that stands above the text. */
 function ZoomBar({ v, scale, onZoom }: { v: ModelView; scale: number; onZoom: (to: Zoom) => void }) {
@@ -268,22 +268,11 @@ function useHeard(v: ModelView, scale: number, marked: string | null, told: stri
   const [words, setWords] = useState("");
   // What the page already says in its own line is not said over again.
   const pressed = marked === null || told ? "" : [words, marked].filter(Boolean).join(" ");
-  const [zooms, setZooms] = useState(0);
-  const [zoomed, setZoomed] = useState("");
-  const size = useRef("");
-  useLayoutEffect(() => {
-    size.current = zoomWords(v.zoom, scale);
-  });
-  // Only for a zoom of the reader's own: Fit follows each new size of the pane without a word.
-  useEffect(() => {
-    if (!zooms) return;
-    const timer = setTimeout(() => setZoomed(size.current), SETTLED_MS);
-    return () => clearTimeout(timer);
-  }, [zooms]);
-  useEffect(() => setZoomed(""), [pressed, told]);
+  const { heard: zoomed, setHeard: setZoomed, onZoom } = useZoomHeard(zoomWords(v.zoom, scale));
+  useEffect(() => setZoomed(""), [pressed, told, setZoomed]);
   const zoomTo = (zoom: Zoom) => {
     v.change({ zoom });
-    setZooms((n) => n + 1);
+    onZoom();
   };
   return { heard: zoomed || pressed, setWords, zoomTo };
 }
