@@ -146,7 +146,7 @@
       return true;
     }
     endWork();
-    app.session.storageChanged();
+    app.session.storageChanged(null);
     if (!model) { app.showNotice('The attempt was deleted in another window.'); return false; }
     if (stored && stored.status === 'finished') { app.showNotice('Another window finished this attempt.'); showReview(id); }
     else app.showNotice('Another window ended this attempt. ' + model.name + ' is now an ordinary saved model.');
@@ -247,7 +247,7 @@
     const id = active.id;
     if (!save((p) => P.finish(p, Date.now()), 'The attempt could not be finished: browser storage is full or blocked.')) return;
     endWork();
-    app.session.storageChanged(); // store.update fires no storage event in this tab
+    app.session.storageChanged(null); // store.update fires no storage event in this tab
     showReview(id);
   }
 
@@ -257,7 +257,7 @@
     const result = app.store.update(active.id, { practice: null });
     if (!result.ok && result.reason !== 'deleted') { app.showNotice('The attempt could not be abandoned: browser storage is full or blocked.'); return; }
     endWork();
-    app.session.storageChanged();
+    app.session.storageChanged(null);
     if (result.ok) app.showNotice('Attempt abandoned. ' + result.model.name + ' is now an ordinary saved model.');
   }
 
