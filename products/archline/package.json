@@ -44,7 +44,7 @@
   },
   "dependencies": {
     "@productline/kernel": "https://registry.npmjs.org/@productline/kernel/-/kernel-0.1.3.tgz",
-    "eventline-axi": "https://registry.npmjs.org/eventline-axi/-/eventline-axi-2.3.0.tgz"
+    "eventline-axi": "https://registry.npmjs.org/eventline-axi/-/eventline-axi-3.0.0.tgz"
   },
   "measure": {
     "paths": [

@@ -23,9 +23,9 @@ const once = (text, pattern, what) => {
   return found;
 };
 
-/** One board for both modes: where the light and the dark one differ, a value that CSS sets. */
+/** One board for both modes: where the light and the dark one differ, a value that CSS sets. Its one arrowhead is named after its color, so it gets a name for both. */
 function board(model) {
-  const [light, dark] = ["light", "dark"].map((theme) => eventline.render(model, "eventmodel", "svg", theme).split(/(#[0-9a-f]{6})/));
+  const [light, dark] = ["light", "dark"].map((theme) => eventline.render(model, "eventmodel", "svg", theme).replace(/\bhead-[0-9a-f]{6}/g, "head").split(/(#[0-9a-f]{6})/));
   if (light.length !== dark.length) throw new Error("the landing page's drawings: eventline's light and dark boards differ in more than colors");
   const values = new Map();
   const svg = light.map((part, i) => {
