@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "21edc10c7e5901cd2f2b5fdc075521dc4a396d3e148f71653e06288c1da9e527",
-  "source_fingerprint": "10b08c87d5d951897fa3fdfd98b39d2d1581830a9fbc88eca545f33c28537ad0",
-  "checkpoint_hash": "035288fd95ee61fa25915a80d7ae7200d0c76d8d96c10110a4166e35da40da6b",
+  "plan_hash": "f1474a525f4ace4f9e97b84acbe9fd10f2f23045414ae2b7a5b7ab246163598a",
+  "source_fingerprint": "3d7e25097acc6fd37e52038ecd40f3d6dd209768b929b57441810367e22f522a",
+  "checkpoint_hash": "9b5b05fc269a12c41164cd4c678b2022f3de8ee8a3343911444b13fa320e11d5",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/eventline/docs/INTERVIEW_SIMULATION.md",
+      "path": "packages/kernel/README.md",
       "status": "completed",
-      "output_hash": "89e4a860547c67fdd05e35165d60b75f24386ca6b5b827a81a33dae934befc8e"
+      "output_hash": "eeb0038939a02b47567bbf6797f5da3ed80f70af7141a0d2d99ef1368300c148"
     }
   ]
 }

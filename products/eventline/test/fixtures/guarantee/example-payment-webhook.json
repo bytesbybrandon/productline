@@ -794,7 +794,8 @@
      "from": "evt:payment-captured",
      "to": "cmd:ingestCharge",
      "kind": "decides",
-     "label": "*, as sameDelivery; *, as forInvoice"
+     "label": "as sameDelivery; as forInvoice",
+     "starred": "*, as sameDelivery; *, as forInvoice"
     }
    ],
    "slices": [
