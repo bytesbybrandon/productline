@@ -26,6 +26,7 @@ test("the slider in the sentence stays off the words under it, with wider text t
     const range = document.createRange();
     range.selectNodeContents(words);
     const under = [...range.getClientRects()].filter((r) => r.left < right && r.right > left);
+    if (!under.length) throw new Error("no words under the slider");
     return Math.min(...under.map((r) => r.top)) - (top + height / 2 + 12);
   });
   await space(page);
