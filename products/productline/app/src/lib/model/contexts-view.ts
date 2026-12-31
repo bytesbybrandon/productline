@@ -103,8 +103,12 @@ export interface Place {
 }
 
 type Named = { name: string; line: number; context?: string | null };
-/** The engine writes Context.name in a box's id when two contexts have the name. */
-export const boxId = (list: Named[], x: Named) => (new Set(list.filter((y) => y.name === x.name).map((y) => y.context)).size > 1 && x.context ? `${x.context}.${x.name}` : x.name);
+/** The ids of a list's boxes, whose names are counted once: the engine writes Context.name when two contexts have the name. */
+export function boxIds(list: Named[]): (x: Named) => string {
+  const homes = new Map<string, Set<Named["context"]>>();
+  for (const { name, context } of list) homes.set(name, (homes.get(name) ?? new Set()).add(context));
+  return ({ name, context }) => (context && homes.get(name)!.size > 1 ? `${context}.${name}` : name);
+}
 
 /**
  * The place of a name, given the context the engine says it has. An event's line is only known where it is declared.
@@ -123,7 +127,7 @@ export function placeOf(model: Drawable, name: string, home: string, rows: Conte
   if (event) return { id: `evt:${name}`, diagram: "eventmodel", context: within(home), line: model.events.get(name)!.declared?.line };
   for (const [prefix, list] of [["cmd", model.commands], ["view", model.views], ["bnd", model.boundaries], ["policy", model.policies]] as [string, Named[]][]) {
     const x = list.find((y) => y.name === name);
-    if (x) return { id: `${prefix}:${boxId(list, x)}`, diagram: "eventmodel", context: within(home || x.context), line: x.line };
+    if (x) return { id: `${prefix}:${boxIds(list)(x)}`, diagram: "eventmodel", context: within(home || x.context), line: x.line };
   }
   const runs = model.policies.find((p) => p.rules.some((r) => r.worker === name));
   if (runs) return { id: eventline.ruleBoxId(model, runs, runs.rules.findIndex((r) => r.worker === name)), diagram: "eventmodel", context: within(home), line: runs.line };
