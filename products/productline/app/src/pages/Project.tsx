@@ -48,9 +48,9 @@ function TextSide({ p, v, files }: { p: ProjectTab; v: ModelView; files: Project
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(1) per render apart from the views
- * - Cyclomatic Complexity (CC): 2 counted by hand; target <= 15
- * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e layout.spec.ts reaches both; target >= 70%
- * - CRAP Score: 2.0 at full coverage; threshold <= 25
+ * - Cyclomatic Complexity (CC): 3 counted by hand; target <= 15
+ * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e layout.spec.ts and too-large.spec.ts reach each branch; target >= 70%
+ * - CRAP Score: 3.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 const Project = () => {
@@ -72,7 +72,7 @@ const Project = () => {
       <FileParts files={files} screens={v.side === "screens"} />
     </>
   );
-  if (v.side !== "architecture") return page(<TextSide p={p} v={v} files={files} />);
+  if (v.side !== "architecture" || p.large) return page(<TextSide p={p} v={v} files={files} />);
   return page(<ArchitecturePage p={p} v={v} files={files} />);
 };
 

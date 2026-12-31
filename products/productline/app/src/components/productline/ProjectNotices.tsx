@@ -82,7 +82,8 @@ export function LinkNotice({ p }: { p: ProjectTab }) {
           </Button>
         </div>
       )}
-      {p.fromLink && (
+      {/* The page of a model that is too large says it itself. */}
+      {p.fromLink && !p.large && (
         <div role="status" className={infoBox} data-testid="from-link">
           <p>
             This {THING} came from a link and is not saved.
