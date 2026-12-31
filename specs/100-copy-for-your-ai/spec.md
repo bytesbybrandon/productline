@@ -1,6 +1,6 @@
 # Feature Specification: Copy for your AI
 
-**Branch**: `feat/copy-for-your-ai` | **Created**: 2026-12-30 | **Status**: Built; the owner approved the feature from its pictures on 2026-12-30
+**Branch**: `feat/copy-for-your-ai` | **Created**: 2026-12-30 | **Status**: Built; the owner approved the feature from its pictures on 2026-12-30; #654 built; the owner has not seen its final pictures yet
 
 **Input**: [#517](https://github.com/bytesbybrandon/productline/issues/517).
 A person copies their model with a task and a short guide to the language, pastes it into the AI they use, and pastes the answer back.
@@ -60,6 +60,7 @@ It is in productline, eventline's app, archline and frontline.
   When the person's model is empty, every answer is whole.
 - **FR-020**: A piece MUST never replace the whole model.
   A context goes over the context of the same name, a statement that the model has goes in its place, and a new one goes into the context of its boundary.
+  A policy without a name is known by what starts it; when two could be meant, it MUST be treated as new.
   When the app cannot tell where a new one belongs, it MUST put it at the end and say so.
 - **FR-021**: Everything that would be lost MUST be listed above "Take it", contexts first, each with the context it is from.
   When the person's own model has an error, the dialog MUST say that it cannot name all of it.
