@@ -1,16 +1,23 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "a2f7eec4dda6f7ad4028ab174147b756a3ae76416861d64b0df32881472fee9f",
-  "source_fingerprint": "63b81a866b98d38d714a46836f01ae025c8a25ace2f947de809dcabe8c0f6c6f",
-  "checkpoint_hash": "585a6870d2dace5dacd505fa8cc0d966b48c1079ab3e051aeb24031c2e23a050",
+  "plan_hash": "54a1957f78c5bbc7d8ec49de9c430815f36c96d8a847cc52594cbe4002d3f1ea",
+  "source_fingerprint": "4f47aeebaa3604c290c1b4510293d72e7058c8444dcb14d4cdcd6501b4a70358",
+  "checkpoint_hash": "61f88f47f75770e200f3aec46a51c81bf3fe160b180ce6d3d3da8a2bef37fe43",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
+      "path": "products/eventline/docs/EVENT-MODELING.md",
       "status": "completed",
-      "output_hash": "6f673a9451c20f9cce588ba747319089d2519afc770ecab7be16dd06bb4bbed5"
+      "output_hash": "8f3daac295737c46a31c0a78a38cfd856258a912c3f1d609fb8eec4e7a9025e4"
+    },
+    {
+      "id": "OP-002",
+      "type": "edit",
+      "path": "products/eventline/site/index.html",
+      "status": "completed",
+      "output_hash": "cec3791e036a262b36cbbe380be1d7ec20fcc598545f0eb313a76348fc034b5e"
     }
   ]
 }
