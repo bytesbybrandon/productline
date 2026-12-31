@@ -91,6 +91,8 @@ for (const [width, height, text, letGo] of [
       const to = await tab.locator('#proof').evaluate((el, share) => { scrollTo({ top: el.offsetTop + (el.offsetHeight - innerHeight) * share, behavior: 'instant' }); return scrollY; }, share);
       await tab.waitForTimeout(80);
       assert.ok(Math.abs(await tab.evaluate(() => scrollY) - to) <= 1, `the reader moves at ${share}`);
+      // In one column the stream stands far below, so what a command wrote is shown under its code.
+      if (letGo && width < 1000) assert.deepEqual(await tab.evaluate(() => [...document.querySelectorAll('.blk.is-active')].filter((b) => /Tweet$|User$/.test(b.dataset.blk)).filter((b) => !b.nextElementSibling.matches('.pf-wrote') || b.nextElementSibling.offsetWidth > innerWidth || !b.nextElementSibling.offsetHeight || b.getBoundingClientRect().top > innerHeight).map((b) => b.dataset.blk)), []);
     }
     assert.equal(await tab.evaluate(() => ['model', 'proof'].filter((id) => document.getElementById(id).matches('.is-long')).join(' ')), letGo);
     await tab.waitForFunction(() => getComputedStyle(document.querySelector('.pf-proof__final')).opacity === '1');

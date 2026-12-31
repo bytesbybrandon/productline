@@ -317,9 +317,10 @@ code, pre, kbd { font-family: var(--sc-font-mono); font-variant-ligatures: none;
 .is-long .pf-proof { grid-template-rows: none; grid-template-areas: "title title" "code out" "last out"; }
 .is-long .pf-proof__title { opacity: 1 !important; }
 .is-long .pf-proof .pf-proof__code { opacity: 1; overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
-.is-long .pf-code__inner { width: max-content; min-width: 100%; transform: none !important; }
+.is-long .pf-code__inner { width: max-content; min-width: 100%; transform: none !important; transition: none; }
 .is-long .pf-proof__out { position: sticky; top: calc(var(--bar-h) + var(--sc-4)); align-self: start; }
 .is-long .pf-stream { overflow: visible; }
+.pf-stream.pf-wrote { display: none; }
 .is-long .pf-proof__final { grid-area: last; padding-inline: 0; opacity: 1; }
 
 /* --------------------------------------------------------------- answers -- */
@@ -408,6 +409,8 @@ code, pre, kbd { font-family: var(--sc-font-mono); font-variant-ligatures: none;
   .pf-proof__out { grid-template-rows: auto auto minmax(0, 1fr) auto; }
   .is-long .pf-proof { grid-template-rows: none; grid-template-areas: "title" "code" "out" "last"; }
   .is-long .pf-proof__out { position: static; }
+  .is-long .pf-proof__code { container-type: inline-size; }
+  .is-long .pf-stream.pf-wrote { display: flex; position: sticky; left: var(--sc-3); width: calc(100cqi - 2 * var(--sc-3)); margin-bottom: var(--sc-4); }
   .pf-faq__wrap, .pf-run__wrap { grid-template-columns: minmax(0, 1fr); gap: var(--sc-6); }
   .pf-faq__wrap h2 { position: static; max-width: 14ch; }
 }

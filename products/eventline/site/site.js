@@ -499,6 +499,15 @@
     const c = document.createElement('code'); c.textContent = compact(e.data);
     li.append(b, c);
     stream.prepend(li);
+    if (writer) { // shown under the code that wrote it where the stream stands far below; the stream itself is what a screen reader hears
+      if (!writer.nextElementSibling?.matches('.pf-wrote')) {
+        const list = document.createElement('ol');
+        list.className = 'pf-stream pf-wrote';
+        list.setAttribute('aria-hidden', 'true');
+        writer.after(list);
+      }
+      writer.nextElementSibling.append(li.cloneNode(true));
+    }
     while (stream.children.length > 9) stream.lastChild.remove();
     paintProofViews();
   });
@@ -514,8 +523,11 @@
     pv.profile.textContent = `${followers} ${followers === 1 ? 'follower' : 'followers'}`;
   }
 
+  const LAST = 0.84; // from here the last words stand in the place of the code
+  const REACHED = 0.6; // how far down the window the code of a step may start, in a proof that is not pinned
   let step = -1;
   let fired = -1;
+  let writer = null; // the block whose step runs now
   let metrics = { tops: {}, boxH: 0, innerH: 0 };
   function measure() {
     metrics.boxH = codeBox.clientHeight;
@@ -543,11 +555,13 @@
     while (fired < want) {
       fired++;
       const st = STEPS[fired];
+      writer = blocks[st.blocks.at(-1)];
       if (st.run) st.run();
       if (st.cmd) reportProof(st.cmd, run(P, st.cmd, ARGS[st.cmd]()));
     }
+    writer = null;
     if (want !== step) select(want);
-    pStage.dataset.final = p >= 0.84 ? '1' : '0';
+    pStage.dataset.final = p >= LAST ? '1' : '0';
   }
   function reportProof(name, res) {
     pStatus.textContent = res.refused
@@ -565,7 +579,10 @@
   let lastP = -1;
   function proofLoop() {
     if (!proofLive) return;
-    const p = parseFloat(proof.style.getPropertyValue('--sc-p')) || 0;
+    // A proof that is not pinned runs a step when the reader has its code before them.
+    const p = proof.classList.contains('is-long')
+      ? STEPS.findLast((st) => blocks[st.blocks[0]].getBoundingClientRect().top < innerHeight * REACHED)?.at ?? 0
+      : parseFloat(proof.style.getPropertyValue('--sc-p')) || 0;
     if (p !== lastP) { lastP = p; advance(p); }
     raf(proofLoop);
   }
@@ -636,8 +653,7 @@
     y: scrollY,
     height: pageHeight(),
     view: innerHeight,
-    pinned: !premise.classList.contains('is-long'),
-    parts: [...$$('.scene'), ...lenses].map((el) => ({ el, top: box(el).top + scrollY, height: box(el).height })),
+    parts: [...$$('.scene'), ...lenses, ...Object.values(blocks)].map((el) => ({ el, top: box(el).top + scrollY, height: box(el).height, long: el.classList.contains('is-long') })),
   });
   let was = layout();
   addEventListener('scroll', () => { if (pageHeight() === was.height) was.y = scrollY; }, { passive: true });
@@ -669,12 +685,17 @@
     const scene = was.parts.find((p) => p.el.matches('.scene') && middle(p));
     if (!scene || y === 0) return y;
     const next = at(now, scene.el);
-    if (scene.el === premise && was.pinned !== now.pinned) { // a lens that had the window, or gets it
-      if (was.pinned) return at(now, scene.top + scene.height < y + was.view * 1.5 ? lensB : lenses[0]).top;
+    if (scene.el === premise && scene.long !== next.long) { // a lens that had the window, or gets it
+      if (next.long) return at(now, scene.top + scene.height < y + was.view * 1.5 ? lensB : lenses[0]).top;
       const lens = lenses.map((el) => at(was, el)).find(middle);
       return lens ? (lens.el === lensB ? next.top + next.height - innerHeight : next.top) : next.top + y - scene.top;
     }
     const share = scene.height > was.view ? (y - scene.top) / (scene.height - was.view) : 0;
+    if (scene.el === proof && scene.long !== next.long && y - scene.top > 1 && share < LAST) { // the same step of the proof
+      const code = (layout, st) => at(layout, blocks[st.blocks[0]]).top;
+      const st = STEPS.findLast((st) => (scene.long ? code(was, st) < y + was.view * REACHED : st.at <= share));
+      if (st) return next.long ? code(now, st) - innerHeight * (REACHED - 0.1) : next.top + (st.at + 0.02) * (next.height - innerHeight);
+    }
     if (!measure || share <= 0 || Math.abs(next.height - scene.height) < 1) return next.top + y - scene.top;
     return share > 1 ? next.top + next.height + y - scene.top - scene.height : next.top + share * (next.height - innerHeight);
   }
