@@ -7,7 +7,7 @@ const PORT = 4236;
 const origin = `http://localhost:${PORT}`;
 const SPECS = {
   archline: /\/(heard|spacing)\.spec\.ts$/,
-  productline: /\/(undo|project-files|store-results|layout|tokens|focus-back|spacing|tabs)\.spec\.ts$/,
+  productline: /\/(undo|correction|project-files|store-results|layout|tokens|focus-back|spacing|tabs)\.spec\.ts$/,
   frontline: /\/(fixes|panes|play|models|two-tabs|heard|spacing)\.spec\.ts$/,
   eventline: /\/(addresses|parts|practice|focus-back|spacing|two-tabs)\.spec\.ts$/,
 };

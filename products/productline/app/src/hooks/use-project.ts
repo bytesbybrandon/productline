@@ -676,6 +676,7 @@ export function useProject() {
     (text: string) => {
       const { fixed, record } = tab.current!;
       if (replaceText(text, "The correction was not made")) tab.current!.fixed = [...fixed, record.text];
+      return tab.current!.record.text === text;
     },
     [replaceText],
   );

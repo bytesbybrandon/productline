@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import eventline from 'eventline-axi';
 import { runFrontline } from '../src/lib/frontline.ts';
 import { openGaps } from '../src/lib/frontline-gaps.ts';
 import { changeBetween, placeOf, settle, suggestionFor, wordsAfter } from '../src/lib/frontline-fix.ts';
@@ -163,4 +164,14 @@ test('a line to copy says where it goes, and a gap says which screen and state s
     { screen: 'ReportDamageScreen', state: 'normal' }, { screen: 'MemberStandingScreen', state: 'normal' }, { screen: 'ToolPage', state: 'reject:LOAN_LIMIT' },
     { screen: 'RepairsPage', state: 'empty:RepairQueue' }, { screen: 'LoanPage', state: 'normal' },
   ]);
+});
+
+test('a press reads its texts with the parser it is given, so the page that shares one does not parse the new text again (#469)', () => {
+  const text = files.find(([n]) => n === 'frontline/tool-library.dsl')[1];
+  const seen = runFrontline(text);
+  const read = new Map();
+  const parse = (t) => { read.set(t, eventline.parse(t)); return read.get(t); };
+  const r = settle(text, seen, openGaps(seen)[0], asksFor(openGaps(seen)[0], seen)[0], parse);
+  assert.ok(r.ok);
+  assert.equal(r.seen.model, read.get(r.text));
 });
