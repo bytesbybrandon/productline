@@ -17,7 +17,7 @@ const COMPLETION_CEILING = 14_000;
 // The Screens side of a project, on top of eventline's engine, which the drawing loads too (spec 086 FR-016).
 const SCREENS = "src/components/productline/ScreensSide.tsx";
 const SCREENS_CEILING = 55_000;
-// archline's workspace on a project, which the page asks for after itself (spec 091 FR-033).
+// archline's workspace on a project, which the page asks for after itself (spec 091 FR-033); 66 kB for the words a screen reader hears and the focus that comes back (#496).
 const ARCHITECTURE = "src/components/productline/ArchitectureSide.tsx";
 const ARCHITECTURE_CEILING = 66_000;
 // The Context row of Architecture and Screens, which those sides ask for: it counts with the drawing, whose code it uses (spec 091 FR-034).
