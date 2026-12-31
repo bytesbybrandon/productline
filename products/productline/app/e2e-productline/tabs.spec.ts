@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { test, expect, type BrowserContext, type Page } from "@playwright/test";
 import { canHoldSaves, savedOverUnheard } from "../e2e/held-saves";
-import { MODEL_KEY, billing, burstWritten, marks, modelText, nodeNamed, storage, stored, undoButton, withArchitecture, openProjects } from "./helpers";
+import { MODEL_KEY, billing, burstWritten, marks, modelText, nodeNamed, storage, stored, undoButton, withArchitecture, openProjects, record, seed } from "./helpers";
 
 // Spec 071 US3 scenarios 3 to 5, FR-043, research R7. Two pages in one context share storage and its events.
 test("the second tab follows typing in the first within 2.5 s of the last key, redrawing at once", async ({ context }) => {
@@ -171,7 +171,7 @@ test("Undo before this tab hears of the other's save: the dialog asks, both text
   await savedOverUnheard(a, MODEL_KEY + id, [theirs], async () => {
     await undoButton(a).click();
     await expect(a.getByTestId("conflict-dialog")).toBeVisible();
-  }, 1);
+  }, { ahead: 1 });
   await expect(modelText(a)).toHaveValue(mine);
   await a.getByRole("button", { name: "Keep this tab's version" }).click();
   await expect.poll(async () => (await stored(a, id)).text).toBe(mine);
@@ -180,6 +180,34 @@ test("Undo before this tab hears of the other's save: the dialog asks, both text
   await undoButton(a).click();
   await expect.poll(async () => (await stored(a, id)).text).toBe(billing);
 });
+
+for (const [when, ahead, act] of [
+  ["and again before this tab hears of it", 0, async () => {}],
+  ["before this tab hears of it, and Undo is pressed", 1, async (a: Page) => {
+    await undoButton(a).click();
+    await expect(a.getByTestId("conflict-dialog")).toBeVisible();
+  }],
+] as const) {
+  test(`the other tab saves over a tokens file ${when}: the dialog asks, both files are kept, and Undo works after it (#637)`, async ({ context }) => {
+    const a = await context.newPage();
+    await canHoldSaves(a);
+    const [mine, ...theirs] = ["#111111", "#222222", "#333333"].map((hex) => JSON.stringify({ color: { accent: { $type: "color", $value: hex } } }));
+    await seed(a, [record("a", billing, { project: { v: 1, screens: { on: true } } })], "#project=a&side=screens&level=design");
+    const tokens = async () => (await stored(a, "a")).project.screens.tokens;
+    await a.getByRole("button", { name: "Tokens file", exact: true }).click();
+    await a.locator("#tokens-menu").getByRole("button", { name: "Write one here" }).click();
+    await a.getByLabel("The whole file").fill(mine);
+    await expect.poll(tokens).toBe(mine);
+    await savedOverUnheard(a, `${MODEL_KEY}a`, theirs, () => act(a), { ahead, tokens: true });
+    await expect(a.getByTestId("conflict-dialog")).toContainText("both changed");
+    await a.getByRole("button", { name: "Keep this tab's version" }).click();
+    await expect.poll(tokens).toBe(mine);
+    const files = Object.entries(await storage(a)).filter(([k]) => k.startsWith(MODEL_KEY)).map(([, v]) => JSON.parse(v!).project.screens.tokens);
+    expect(files.sort()).toEqual([mine, theirs[1]].sort());
+    await undoButton(a).click();
+    await expect.poll(tokens).toBeUndefined();
+  });
+}
 
 // eventline's own app has no browser suite. It is plain files on the same storage, so its real page is opened here.
 test("eventline's app: a text saved over in the same instant stays, also when typing goes on, and a reload asks", async ({ context }) => {
