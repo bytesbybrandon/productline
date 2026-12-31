@@ -185,6 +185,7 @@
     .peel > .film--say { position: relative; display: flex; flex-direction: column; justify-content: space-between; align-self: start; gap: 2rem; height: auto; min-height: 100svh; padding: var(--under) var(--pad) clamp(1.5rem, 5svh, 3.5rem); }
     .shout { top: var(--under); }
     .bench { padding-top: max(6.5rem, var(--head) + 1rem); }
+    .ask { align-content: start; } /* in view beside a screen that is higher than the window */
     .film--say .shout { position: static; margin: 0 calc(var(--pad) * -1) 0 -0.04em; }
     .say__foot { position: static; }
     .tile > :is(.film--say, .tile__under) { grid-column: 1; grid-row: 1 / -1; }
