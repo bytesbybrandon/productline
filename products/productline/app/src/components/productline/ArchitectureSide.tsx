@@ -89,7 +89,7 @@ export function ArchitectureSide({ p, v, files, held, framed }: ArchitectureProp
         modelPanel={
           <>
             <Shows chosen={chosen} editor={editor} starts={starts} />
-            <CopyButton p={p} v={v} className="mb-2 self-start" />
+            <CopyButton className="mb-2 self-start" />
             <ModelPanel
               p={p}
               className="model-panel-fill"

@@ -1,44 +1,16 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "1017d36be8ce22e77948e4799b6def7bd3551c45762186640fbe85f811b5b621",
-  "source_fingerprint": "e99d9b9a79cfaaec8a5e8f58bcd08d3ecd69bafbce0b0567d260370e226b462e",
-  "checkpoint_hash": "97c44841de0adf5e2a08ed1622239640a9cf83475d0b08b84adca6f8fc31bfd4",
+  "plan_hash": "a6a2e7b7e8f27f2393488f79098211bbdec9b7ef151e718fa8b3c0a68b8587fd",
+  "source_fingerprint": "23a511ab0a074573679f5dfb69e49f7e0a673dd8ebb8dee062ed97e1e6cfa3a6",
+  "checkpoint_hash": "596a19d09113e35daabcc399919b805ccb0034408a5581beb4e31146bfd996e3",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/productline/README.md",
-      "status": "completed",
-      "output_hash": "2449af5f3a1217158fe79e681a8394350f7596481af69b9e84cedb9baeec00b7"
-    },
-    {
-      "id": "OP-002",
-      "type": "edit",
-      "path": "products/archline/docs/guardrails/FRONTEND.md",
-      "status": "completed",
-      "output_hash": "f1c68379b83ca14430c9a12e7d5e7265b418dc1cddf1a8a30c2fc272d386d4fa"
-    },
-    {
-      "id": "OP-003",
-      "type": "edit",
-      "path": "products/productline/app/docs/design-gaps.md",
-      "status": "completed",
-      "output_hash": "9555689e05f768db71533aad744f47f237a32aa6207c822a1753a80b2c121f65"
-    },
-    {
-      "id": "OP-004",
-      "type": "edit",
-      "path": "products/productline/app/scripts/check-route-weights.mjs",
-      "status": "completed",
-      "output_hash": "af878f6c03270db6b80f481a052c134808e4ac4242aa39ffbc14303a61504cef"
-    },
-    {
-      "id": "OP-005",
-      "type": "edit",
       "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
       "status": "completed",
-      "output_hash": "e023e2f8d6ddc85823265e8d1edf6ece5b3d474d831b5f605a10873f5ce7f275"
+      "output_hash": "314182077c07b4fc9bff986bb79c85ef489a4d2c29d76e920b5ac7e582d3efce"
     }
   ]
 }

@@ -1,0 +1,33 @@
+/* "Paste the answer" (spec 100): the dialog keeps its buttons in sight, and what is long scrolls between them and the title. */
+.answer-dialog.answer-dialog { display: flex; flex-direction: column; max-height: 92dvh; overflow: hidden; }
+.answer-dialog:has(.answer-wide) { max-width: 56rem; }
+.answer-body { flex: 0 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 0.9rem; font-size: 14px; text-align: left; }
+.answer-body code, .answer-body textarea { font-family: var(--font-mono, monospace); }
+.answer-found { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.35rem 1rem; font-size: 13px; line-height: 1.45; }
+.answer-found dt { font-weight: 600; }
+.answer-found dd { overflow-wrap: anywhere; }
+.answer-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
+
+.answer-diff { flex: none; border: 1px solid hsl(var(--border)); font-size: 12px; line-height: 1.6; }
+.answer-diff li { position: relative; display: grid; grid-template-columns: 2.6rem 1.4rem minmax(0, 1fr); }
+.answer-diff code { white-space: pre-wrap; overflow-wrap: anywhere; padding-right: 0.5rem; }
+.answer-diff .n { padding-right: 0.35rem; text-align: right; color: hsl(var(--muted-foreground)); user-select: none; }
+.answer-diff .s { text-align: center; font-weight: 700; user-select: none; }
+.answer-diff .add { background: var(--al-added-bg); }
+.answer-diff .del { background: var(--al-error-bg); }
+/* The edge says it too, for whom the colours look the same. */
+.answer-diff .add::before, .answer-diff .del::before { content: ""; position: absolute; inset: 0 auto 0 0; border-left: 4px solid var(--al-added); }
+.answer-diff .del::before { border-left: 4px dotted var(--al-error); }
+.answer-diff mark { background: none; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.answer-diff .del mark { text-decoration: line-through; }
+.answer-diff .bad { outline: 2px solid var(--al-error); outline-offset: -2px; }
+.answer-diff .same { display: block; background: hsl(var(--muted)); }
+.answer-diff .same button { width: 100%; padding: 0.3rem 4rem; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 639px) {
+  .answer-dialog.answer-dialog { inset: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; transform: none; border: 0; border-radius: 0; padding: 1rem; }
+  .answer-body { flex: 1 1 auto; }
+  .answer-foot { margin: 0 -1rem; padding: 0.75rem 1rem 0; border-top: 1px solid hsl(var(--border)); }
+  .answer-foot button { flex: 1 1 auto; }
+  .answer-diff .same button { padding-left: 4rem; }
+}

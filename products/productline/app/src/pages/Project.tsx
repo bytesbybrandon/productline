@@ -8,6 +8,7 @@ import { ScreensPage } from "@/components/productline/ScreensPage";
 import { SidesPanel } from "@/components/productline/SidesPanel";
 import { SideSwitch } from "@/components/productline/SideSwitch";
 import { TextFiles } from "@/components/productline/TextFiles";
+import { UseYourAi } from "@/components/productline/CopyForAi";
 import { TextPage } from "@/components/productline/TextPage";
 import { ModelPage } from "@/components/model/ModelPage";
 import { useArchitecture } from "@/hooks/use-architecture";
@@ -66,11 +67,11 @@ const Project = () => {
   }, [name]);
   // Beside the sides, because opening files can change the side, and a message with an Undo outlives that.
   const page = (side: ReactNode) => (
-    <>
+    <UseYourAi p={p} v={v}>
       <AppToaster />
       {side}
       <FileParts files={files} screens={v.side === "screens"} />
-    </>
+    </UseYourAi>
   );
   if (v.side !== "architecture" || p.large) return page(<TextSide p={p} v={v} files={files} />);
   return page(<ArchitecturePage p={p} v={v} files={files} />);

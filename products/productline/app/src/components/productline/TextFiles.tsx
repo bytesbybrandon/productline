@@ -4,9 +4,9 @@ import type { ProjectTab } from "@/hooks/use-project";
 import { fileBase } from "@/lib/project";
 import { CopyButton } from "./CopyForAi";
 
-/** The project's two texts and "Copy for your AI", over the text of the Model and Screens sides; `.arch` opens beside its drawing, with what there is to check in it (spec 091 M08, FR-025). */
+/** The project's two texts and "Use your AI", over the text of the Model and Screens sides; `.arch` opens beside its drawing, with what there is to check in it (spec 091 M08, FR-025). */
 export function TextFiles({ p, v }: { p: ProjectTab; v: ModelView }) {
-  if (!p.on) return <CopyButton p={p} v={v} className="mb-2 self-start" />;
+  if (!p.on) return <CopyButton className="mb-2 self-start" />;
   const base = fileBase(p.record.name);
   const checks = p.opened?.diagnostics.filter((d) => d.severity !== "info" && d.rule !== "model").length ?? 0;
   const look = "h-8 min-w-0 rounded-xl font-mono text-xs";
@@ -27,7 +27,7 @@ export function TextFiles({ p, v }: { p: ProjectTab; v: ModelView }) {
           {checks > 0 && <span className="ml-1.5 shrink-0 font-sans font-semibold">{checks} to check</span>}
         </Button>
       </div>
-      <CopyButton p={p} v={v} className="ml-auto" />
+      <CopyButton className="ml-auto" />
     </div>
   );
 }

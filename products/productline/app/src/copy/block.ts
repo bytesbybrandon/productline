@@ -2,14 +2,14 @@
 import type { Drawable } from "../lib/model/board-view.ts";
 
 type Ref = { name: string };
-type Placed = { name?: string | null; line: number; endLine?: number; context?: string | null };
+export type Placed = { name?: string | null; line: number; endLine?: number; context?: string | null };
 /** What the engine's model holds beyond what the drawing reads of it. */
 export interface Model extends Omit<Drawable, "commands" | "views" | "policies" | "flows"> {
   system?: { externals: Ref[] } | null;
   commands: (Placed & { name: string; actor: string; boundary?: Ref | null; on: Ref[]; from: Ref[] })[];
   views: (Placed & { name: string; sources: Ref[] })[];
   policies: (Placed & { trigger: { event?: string | null }; from: Ref[]; rules: { worker?: string | null; command?: Ref | null }[] })[];
-  flows: { steps: Ref[] }[];
+  flows: (Placed & { name: string; steps: Ref[] })[];
 }
 export type Parse = (text: string) => Model;
 
