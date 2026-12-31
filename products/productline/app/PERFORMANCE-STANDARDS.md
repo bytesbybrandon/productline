@@ -19,22 +19,22 @@ The compressed JavaScript each route loads, counted by `scripts/check-route-weig
 | archline | "Copy for your AI": the dialog, the tasks and the guide, loaded on the press | chunk | 12 kB | 9.38 kB |
 | productline | `/` | tool page | 285 kB | 247.01 kB |
 | productline | completion, loaded after `/` with the drawing | chunk | 14 kB | 10.72 kB |
-| productline | the drawing with the Context row, loaded after `/` | chunk | 80 kB | 78.56 kB |
+| productline | the drawing with the Context row, loaded after `/` | chunk | 80 kB | 78.57 kB |
 | productline | the timeline, loaded when it is first drawn | chunk | 6 kB | 5.13 kB |
 | productline | Screens, loaded when that side opens | chunk | 55 kB | 53.54 kB |
-| productline | Architecture, loaded after `/` | chunk | 65 kB | 61.25 kB |
+| productline | Architecture, loaded after `/` | chunk | 65 kB | 61.26 kB |
 | productline | frontline's engine for a name's screen, loaded at the first chosen name that can be on one, while Screens is on | chunk | 25 kB | 21.61 kB |
 | productline | the code for files, loaded when one is opened, dropped or downloaded | chunk | 5 kB | 4.45 kB |
 | productline | "Use your AI": the dialog, the tasks and the guide, loaded on the press | chunk | 12 kB | 11.94 kB |
-| productline | "Paste the answer", loaded when it is opened in that dialog | chunk | 8 kB | 7.94 kB |
-| eventline's own app | `/` | tool page | 245 kB | 239.97 kB |
+| productline | "Paste the answer", loaded when it is opened in that dialog | chunk | 8 kB | 7.98 kB |
+| eventline's own app | `/` | tool page | 245 kB | 240.05 kB |
 | eventline's own app | completion, loaded after `/` with the drawing | chunk | 14 kB | 10.72 kB |
 | eventline's own app | the drawing with the Context row, loaded after `/` | chunk | 80 kB | 73.13 kB |
 | eventline's own app | the timeline, loaded when it is first drawn | chunk | 6 kB | 5.12 kB |
 | eventline's own app | the code for files, loaded when one is opened, dropped or downloaded | chunk | 5 kB | 4.51 kB |
 | eventline's own app | practice with its prompts, loaded when the list or an attempt opens | chunk | 8 kB | 7.39 kB |
 | eventline's own app | "Use your AI": the dialog, the tasks and the guide, loaded on the press | chunk | 12 kB | 9.35 kB |
-| eventline's own app | "Paste the answer", loaded when it is opened in that dialog | chunk | 8 kB | 7.94 kB |
+| eventline's own app | "Paste the answer", loaded when it is opened in that dialog | chunk | 8 kB | 7.97 kB |
 | frontline | `/` | public page | 200 kB | 185.40 kB |
 | frontline | `/docs` | public page | 200 kB | 189.47 kB |
 | frontline | `/app` | tool page | 285 kB | 235.20 kB |

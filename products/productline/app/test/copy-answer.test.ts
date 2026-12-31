@@ -112,6 +112,18 @@ test("a shortened model: everything that is dropped is named, contexts first", (
   assert.deepEqual(lost(billing, billing), { count: 0, lines: [] });
 });
 
+test("several of a kind are named in the plural", () => {
+  const all = "context Shop {\n  // One.\n  // Two.\n  boundary Cart(cartId)\n  boundary Order(orderId)\n  readmodel Carts(cartId) = [cart-opened*(cartId)] => { cartId }\n  readmodel Orders(orderId) = [order-sent*(orderId)] => { orderId }\n  policy Send = cart-opened -> System -> sendOrder(orderId)\n  policy Tell = order-sent -> System -> openCart(cartId)\n  Admin -> openCart(cartId) in Cart(cartId)\n    --[default]--> [cart-opened { cartId }]\n  Admin -> sendOrder(orderId) in Order(orderId)\n    --[default]--> [order-sent { orderId }]\n}\n";
+  assert.deepEqual(lost(all, "context Shop {\n}\n").lines, [
+    "the boundaries Cart and Order, from the context Shop",
+    "the commands openCart and sendOrder, from the context Shop",
+    "the events cart-opened and order-sent, from the context Shop",
+    "the read models Carts and Orders, from the context Shop",
+    "the policies Send and Tell, from the context Shop",
+    "2 comment lines",
+  ]);
+});
+
 test("a renamed command is one that is dropped and one that is added", () => {
   const renamed = billing.replaceAll("refundInvoice", "payBack");
   assert.deepEqual(lost(billing, renamed).lines, ["the command refundInvoice, from the context Billing"]);
