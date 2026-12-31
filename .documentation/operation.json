@@ -1,23 +1,44 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "e71b26e3967e0f156ca5bcbed00f73fd61f182c127bf9fe182c38371e5532d91",
-  "source_fingerprint": "a3d9abbd56c9ebcade2d9786eceb3cc94df237af95a0444c6e0c35fad1b29604",
-  "checkpoint_hash": "6e5f7d6ad767705319196c85e38adba49a65200e7c45eb2ea087fb83b3a58d7d",
+  "plan_hash": "5fef0557b6d78b3b7fdfff10d8f358637ad545acbae08a6a0ceaa88cfc0da5a1",
+  "source_fingerprint": "edd9389513f4677ab28c342466ab253336e33458750c050d6b99c41f3e3abda8",
+  "checkpoint_hash": "98dfde94c7e32f11647285f1a7e8875e456c0dcbcaee36c1bc372478c6fb444d",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "specs/086-productline-screens/spec.md",
+      "path": "products/productline/README.md",
       "status": "completed",
-      "output_hash": "16bac4a0e264c9ef148eb4271b8aed23a5c3d873fef9b10b5a66a4b0d3e285a4"
+      "output_hash": "2449af5f3a1217158fe79e681a8394350f7596481af69b9e84cedb9baeec00b7"
     },
     {
       "id": "OP-002",
       "type": "edit",
+      "path": "products/archline/docs/guardrails/FRONTEND.md",
+      "status": "completed",
+      "output_hash": "f1c68379b83ca14430c9a12e7d5e7265b418dc1cddf1a8a30c2fc272d386d4fa"
+    },
+    {
+      "id": "OP-003",
+      "type": "edit",
+      "path": "products/productline/app/docs/design-gaps.md",
+      "status": "completed",
+      "output_hash": "9555689e05f768db71533aad744f47f237a32aa6207c822a1753a80b2c121f65"
+    },
+    {
+      "id": "OP-004",
+      "type": "edit",
+      "path": "products/productline/app/scripts/check-route-weights.mjs",
+      "status": "completed",
+      "output_hash": "af878f6c03270db6b80f481a052c134808e4ac4242aa39ffbc14303a61504cef"
+    },
+    {
+      "id": "OP-005",
+      "type": "edit",
       "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
       "status": "completed",
-      "output_hash": "b02a31cb363e4d63619fcc48dbca1242471ee1bb4f6126ac17bd1b0eebd6f033"
+      "output_hash": "e023e2f8d6ddc85823265e8d1edf6ece5b3d474d831b5f605a10873f5ce7f275"
     }
   ]
 }
