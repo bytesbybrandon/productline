@@ -72,7 +72,7 @@ const Index = () => {
           deletingRefused !== null && deletingRefused === refused
             ? {
                 title: "Delete the copy?",
-                description: "This removes the document that couldn't be restored from this browser. You can't undo this.",
+                description: "The document that couldn't be restored is then gone from this browser. You can't undo this.",
                 confirmLabel: "Delete",
                 onConfirm: d.deleteRefused,
               }

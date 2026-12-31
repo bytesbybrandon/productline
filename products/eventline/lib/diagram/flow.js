@@ -6,6 +6,7 @@
  */
 const { linkIndex, pairs } = require('../flows');
 const { short, subtitle } = require('./system');
+const { systemName } = require('./kinds');
 
 const SHAPE = { command: 'process', view: 'cache', policy: 'worker' };
 const KIND = { command: 'command', view: 'read model', policy: 'policy' };
@@ -36,7 +37,7 @@ function flow(model, opts = {}) {
     for (const p of pairs(ix, f)) if (p.via && p.via.length) edges.push({ from: id(p.k - 1), to: id(p.k), label: short(p.via.map((c) => c.label).sort(), 3), style: 'solid' });
     groups.push({ id: `flow:${f.name}`, label: f.description ? `${f.name} · ${f.description}` : f.name, members: f.steps.map((s, k) => id(k)) });
   }
-  const sysName = model.system ? model.system.name : 'System';
+  const sysName = systemName(model, opts);
   return { title: `${sysName} · flows${opts.context ? ` · ${opts.context}` : ''}`, subtitle: subtitle(model), direction: 'LR', stack: true, nodes, edges, groups };
 }
 

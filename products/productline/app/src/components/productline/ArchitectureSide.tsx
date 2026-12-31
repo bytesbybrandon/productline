@@ -12,6 +12,7 @@ import { useChosen, useShowsName, type Chosen } from "@/hooks/use-chosen";
 import { panelOpens } from "@/hooks/use-model-view";
 import { useWhere } from "@/hooks/use-where";
 import type { Drawable } from "@/lib/model/board-view";
+import { modelName } from "@/lib/project";
 import { homesOf, partOfView } from "@/lib/model/one-context";
 import { HOME, WORDMARK } from "@/lib/words";
 
@@ -32,7 +33,10 @@ export function ArchitectureSide({ p, v, files, held, framed }: ArchitectureProp
   const editor = useRef<EditorHandle>(null);
   const { shown, row, overview, starts } = useWhere(p, v, editor);
   const homes = useMemo(() => (p.names ? homesOf(p.names as Drawable) : null), [p.names]);
-  const part = useMemo(() => (shown && homes ? { name: shown, view: partOfView(p.view, homes, shown) } : undefined), [shown, homes, p.view]);
+  // For display only: the document keeps archline's own name for a model that does not name its system, or renaming the project would be a step in the timeline (#476).
+  const { view: drawn, record: { name } } = p;
+  const view = useMemo(() => ({ ...drawn, sources: drawn.sources.map((s) => (modelName(s.text ?? "") === "Untitled" ? { ...s, name } : s)) }), [drawn, name]);
+  const part = useMemo(() => (shown && homes ? { name: shown, view: partOfView(view, homes, shown) } : undefined), [shown, homes, view]);
   // Who typed while this code was on its way types on.
   useLayoutEffect(() => {
     const box = held.current && document.querySelector<HTMLTextAreaElement>('[data-testid="model-text"]');
@@ -43,7 +47,7 @@ export function ArchitectureSide({ p, v, files, held, framed }: ArchitectureProp
   }, [held]);
   const controller: DocumentController = {
     doc: p.doc,
-    view: p.view,
+    view,
     stats: p.stats,
     commit: p.commit,
     archText: p.archText,

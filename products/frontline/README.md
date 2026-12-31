@@ -38,7 +38,6 @@ Each model has a tokens file of its own: open or drop a `.json` file, or start f
 Edit look opens that file beside the screens, or a new one when the model has none, with a picker for each color; the screens follow as you type, and a text with a problem is not applied until it is fixed.
 The tokens file changes only the drawn screens, never the app around them, and a file with a problem is refused with every problem named.
 Models and their tokens files are kept only in the browser that made them, apart from the models of eventline, archline and productline.
-"Copy for your AI" copies the model, its tokens file and the gaps with a task and a short guide, to paste into the AI you use; nothing is sent anywhere.
 The first change to an example makes a copy, and Download saves a model as a `.dsl` file, which is how it moves to another app or browser; the tokens file has a Download of its own.
 The address keeps the model, the wireframe or the full design, the screen size, the open screen and its state, so a link to an example opens the same view anywhere, and a link to a model of your own opens it only in the browser that has it.
 Until you pick a size, the app opens at the largest one your window can show at about half its size or more, so a phone opens at phone size.
@@ -169,6 +168,7 @@ The library exports `drawPage(result)`, `drawScreen(result, { screen, state })`,
 - Only values frontline has read and written out again reach the page, so a tokens file cannot add a style, a script or an address.
 
 `readTokens(text)` returns `{ ok, theme, problems }` and more, `drawPage` and `drawScreen` take that `theme`, and `writeTokens(values)` writes a file; both are in `frontline-axi/design`.
+They also take `systemName`, the name to show for a model that has no `system` block; without it they show "Untitled".
 
 ## The coverage report
 
