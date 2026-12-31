@@ -79,6 +79,17 @@ const BROKEN = [
   'U -> go()\n  --[always]--> b',
   'U -> go()\n  --[a]--> [b c]',
   'U -> go()\n  --[a]--> [b @id(x)]',
+  // brackets of another kind, and a word that starts with as (#453)
+  'U -> go(x]\n  --> [e]',
+  'context C {\n  U -> go(x\n    --> [e { x }]\n}',
+  'view V(x) = [\n  a,\n  b\n) => { x }',
+  'event e { list: [x) }',
+  'U -> go()\n  on [a*(x], b]\n  --> [e]',
+  'U -> go()\n  --[x > 5)--> [e]',
+  'U -> go()\n  --> [e { x )]',
+  'e -> w -> go(x]',
+  'boundary B[x]', 'view V(x) = { a } => { x }', 'view V(x) = [a] => [x]', 'system S [ ]', 'e -> w -> go[x]',
+  'view V(x) = [a assets] => { x }', 'view V(x) = [a as-of] => { x }',
 ];
 
 module.exports = { MODELS, BROKEN };
