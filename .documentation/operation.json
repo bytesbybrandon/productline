@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "ee82872b182e241779479fde2e80daeeda425907c3d8d4335a51f36fe6b93451",
-  "source_fingerprint": "a632c5cc886980cdcd7efcac6e21c212babb6035eb3c49c5d6c6c50191d2b8d4",
-  "checkpoint_hash": "27b7953c3f9c1222a169d0c767827e2080f2ad58945061348748a2a6d4d51ed2",
+  "plan_hash": "719e76fb4b3a85d81a39f35a3ab037c1f913f1341eb32291f64b965b5f8eaac3",
+  "source_fingerprint": "5f52d29fd374bb1d094868d76a3d5c7c4b1fa7d32cdeb3851f1708742fc12d74",
+  "checkpoint_hash": "97c44841de0adf5e2a08ed1622239640a9cf83475d0b08b84adca6f8fc31bfd4",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/eventline/docs/EVENT-MODELING.md",
+      "path": "packages/kernel/README.md",
       "status": "completed",
-      "output_hash": "83081f7c316bf1e6bf2257885926bc67c8e65cf200a9dffb3b4988697f6fe7fb"
+      "output_hash": "eeb0038939a02b47567bbf6797f5da3ed80f70af7141a0d2d99ef1368300c148"
     }
   ]
 }

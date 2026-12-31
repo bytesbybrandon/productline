@@ -8,7 +8,7 @@ const host = require('./fixtures/host');
 const { rule } = require('./helpers');
 
 const registry = createRegistry([example, {
-  namespace: 'deep', version: '1.0.0', requires: { eventline: '^2', example: '^1' },
+  namespace: 'deep', version: '1.0.0', requires: { eventline: '^3', example: '^1' },
   rules: [rule('deep-rule', { profile: 'mid', severity: 'warn' })],
   profiles: { mid: { includes: ['eventline:slicerm'] }, top: { includes: ['deep:mid'], demote: 'info', severity: { 'eventline.many-events': 'error' } } },
 }], { host });
