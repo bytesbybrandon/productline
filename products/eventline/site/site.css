@@ -45,6 +45,10 @@ code, pre, kbd { font-family: var(--sc-font-mono); font-variant-ligatures: none;
 .bar__nav { margin-left: var(--sc-5); }
 /* Where someone's own text spacing needs more room (WCAG 1.4.12), the products that do not fit go to a second row that is not shown; the foot of the page has them too. After that the two buttons take two lines. */
 .bar__products { flex: 0 9999 auto; flex-wrap: wrap; height: 44px; overflow: hidden; }
+/* Room for the focus ring inside the row, which would cut it. */
+.bar__products { margin-right: -5px; padding-right: 5px; }
+.bar__products a { margin-inline: -5px; padding-inline: 5px; }
+.bar__products a:focus-visible { outline-offset: -2px; }
 /* The other products stand apart from the sections of this page. */
 .bar__products { padding-left: var(--sc-5); border-left: 1px solid rgba(243, 245, 250, 0.28); }
 .bar__nav a, .bar__products a {
