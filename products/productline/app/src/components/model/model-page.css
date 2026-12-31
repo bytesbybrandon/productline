@@ -99,8 +99,16 @@ select.mb-field { max-width: 12rem; }
   .model-page:not(.sc) { reading-flow: flex-visual; }
   .mb-where { flex-wrap: nowrap; }
   .mb-near { display: none; }
+  /* A drawing above the text is as high as its diagram at the smallest size, but at most 70% of the window, and ten lines of the text stay in view (#623). A low window has its own rule below. */
+  @media (min-height: 640px) {
+    .model-page { --most: max(var(--pane), min(70svh, 100svh - 12.625rem)); }
+    .model-page[data-text="shown"] .mp-drawing:has(.board) { height: auto; min-height: var(--pane); max-height: var(--most); }
+    .model-page:has(.board) .mp-text { scroll-margin-top: var(--most); }
+    .mp-drawing .board { contain-intrinsic-height: var(--board-room); }
+    .mp-drawing:has(.sp[data-open]) .board { contain-intrinsic-height: min(var(--board-room), var(--most) - 14.25rem); } /* what stands around it, without the panel */
+  }
   /* The open panel is as high as what it says, under a drawing that keeps its room, so they scroll with the page. */
-  .model-page .mp-drawing:has(.sp[data-open]) { position: static; height: auto; min-height: 46svh; }
+  .model-page .mp-drawing:has(.sp[data-open]) { position: static; height: auto; min-height: 46svh; max-height: none; }
   .model-page[data-text="hidden"] .mp-drawing:has(.sp[data-open]) { min-height: calc(100svh - 3.5rem); }
   .mp-drawing:has(.sp[data-open]) .board { min-height: 11rem; }
   .model-page:has(.sp[data-open]) .mp-text { scroll-margin-top: 0; }
