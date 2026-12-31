@@ -32,7 +32,7 @@ dead-letter after 5
 - `style` takes one word of each: `eda` or `request-response`; `event-sourced` or `state`; `monolith`, `microservices` or `serverless`.
 - `target 99.99%` is the availability to aim for, and `zones 2` or `zones 3` spreads the system.
 - `run Name on containers` or `on functions`; `scale Name fixed 3` holds a number of copies.
-- `group Name { services: A, B }` shares one store, and `unit Name { services: A, B }` is deployed as one; both only with `microservices`.
+- `group Name { services: A, B }` shares one store, and `unit Name { services: A, B }` deploys services together, each with its own store; neither does anything in a `monolith`.
 - `primary Name { ... }` is the store that a service writes to, without a name in a monolith.
   `store Name { readmodels: A, B; ... }` holds read models.
   Both take `kind`, `shard` and `replicas`; a kind is `relational`, `document`, `key-value`, `wide-column`, `search`, `in-memory` or `object`.

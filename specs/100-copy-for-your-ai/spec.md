@@ -55,6 +55,7 @@ It is in productline, eventline's app, archline and frontline.
 - **FR-018**: Nothing MUST change before the person presses "Take it".
   Until then the dialog MUST show what would be lost, what the checks say that is new, gone or as before, and the difference line by line.
   Taking it MUST be one step of Undo.
+  An answer that makes the project very large MUST be saved and asked about before it opens.
 - **FR-019**: The answer is the whole model only when it has the system block, if the person's model has one, and declares more than one context, if theirs does.
   When the person's model has one context or none, a system block alone makes the answer whole, and an answer without one is a piece.
   When the person's model is empty, every answer is whole.

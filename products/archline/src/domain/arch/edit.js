@@ -367,20 +367,25 @@ export function setStore(text, { id, label, names, ...rest }, refs, overlay) {
 export const removeStore = (text, id, overlay = parseArch(text).overlay) => upsert(text, overlay.data.stores.filter((s) => s.id === id), null);
 
 /**
- * name is null for the one store of a monolith. With nothing set, the line goes away.
+ * name is null for the one store of a monolith. With nothing set, the line goes away, except for a service whose unit has
+ * a line: without one of its own it would follow that.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
- * - Complexity: O(L · k + p · g + i) where k = lines replaced, i = refs.ids, p = primary lines, g = groupings
- * - Cyclomatic Complexity (CC): 3 measured; target <= 8
- * - Branch Coverage: 75% measured; target >= 90%, below target
- * - CRAP Score: 3.1 measured; threshold <= 10
+ * - Complexity: O(L · k + p · g + i) where k = lines replaced, i = refs.ids, p = primary lines, g = groupings and their services
+ * - Cyclomatic Complexity (CC): 8 measured (npm run measure); target <= 8
+ * - Branch Coverage: 100% measured (npm run measure, from lcov); target >= 90%
+ * - CRAP Score: 8.0 measured (npm run measure); threshold <= 10
  * - Caching: none
  */
 export function setPrimary(text, key, name, values, refs, overlay) {
   const ready = enable(text, ['style', 'deploy', 'data'], overlay);
+  const current = overlayOf(text, ready, refs, overlay);
+  const unit = current.deploy.units.find((u) => u.services.some((s) => sameName(s, name)));
+  const follows = unit && primariesFor(current, `og:${unit.id}`, refs?.ids).length;
   const parts = settings(values);
-  return upsert(ready, primariesFor(overlayOf(text, ready, refs, overlay), key, refs?.ids), parts.length ? `primary ${name === null ? '' : `${refFor(refs, SERVICE, name)} `}{ ${parts.join('; ')} }` : null);
+  if (!parts.length && follows) parts.push('replicas: 0');
+  return upsert(ready, primariesFor(current, key, refs?.ids), parts.length ? `primary ${name === null ? '' : `${refFor(refs, SERVICE, name)} `}{ ${parts.join('; ')} }` : null);
 }
 
 /**

@@ -72,14 +72,13 @@ async function judge(reply: string, base: string, profile?: string): Promise<Sho
   const text = put ? put.text : `${found.text.trimEnd()}\n`;
   const after = put ? readOwn(text) : { model: found.model };
   if (!after.model) return { kind: "apart", why: `The answer is a piece, and with it your model could not be read: ${after.error}` };
-  const none = { count: 0, lines: [] };
   const missing = own.error ? [...new Set(roughly(base).contexts.map((c) => c.name))].filter((name) => !after.model!.contexts.some((c) => c.name === name)) : [];
   return {
     kind: "result",
     base,
     text,
     rows: difference(base, text),
-    dropped: own.model ? droppedFrom({ text: base, model: own.model }, { text, model: after.model }) : missing.length ? { count: missing.length, lines: missing.map((name) => `the context ${name}`) } : none,
+    dropped: own.model ? droppedFrom({ text: base, model: own.model }, { text, model: after.model }) : { count: missing.length, lines: missing.map((name) => `the context ${name}`) },
     put,
     found: await compared(base, text, profile),
     others: found.others,
@@ -143,7 +142,9 @@ function Difference({ rows }: { rows: Row[] }) {
       </li>,
     );
   }
-  return <ul aria-label="The difference" className="answer-diff">{parts}</ul>;
+  // In groups, so that the browser can leave out those that are out of sight: a whole new model can have thousands of rows.
+  const groups = Array.from({ length: Math.ceil(parts.length / 100) }, (_, i) => parts.slice(i * 100, i * 100 + 100));
+  return <div role="group" aria-label="The difference" className="answer-diff">{groups.map((group, i) => <ul key={i} style={{ containIntrinsicHeight: `auto ${group.length * 1.6}em` }}>{group}</ul>)}</div>;
 }
 
 function Head({ title, children }: { title: string; children: ReactNode }) {
@@ -258,13 +259,15 @@ export function AnswerPart({ source, taker, copied, tabs, look, onClose, tell }:
 
   const read = async (text: string, repeated = false) => {
     if (!text.trim()) return;
-    setReply(text);
     setAgain(repeated);
     try {
       setShown(await judge(text, taker.now(), source.profile));
     } catch (error) {
       reportError(error, "the answer of an AI couldn't be read");
       back([0, text.length], `The app could not read this answer. ${STAYS}`);
+    } finally {
+      // Not before: the box would lay out all of a long text just before it goes away.
+      setReply(text);
     }
   };
   const paste = async () => {
@@ -289,9 +292,7 @@ export function AnswerPart({ source, taker, copied, tabs, look, onClose, tell }:
     } catch (error) {
       reportError(error, "the request for an AI couldn't be copied");
       setReply(text);
-      select.current = [0, text.length];
-      setNote("The browser did not let the page copy, so copy this yourself, and paste the new answer over it.");
-      setShown({ kind: "box" });
+      back([0, text.length], "The browser did not let the page copy, so copy this yourself, and paste the new answer over it.");
     }
   };
   const take = (r: Result) => {
@@ -322,7 +323,13 @@ export function AnswerPart({ source, taker, copied, tabs, look, onClose, tell }:
             aria-label="The answer"
             placeholder="Paste the AI's whole reply here. The app finds the model in it."
             onChange={(e) => setReply(e.target.value)}
-            onPaste={() => setTimeout(() => void read(box.current?.value ?? ""))}
+            onPaste={(e) => {
+              const text = e.clipboardData.getData("text");
+              if (!text) return;
+              e.preventDefault();
+              const { selectionStart, selectionEnd, value } = e.currentTarget;
+              void read(value.slice(0, selectionStart) + text + value.slice(selectionEnd));
+            }}
             className="w-full shrink-0 resize-none border border-input bg-background p-3 text-xs leading-normal"
           />
           <p className="text-xs text-muted-foreground">You see what would change before anything does.</p>
@@ -336,14 +343,14 @@ export function AnswerPart({ source, taker, copied, tabs, look, onClose, tell }:
     );
   if (shown.kind === "result") {
     const same = shown.rows.every((r) => r.sign === " ");
-    const only = nameOf(shown).startsWith("Only the context") && ` into ${shown.put!.replaced[0]}`;
+    const only = nameOf(shown).startsWith("Only the context") ? ` into ${shown.put!.replaced[0]}` : "";
     return (
       <>
         <Head key={shown.base} title={nameOf(shown)}>{aboutIt(shown)}</Head>
         <ResultBody r={shown} again={again} />
         <div className="answer-foot">
           {leave}
-          {same ? button("Paste another", () => back()) : button(`Take it${only || ""}`, () => take(shown), true)}
+          {same ? button("Paste another", () => back()) : button(`Take it${only}`, () => take(shown), true)}
         </div>
       </>
     );
@@ -352,8 +359,8 @@ export function AnswerPart({ source, taker, copied, tabs, look, onClose, tell }:
     const { run, line } = shown.at;
     const place = (): [number, number] => {
       const lines = reply.replace(/\r\n?/g, "\n").split("\n");
-      const at = run.from - 1 + (line ?? 1) - 1;
-      const start = lines.slice(0, at).join("\n").length + (at > 0 ? 1 : 0);
+      const at = run.from + (line ?? 1) - 2;
+      const start = lines.slice(0, at).reduce((sum, l) => sum + l.length + 1, 0);
       return [start, start + (lines[at]?.length ?? 0)];
     };
     return (
