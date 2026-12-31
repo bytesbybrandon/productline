@@ -58,6 +58,13 @@ function viaView(f, a, rec) {
   return out;
 }
 
+/* The named screens on which a person sees read model A and sends command B (#539). */
+const screens = (e) => new Set(e.els.flatMap((x) => x.triggers.filter((t) => t.type === 'ui' && t.name).map((t) => t.name)));
+const viaScreen = (a, b) => {
+  const on = a.kind === 'view' ? screens(b) : new Set();
+  return [...on].filter((name) => screens(a).has(name)).map((name) => ({ label: `screen ${name}`, boxes: [] }));
+};
+
 /* How policy p reacts to A: its trigger event is one A records, or a read model it reads is A or fed by A. */
 const reacts = (ix, p, a, rec) => [
   ...(p.trigger.event && rec.has(p.trigger.event) ? [{ label: p.trigger.event, boxes: [`evt:${p.trigger.event}`] }] : []),
@@ -85,6 +92,7 @@ function connect(ix, a, b) {
     for (const f of c.on) if (rec.has(f.name)) out.push({ label: f.name, boxes: [`evt:${f.name}`] });
     for (const f of c.from) out.push(...viaView(f, a, rec));
   }
+  out.push(...viaScreen(a, b));
   for (const { p, i, r } of ix.runners.get(b) || []) {
     if (a.kind === 'policy' && a.els.includes(p)) continue; // A runs B itself: counted above
     const via = reacts(ix, p, a, rec);

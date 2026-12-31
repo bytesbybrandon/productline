@@ -94,3 +94,15 @@ test('events lists declared events, unused and unrecorded', () => {
 test('--version prints the package version', () => {
   assert.equal(run('--version').stdout.trim(), require('../package.json').version);
 });
+
+test('validate names the set of checks it used and how to choose another, with and without findings, and json stays a list (#535)', () => {
+  const fs = require('node:fs');
+  const file = path.join(fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'sets-')), 'm.dsl');
+  fs.writeFileSync(file, 'actor Member\nMember -> renew(loanId: id)\n  on [waitlist-joined*(loanId)]\n  --[someone is waiting]--> reject WAITING\n  --[default]--> [loan-renewed { loanId }]\n');
+  const plain = run('validate', file).stdout;
+  assert.match(plain, /^validate: 0 issues found\n\nhelp\[1\]:\n  - .*Checked with `core`\. Choose another set with `--profile`: core .*eventmodeling .*opinionated .*slicerm/);
+  const found = run('validate', file, '-p', 'eventmodeling').stdout;
+  assert.match(found, /assumed-events[\s\S]*Checked with `eventmodeling`\./);
+  assert.match(run('validate', file, '-p', 'core', '-p', 'opinionated').stdout, /Checked with `core`, `opinionated`\./);
+  assert.deepEqual(JSON.parse(run('validate', file, '-f', 'json').stdout), []);
+});
