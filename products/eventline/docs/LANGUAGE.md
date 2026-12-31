@@ -914,7 +914,7 @@ eventline knows these annotations, which the library exports as `ANNOTATIONS`:
 | [`@projection`](#read-models-and-screens) | read model | Other parts of the model read it, and no screen shows it. |
 | [`@query`](#reading-a-read-model) | read model | How the read model is read, and whether it gives one row, a list or a page. |
 | [`@returns`](#responses) | command | What the caller receives from the write. |
-| `@slice` | command, read model, policy | The unit of delivery this belongs to; the [timeline](../EVENTLINE-AXI.md#the-timeline) draws one frame for each. |
+| `@slice` | command, read model, policy | The unit of delivery this belongs to. |
 | [`@source`](#translation-source) | command, event declaration | The outside system a command translates from, or an event comes from. |
 | [`@split`](#split-choice) | boundary, command | What writes do while regions cannot reach each other. |
 | `@state` | command, read model, policy | Work backed by stored state. |
