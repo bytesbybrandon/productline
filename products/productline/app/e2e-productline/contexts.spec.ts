@@ -137,6 +137,15 @@ test("scenario 5: a name is found by its letters, with the keyboard and the poin
   await expect(told(page)).toBeEmpty();
 });
 
+test("scenario 5: a sender without an actor line is found, and its box is selected (#511)", async ({ page }) => {
+  await open(page, "clerk -> addRoom(roomId)\n  --[default]--> [room-added { roomId }]\n");
+  await finder(page).fill("cle");
+  await expect(names(page)).toHaveText(["clerk"]);
+  await finder(page).press("Enter");
+  await expect(board(page).locator(".nd.is-sel")).toContainText("clerk");
+  await expect.poll(() => litLines(page)).toContain(1);
+});
+
 test("scenario 5: a boundary flashes, a worker is a name, and one that is not drawn says so", async ({ page }) => {
   // Admin sends the command in this text, so the worker has a box of its own.
   await open(page, billing.replace("context Billing {", "context Billing {\n  event unused { id }").replace("reminder-sender -> sendReminder(accountId: id)", "Admin -> sendReminder(accountId: id)"));
