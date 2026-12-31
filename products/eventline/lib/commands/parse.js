@@ -16,7 +16,8 @@ module.exports = {
    */
   run(model, opts, file) {
     const Formatter = require('../output');
-    const { systemLines, countLines, serviceTeam, serviceKind, serviceAttributes } = require('../summary');
+    const { serviceTeam, serviceKind } = require('../summary');
+    const { systemLines, countLines, serviceAttributes } = require('../overview');
     const fmt = new Formatter(opts.format);
     if (opts.format === 'json') {
       console.log(fmt.json(model.toJSON()));

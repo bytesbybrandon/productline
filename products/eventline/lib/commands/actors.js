@@ -16,7 +16,8 @@ module.exports = {
   run(model, opts) {
     const Formatter = require('../output');
     const fmt = new Formatter(opts.format);
-    const { serviceTeam, serviceKind, serviceAttributes } = require('../summary');
+    const { serviceTeam, serviceKind } = require('../summary');
+    const { serviceAttributes } = require('../overview');
     const rows = [
       ...model.actors.map(a => ({
         kind: 'actor',
