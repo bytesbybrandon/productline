@@ -263,7 +263,7 @@ The engineer reads what eventline's checks say about the model, beside the lines
 
 - **FR-040**: Contexts, counts and neighbours MUST be `contexts(model)`; a name's context MUST be `contextOf(model, name)`; one context MUST be drawn with `render`'s `context`.
 - **FR-041**: Whether a model is large, what it opens on, and what is drawn after an edit MUST be pure functions of the model and the reader's last choice.
-- **FR-042**: Find a name MUST be a combobox with a list, over the names `namesFrom` gives completion and the names of workers and policies.
+- **FR-042**: Find a name MUST be a combobox with a list, over the names `namesFrom` gives completion, the names of workers and policies, and every sender that the board draws, also one without an `actor` line.
 - **FR-043**: Links and a context MUST exclude each other in one pure function that makes the engine's options.
 - **FR-044**: The Model's part of the panel under the drawing MUST take its facts from the parsed model through one pure function, and the panel MUST be opened by a button with an expanded state over the region it controls.
   Spec 091 FR-020 to FR-027 say what the other parts hold.
