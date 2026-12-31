@@ -80,6 +80,20 @@ A budget is the pause before the work plus the work, written as both, so a longe
 Each timing spec runs on the largest example, `twitter-pure.dsl`, except frontline's, which run on the models in their rows; productline's editor and drawing also run on `e2e-productline/fixtures/model-30k.dsl`, a model of 30 kB, with everything drawn, and opening a context on `model-large.dsl`, a model of 72 kB with 20 contexts.
 Marks are named `pl:<what>`, set only in the build that needs them, as `pl:key`, `pl:drawn` and `pl:painted` are today.
 
+### On a slow processor
+
+Targets for productline's Model side in Chromium with the processor slowed 4 times, on two models: `model-30k.dsl` with everything drawn, and `model-large.dsl` with one context.
+No check in CI holds them, because its machines differ too much; measure by hand before and after a change to the editor or the drawing, both builds in turn.
+
+| After a key | Target | `model-30k.dsl`, 2026-12-31 | `model-large.dsl`, 2026-12-31 |
+|---|---|---|---|
+| the model is redrawn, the 140 ms pause included | < 1,000 ms | 354 to 685 ms | 220 to 411 ms |
+| the typed letter shows with its highlighting | < 300 ms | 60 to 143 ms | 93 to 215 ms |
+| the longest single piece of work, which blocks the page | < 600 ms | 185 to 464 ms | 66 to 157 ms |
+
+The numbers are the lowest and the highest median of four runs on one machine, which was twice as fast at one time of that day as at another.
+`model-large.dsl` with everything drawn, and the Screens and Architecture sides, have no target yet (#649).
+
 ## Code tiers
 
 The app's TypeScript is held to a cyclomatic complexity limit per folder by ESLint's `complexity` rule in `eslint.config.js`, which `npm run lint` runs in CI.
