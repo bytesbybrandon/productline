@@ -11,7 +11,7 @@ const { defineExtension } = require('@productline/kernel');
 module.exports = defineExtension({
   namespace: 'arch',
   version: '1.0.0',
-  requires: { eventline: '^2.0.0' },
+  requires: { eventline: '^3.0.0' },
   annotations: { op: { on: ['command', 'view'], parse: (raw, ctx) => ({ rps: Number(raw) }) } },
   block: { parse: (text, ctx) => [] },
   sidecar: { parse: (text, ctx) => [] },
