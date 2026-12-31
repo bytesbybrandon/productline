@@ -227,6 +227,10 @@ function scenarioFieldIssues(model) {
 /* The names a read gives a value to, as status in paid*(id, status: "open"). window: is its time window, not a field. */
 const valued = (args) => (args.includes(':') ? splitTop(args).map((p) => /^([A-Za-z_]\w*)\s*:/.exec(p)).filter((m) => m && m[1] !== 'window').map((m) => m[1]) : []);
 
+/* The names a read is given alone, as id in paid*(id): a field of the event, or a value the statement already has. */
+const WORD = /^\s*[A-Za-z_]\w*\s*$/;
+const alone = (args) => (args.includes(',') ? splitTop(args) : [args]).filter((p) => WORD.test(p)).map((p) => p.trim());
+
 /* count(...) and sum(...) over an event or an alias, and the field after the dot: count(paid*(id)), sum(paid*(id).amount), sum(mine.amount). */
 const CALC = /\b(count|sum)\(\s*([A-Za-z_][\w-]*)\*?\s*(?:\([^()]*\))?\s*(?:\.\s*([A-Za-z_]\w*))?\s*\)/g;
 const calcsIn = (text) => (/\b(?:count|sum)\(/.test(text || '') ? [...text.replace(/"(?:[^"\\]|\\.)*"/g, '""').matchAll(CALC)].map(([, fn, name, field]) => ({ says: fn === 'count' ? 'counts' : 'adds up', name, field })) : []);
@@ -278,7 +282,8 @@ function filterTypos(model) {
 }
 
 /**
- * read-unknown-field: a read model's source or a command's on [...] that gives a value to a field the event does not have (#370), and a count(...) or
+ * read-unknown-field: a read model's source or a command's on [...] that gives a value to a field the event does not have (#370), or a name alone that is
+ * neither such a field nor a value the statement has (#663), and a count(...) or
  * sum(...) of such a field (#582). unread-event: a count(...) or sum(...) over an event its read model or command does not read (#582).
  *
  * # Performance & Risk Budget
@@ -293,10 +298,21 @@ function readFieldIssues(model) {
   return [...readsByField(model), ...filterTypos(model)];
 }
 
+/* Whether a from [...] fact can supply this name (#663): its read model shows it, or does not state what it shows. */
+const supplies = (from, name) => !from.target || from.target.els.some((v) => !v.shape.length || !lacks(new Set([...v.params.map(bare), ...v.shape.map((f) => f.name)]), name));
+
+/* The names alone in a fact that its statement does not have as a parameter, a boundary argument or a field of a read model it reads (#663), each with the other events read by that name, which may supply it. */
+function unknownHere(el, f, facts, inputs) {
+  return alone(f.args).filter((name) => !el.params.some((p) => bare(p) === name) && !inputs(el).has(name) && !(el.from || []).some((g) => supplies(g, name)))
+    .map((name) => [name, facts.filter((g) => g !== f && alone(g.args).includes(name)).map((g) => g.name)]);
+}
+
 function readsByField(model) {
   const out = [];
+  let takes = null; // built for the first name that is no parameter of its own statement
+  const inputs = (el) => (takes = takes || commandInputs(model)).get(caller(el)) || new Set();
   const reads = [...model.commands.map((c) => [c, c.on, `Command "${c.actor} -> ${c.name}"`]), ...model.views.map((v) => [v, v.sources, `Read model "${v.name}"`])]
-    .flatMap(([el, facts, who]) => facts.flatMap((f) => valued(f.args).map((name) => ({ event: f.name, name, said: `${who} reads "${f.name}" by "${name}"`, line: el.line }))));
+    .flatMap(([el, facts, who]) => facts.flatMap((f) => [...valued(f.args).map((name) => [name]), ...unknownHere(el, f, facts, inputs)].map(([name, joins]) => ({ event: f.name, name, joins, said: `${who} reads "${f.name}" by "${name}"`, line: el.line }))));
   for (const c of calculations(model)) {
     const of = calculated(model, c);
     if (of && !of.read) out.push(issue('unread-event', `${c.who} ${c.says} "${of.event}", an event it does not read; list it ${c.where}`, c.line));
@@ -304,7 +320,7 @@ function readsByField(model) {
   }
   if (!reads.length) return once(out);
   const fields = statedFields(model);
-  return once([...out, ...reads.filter((r) => lacks(fields.get(r.event), r.name))
+  return once([...out, ...reads.filter((r) => lacks(fields.get(r.event), r.name) && !(r.joins || []).some((e) => !lacks(fields.get(e), r.name)))
     .map((r) => issue('read-unknown-field', `${r.said}, a field the event does not have${insteadOf(r.name, fields.get(r.event))}`, r.line))]);
 }
 

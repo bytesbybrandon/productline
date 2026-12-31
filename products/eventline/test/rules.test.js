@@ -572,7 +572,7 @@ test('#370: a read model that gives a value to a field its event does not have',
   assert.deepEqual(says('paid*(id, statuss: wanted)'), near, 'a name');
   assert.deepEqual(says('paid*(id, colour: "a, b: c")'), [['warn', 3, 'Read model "Payments" reads "paid" by "colour", a field the event does not have; it has "id", "status"']], 'no near name, and a value with a comma and a colon');
   assert.deepEqual(says('paid*(id, colour: "red", size: 2)').length, 2);
-  for (const right of ['paid*(id: key, status: "open")', 'paid(status: wanted)', 'paid*(other)', 'paid*', 'paid*(other, "a: b")']) assert.deepEqual(says(right), [], right);
+  for (const right of ['paid*(id: key, status: "open")', 'paid(status: wanted)', 'paid*(status)', 'paid*', 'paid*(id, "a: b")']) assert.deepEqual(says(right), [], right);
 });
 
 test('#370: a command that gives a value to a field its event does not have, beside a tag and an alias', () => {
@@ -582,6 +582,28 @@ test('#370: a command that gives a value to a field its event does not have, bes
   assert.deepEqual(says('paid*(#payment: id, statuss: status) as open'), near);
   assert.deepEqual(says('paid*(#payment: id, status: "open") as open'), [], 'a tag is not a field');
   assert.deepEqual(says('Payments(key: id)'), [], 'a read model is not an event');
+});
+
+test('#663: a name alone that is no field of the event and no value the statement has', () => {
+  const ROOMS = 'clerk -> addRoom(roomId, name)\n  --[default]--> [room-added { roomId, name }]\n';
+  assert.deepEqual(wrongReads(`${ROOMS}readmodel Rooms(roomId) = [room-added*(id)] => { roomId, name }`), [['warn', 3, 'Read model "Rooms" reads "room-added" by "id", a field the event does not have; it has "roomId", "name"']]);
+  const book = (rest) => wrongReads(`boundary Room(key)\n${ROOMS}guest -> book(room)${rest}\n  --[default]--> [room-booked { room }]\n`);
+  assert.deepEqual(book('\n  on [room-added(id)]').map(([, line]) => line), [4], 'a command');
+  assert.deepEqual(book('\n  on [room-added(name)]'), [], 'a field of the event');
+  assert.deepEqual(book('\n  on [room-added(room)]'), [], 'a parameter of the command');
+  assert.deepEqual(wrongReads(`${ROOMS}readmodel Rooms(room) = [room-added*(room)] => { roomId }`), [], 'a parameter of the read model');
+  assert.deepEqual(book(' in Room(id)\n  on [room-added(id)]'), [], 'an argument of the boundary');
+  const lookup = (view, on = 'id') => wrongReads(`${ROOMS}${view}guest -> book(room)\n  from [Doors(room)]\n  on [room-added(${on})]\n  --[default]--> [room-booked { room }]\n`).length;
+  assert.equal(lookup('readmodel Doors(room) = [door-made*(room)] => { id }\n'), 0, 'a field of a read model it reads');
+  assert.equal(lookup('readmodel Doors(room) = [door-made*(room)] => { id }\n', 'other'), 1, 'which does not show this one');
+  assert.equal(lookup('readmodel Doors(room) = [door-made*(room)] => {}\n'), 0, 'a read model that states no fields');
+  assert.equal(lookup('context A {\n  readmodel Doors(room) = [door-made*(room)] => { id }\n}\ncontext B {\n  readmodel Doors(room) = [door-made*(room)] => { colour }\n}\n'), 0, 'one of two with this name');
+  const FOLLOW = 'user -> follow(userId, targetId)\n  --[default]--> [followed { userId, targetId }]\nuser -> post(userId, text)\n  --[default]--> [posted { userId, text }]\n';
+  const feed = (list) => wrongReads(`${FOLLOW}readmodel Feed(userId) = [${list}] => { text }`).length;
+  assert.equal(feed('followed*(userId, targetId), posted*(targetId)'), 0, 'a join: another event in the list is read by it');
+  assert.equal(feed('followed*(userId), posted*(targetId)'), 1, 'the other event has it but is not read by it');
+  assert.equal(feed('followed*(other), posted*(other)'), 2, 'read by it, but neither has it');
+  assert.equal(feed('outside-seen*(who), posted*(who)'), 0, 'the fields of the other event are not known');
 });
 
 test('#370: window is the time window, whether or not the event has such a field', () => {
