@@ -81,11 +81,12 @@ cdn #user-profile ttl 60s`}</Code>
       </List>
 
       <H2>group and unit</H2>
-      <Code about="two services in a group, and in a unit">{`group Social { services: UserFollows, UserTimeline }
-unit Social { services: UserFollows, UserTimeline }`}</Code>
+      <Code about="two services in a group">{`group Social { services: UserFollows, UserTimeline }`}</Code>
+      <Code about="two services in a unit">{`unit Social { services: UserFollows, UserTimeline }`}</Code>
       <P>
-        Microservices only. <C>group</C> keeps the services separate but puts them on one store. <C>unit</C> deploys them as
-        one service with one store. A grouping whose services the model no longer has does nothing until they return.
+        For microservices and serverless. <C>group</C> keeps the services separate but puts them on one store. <C>unit</C>{" "}
+        deploys services together, and each keeps its own store. A service belongs to one group or unit. A grouping with fewer
+        than two services in the model does nothing until they return.
       </P>
 
       <H2>scale</H2>
@@ -131,8 +132,9 @@ run notification-worker on functions { max: 100 }`}</Code>
 primary TweetFeed { kind: document; shard: tweetId; replicas: 2 }`}</Code>
       <P>
         Settings of a store that services write to. Leave the name out for a monolith's one store; otherwise name the service,
-        group or unit. A service inside a group or unit uses that grouping's store, so name the grouping. A service that records no events has no store, so a line for it isn't used, and a warning says
-        why.
+        group or unit. A service inside a group uses that group's store, so name the group. A line for a unit applies to each of
+        its services without a line of its own. A service that records no events has no store, so a line for it isn't used, and
+        a warning says why.
       </P>
 
       <H3>Store settings</H3>
