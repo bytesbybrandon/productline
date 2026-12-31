@@ -80,3 +80,35 @@ test("an @arch annotation archline can't read is reported with its line", async 
   await page.getByTestId("eventline-text").fill(ORDERS.join("\n").replace("@arch.shard(orderId)", "@arch.shard(customerId)"));
   await expect(page.getByTestId("import-error")).toContainText("Write @arch.shard(field), with one of the boundary's parameters (orderId) (line 2)");
 });
+
+test("a unit's services keep their own stores, which show the unit's settings until they have their own (#680)", async ({ page }) => {
+  await page.goto("./app");
+  await page.getByRole("tab", { name: "Model" }).click();
+  await page.getByRole("button", { name: "Load" }).click();
+  await expect(page.getByTestId("source-name")).toHaveText("twitter-pure");
+  await page.getByRole("tab", { name: "Arch" }).click();
+  const text = page.getByTestId("arch-text");
+  await text.fill("arch 1\nstyle eda event-sourced microservices\nunit Social { services: UserFollows, UserTimeline }\nprimary Social { kind: document; replicas: 1 }\n");
+  const nodes = page.getByTestId("node-list");
+  const replicas = (service: string) => nodes.getByRole("button", { name: new RegExp(`^${service} DB Replica`) });
+  await expect(replicas("UserFollows")).toBeVisible();
+  await expect(replicas("UserTimeline")).toBeVisible();
+
+  await page.getByRole("tab", { name: "Data" }).click();
+  for (const service of ["UserFollows", "UserTimeline"]) {
+    await expect(page.getByLabel(`${service} Event Store replicas`, { exact: true })).toHaveText("1");
+    await expect(page.getByRole("combobox", { name: `Kind of ${service} Event Store` })).toHaveText("Document");
+  }
+
+  // Down to nothing set, one service leaves the unit's settings and the other keeps them.
+  await page.getByRole("button", { name: "Remove a replica of UserFollows Event Store" }).click();
+  await page.getByRole("combobox", { name: "Kind of UserFollows Event Store" }).click();
+  await page.getByRole("option", { name: "Event store" }).click();
+  await expect(page.getByLabel("UserFollows Event Store replicas", { exact: true })).toHaveText("0");
+  await expect(replicas("UserFollows")).toHaveCount(0);
+  await expect(replicas("UserTimeline")).toBeVisible();
+
+  await page.getByRole("tab", { name: "Arch" }).click();
+  await expect(text).toHaveValue(/primary UserFollows \{ replicas: 0 \}/);
+  await expect(page.getByTestId("arch-panel")).not.toContainText("uses the store of");
+});

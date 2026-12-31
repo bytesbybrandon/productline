@@ -173,14 +173,14 @@ test('B16: a relay line on a store nothing writes is warned about', () => {
   }
   const tw = api.lines(imported('twitter-pure', { persistence: 'state', topology: 'microservices' }), 'primary Core { relay: cdc }', 'primary TweetFeed { relay: polling }');
   assert.deepEqual(unwritten(tw).map((d) => d.message), ["Core records no events, so it has no store, and this line isn't used"]);
-  // A unit's line configures its members' stores, which are written; its member's own line is told to use it.
-  assert.deepEqual(unwritten(api.lines(tw, 'unit Social { services: TweetFeed, UserTimeline }', 'primary Social { relay: cdc }')).map((d) => d.message), ["Core records no events, so it has no store, and this line isn't used", 'TweetFeed uses the store of Social; write primary Social instead']);
+  // A unit's line configures its members' stores, which are written; a member's own line wins for its own store (#680).
+  assert.deepEqual(unwritten(api.lines(tw, 'unit Social { services: TweetFeed, UserTimeline }', 'primary Social { relay: cdc }')).map((d) => d.message), ["Core records no events, so it has no store, and this line isn't used"]);
   // The baseline has no model to say what writes, so it keeps its relay (B16).
   assert.deepEqual(unwritten(api.lines(style('eda', 'state', 'microservices'), 'primary Core { relay: cdc }')), []);
   // A group or unit without a store, and a service in it, are each told why.
   const idle = api.lines(api.importInto(style('eda', 'state', 'microservices'), `${quiet}\ncontext Billing {\n  boundary Bill(billId)\n\n  Customer -> sendBill(billId: id) in Bill(billId)\n    --[default]--> reject CLOSED\n}\n`, 'x'), 'unit Back { services: Orders, Billing }');
   assert.deepEqual(unwritten(api.lines(idle, 'primary Back { relay: cdc }')).map((d) => d.message), ["no service of Back records events, so it has no store, and this line isn't used"]);
-  assert.deepEqual(unwritten(api.lines(idle, 'primary Orders { relay: cdc }')).map((d) => d.message), ['Orders uses the store of Back; write primary Back instead']);
+  assert.deepEqual(unwritten(api.lines(idle, 'primary Orders { relay: cdc }')).map((d) => d.message), ["Orders records no events, so it has no store, and this line isn't used"]);
   // A monolith has the one store. In the other split styles the line has no store either, whatever its relay.
   for (const [mode, persistence, topology] of [['eda', 'state', 'monolith'], ['eda', 'event-sourced', 'microservices'], ['request-response', 'state', 'microservices']]) {
     assert.deepEqual(unwritten(api.lines(imported('twitter-pure', { mode, persistence, topology }), 'primary Core { relay: cdc }')).map((d) => d.message), topology === 'monolith' ? [] : ["Core records no events, so it has no store, and this line isn't used"], `${mode} ${persistence} ${topology}`);
@@ -314,6 +314,31 @@ test('FR-011 (B3): run and primary lines naming a unit apply to each member, a m
   assert.doesNotMatch(back.arch, /Fulfilment/);
   assert.match(back.arch, /run Shipping on containers/);
   assert.match(back.arch, /primary Payments \{ kind: relational \}/);
+});
+
+test('#680: a unit\'s services keep their own stores, in what the primary and tenancy lines are told', () => {
+  const unit = api.group(imported('contexts', { topology: 'microservices' }), 'Fulfilment', ['Payments', 'Shipping'], 'deployment');
+  const said = (d) => parseArch(d.arch, archReferences(d.draft)).diagnostics.map((x) => x.message).filter((m) => !m.startsWith('The workflow'));
+  assert.deepEqual(said(api.lines(unit, 'primary Payments { kind: document; replicas: 1 }')), []);
+  const group = api.group(imported('contexts', { topology: 'microservices' }), 'Fulfilment', ['Payments', 'Shipping'], 'store');
+  assert.deepEqual(said(api.lines(group, 'primary Payments { kind: document }')), ['Payments uses the store of Fulfilment; write primary Fulfilment instead']);
+
+  const sharded = ['A', 'B'].map((n) => `context ${n} {\n  boundary ${n}s(${n}Id) @arch.shard(${n}Id)\n  user -> do${n}(${n}Id, tenantId) in ${n}s(${n}Id)\n    --[default]--> [done${n} { ${n}Id }]\n}\n`).join('');
+  const tenants = api.lines(api.importInto(style('eda', 'event-sourced', 'microservices'), `actor User\n${sharded}`, 'x'), 'unit Both { services: A, B }', 'tenancy shared by tenantId');
+  const spread = (...lines) => said(api.lines(tenants, ...lines)).filter((m) => m.includes('one tenant'));
+  assert.match(spread()[0], /^The model shards A by AId, B by BId, so/);
+  assert.match(spread('primary A { shard: tenantId }')[0], /^The model shards B by BId, so/);
+  assert.deepEqual(spread('primary Both { shard: tenantId }'), []);
+  assert.match(spread('primary Both { shard: tenantId }', 'primary A { replicas: 1 }')[0], /^The model shards A by AId, so/);
+});
+
+test('#680: with no settings of its own, a unit\'s service gets a line that says so, or it would follow the unit again', () => {
+  const unit = api.group(imported('contexts', { topology: 'microservices' }), 'Fulfilment', ['Payments', 'Shipping'], 'deployment');
+  const none = { target: serviceKey('Payments'), kind: null, shard: null, replicas: 0 };
+  const doc = api.setPrimary(api.lines(unit, 'primary Fulfilment { replicas: 1 }'), none);
+  assert.match(doc.arch, /primary Payments \{ replicas: 0 \}/);
+  assert.deepEqual(view(doc).nodes.filter((n) => n.role === 'db-replica').map((n) => n.label), ['Shipping DB Replica']);
+  assert.doesNotMatch(api.setPrimary(api.setPrimary(unit, { ...none, replicas: 1 }), none).arch, /primary/);
 });
 
 test('FR-011 (B3): the rules read a unit\'s run line for each member without its own', () => {

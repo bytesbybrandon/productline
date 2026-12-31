@@ -232,6 +232,8 @@ declare module "archline-axi" {
     storeKind?: StoreKind | null;
     /** Stores services write to only: the key of its settings, and what the model says about sharding. */
     primary?: string;
+    /** The unit its service is deployed in, whose settings it has without any of its own. */
+    unit?: string;
     shardHint?: string | null;
     /** Whether that hint is the model's @arch.shard or the tenant key. */
     shardHintFrom?: "model" | "tenancy";

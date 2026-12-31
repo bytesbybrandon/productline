@@ -120,7 +120,7 @@ export function DataPanel({ doc, view, onCreateStore, onChangeStore, onRemoveSto
         </p>
         <ul className="space-y-2">
           {primaries.map((n) => {
-            const value = doc.primaries[n.primary!] ?? UNSET;
+            const value = doc.primaries[n.primary!] ?? doc.primaries[n.unit ?? ""] ?? UNSET;
             const change = (v: StoreSettings) => onChangePrimary(n.label, { ...v, target: n.primary! });
             const hasRelay = view.edges.some((e) => e.from === n.id && view.nodes.find((r) => r.id === e.to)?.role === "outbox-relay");
             return (
