@@ -21,6 +21,9 @@ export function scaleFor(zoom: Zoom, drawing: Size, pane: Size): number {
   return Math.max(FIT_MIN, zoom === "width" ? width : height);
 }
 
+/** The height inside the pane's border of 2 × 1 px that shows a whole drawing at the smallest size Fit height gives. */
+export const roomFor = (height: number) => Math.ceil(height * FIT_MIN) + PAD - 2;
+
 const WORDS = { fit: "Fit ", width: "Fit width ", height: "Fit height " };
 export const zoomWords = (zoom: Zoom, scale: number) => `${typeof zoom === "number" ? "" : WORDS[zoom]}${Math.round(scale * 100)}%`;
 

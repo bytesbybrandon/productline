@@ -1,7 +1,7 @@
 // Spec 078 FR-013: the sizes of the drawing.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { limit, scaleFor, wheelAxis, zoomWords } from "../src/lib/model/board-zoom.ts";
+import { limit, roomFor, scaleFor, wheelAxis, zoomWords } from "../src/lib/model/board-zoom.ts";
 
 const pane = { w: 1002, h: 526 };
 test("each size of the drawing in its pane", () => {
@@ -14,6 +14,9 @@ test("each size of the drawing in its pane", () => {
   assert.equal(scaleFor("fit", wide, pane), 0.488);
   assert.equal(scaleFor("fit", { w: 100, h: 100 }, pane), 1.25); // never blown up
   assert.equal(scaleFor("fit", wide, { w: 10, h: 0 }), 0.01); // a pane without a size yet
+});
+test("a pane with the room for a drawing shows all of it at 55%", () => {
+  for (const h of [10, 333, 620, 1450]) assert.equal(scaleFor("height", { w: 5000, h }, { w: 390, h: roomFor(h) + 2 }).toFixed(2), h === 10 ? "0.60" : "0.55");
 });
 test("a chosen size stays between 20% and 300%", () => {
   assert.deepEqual([0.1, 1, 9].map(limit), [0.2, 1, 3]);
