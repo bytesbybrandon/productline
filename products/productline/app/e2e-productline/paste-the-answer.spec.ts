@@ -155,7 +155,7 @@ test("a long answer that is pasted with the keys is never laid out in the box, a
   await page.keyboard.press("Control+v");
   await expect(title(page)).toHaveText("The changed model");
   expect(await page.evaluate(() => (window as unknown as { held: number }).held)).toBe(0);
-  const last = dialog(page).getByRole("list", { name: "The difference" }).locator("li").last();
+  const last = dialog(page).getByRole("group", { name: "The difference" }).locator("li").last();
   const drawn = () => last.locator("code").evaluate((el) => el.checkVisibility({ contentVisibilityAuto: true }));
   expect(await drawn()).toBe(false);
   await last.scrollIntoViewIfNeeded();

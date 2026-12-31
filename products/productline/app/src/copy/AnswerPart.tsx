@@ -144,7 +144,7 @@ function Difference({ rows }: { rows: Row[] }) {
   }
   // In groups, so that the browser can leave out those that are out of sight: a whole new model can have thousands of rows.
   const groups = Array.from({ length: Math.ceil(parts.length / 100) }, (_, i) => parts.slice(i * 100, i * 100 + 100));
-  return <div className="answer-diff">{groups.map((group, i) => <ul key={i} aria-label="The difference" style={{ containIntrinsicHeight: `auto ${group.length * 1.6}em` }}>{group}</ul>)}</div>;
+  return <div role="group" aria-label="The difference" className="answer-diff">{groups.map((group, i) => <ul key={i} style={{ containIntrinsicHeight: `auto ${group.length * 1.6}em` }}>{group}</ul>)}</div>;
 }
 
 function Head({ title, children }: { title: string; children: ReactNode }) {
