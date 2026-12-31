@@ -105,8 +105,8 @@ const groupsOf = (required) => [...required.style.groups, ...required.deploy.uni
 
 /**
  * Why a split design has no store for a primary line's target, else null (spec 015 A9 to A12): nothing records there, or
- * there is no Core Service at all. A group or unit has none when none of its services records; a service in one is told
- * to write that name instead.
+ * there is no Core Service at all. A group or unit has none when none of its services records; a service in a group is
+ * told to write that name instead.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
@@ -119,7 +119,7 @@ const groupsOf = (required) => [...required.style.groups, ...required.deploy.uni
 function noStore(target, groups, { unwritten, core }) {
   if (same(target, 'core') && !core) return NO_CORE;
   const members = groups.find((g) => same(g.label, target))?.services;
-  if (!members && groups.some((g) => g.services.some((s) => same(s, target)))) return null;
+  if (!members && groups.some((g) => g.share === 'store' && g.services.some((s) => same(s, target)))) return null;
   if (!(members ?? [target]).every((name) => unwritten.some((u) => same(u, name)))) return null;
   return members ? `no service of ${target} records events, so it has no store` : `${target} records no events, so it has no store`;
 }
@@ -141,7 +141,8 @@ function primaryProblem(target, { groups, services, unwritten, core, split }) {
   const missing = split && noStore(target, groups, { unwritten, core });
   if (missing) return `${missing}, and this line isn't used`;
   if (same(target, 'core') || groups.some((g) => same(g.label, target))) return null;
-  const inside = groups.find((g) => g.services.some((s) => same(s, target)));
+  // A unit's services keep their own stores (spec 009 B3).
+  const inside = groups.find((g) => g.share === 'store' && g.services.some((s) => same(s, target)));
   if (inside) return `${target} uses the store of ${inside.label}; write primary ${inside.label} instead`;
   return services.some((s) => same(s.label, target)) ? null : `${target} is not a service, group or unit`;
 }
@@ -352,9 +353,9 @@ export default {
        * # Performance & Risk Budget
        * - Tier: P0 (edit loop < 50 ms at 10x)
        * - Complexity: O(St + P · G + S · g) where St = stores, P = primaries, G = groups and units, S = services, g = grouped services
-       * - Cyclomatic Complexity (CC): 9 measured, its callbacks at most 4; target <= 8, over target
-       * - Branch Coverage: 81.8% measured; target >= 90%, below target
-       * - CRAP Score: 9.5 measured; threshold <= 10
+       * - Cyclomatic Complexity (CC): 9 measured (npm run measure), its callbacks at most 6; target <= 8, over target
+       * - Branch Coverage: 91.7% measured (npm run measure, from lcov); target >= 90%
+       * - CRAP Score: 9.0 measured (npm run measure); threshold <= 10
        * - Caching: none
        */
       check: ({ own, required, services, shards, ids }) => {
@@ -367,10 +368,13 @@ export default {
         const written = [...primaries, ...own.stores].filter((s) => elsewhere(s.shard))
           .map((s) => ({ at: s, message: `${s.label ?? s.target ?? 'The store'} is sharded by ${s.shard}, so the data of one tenant is spread over every shard. Shard it by ${t.field}` }));
         // Stores without a line of their own are sharded the way the model says.
-        const chosen = new Set(primaries.filter((p) => p.shard).map((p) => primaryTarget(groups, p.target, ids)));
+        const lines = new Map(primaries.map((p) => [primaryTarget(groups, p.target, ids), p]));
+        const chosen = new Set([...lines].filter(([, p]) => p.shard).map(([key]) => key));
         const annotated = monolith ? [{ name: 'the store', key: '', shards }] : (services || []).map((s) => {
           const gr = groups.find((g) => g.services.some((n) => same(n, s.label)));
-          return { name: gr?.label ?? s.label, key: gr ? `og:${gr.id}` : s.key, shards: s.shards };
+          // A unit's line applies to each of its services without one of its own (spec 009 B3).
+          const own = !gr || (gr.share === 'deployment' && lines.has(s.key));
+          return { name: gr?.share === 'store' ? gr.label : s.label, key: own ? s.key : `og:${gr.id}`, shards: s.shards };
         });
         const names = [...new Set(annotated.filter((a) => !chosen.has(a.key) && a.shards?.some(elsewhere)).map((a) => `${a.name} by ${a.shards.join(' and ')}`))];
         return [...written, ...(names.length ? [{ at: t, message: `The model shards ${names.join(', ')}, so the data of one tenant is spread over every shard. Set shard: ${t.field} on ${monolith ? 'the primary line' : 'their primary lines'}` }] : [])];

@@ -87,16 +87,18 @@ export type Found = { kind: "none" } | { kind: "apart"; why: string } | { kind: 
 function twiceIn(read: { run: Run; model: Model }[]): string[] {
   const seen = new Map<string, { run: Run; first: string }>();
   const twice = new Set<string>();
-  for (const { run, model } of read)
+  for (const { run, model } of read) {
+    const lines = run.text.split("\n");
     for (const x of statementsOf(model)) {
       if (x.nameless) continue;
-      const [key, first] = [`${x.kind} ${x.context} ${x.name}`, run.text.split("\n")[x.from - 1].trim()];
+      const [key, first] = [`${x.kind} ${x.context} ${x.name}`, lines[x.from - 1].trim()];
       const had = seen.get(key);
       // Many blocks begin with the same actor or service.
       const alike = (x.kind === "actor" || x.kind === "service") && had?.first === first;
       if (had && !alike && (had.run !== run || !x.context)) twice.add(x.name || "the system block");
       seen.set(key, { run, first });
     }
+  }
   return [...twice];
 }
 
@@ -106,7 +108,7 @@ function together(read: { run: Run; model: Model }[], mine: Mine, others: number
   if (twice.length) return { kind: "apart", why: `The answer has ${listed(twice)} twice.` };
   const text = read.map((r) => r.run.text).join("\n\n");
   try {
-    const model = parse(text);
+    const model = read[1] ? parse(text) : read[0].model;
     return { kind: isWhole(mine, model) ? "whole" : "piece", text, model, others };
   } catch (e) {
     return { kind: "apart", why: `The blocks of the answer cannot be read together: ${(e as Error).message}` };
@@ -188,12 +190,14 @@ function itemsOf(text: string, m: Model, parse: Parse): Item[] {
   });
   const lines = text.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " ")).split("\n");
   const starts = [...statementsOf(m), ...contexts].sort((a, b) => a.from - b.from);
-  const items = starts.filter((s) => s.kind !== "context").map((s) => {
-    const next = Math.min(lines.length + 1, ...starts.filter((o) => o !== s && o.from >= s.from).map((o) => o.from), ...contexts.filter((c) => c.from <= s.from && s.from <= c.to).map((c) => c.to));
+  const items = starts.flatMap((s, i) => {
+    if (s.kind === "context") return [];
+    // They are in order, so the nearest start is beside it, on the same line or later.
+    const next = Math.min(lines.length + 1, ...[starts[i - 1], starts[i + 1]].filter((o) => o?.from >= s.from).map((o) => o.from), ...contexts.filter((c) => c.from <= s.from && s.from <= c.to).map((c) => c.to));
     if (next <= s.from) throw new Apart(`${s.name || "The system block"}`);
     let to = next - 1;
     while (to > s.from && IDLE.test(lines[to - 1])) to--;
-    return { ...s, to };
+    return [{ ...s, to }];
   });
   return [...contexts, ...items];
 }
@@ -325,24 +329,8 @@ function thingsIn(text: string, m: Model): { kind: Kind; name: string; context: 
   ];
 }
 
-const WORDS: Record<Kind, [string, string]> = {
-  system: ["the system block", ""],
-  context: ["the context", "the contexts"],
-  external: ["the external system", "the external systems"],
-  actor: ["the actor", "the actors"],
-  service: ["the service", "the services"],
-  worker: ["the worker", "the workers"],
-  extension: ["the extension", "the extensions"],
-  boundary: ["the boundary", "the boundaries"],
-  event: ["the event", "the events"],
-  command: ["the command", "the commands"],
-  refusal: ["the refusal", "the refusals"],
-  view: ["the read model", "the read models"],
-  policy: ["the policy", "the policies"],
-  flow: ["the flow", "the flows"],
-  scenario: ["the scenario", "the scenarios"],
-  comment: ["comment line", "comment lines"],
-};
+/** The kinds that are not called by their own name. */
+const CALLED: Partial<Record<Kind, string>> = { system: "system block", external: "external system", view: "read model", comment: "comment line" };
 export const listed = (parts: string[]) => (parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0]);
 
 /**
@@ -364,9 +352,10 @@ export function droppedFrom(before: { text: string; model: Model }, after: { tex
   for (const x of shown) groups.set(`${x.kind} ${x.context}`, [...(groups.get(`${x.kind} ${x.context}`) ?? []), x]);
   const lines = [...groups.values()].map((group) => {
     const [{ kind, context }] = group;
-    const word = WORDS[kind][group.length > 1 ? 1 : 0];
+    const one = CALLED[kind] ?? kind;
+    const word = group.length > 1 ? `${one.replace(/y$/, "ie")}s` : one;
     if (kind === "comment") return `${group.length} ${word}`;
-    return `${`${word} ${listed(group.map((x) => x.name))}`.trim()}${context ? `, from the context ${context}` : ""}`;
+    return `${`the ${word} ${listed(group.map((x) => x.name))}`.trim()}${context ? `, from the context ${context}` : ""}`;
   });
   return { count: shown.length, lines };
 }
