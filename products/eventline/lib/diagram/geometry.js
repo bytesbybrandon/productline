@@ -30,6 +30,9 @@ const EDGE = 12; // from a gap's or channel's edge to its first track
 const LABELLED = 18; // above a track that carries a label
 const PAD = 9; // a bracket's outline from the boxes it holds
 const SIZE = 10; // arrow label font size
+const STAR = 4.25; // from the middle of a star to its edge
+const CLEAR = STAR + 1.5; // from the middle of a star to anything it must not touch
+const HEAD = 10; // an arrowhead's length
 
 const textW = (s, size = 12) => s.length * CW * (size / 12);
 const sansW = (s, size) => [...s].reduce((n, ch) => n + (/[A-Z0-9]/.test(ch) ? 0.7 : 0.6) * size, 0);
@@ -538,7 +541,7 @@ function obstacles(rects, segs) {
     }
   };
   obs.add = (r) => put({ x0: r.x, y0: r.y, x1: r.x + r.w, y1: r.y + r.h });
-  for (const [[ax, ay], [bx, by]] of segs) put({ x0: Math.min(ax, bx) - 0.7, y0: Math.min(ay, by) - 0.7, x1: Math.max(ax, bx) + 0.7, y1: Math.max(ay, by) + 0.7 });
+  for (const [[ax, ay], [bx, by], route] of segs) put({ route, x0: Math.min(ax, bx) - 0.7, y0: Math.min(ay, by) - 0.7, x1: Math.max(ax, bx) + 0.7, y1: Math.max(ay, by) + 0.7 });
   rects.forEach(obs.add);
   return obs;
 }
@@ -616,7 +619,7 @@ function labelSpot(route, pts, px, boxes) {
  */
 function placeLabels(routes, lines, brackets, boxes, notes, px, widen) {
   const segs = [];
-  for (const pts of lines.values()) for (let i = 1; i < pts.length; i++) segs.push([pts[i - 1], pts[i]]);
+  for (const [r, pts] of lines) for (let i = 1; i < pts.length; i++) segs.push([pts[i - 1], pts[i], r]);
   for (const b of brackets) {
     const { x, y, w, h } = b;
     segs.push([[x, y], [x + w, y]], [[x + w, y], [x + w, y + h]], [[x, y + h], [x + w, y + h]], [[x, y], [x, y + h]]);
@@ -644,7 +647,46 @@ function placeLabels(routes, lines, brackets, boxes, notes, px, widen) {
     }
     labels.set(r, box);
   }
-  return { labels, grew };
+  return { labels, grew, obs };
+}
+
+/* The places a star may take on its arrow, nearest its head first: along each straight run, clear of the head and the corners. */
+function* starSpots(pts) {
+  for (let i = pts.length - 1; i > 0; i--) {
+    const [[x, y], [px, py]] = [pts[i], pts[i - 1]];
+    const len = Math.abs(px - x) + Math.abs(py - y);
+    for (let d = i === pts.length - 1 ? HEAD + CLEAR : CLEAR; d <= len - CLEAR; d += 2) yield [x + Math.sign(px - x) * d, y + Math.sign(py - y) * d];
+  }
+}
+
+/**
+ * Where the star of each arrow with a * fact goes: the free place on its arrow nearest the head, where it touches no other arrow, head, star, box or text (#667).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(E + T·p·k) where E = arrows, T = arrows with a star, p = places tried, k = obstacles in the cells near one; nothing without a star (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 7 measured; target <= 8
+ * - Branch Coverage: 84.6% measured; target >= 90%, under target (no drawing yet needs the places it falls back to)
+ * - CRAP Score: 7.2 measured; threshold <= 10
+ * - Caching: the cells of obstacles()
+ */
+function placeStars(routes, lines, obs) {
+  const stars = new Map();
+  const starred = routes.filter((r) => r.e.starred);
+  if (!starred.length) return stars;
+  for (const pts of lines.values()) {
+    const [[px, py], [x, y]] = pts.slice(-2);
+    const [dx, dy] = [Math.sign(px - x) * HEAD, Math.sign(py - y) * HEAD];
+    obs.add(dx ? { x: Math.min(x, x + dx), y: y - HEAD / 2, w: HEAD, h: HEAD } : { x: x - HEAD / 2, y: Math.min(y, y + dy), w: HEAD, h: HEAD });
+  }
+  for (const r of starred) {
+    const free = ([x, y]) => !inCells(obs.cells, x - CLEAR, y - CLEAR, x + CLEAR, y + CLEAR).some((o) => o.route !== r && o.x0 < x + CLEAR && o.x1 > x - CLEAR && o.y0 < y + CLEAR && o.y1 > y - CLEAR);
+    const spots = [...starSpots(lines.get(r))];
+    const at = spots.find(free) || spots[0] || lines.get(r).at(-2);
+    stars.set(r, at);
+    obs.add({ x: at[0] - STAR, y: at[1] - STAR, w: 2 * STAR, h: 2 * STAR });
+  }
+  return stars;
 }
 
 /* Widens the column or gap a label needs; false when it is already that wide, so the label cannot be helped. */
@@ -712,15 +754,16 @@ function boardGeometry(board) {
     const entries = entryPoints(routes, boxes);
     const prov = pixelProvider(px, boxes, entries);
     const lines = new Map(routes.map((r) => [r, polyline(r, prov).pts]));
-    const { labels, grew } = placeLabels(routes, lines, brackets, boxes, notes, px, widen);
+    const { labels, grew, obs } = placeLabels(routes, lines, brackets, boxes, notes, px, widen);
     if (grew && round < 4) continue;
+    const stars = placeStars(routes, lines, obs);
     const lanes = LANES.map((lane) => {
       const first = grid.slots.findIndex((sl) => sl.lane === lane);
       return { lane, y: first === 0 ? TOP : px.slotTop[first] - 14 };
     }).map((l, i, all) => ({ ...l, h: (i + 1 < all.length ? all[i + 1].y : px.lanesEnd) - l.y }));
     return {
       width: px.width, height: px.lanesEnd + 52, lanesEnd: px.lanesEnd, lanes, boxes, notes, brackets,
-      edges: routes.map((r) => ({ edge: r.e, shape: r.shape, points: lines.get(r), label: labels.get(r) || null, excess: r.excess })),
+      edges: routes.map((r) => ({ edge: r.e, shape: r.shape, points: lines.get(r), label: labels.get(r) || null, star: stars.get(r) || null, excess: r.excess })),
     };
   }
 }

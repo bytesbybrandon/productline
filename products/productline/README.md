@@ -32,7 +32,6 @@ That script loads the Room, the example as blocks on a canvas, when its place is
 That build fails when an engine refuses the example, no longer draws a name that a page marks, or reads the docs' examples in another way than the page says.
 productline's build opens a project from this store and shows its Model: the text beside its drawing.
 A model with several contexts and more than 60 names opens on a card for each context, and is then drawn one context at a time.
-A model above 8,000 lines or 400 kB can stop the page for many seconds, so the app first shows its size, with buttons to download it, to open it anyway and, when it is saved here, to delete it; the next visit asks again.
 Under the text, eventline's checks say what they find and how to fix it, and each finding leads to its lines and its box.
 Once Architecture or Screens is added, a switch shows one side at a time, and the address keeps it as `&side=model`, `&side=architecture` or `&side=screens`.
 A chosen set of checks other than Event Modeling, which every model starts with, stands there too, as `&p=`.

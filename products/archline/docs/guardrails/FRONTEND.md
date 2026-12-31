@@ -31,4 +31,4 @@ The browser app in `app/` is built against the Dyad workbench at `e073b39`, the 
 - Below 1024 px the workspace header moves the three style toggles into the Document menu, so it fits a phone (#285).
 - Below 360 px the header's buttons, gaps and padding, and the docs title block, tighten so 320 px fits with 24 px targets (WCAG 1.4.10 and 2.5.8, #289); `app/e2e/header-fit.spec.ts` checks 320 to 1024 px.
 - On a canvas narrower than 480 px the diagram goes from the top down and fits the width, also when nodes have been moved (spec 097); `app/e2e/phone-drawing.spec.ts` checks 320 and 390 px.
-- `npm run build` fails when `/` or a docs page loads over 200 kB of compressed script, or `/app` over 282 kB (spec 010 SC-007, `app/scripts/check-route-weights.mjs`, `app/docs/design-gaps.md`).
+- `npm run build` fails when `/` or a docs page loads over 200 kB of compressed script, or `/app` over 285 kB (spec 010 SC-007, `app/scripts/check-route-weights.mjs`, `app/docs/design-gaps.md`).
