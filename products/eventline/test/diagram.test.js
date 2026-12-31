@@ -520,7 +520,8 @@ test('decides: an edge runs from each event box a command reads, one per event, 
   assert.ok(decide(b, 'cart-opened', 'addItem'));
   assert.equal(decide(b, 'cart-opened', 'addItem').label, '');
   assert.equal(b.edges.filter((e) => e.kind === 'decides' && e.from === 'evt:item-added' && e.to === 'cmd:addItem').length, 1);
-  assert.equal(decide(b, 'item-added', 'addItem').label, '*, window 1h, as recent; *, as again');
+  assert.equal(decide(b, 'item-added', 'addItem').label, 'window 1h, as recent; as again'); // the star stands at the head (#667)
+  assert.equal(decide(b, 'item-added', 'addItem').starred, '*, window 1h, as recent; *, as again');
   assert.ok(decide(b, 'item-added', 'closeCart'));
   assert.equal(decide(b, 'stock-reserved', 'addItem'), undefined);
 });
@@ -546,7 +547,7 @@ test('decides: the examples draw what their commands decide from', () => {
   assert.ok(!byId(tw, 'cmd:deleteTweet').checks.some((c) => c.startsWith('tweet-created')));
   const rl = buildBoard(load('rate-limiter.dsl'));
   assert.ok(decide(rl, 'user-auth-succeeded', 'makeRequest'));
-  assert.equal(decide(rl, 'request-logged', 'makeRequest').label, '*, window currentMinute');
+  assert.equal(decide(rl, 'request-logged', 'makeRequest').starred, '*, window currentMinute');
 });
 
 test('decides: edges survive showUnused: false', () => {
@@ -558,7 +559,8 @@ test('decides svg: dotted, routed by column, with a legend entry only when prese
   const seg = (from, to) => svg.match(new RegExp(`<g class="ed" data-from="(?:rep:\\d+:)?evt:${from}" data-to="cmd:${to}">(.*?)</g>`))[1];
   assert.match(seg('cart-opened', 'addItem'), /stroke-dasharray="1\.5 3"/);
   assert.match(seg('item-added', 'closeCart'), /stroke-dasharray="1\.5 3"/);
-  assert.match(seg('item-added', 'addItem'), /\*, window 1h, as recent; \*, as again/);
+  assert.match(seg('item-added', 'addItem'), />window 1h, as recent; as again<\/text><path class="star"/);
+  assert.doesNotMatch(seg('cart-opened', 'addItem'), /class="star"/);
   // closeCart sits right of addItem, so item-added's arrow runs forward in straight runs around the boxes between (#102)
   assert.match(seg('item-added', 'closeCart'), /d="M[\d.]+ [\d.]+ H[\d.]+ V[\d.]+ H[\d.]+"/);
   // addItem's own event hangs under it: a return arrow of straight runs up the right side
@@ -573,6 +575,58 @@ test('decides svg: dotted, routed by column, with a legend entry only when prese
   assert.ok(w(svg) > 0 && legendEnd > 0);
   const x = +svg.slice(0, legendEnd).match(/<text x="([\d.]+)"[^>]*>$/)[1];
   assert.ok(w(svg) >= x + 200, 'the svg is wide enough for the second legend entry');
+});
+
+/* The issue's model: two arrows run into each side of answer, and askRoom shares its line with a solid arrow. */
+const ROOMS = [
+  'guest -> askRoom(roomId)',
+  '  on [room-asked*(roomId), room-given*(roomId), room-refused*(roomId)]',
+  '  --[default]--> [room-asked { roomId }]',
+  'readmodel OpenRequests() = [room-asked, room-given, room-refused] => { roomId }',
+  'desk -> answer(roomId)',
+  '  on [room-asked*(roomId), room-given*(roomId), room-refused*(roomId)]',
+  '  --[if free]--> [room-given { roomId }]',
+  '  --[else]--> [room-refused { roomId }]',
+].join('\n');
+
+test('decides svg: a star stands on its own arrow and touches no other star, arrow, head or box (#667)', () => {
+  const { boardGeometry } = require('../lib/diagram/geometry');
+  const models = [parse(ROOMS), parse(CART), ...fs.readdirSync(path.join(__dirname, '..', 'examples')).filter((f) => f.endsWith('.dsl')).map(load)];
+  let seen = 0;
+  for (const model of models) {
+    const geo = boardGeometry(buildBoard(model));
+    const starred = geo.edges.filter((e) => e.star);
+    assert.equal(starred.length, geo.edges.filter((e) => e.edge.starred).length);
+    seen += starred.length;
+    for (const e of starred) {
+      const [x, y] = e.star;
+      const hits = (x0, y0, x1, y1, by = 4.25) => Math.min(x0, x1) < x + by && Math.max(x0, x1) > x - by && Math.min(y0, y1) < y + by && Math.max(y0, y1) > y - by;
+      const runs = (o) => o.points.slice(1).map((p, i) => [...o.points[i], ...p]);
+      assert.ok(runs(e).some(([x0, y0, x1, y1]) => hits(x0, y0, x1, y1, 0.01)), 'on its arrow');
+      for (const b of geo.boxes.values()) assert.ok(!hits(b.x, b.y, b.x + b.w, b.y + b.h), 'a box');
+      for (const o of geo.edges) {
+        const [tx, ty] = o.points.at(-1);
+        assert.ok(!hits(tx - 5, ty - 5, tx + 5, ty + 5), 'a head');
+        if (o === e) continue;
+        assert.ok(!runs(o).some((r) => hits(...r)), `${o.edge.from} to ${o.edge.to}`);
+        if (o.star) assert.ok(!hits(...o.star, ...o.star, 8.5), 'a star');
+      }
+    }
+  }
+  assert.ok(seen > 15, `${seen} stars`);
+});
+
+test('decides svg: the legend explains the star only when there is one, and never widens the drawing for it (#667)', () => {
+  const svg = (text) => render(parse(text), 'eventmodel', 'svg', 'light');
+  const size = (text) => svg(text).match(/viewBox="0 0 (\d+) (\d+)"/).slice(1).map(Number);
+  const plain = ROOMS.replace(/\*/g, '');
+  assert.match(svg(ROOMS), />\* = every matching event, perhaps none<\/text>/);
+  assert.doesNotMatch(svg(plain), /every matching event|class="star"/);
+  assert.deepEqual(size(ROOMS), [size(plain)[0], size(plain)[1] + 20], 'the line has a row of its own here');
+});
+
+test('decides exports: Mermaid and DOT, which have no star at the head, keep it in the label (#667)', () => {
+  for (const format of ['mermaid', 'dot']) assert.match(render(parse(CART), 'eventmodel', format), /\*, window 1h, as recent; \*, as again/);
 });
 
 test('decides svg: the description counts the new links', () => {
