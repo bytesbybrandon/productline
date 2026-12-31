@@ -61,6 +61,8 @@ test("a piece never replaces the model: a context goes over its own, a new comma
   await open(page);
   await answer(page, reply(NOTICES));
   await expect(title(page)).toHaveText("Only the context Notices");
+  await expect(dialog(page)).toContainText("What the checks would then say about the whole model");
+  await expect(dialog(page)).not.toContainText("the old one stays too");
   await expect(dialog(page).getByRole("listitem").first()).toHaveText("the command dropNotice, from the context Notices");
   await press(page, "Take it into Notices");
   await expect(modelText(page)).toHaveValue(mine.slice(0, mine.indexOf("context Notices")) + NOTICES + "\n");
@@ -76,6 +78,7 @@ test("a piece never replaces the model: a context goes over its own, a new comma
   await expect(dialog(page)).toContainText("New: Held. It goes to the end, because the app cannot tell where it belongs.");
   await expect(dialog(page)).toContainText("the old one stays too");
   await expect(dialog(page)).not.toContainText("This would remove");
+  await expect(dialog(page)).toContainText("lines are added and none removed; no command, read model or context is lost.");
   await press(page, "Take it");
   await expect(modelText(page)).toHaveValue(/holdIt[\s\S]*dropNotice[\s\S]*readmodel Held\(day\).*\n$/);
 });

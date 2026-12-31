@@ -96,7 +96,7 @@ function Checks({ found, whole }: { found: Result["found"]; whole: boolean }) {
   const { fresh, gone, same } = found;
   return (
     <section className="space-y-1.5">
-      <h3 className="font-semibold">{whole ? "What the checks say" : "What the checks say of the whole model then"}</h3>
+      <h3 className="font-semibold">{whole ? "What the checks say" : "What the checks would then say about the whole model"}</h3>
       {fresh.length + gone.length + same.length === 0 ? (
         <p>No findings.</p>
       ) : (

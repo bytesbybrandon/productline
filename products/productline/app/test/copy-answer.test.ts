@@ -72,7 +72,7 @@ test("a shortened model: everything that is dropped is named, contexts first", (
       "the command sendInvoiceEmail, from the context Notifications",
       "the refusal ALREADY_PAID of recordPayment, from the context Billing",
       "the event invoice-email-sent, from the context Notifications",
-      "the policy invoice-opened, from the context Notifications",
+      "the policy on invoice-opened, from the context Notifications",
       "1 comment line",
     ],
   });
@@ -119,6 +119,7 @@ test("a statement goes where its name or its boundary is, else to the end", () =
   // Nothing says where these belong.
   const end = putIn(billing, `readmodel Totals(day) = [invoice-paid*(day)] => { day }\ncontext New {\n}`, parse);
   assert.deepEqual(end.added, [{ name: "New", context: "" }, { name: "Totals", context: "" }]);
+  assert.deepEqual(putIn(billing, "on invoice-paid -> mailer -> sendReceipt(invoiceId)", parse).added, [{ name: "the policy on invoice-paid", context: "" }]);
   assert.ok(end.text.trimEnd().endsWith("=> { day }"));
   assert.ok(putIn("actor A\n", "system S {\n}", parse).text.startsWith("system S {"));
   // The same name in two contexts, and nothing that tells them apart.

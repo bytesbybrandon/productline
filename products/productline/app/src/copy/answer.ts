@@ -126,7 +126,7 @@ interface Item {
   to: number;
   boundary?: string;
 }
-const policyName = (p: Model["policies"][number]) => p.name || p.trigger.event || p.trigger.schedule || `from ${p.from.map((f) => f.name).join(", ")}`;
+const policyName = (p: Model["policies"][number]) => p.name || (p.trigger.event && `on ${p.trigger.event}`) || p.trigger.schedule || `from ${p.from.map((f) => f.name).join(", ")}`;
 
 /** Each statement but the contexts, with the line it starts on. */
 function statementsOf(m: Model): Omit<Item, "to">[] {
@@ -259,7 +259,7 @@ export function putIn(mine: string, piece: string, parse: Parse): Put {
     const moved = movedTo(indent, cut(item));
     const apart = item.kind === "system" ? [...moved, ""] : ["", ...moved];
     edits.push({ from, to, lines: fresh ? apart : moved });
-    if (fresh) over.added.push({ name: item.name || "The system block", context });
+    if (fresh) over.added.push({ name: item.kind === "policy" ? `the policy ${item.name}` : item.name || "The system block", context });
   }
   return { ...over, text: edited(over.text, edits) };
 }
