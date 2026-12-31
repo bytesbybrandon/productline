@@ -128,17 +128,33 @@ for (const width of [1280, 390]) test(`at ${width} px the skip link goes to the 
   await expect(page.locator("#model :focus")).toHaveCount(1);
 });
 
-test("on a phone Tab goes through the drawing before the text that stands below it (#607)", async ({ page, browserName }) => {
-  test.skip(browserName !== "chromium", "only Chromium has reading-flow; the others keep the order of the page");
-  await page.setViewportSize({ width: 390, height: 844 });
+for (const [name, first] of [["Model", ".mp-drawing"], ["Screens", "#stage"]] as const) {
+  test(`on a phone Tab goes through the ${name} side's own part before the text that stands below it (#607)`, async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "only Chromium has reading-flow; the others keep the order of the page");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await threeSides(page);
+    await side(page, name).click();
+    await expect(page.locator(first)).toBeVisible();
+    expect((await page.locator(first).boundingBox())!.y).toBeLessThan((await page.locator("#model").boundingBox())!.y);
+    await page.getByRole("banner").getByRole("button").last().focus();
+    const inPart = () => page.evaluate((first) => ["#model", first].find((part) => document.activeElement!.closest(part)), first);
+    for (let i = 0; i < 20 && !(await inPart()); i++) await page.keyboard.press("Tab");
+    expect(await inPart()).toBe(first);
+    for (let i = 0; i < 90 && (await inPart()) !== "#model"; i++) await page.keyboard.press("Tab");
+    expect(await inPart()).toBe("#model");
+  });
+}
+
+test("the text keeps the focus of the skip link while the person is in another window (#607)", async ({ page }) => {
   await open(page);
-  expect((await page.locator(".mp-drawing").boundingBox())!.y).toBeLessThan((await page.locator("#model").boundingBox())!.y);
-  await page.getByRole("banner").getByRole("button").last().focus();
-  const inPart = () => page.evaluate(() => ["#model", ".mp-drawing"].find((part) => document.activeElement!.closest(part)));
-  for (let i = 0; i < 20 && !(await inPart()); i++) await page.keyboard.press("Tab");
-  expect(await inPart()).toBe(".mp-drawing");
-  for (let i = 0; i < 60 && (await inPart()) === ".mp-drawing"; i++) await page.keyboard.press("Tab");
-  expect(await inPart()).toBe("#model");
+  await page.getByRole("link", { name: "Skip to the model" }).press("Enter");
+  const text = page.locator("#model");
+  // What the browser sends to the part when the window loses the focus: the part stays the page's active element.
+  await text.dispatchEvent("blur");
+  await expect(text).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(text.locator(":focus")).toHaveCount(1);
+  await expect(text).not.toHaveAttribute("tabindex");
 });
 
 test("the switch shows the Model or archline's workspace, with the same text and choices", async ({ page }) => {

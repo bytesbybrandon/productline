@@ -312,7 +312,7 @@ function Stage({ s, full, onFull }: { s: Screens; full: boolean; onFull: SidePro
   const only = s.only?.screens;
   const overview = !playing && s.where.overview;
   return (
-    <section className="stage" id="stage" tabIndex={-1} aria-label="Screens" data-stacks="899" onClick={s.name.onClick}>
+    <section className="stage" id="stage" aria-label="Screens" data-stacks="899" onClick={s.name.onClick}>
       {overview || (some && (
         <>
           <StageTop shown={shown} only={only} open={s.open} page={s.page} ui={ui} size={size} full={full} playing={playing} onShow={show} onPage={() => s.setPage(true)} onSize={(size) => go({ size })} onFull={() => onFull(true)} />
