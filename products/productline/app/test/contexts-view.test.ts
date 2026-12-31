@@ -102,8 +102,8 @@ test("names that start with the letters come first, eight at most", () => {
   assert.deepEqual(matches(["a"], "z"), []);
 });
 
-test("names are completion's, with the workers and policies, each once", () => {
-  assert.deepEqual(namesOf(model, [{ label: "a" }, { label: "mail" }]), ["a", "mail", "Watch", "guard"]);
+test("names are completion's, with the workers, the policies and the senders, each once", () => {
+  assert.deepEqual(namesOf(model, [{ label: "a" }, { label: "mail" }]), ["a", "mail", "Watch", "guard", "U"]);
 });
 
 test("the place of each name is a box or a group the engine draws there", () => {

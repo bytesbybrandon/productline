@@ -246,7 +246,7 @@ test("two tabs: what one does the other follows and says, and a tab's own change
   // Ticks from both are kept.
   await page.getByRole("checkbox", { name: needs[0].text }).check();
   await other.getByRole("checkbox", { name: needs[1].text }).check();
-  expect((await attempt(page)).covered).toEqual([needs[0].id, needs[1].id]);
+  await expect.poll(async () => (await attempt(page)).covered).toEqual([needs[0].id, needs[1].id]);
   await expect(toasts(other)).toHaveCount(0);
 });
 
