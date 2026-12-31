@@ -1,51 +1,16 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "1a3d57eb5b471ef18117ae7f91ca4970f9f92bbe86190d159811dbf3b9e1f499",
-  "source_fingerprint": "5b04748dc16f0f57999103b3e910167ca97c41fd737386a6a7f58e2834a19411",
-  "checkpoint_hash": "2bd01e47f8fab1ac7fba595d3dfc6681db0f76cd1147e16100333fe0de6b78d8",
+  "plan_hash": "ad7e22e46dec01768806d5f397f5ec57da1ff1e733d9d9bd7790807adbb08846",
+  "source_fingerprint": "018ecbce654070cc81b2c3dad458cf624c91cb7ea5240357c0bd4d6abe3c6369",
+  "checkpoint_hash": "6a665727c49ee27499c6560a1b358ae57abff1982fa3a2a4b5a0c036e23ca3b1",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/eventline/EVENTLINE-AXI.md",
+      "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
       "status": "completed",
-      "output_hash": "6445dcd17fcee819cdd17728369089302fa6566a110d1133558fcef3f0d39326"
-    },
-    {
-      "id": "OP-002",
-      "type": "edit",
-      "path": "products/eventline/PERFORMANCE-STANDARDS.md",
-      "status": "completed",
-      "output_hash": "48c3b9dfe7d45227f85c088178eb8f391f9e2268aa17cf7852af388fece8ee54"
-    },
-    {
-      "id": "OP-003",
-      "type": "edit",
-      "path": "products/eventline/docs/ARCHITECTURE.md",
-      "status": "completed",
-      "output_hash": "2a3a5b118ccfe8e2613c71a7ef8b4ad8684aad8a3f6567b537567bef587e0693"
-    },
-    {
-      "id": "OP-004",
-      "type": "edit",
-      "path": "products/eventline/docs/EVENT-MODELING.md",
-      "status": "completed",
-      "output_hash": "238fb99b221622d92c04209926e21d5bbc89e403c78471e5ae827019a165eb1f"
-    },
-    {
-      "id": "OP-005",
-      "type": "edit",
-      "path": "products/eventline/docs/LANGUAGE.md",
-      "status": "completed",
-      "output_hash": "d3b3d7086df70860358f9ae43ab035c483d73dcf5750034effb5d7971974a74d"
-    },
-    {
-      "id": "OP-006",
-      "type": "edit",
-      "path": "products/eventline/site/index.html",
-      "status": "completed",
-      "output_hash": "98773d5b2ea3228b68e78cc30c6f91c42f778c6795b743e13bdb46ceffb02e47"
+      "output_hash": "570b654e03e3233f20cc9bd482a5f9d8d7a9f14e07136acb2b8e3ceb36e0a5f3"
     }
   ]
 }
