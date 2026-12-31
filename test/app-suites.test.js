@@ -22,7 +22,7 @@ test('a change to one app runs only its suite', () => {
   assert.deepEqual(suites(`${APP}src/components/frontline/ModelsMenu.tsx`, `${APP}e2e-frontline/budget.spec.ts`, 'README.md'), ['frontline']);
   assert.deepEqual(suites(`${APP}src/components/frontline/Board.tsx`), ['productline', 'frontline'], 'a part that Screens shows');
   assert.deepEqual(suites(`${APP}src/pages/Project.tsx`, `${APP}src/pages/Frontline.tsx`), ['productline', 'frontline']);
-  assert.equal(jobsFor([`${APP}src/pages/Landing.tsx`]).length, 3, 'every shard of the suite');
+  assert.equal(jobsFor([`${APP}src/pages/Landing.tsx`]).length, 4, 'every shard of the suite, and the other engines');
   assert.deepEqual(jobsFor([`${APP}src/pages/Project.tsx`]).map((job) => job.name), ['productline-1', 'productline-2', 'productline-3', 'productline-firefox-webkit']);
 });
 

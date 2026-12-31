@@ -7,7 +7,6 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SkipLink } from "@/components/SkipLink";
 import { AppToaster } from "@/components/AppToaster";
-import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppHeader } from "@/components/archline/AppHeader";
 import { ArchPanel, type ArchFrame } from "@/components/archline/ArchPanel";
@@ -29,6 +28,7 @@ import { useAnimatePreference } from "@/hooks/use-animate-preference";
 import { useEngine } from "@/hooks/use-engine";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useTraced, type ChosenName } from "@/hooks/use-traced";
+import { behind, useWorkspaceSays } from "@/hooks/use-workspace-says";
 import {
   changeTitle,
   styleLabel,
@@ -52,6 +52,7 @@ import {
 } from "@/lib/archline";
 import type { Notice } from "@/lib/notice";
 import { inShort } from "@/lib/in-short";
+import { keepFocus } from "@/lib/keep-focus";
 import { reportError } from "@/lib/report-error";
 import { trafficOf } from "@/lib/traffic";
 
@@ -127,12 +128,12 @@ export interface DocumentController {
   shareLinkFor?: (doc: ArchDocument) => { url: string; limit: number };
 }
 
-/** Says that the drawing shows an older text, and why (spec 091 FR-002). */
+/** Says that the drawing shows an older text, and why (spec 091 FR-002). Nobody hears it while typing; the live region says it once the text rests (#496). */
 const Behind = ({ text, problem }: { text: "architecture" | "model"; problem?: string | null }) =>
   problem && (
     <div className="px-4 pt-3">
-      <p role="status" className="rounded-xl border border-primary/30 bg-accent/50 px-3 py-2 text-sm text-accent-foreground" data-testid={text === "model" ? "model-refused" : "arch-refused"}>
-        Behind the {text} text: the diagram shows the last text without an error.
+      <p className="rounded-xl border border-primary/30 bg-accent/50 px-3 py-2 text-sm text-accent-foreground" data-testid={text === "model" ? "model-refused" : "arch-refused"}>
+        {behind(text)}
         <span className="mt-1 block font-mono text-xs">{inShort(problem)}</span>
       </p>
     </div>
@@ -219,10 +220,7 @@ function useShownLine(asked: number | null | undefined, onSelected: (() => void)
  */
 const WorkspaceBody = ({ useDocument, modelPanel, documentActions, onCopyForAi, homeLabel, wordmark, canvasNotice, underHeader, projectBar, chosen, archFrame, leftOpens, onLeft, opensOn, selectsLine, onSelected, underCanvas, part, overview }: WorkspaceProps) => {
   const engine = useEngine();
-  const [announcement, setAnnouncement] = useState("");
-  const announce = useCallback((message: string) => setAnnouncement(message), []);
   const onNotice = useCallback((n: Notice) => {
-    setAnnouncement(n.message);
     if (n.tone === "error") toast.error(n.message, { duration: 10000 });
     else toast(n.message);
   }, []);
@@ -267,6 +265,8 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, onCopyForAi, 
 
   const { selectedRef, tracedIds, reveal, clearRef, traceRef, pressRefs } = useTraced(drawn, selectedNodeId, setSelectedNodeId, selectedWorkflow, chosen);
 
+  const { announcement, announce, press, hush, letGo, modelTyped, archRests } = useWorkspaceSays({ model, archProblem, drawn, selectedNodeId, selectedRef, lit: tracedIds.size });
+
   const entry = view.timeline.find((t) => t.id === selectedEntry);
   // What the entry added or changed that is still in the diagram.
   const addedIds = useMemo(() => {
@@ -282,6 +282,15 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, onCopyForAi, 
     setSelectedWorkflow(null);
   }, [clearRef]);
 
+  // Its button, the banner and the box's details go away with the selection.
+  const putAway = useCallback(
+    () => {
+      hush();
+      keepFocus(clearSelection, `[data-listed="${CSS.escape(selectedNodeId ?? "")}"]`, "#diagram-region");
+    },
+    [hush, clearSelection, selectedNodeId],
+  );
+
   // Saves a change. One that added something is highlighted, unless the user is tracing something else.
   const commit = (next: ArchDocument, whole = false) => {
     save(next, whole);
@@ -291,7 +300,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, onCopyForAi, 
     setSelectedEntry(highlight ? latest.id : null);
   };
 
-  const replaceDocument = (next: ArchDocument, message: string) => {
+  const replaceDocument = (next: ArchDocument, message = "") => {
     commit(next, true);
     clearSelection();
     setFitSignal((s) => s + 1);
@@ -375,15 +384,19 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, onCopyForAi, 
       onConfirm: () => replaceDocument(archline.initialState(), "Reset to the baseline."),
     });
 
+  const typeModel = (text: string) => {
+    modelTyped(text);
+    model!.type(text);
+  };
   // An example or a file takes the place of the model's text (spec 091 FR-008).
   const loadModel = (text: string, name: string) => {
     const r = importEventline(text, name);
     const load = (make: (imported: ImportedDraft) => Result<ArchDocument>) => () => {
       // A text with an error goes in the box, where its line is named.
-      if (!r.ok) return model!.type(text);
+      if (!r.ok) return typeModel(text);
       const next = make(r.value);
       if (!next.ok) return toast.error(next.error.message);
-      replaceDocument(next.value, `Loaded the eventline model ${name}.`);
+      replaceDocument(next.value);
       toast.success(`Loaded ${name}`);
       if (window.innerWidth < 1024) setLeftOpen(false);
     };
@@ -417,7 +430,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, onCopyForAi, 
       description: `Opening ${file.name} replaces the current model, architecture text and positions. You can undo this.`,
       confirmLabel: "Open",
       onConfirm: () => {
-        replaceDocument(r.value, `Opened ${file.name}.`);
+        replaceDocument(r.value);
         toast.success(`Opened ${file.name}`);
       },
     });
@@ -440,14 +453,16 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, onCopyForAi, 
     try {
       await navigator.clipboard.writeText(url);
       toast.success("Share link copied");
-      announce("Share link copied to the clipboard.");
     } catch (error) {
       reportError(error, "the share link couldn't be copied");
       setShare({ kind: "manual-copy", url });
     }
   };
 
-  const moveNode = (id: string, p: Point) => commit(movePosition(doc, id, p));
+  const moveNode = (id: string, p: Point) => {
+    hush();
+    commit(movePosition(doc, id, p));
+  };
 
   const autoLayout = () => {
     if (Object.keys(doc.positions).length) commit(clearPositions(doc));
@@ -465,6 +480,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, onCopyForAi, 
 
   // A press on a part also chooses a name it stands for (spec 091 FR-014), so pressing it again goes to the next name.
   const pressNode = (id: string) => {
+    press();
     if (!pressRefs(id)) return selectNode(id === selectedNodeId ? null : id);
     selectNode(id);
     setSelectedEntry(null);
@@ -472,6 +488,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, onCopyForAi, 
   };
 
   const selectRef = (ref: string | null) => {
+    press();
     traceRef(ref);
     setSelectedWorkflow(null);
     if (ref) setSelectedEntry(null);
@@ -490,8 +507,10 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, onCopyForAi, 
   };
 
   const toggleFocus = useCallback(() => {
-    setFocus((f) => !f);
-    setFitSignal((s) => s + 1);
+    keepFocus(() => {
+      setFocus((f) => !f);
+      setFitSignal((s) => s + 1);
+    }, '[aria-label="Focus mode (presentation)"]', '[aria-label="Document menu"]');
   }, []);
 
   // The time the diagram follows the text is measured in productline's build from this mark (spec 071 SC-001, research R8).
@@ -510,12 +529,12 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, onCopyForAi, 
       }
       if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector("[role=dialog],[role=alertdialog],[role=menu]")) {
         if (focus) toggleFocus();
-        else clearSelection();
+        else putAway();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [undo, redo, focus, toggleFocus, clearSelection]);
+  }, [undo, redo, focus, toggleFocus, putAway]);
 
   const highlight = entry
     ? {
@@ -588,7 +607,8 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, onCopyForAi, 
       )}
 
       <main className="relative flex min-h-0 flex-1">
-        <SideDrawer side="left" label="Model and design" open={leftOpen && !focus} onClose={() => turnLeft(false)}>
+        <h1 className="sr-only">Architecture</h1>
+        <SideDrawer side="left" label="Model and design" open={leftOpen && !focus} onClose={() => keepFocus(() => turnLeft(false), '[aria-label="Show design panel"]')}>
           <Tabs value={leftTab} onValueChange={setLeftTab} orientation={tabsDirection} className="flex min-h-0 flex-1 flex-col md:flex-row">
             <TabsList className="ml-4 mr-12 mt-3 flex h-auto shrink-0 justify-between rounded-none border-b bg-transparent p-0 md:m-0 md:w-tab-bar md:flex-col md:justify-start md:gap-2 md:overflow-y-auto md:[scrollbar-width:none] md:border-b-0 md:border-r md:px-1 md:py-3">
               {LEFT_TABS.map(({ value, label, icon: Icon }) => (
@@ -601,7 +621,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, onCopyForAi, 
             {/* Under the close button while the panel has one. */}
             <div className="min-h-0 min-w-0 flex-1 overflow-y-auto md:max-lg:mt-10">
               <TabsContent value="model" className={FILL_TAB}>
-                {modelPanel ?? (model && <ImportPanel {...model} current={doc.draft?.source ?? null} onLoad={loadModel} onCopyForAi={onCopyForAi} />)}
+                {modelPanel ?? (model && <ImportPanel {...model} type={typeModel} current={doc.draft?.source ?? null} onLoad={loadModel} onCopyForAi={onCopyForAi} />)}
               </TabsContent>
               <TabsContent value="load" className="mt-0 p-4">
                 <Whole part={part} />
@@ -656,6 +676,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, onCopyForAi, 
                     typeArch(text);
                   }}
                   onLeave={leaveArch}
+                  onRest={archRests}
                   selectsLine={shown.line}
                   onSelected={shown.done}
                 />
@@ -715,7 +736,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, onCopyForAi, 
               selectedRef={selectedRef}
               highlight={highlight}
               onSelectRef={selectRef}
-              onClearHighlight={clearSelection}
+              onClearHighlight={putAway}
               addedGroups={addedGroups}
             />
           )}
@@ -750,12 +771,13 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, onCopyForAi, 
               reveal={reveal}
               onSelectNode={pressNode}
               onMoveNode={moveNode}
+              onLetGo={letGo}
             />
           </div>
           <div hidden={focus}>{underCanvas}</div>
         </section>
 
-        <SideDrawer side="right" label="Trace, timeline and metrics" open={rightOpen && !focus} onClose={() => setRightOpen(false)}>
+        <SideDrawer side="right" label="Trace, timeline and metrics" open={rightOpen && !focus} onClose={() => keepFocus(() => setRightOpen(false), '[aria-label="Show trace panel"]')}>
           <Tabs value={rightTab} onValueChange={setRightTab} className="flex min-h-0 flex-1 flex-col">
             <TabsList className="mx-4 mt-3 grid h-10 grid-cols-3 rounded-xl lg:mr-4 mr-12">
               <TabsTrigger value="trace" className="rounded-lg">Trace</TabsTrigger>
@@ -772,7 +794,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, onCopyForAi, 
                   addedIds={addedIds}
                   onSelectNode={(id) => pressNode(id ?? selectedNodeId!)}
                   onSelectRef={selectRef}
-                  onClear={clearSelection}
+                  onClear={putAway}
                   onSelectLine={shown.show}
                   linked={!archProblem}
                 />
@@ -824,7 +846,6 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, onCopyForAi, 
  */
 export const Workspace = ({ ownMessages = true, ...props }: WorkspaceProps & { /** Off for a page that shows the messages itself. */ ownMessages?: boolean }) => (
   <TooltipProvider>
-    <Toaster />
     {ownMessages && <AppToaster />}
     <WorkspaceBody {...props} />
   </TooltipProvider>

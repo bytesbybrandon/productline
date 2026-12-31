@@ -31,7 +31,7 @@ const screensIn = (shown: Result | null, only?: Set<string>) => (shown?.drawn ??
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(s) per render where s = screens
- * - Cyclomatic Complexity (CC): 8 measured by ESLint's complexity rule, its tab callback 4; target <= 15
+ * - Cyclomatic Complexity (CC): 8 measured by ESLint's complexity rule, its tab callback 5; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
  * - CRAP Score: 8.0 at full coverage; threshold <= 25
  * - Caching: none
@@ -44,6 +44,13 @@ export function StageTop({ shown, only, open, page, ui, size, full, playing, onS
     const row = tabs.current, tab = row?.querySelector<HTMLElement>("[aria-pressed=true]");
     if (row && tab) row.scrollLeft = tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
   }, [open, page, playing]);
+  // The way out of full screen went with it, so the focus goes to the way in.
+  const fill = useRef<HTMLButtonElement>(null);
+  const was = useRef(full);
+  useEffect(() => {
+    if (was.current && !full && document.activeElement === document.body) fill.current!.focus({ preventScroll: true });
+    was.current = full;
+  }, [full]);
   return (
           <div className="stage__top" inert={full}>
             {!playing && <div className="tabs" ref={tabs} onFocus={(e) => { if (e.target.matches(":focus-visible")) e.target.scrollIntoView({ block: "nearest", inline: "center" }); }}>
@@ -53,7 +60,7 @@ export function StageTop({ shown, only, open, page, ui, size, full, playing, onS
                 return (
                   <button type="button" key={idOf(shown.drawn, s)} aria-pressed={!page && open === s} onClick={() => onShow(idOf(shown.drawn, s))}>
                     {s.name}
-                    {n > 0 && <sup>{n}<span className="sr"> gaps</span></sup>}
+                    {n > 0 && <><sup aria-hidden="true">{n}</sup><span className="sr"> {n} {n === 1 ? "gap" : "gaps"}</span></>}
                   </button>
                 );
               })}
@@ -61,7 +68,7 @@ export function StageTop({ shown, only, open, page, ui, size, full, playing, onS
             </div>}
             <div className="sizes">
               <Pick legend="Screen size" name="size" values={[["desktop", "Desktop"], ["tablet", "Tablet"], ["phone", "Phone"]]} value={size} onPick={(size) => onSize(size as Size)} />
-              <button type="button" className="btn" hidden={!open || page || playing} onClick={() => onFull()}>Full screen</button>
+              <button ref={fill} type="button" className="btn" hidden={!open || page || playing} onClick={() => onFull()}>Full screen</button>
             </div>
           </div>
   );

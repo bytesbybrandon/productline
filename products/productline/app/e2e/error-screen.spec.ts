@@ -32,7 +32,7 @@ test("the app says so when the browser can't save, and keeps working", async ({ 
   await page.goto("./app");
   // Opening writes nothing (archline spec 014 FR-006), so the first change is the first to fail.
   await page.getByRole("radio", { name: "Microservices" }).click();
-  await expect(page.getByTestId("announcer")).toContainText("Couldn't save to browser storage");
+  await expect(page.locator("[data-sonner-toast]")).toContainText("Couldn't save to browser storage");
   await page.getByRole("button", { name: "Undo (Ctrl+Z)" }).click();
   await expect(page.getByTestId("node-list").getByRole("button")).toHaveCount(3);
   expect(reported.join()).toContain("the document couldn't be saved");

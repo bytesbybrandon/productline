@@ -13,6 +13,7 @@ import { TextFiles } from "@/components/productline/TextFiles";
 import { useChosen, useShowsName } from "@/hooks/use-chosen";
 import { useWhere, type Where } from "@/hooks/use-where";
 import { useFixes } from "@/hooks/use-fixes";
+import { useGapSaid } from "@/hooks/use-gap-said";
 import { useFull } from "@/hooks/use-full";
 import { useLight, type Target } from "@/hooks/use-light";
 import { useLook } from "@/hooks/use-look";
@@ -219,9 +220,9 @@ function useOnly(where: Where, chosen: boolean, { shown, pending, ui, playing, g
  * # Performance & Risk Budget
  * - Tier: P2 (app view hook)
  * - Complexity: O(s) per render where s = screens
- * - Cyclomatic Complexity (CC): 12 measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 13 measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e screens.spec.ts reaches each branch; target >= 70%
- * - CRAP Score: 12.0 at full coverage; threshold <= 25
+ * - CRAP Score: 13.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 function useScreens(side: SideProps) {
@@ -253,6 +254,7 @@ function useScreens(side: SideProps) {
 
   const open = shown?.drawn.find((s) => idOf(shown.drawn, s) === ui.screen) ?? null;
   const show = (screen: string | null, state = "normal", at: Target = {}) => { setPage(false); setSaid(""); setTarget(at); go({ screen, state }); };
+  const gap = useGapSaid({ shown, text, from, textless: textless || edit.open, ui, show });
   const off = pending || error !== "";
   const play = usePlay({
     shown, text, model: p.serial, drawnBy: [ui.level, look.theme, size],
@@ -299,7 +301,7 @@ function useScreens(side: SideProps) {
   // In the words of the line under the text; the engine's own name a file that a project does not have.
   const why = error && p.status.kind === "error" ? p.status.message.replace(/\.$/, "") : error;
   const base = projectAddress(p.record.id ?? "", "screens", write({ ...ui, screen: null, state: "normal" }));
-  return { text, tokens, ui, go, look, file, edit, page, setPage, said, setSaid, editor, size, shown, named, error, why, line, leave, open, show, off, play, playing: play.stop !== null, where, only, name, fixes, light, toLine, base };
+  return { text, tokens, ui, go, look, file, edit, page, setPage, said, setSaid, editor, size, shown, named, error, why, line, leave, open, show, gap, off, play, playing: play.stop !== null, where, only, name, fixes, light, toLine, base };
 }
 type Screens = ReturnType<typeof useScreens>;
 
@@ -325,6 +327,7 @@ function Stage({ s, full, onFull }: { s: Screens; full: boolean; onFull: SidePro
       <div className="says">
         <div className="kept" role="status">{s.file.wrong && <Refused wrong={s.file.wrong} onClose={s.file.close} />}</div>
         <p className="say" role="status">{(some || !error) && say(s.why, some, s.said)}</p>
+        <p className="sr" role="status">{s.gap.words}</p>
       </div>
     </section>
   );
@@ -374,7 +377,7 @@ export function ScreensSide({ held, ...props }: SideProps & { held: React.RefObj
       </ScreensHead>
       <Stage s={s} full={full} onFull={onFull} />
       {!playing && !full && <SidesPanel p={p} v={v} stage={{ shown, show: s.show }} />}
-      {shown && <div inert={full} className="cover-wrap"><Coverage shown={shown} fixes={fixes} only={s.where.shown ? s.only : undefined} off={off || p.readOnly} error={s.error !== ""} errorLine={s.line} onFind={s.show} /></div>}
+      {shown && <div inert={full} className="cover-wrap"><Coverage shown={shown} fixes={fixes} only={s.where.shown ? s.only : undefined} off={off || p.readOnly} error={s.error !== ""} errorLine={s.line} onFind={s.gap.find} /></div>}
     </ScreensPanes>
   );
 }

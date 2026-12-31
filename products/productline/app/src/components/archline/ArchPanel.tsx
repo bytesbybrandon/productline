@@ -2,10 +2,11 @@ import { useEffect, useId, useMemo, useRef, type ReactNode, type RefObject } fro
 import { AlertCircle, AlertTriangle, Info } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { NO_PROBLEMS, useRested } from "@/hooks/use-rested";
 import { selectLine } from "@/lib/select-line";
 import { cn } from "@/lib/utils";
 import { ArchReference } from "./ArchReference";
-import { UnsavedText } from "./UnsavedText";
+import { UNSAVED, UnsavedText } from "./UnsavedText";
 import { archReferences, parseArch, type ArchDocument } from "@/lib/archline";
 
 /** What a page puts around the text box, such as marks under its lines. */
@@ -20,6 +21,8 @@ interface Props {
   frame?: ArchFrame;
   onType: (text: string) => void;
   onLeave: () => void;
+  /** What the text has to say once nobody types in it. */
+  onRest: (words: string) => void;
   /** A line to select, and that it was. */
   selectsLine?: number | null;
   onSelected?: () => void;
@@ -37,12 +40,12 @@ const SEVERITY = {
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(L + D) per render where L = .arch lines parsed, D = diagnostics
- * - Cyclomatic Complexity (CC): 6 measured with ESLint's complexity rule; its handlers are counted apart; target <= 15
+ * - Cyclomatic Complexity (CC): 8 measured with ESLint's complexity rule; its handlers are counted apart; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e arch-text.spec.ts edits and shows problems, and reflow.spec.ts opens it at 320 px; target >= 70%
- * - CRAP Score: 6.0 at full coverage; threshold <= 25
+ * - CRAP Score: 8.0 at full coverage; threshold <= 25
  * - Caching: archReferences and parseArch through useMemo
  */
-export function ArchPanel({ doc, text, unsaved, frame = (box) => box, onType, onLeave, selectsLine, onSelected }: Props) {
+export function ArchPanel({ doc, text, unsaved, frame = (box) => box, onType, onLeave, onRest, selectsLine, onSelected }: Props) {
   const id = useId();
   const area = useRef<HTMLTextAreaElement>(null);
 
@@ -50,6 +53,13 @@ export function ArchPanel({ doc, text, unsaved, frame = (box) => box, onType, on
   const { services } = refs;
   const diagnostics = useMemo(() => parseArch(text, refs).diagnostics, [text, refs]);
   const errors = diagnostics.filter((d) => d.severity === "error").length;
+
+  const words = [...diagnostics.map((d) => `${d.source.line ? `Line ${d.source.line}: ` : ""}${d.message.replace(/\.?$/, ".")}`), ...(unsaved ? [UNSAVED] : [])].join(" ");
+  const rests = useRested(text, words || NO_PROBLEMS, onRest);
+  const type = (typed: string) => {
+    rests(typed);
+    onType(typed);
+  };
 
   useEffect(() => {
     if (!selectsLine) return;
@@ -64,7 +74,7 @@ export function ArchPanel({ doc, text, unsaved, frame = (box) => box, onType, on
   const add = (code: string) => {
     const before = text && !text.endsWith("\n") ? `${text}\n` : text;
     addedRange.current = [before.length, before.length + code.length];
-    onType(`${before}${code}\n`);
+    type(`${before}${code}\n`);
   };
   const selectAdded = () => {
     const el = area.current;
@@ -93,7 +103,7 @@ export function ArchPanel({ doc, text, unsaved, frame = (box) => box, onType, on
             id={`${id}-text`}
             ref={area}
             value={text}
-            onChange={(e) => onType(e.target.value)}
+            onChange={(e) => type(e.target.value)}
             onBlur={onLeave}
             spellCheck={false}
             rows={12}
@@ -106,7 +116,7 @@ export function ArchPanel({ doc, text, unsaved, frame = (box) => box, onType, on
         )}
       </div>
 
-      <div id={`${id}-problems`} aria-live="polite">
+      <div id={`${id}-problems`}>
         {diagnostics.length > 0 ? (
           <ul className="space-y-1.5" data-testid="arch-diagnostics">
             {diagnostics.map((d, i) => {
@@ -136,7 +146,7 @@ export function ArchPanel({ doc, text, unsaved, frame = (box) => box, onType, on
             })}
           </ul>
         ) : (
-          <p className="text-xs text-muted-foreground">No problems found.</p>
+          <p className="text-xs text-muted-foreground">{NO_PROBLEMS}</p>
         )}
       </div>
 
