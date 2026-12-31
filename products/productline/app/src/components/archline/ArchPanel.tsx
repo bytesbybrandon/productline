@@ -55,7 +55,11 @@ export function ArchPanel({ doc, text, unsaved, frame = (box) => box, onType, on
   const errors = diagnostics.filter((d) => d.severity === "error").length;
 
   const words = [...diagnostics.map((d) => `${d.source.line ? `Line ${d.source.line}: ` : ""}${d.message.replace(/\.?$/, ".")}`), ...(unsaved ? [UNSAVED] : [])].join(" ");
-  useRested(text, words || NO_PROBLEMS, onRest);
+  const rests = useRested(text, words || NO_PROBLEMS, onRest);
+  const type = (typed: string) => {
+    rests(typed);
+    onType(typed);
+  };
 
   useEffect(() => {
     if (!selectsLine) return;
@@ -70,7 +74,7 @@ export function ArchPanel({ doc, text, unsaved, frame = (box) => box, onType, on
   const add = (code: string) => {
     const before = text && !text.endsWith("\n") ? `${text}\n` : text;
     addedRange.current = [before.length, before.length + code.length];
-    onType(`${before}${code}\n`);
+    type(`${before}${code}\n`);
   };
   const selectAdded = () => {
     const el = area.current;
@@ -99,7 +103,7 @@ export function ArchPanel({ doc, text, unsaved, frame = (box) => box, onType, on
             id={`${id}-text`}
             ref={area}
             value={text}
-            onChange={(e) => onType(e.target.value)}
+            onChange={(e) => type(e.target.value)}
             onBlur={onLeave}
             spellCheck={false}
             rows={12}

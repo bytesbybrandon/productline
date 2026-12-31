@@ -32,7 +32,14 @@ interface Options extends Pick<DocumentController, "model" | "archProblem"> {
  * - Caching: none
  */
 export function useWorkspaceSays({ model, archProblem, drawn, selectedNodeId, selectedRef, lit }: Options) {
-  const [announcement, announce] = useState("");
+  const [announcement, setAnnouncement] = useState("");
+  // A move that waits to be said is over once there is something else to say.
+  const moved = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(moved.current), []);
+  const announce = useCallback((words: string) => {
+    clearTimeout(moved.current);
+    setAnnouncement(words);
+  }, []);
 
   // A name chosen on another side or by the caret in the text was not pressed here, so it is not said.
   const [pressed, press] = useReducer((n: number) => n + 1, 0);
@@ -43,19 +50,14 @@ export function useWorkspaceSays({ model, archProblem, drawn, selectedNodeId, se
   }, [pressed]);
 
   const problem = model?.problem;
-  useRested(model?.text ?? "", problem ? `${behind("model")} ${inShort(problem).replace(/\.?$/, ".")} ${UNSAVED}` : NO_PROBLEMS, announce);
+  const modelTyped = useRested(model?.text ?? "", problem ? `${behind("model")} ${inShort(problem).replace(/\.?$/, ".")} ${UNSAVED}` : NO_PROBLEMS, announce);
 
-  const moved = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(moved.current), []);
-  const moving = useCallback(() => {
-    clearTimeout(moved.current);
-    announce("");
-  }, []);
+  const hush = useCallback(() => announce(""), [announce]);
   const letGo = (id: string) => {
     clearTimeout(moved.current);
     const node = drawn.nodes.find((n) => n.id === id);
     moved.current = setTimeout(() => announce(`Moved ${node!.label}.`), LET_GO_MS);
   };
 
-  return { announcement, announce, press, moving, letGo, archRests: (words: string) => announce(archProblem ? `${behind("architecture")} ${words}` : words) };
+  return { announcement, announce, press, hush, letGo, modelTyped, archRests: (words: string) => announce(archProblem ? `${behind("architecture")} ${words}` : words) };
 }

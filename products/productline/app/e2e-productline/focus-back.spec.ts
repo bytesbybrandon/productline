@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import fs from "node:fs";
+import { DEFAULT_ARCH } from "archline-axi";
 import { listen } from "../e2e/said";
 import { billing, openProjects, record, seed } from "./helpers";
 import { testsOfTheProjectsMenu } from "./focus-back";
@@ -76,4 +77,43 @@ test("a pressed gap on Screens says its screen, its state and the lines it marks
   const said = await listen(page);
   await page.locator("li.gap").filter({ hasText: "LOAN_LIMIT has no message" }).locator(".find").press("Enter");
   await expect.poll(said).toEqual([expect.stringMatching(/^ToolPage, state: LOAN_LIMIT\. Lines? .+ marked in the text\.$/)]);
+});
+
+test("a project whose architecture text has an error says nothing when it opens, and its correction once", async ({ page }) => {
+  const arch = (text: string) => project({ architecture: { on: true, rev: 1, text } });
+  await seed(page, [record("a", billing, { name: "Alpha", ...arch(DEFAULT_ARCH) }), record("b", billing, { name: "Beta", ...arch(`${DEFAULT_ARCH}zon`) })], "#project=a&side=architecture");
+  await page.getByRole("tab", { name: "Arch" }).click();
+  const text = page.getByTestId("arch-text");
+  await expect(text).toHaveValue(DEFAULT_ARCH);
+  const said = await listen(page);
+  const ofTheText = async () => (await said()).filter((s) => /Behind the architecture|No problems|line \d/i.test(s));
+  // An address opened in the same tab keeps the Arch tab in front; the projects menu goes to the Model side.
+  const open = (id: string) => page.evaluate((id) => { location.hash = `#project=${id}&side=architecture`; }, id);
+
+  await open("b");
+  await expect(text).toHaveValue(`${DEFAULT_ARCH}zon`);
+  await page.waitForTimeout(3000);
+  expect(await ofTheText()).toEqual([]);
+
+  await text.press("Control+End");
+  for (let i = 0; i < 3; i++) await text.press("Backspace");
+  await expect(page.getByTestId("announcer")).toHaveText("No problems found.");
+  await page.waitForTimeout(3000);
+  expect(await ofTheText()).toEqual(["No problems found."]);
+
+  // Typed in one project and in another before the text rests.
+  await text.pressSequentially("zon");
+  await open("a");
+  await expect(text).toHaveValue(DEFAULT_ARCH);
+  await page.waitForTimeout(3000);
+  expect(await ofTheText()).toEqual([]);
+
+  // The page that starts with the error.
+  await open("b");
+  await page.reload();
+  const again = await listen(page);
+  await page.getByRole("tab", { name: "Arch" }).click();
+  await expect(text).toHaveValue(`${DEFAULT_ARCH}zon`);
+  await page.waitForTimeout(3000);
+  expect(await again()).toEqual([]);
 });

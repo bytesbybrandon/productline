@@ -264,7 +264,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
 
   const { selectedRef, tracedIds, reveal, clearRef, traceRef, pressRefs } = useTraced(drawn, selectedNodeId, setSelectedNodeId, selectedWorkflow, chosen);
 
-  const { announcement, announce, press, moving, letGo, archRests } = useWorkspaceSays({ model, archProblem, drawn, selectedNodeId, selectedRef, lit: tracedIds.size });
+  const { announcement, announce, press, hush, letGo, modelTyped, archRests } = useWorkspaceSays({ model, archProblem, drawn, selectedNodeId, selectedRef, lit: tracedIds.size });
 
   const entry = view.timeline.find((t) => t.id === selectedEntry);
   // What the entry added or changed that is still in the diagram.
@@ -283,8 +283,11 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
 
   // Its button, the banner and the box's details go away with the selection.
   const putAway = useCallback(
-    () => keepFocus(clearSelection, `[data-listed="${CSS.escape(selectedNodeId ?? "")}"]`, "#diagram-region"),
-    [clearSelection, selectedNodeId],
+    () => {
+      hush();
+      keepFocus(clearSelection, `[data-listed="${CSS.escape(selectedNodeId ?? "")}"]`, "#diagram-region");
+    },
+    [hush, clearSelection, selectedNodeId],
   );
 
   // Saves a change. One that added something is highlighted, unless the user is tracing something else.
@@ -380,12 +383,16 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
       onConfirm: () => replaceDocument(archline.initialState(), "Reset to the baseline."),
     });
 
+  const typeModel = (text: string) => {
+    modelTyped(text);
+    model!.type(text);
+  };
   // An example or a file takes the place of the model's text (spec 091 FR-008).
   const loadModel = (text: string, name: string) => {
     const r = importEventline(text, name);
     const load = (make: (imported: ImportedDraft) => Result<ArchDocument>) => () => {
       // A text with an error goes in the box, where its line is named.
-      if (!r.ok) return model!.type(text);
+      if (!r.ok) return typeModel(text);
       const next = make(r.value);
       if (!next.ok) return toast.error(next.error.message);
       replaceDocument(next.value);
@@ -452,7 +459,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
   };
 
   const moveNode = (id: string, p: Point) => {
-    moving();
+    hush();
     commit(movePosition(doc, id, p));
   };
 
@@ -612,7 +619,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
             {/* Under the close button while the panel has one. */}
             <div className="min-h-0 min-w-0 flex-1 overflow-y-auto md:max-lg:mt-10">
               <TabsContent value="model" className={FILL_TAB}>
-                {modelPanel ?? (model && <ImportPanel {...model} current={doc.draft?.source ?? null} onLoad={loadModel} />)}
+                {modelPanel ?? (model && <ImportPanel {...model} type={typeModel} current={doc.draft?.source ?? null} onLoad={loadModel} />)}
               </TabsContent>
               <TabsContent value="load" className="mt-0 p-4">
                 <Whole part={part} />

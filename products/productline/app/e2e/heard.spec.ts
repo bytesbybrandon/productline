@@ -58,6 +58,26 @@ test("a box that is moved says so once, when it is let go", async ({ page }) => 
   expect(await said()).toHaveLength(1);
 });
 
+test("Escape or a press right after a move has the last word", async ({ page }) => {
+  await open(page);
+  const box = node(page, "notification-worker");
+  await box.press("Enter");
+  await expect(announcer(page)).toContainText("notification-worker, ");
+  const said = await listen(page);
+  await box.focus();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("node-details")).toHaveCount(0);
+  await page.waitForTimeout(1000);
+  expect(await said()).toEqual([]);
+
+  await box.focus();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(1000);
+  expect(await said()).toEqual([expect.stringMatching(/^notification-worker, /)]);
+});
+
 for (const [tab, field, line, words] of [
   ["Model", "eventline-text", "actor", "Behind the model text"],
   ["Arch", "arch-text", "zon", "Behind the architecture text"],
