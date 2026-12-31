@@ -25,7 +25,7 @@ export interface Unread {
 
 // The first line of a statement, or one that goes on with it, at the edge of the text. Prose that begins with such a word is none.
 const STATEMENT =
-  /^\s*(?:(?:system|context|extension|flow|scenario)\b.*\{|(?:actor|service|worker|event)\s+[\w"-]+\s*(?:[{@(]|\/\/|$)|boundary\s+[\w"-]+\s*\(|policy\s+[\w"-]+.*=|(?:view|readmodel)\s+[\w"-]+\s*\(|every\s+\d|cron\s+"|(?:on|from)\s*\[|--?\[|->|=>|[@{})\]]|[\w".-]+\s*->\s*[\w".-]+\s*\(|[\w.-]+\s*\{)/;
+  /^\s*(?:(?:system|context|extension|flow|scenario)\b.*\{|(?:actor|service|worker|event)\s+[\w"-]+\s*(?:[{@(]|\/\/|$)|boundary\s+[\w"-]+\s*\(|policy\s+[\w"-]+.*=|(?:view|readmodel)\s+[\w"-]+\s*\(|every\s+\d|cron\s+"|(?:on|from)\s*\[|--?\[|->|=>|[@{})\]]|[\w".-]+\s*->\s*(?:[\w".-]+\s*->\s*)?[\w".-]+\s*\(|[\w.-]+\s*\{)/;
 const IDLE = /^\s*(?:\/\/.*)?$/;
 const joined = (lines: string[], from: number, to: number): Run => ({ text: lines.slice(from, to).join("\n"), from: from + 1 });
 /** A block of something else: the `.arch` text, or a tokens file. */
@@ -47,7 +47,7 @@ function fencedIn(lines: string[]): Run[] {
   return runs;
 }
 
-/** The rows of lines between prose. Inside an open brace every line belongs to the model. */
+/** The rows of lines between prose. Inside an open bracket every line belongs to the model. */
 function betweenProse(lines: string[]): Run[] {
   const runs: Run[] = [];
   let [from, depth] = [0, 0];
@@ -57,7 +57,7 @@ function betweenProse(lines: string[]): Run[] {
   };
   lines.forEach((line, i) => {
     if (depth === 0 && !IDLE.test(line) && !STATEMENT.test(line)) return end(i);
-    for (const c of line.replace(/"[^"]*"|\/\/.*$/g, "")) depth = Math.max(0, depth + (c === "{" ? 1 : c === "}" ? -1 : 0));
+    for (const c of line.replace(/"[^"]*"|\/\/.*$/g, "")) depth = Math.max(0, depth + ("{[(".includes(c) ? 1 : "}])".includes(c) ? -1 : 0));
   });
   end(lines.length);
   return runs;
@@ -81,7 +81,37 @@ export function roughly(text: string): Pick<Model, "system" | "contexts"> {
   return { system: /^\s*system\b/m.test(text) ? { line: 0, externals: [] } : null, contexts: contexts as Model["contexts"] };
 }
 
-export type Found = { kind: "none" } | { kind: "unread"; at: Unread } | { kind: "whole" | "piece"; text: string; model: Model; others: number };
+export type Found = { kind: "none" } | { kind: "apart"; why: string } | { kind: "unread"; at: Unread } | { kind: "whole" | "piece"; text: string; model: Model; others: number };
+
+/** What stands in more than one block, or loose in one block twice, though it can be there once: which one counts is not ours to say. */
+function twiceIn(read: { run: Run; model: Model }[]): string[] {
+  const seen = new Map<string, { run: Run; first: string }>();
+  const twice = new Set<string>();
+  for (const { run, model } of read)
+    for (const x of statementsOf(model)) {
+      if (x.nameless) continue;
+      const [key, first] = [`${x.kind} ${x.context} ${x.name}`, run.text.split("\n")[x.from - 1].trim()];
+      const had = seen.get(key);
+      // Many blocks begin with the same actor or service.
+      const alike = (x.kind === "actor" || x.kind === "service") && had?.first === first;
+      if (had && !alike && (had.run !== run || !x.context)) twice.add(x.name || "the system block");
+      seen.set(key, { run, first });
+    }
+  return [...twice];
+}
+
+/** All blocks as one text, unless they clash. */
+function together(read: { run: Run; model: Model }[], mine: Mine, others: number, parse: Parse): Found {
+  const twice = twiceIn(read);
+  if (twice.length) return { kind: "apart", why: `The answer has ${listed(twice)} twice.` };
+  const text = read.map((r) => r.run.text).join("\n\n");
+  try {
+    const model = parse(text);
+    return { kind: isWhole(mine, model) ? "whole" : "piece", text, model, others };
+  } catch (e) {
+    return { kind: "apart", why: `The blocks of the answer cannot be read together: ${(e as Error).message}` };
+  }
+}
 
 /**
  * The model in a reply: a block that is a whole model by itself, else all of its blocks together. `others` is how many blocks are left out.
@@ -112,9 +142,7 @@ export function findModel(reply: string, mine: Mine, parse: Parse): Found {
   if (whole) return { kind: "whole", text: whole.run.text, model: whole.model!, others: blocks.length && blocks.length - 1 };
   const broken = read.find((r) => r.unread);
   if (broken) return { kind: "unread", at: broken.unread! };
-  const text = runs.map((r) => r.text).join("\n\n");
-  const model = parse(text);
-  return { kind: isWhole(mine, model) ? "whole" : "piece", text, model, others: blocks.length && blocks.length - runs.length };
+  return together(read as { run: Run; model: Model }[], mine, blocks.length && blocks.length - runs.length, parse);
 }
 
 type Kind = "system" | "context" | "external" | "actor" | "service" | "worker" | "extension" | "boundary" | "event" | "command" | "refusal" | "view" | "policy" | "flow" | "scenario" | "comment";
@@ -255,7 +283,7 @@ export function putIn(mine: string, piece: string, parse: Parse): Put {
   const lines = over.text.split("\n");
   const statements = given.filter((x) => x.kind !== "context" && !x.context);
   const unclear = (x: Item) => x.nameless && statements.filter((o) => o.nameless && o.name === x.name).length > 1;
-  // Of two with one name the later one counts. Two policies that the same thing starts are two, and either could be the one of the model.
+  // Two policies that the same thing starts are two, and either could be the one of the model.
   const loose = new Map(statements.map((x) => [unclear(x) ? x.from : `${x.kind} ${x.name}`, x]));
   const edits: Edit[] = [];
   for (const item of loose.values()) {

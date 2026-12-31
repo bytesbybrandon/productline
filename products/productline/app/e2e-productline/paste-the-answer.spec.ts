@@ -117,6 +117,31 @@ test("a reply without any model says how it begins, and the request for one can 
   await expect(box(page)).toHaveValue(/^What should happen/);
 });
 
+test("an answer that has one thing twice is refused with its name, and the request for the whole model can be copied", async ({ page }) => {
+  await open(page);
+  await answer(page, `Before:\n${reply("readmodel V(a) = [e(a)] => { a }")}\nAfter:\n${reply("readmodel V(a) = [f(a)] => { a }")}`);
+  await expect(title(page)).toHaveText("This piece cannot be put in");
+  await expect(dialog(page)).toContainText("The answer has V twice.");
+  await expect(dialog(page).getByRole("button", { name: /^Take it/ })).toHaveCount(0);
+  await press(page, "Copy the request");
+  expect(await copied(page)).toContain("Give me the whole model back");
+});
+
+test("a fault nobody expected is said, and the text stays", async ({ page }) => {
+  await open(page);
+  await box(page).fill(reply(NOTICES));
+  await page.evaluate(() => {
+    const split = String.prototype.split;
+    String.prototype.split = function (this: string, ...by: [string]) {
+      if (this.startsWith("Of course.")) throw new Error("unexpected");
+      return split.apply(this, by as never);
+    } as typeof split;
+  });
+  await press(page, "Read the answer");
+  await expect(dialog(page).getByRole("status")).toContainText("The app could not read this answer. Your model stays as it is.");
+  await expect(box(page)).toHaveValue(reply(NOTICES));
+});
+
 test("where the page may not read the clipboard, the person pastes, and that is read at once", async ({ page }) => {
   await page.addInitScript(() => { navigator.clipboard.readText = () => Promise.reject(new DOMException("denied", "NotAllowedError")); });
   await open(page);

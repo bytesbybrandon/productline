@@ -58,7 +58,7 @@ async function judge(reply: string, base: string, profile?: string): Promise<Sho
   const own = base.trim() ? readOwn(base) : { model: null };
   const found = findModel(reply, own.error ? roughly(base) : own.model, parse);
   if (found.kind === "none") return { kind: "none", begins: reply.trim().split("\n")[0].slice(0, 200) };
-  if (found.kind === "unread") return found;
+  if (!("text" in found)) return found;
   let put: Put | null = null;
   if (found.kind === "piece") {
     if (own.error) return { kind: "apart", why: `The answer is a piece, and your own model has an error, so the piece cannot be put into it: ${own.error}` };
@@ -260,7 +260,12 @@ export function AnswerPart({ source, taker, copied, tabs, look, onClose, tell }:
     if (!text.trim()) return;
     setReply(text);
     setAgain(repeated);
-    setShown(await judge(text, taker.now(), source.profile));
+    try {
+      setShown(await judge(text, taker.now(), source.profile));
+    } catch (error) {
+      reportError(error, "the answer of an AI couldn't be read");
+      back([0, text.length], `The app could not read this answer. ${STAYS}`);
+    }
   };
   const paste = async () => {
     try {

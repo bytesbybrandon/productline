@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import eventline from "eventline-axi";
-import { Apart, difference, droppedFrom, findModel, putIn, type Found, type Parse } from "../src/copy/answer.ts";
+import { Apart, difference, droppedFrom, findModel, isWhole, putIn, type Found, type Parse } from "../src/copy/answer.ts";
 
 const parse = (eventline as unknown as { parse: Parse }).parse;
 const billing = fs.readFileSync(new URL("../../../eventline/examples/billing.dsl", import.meta.url), "utf8");
@@ -46,6 +46,39 @@ test("what does not parse is said with its line, and a reply that was cut off is
   assert.deepEqual([found.at.line, found.at.run.from], [line, 4]);
   assert.match(found.at.message, /guard/);
   assert.equal(find(`\`\`\`\n${billing.slice(0, billing.length - 60)}`).kind, "unread");
+});
+
+test("every example is found with nothing cut off, in a code block and as plain text between prose", () => {
+  const folder = new URL("../../../eventline/examples/", import.meta.url);
+  const files = fs.readdirSync(folder).filter((f) => f.endsWith(".dsl"));
+  assert.ok(files.length > 5);
+  for (const file of files) {
+    const text = fs.readFileSync(new URL(file, folder), "utf8");
+    for (const reply of [fence(text), text]) {
+      const found = find(`Of course. I changed it (a little), as you asked:\n\n${reply}\n\nTell me if you want more [or less].`, text);
+      assert.equal(found.kind, isWhole(parse(text), parse(text)) ? "whole" : "piece", `${file}: ${JSON.stringify("at" in found && found.at.message)}`);
+      assert.deepEqual(parse(textOf(found)).commands.map((c) => c.name), parse(text).commands.map((c) => c.name), file);
+    }
+  }
+  const list = "readmodel V(a) = [\n  e(a), // one (of two\n  f(a)\n] => { a }";
+  assert.equal(textOf(find(`Add this:\n${list}\nThat is all.`)), list);
+});
+
+test("the same thing in two blocks is not chosen between, and the reason names it", () => {
+  const twice = (a: string, b = a) => {
+    const found = find(`Before:\n${fence(a)}\nAfter:\n${fence(b)}`);
+    return found.kind === "apart" ? found.why : found.kind;
+  };
+  assert.equal(twice("readmodel V(a) = [e(a)] => { a }", "readmodel V(a) = [f(a)] => { a }"), "The answer has V twice.");
+  assert.equal(twice("context B {\n  boundary Z(a)\n}"), "The answer has Z twice.");
+  assert.equal(twice("system S {\n}"), "The answer has the system block twice.");
+  assert.equal(twice(CANCEL, CANCEL.replace("ALREADY_CANCELLED", "GONE")), "The answer has cancelInvoice twice.");
+  assert.equal(twice("actor Admin { auth: oauth }", "actor Admin { auth: passkey }"), "The answer has Admin twice.");
+  // An actor that stands the same in both blocks is one, and two policies on one event are two.
+  assert.equal(twice(`actor Admin { auth: oauth }\n${CANCEL}`, "actor Admin { auth: oauth }\nreadmodel V(a) = [e(a)] => { a }"), "piece");
+  assert.equal(twice("e -> mailer -> mail(a)", "e -> biller -> bill(a)"), "piece");
+  // One name in two contexts is two things.
+  assert.equal(twice("context B {\n  boundary Z(a)\n}", "context C {\n  boundary Z(a)\n}"), "piece");
 });
 
 test("what counts as the whole model", () => {
