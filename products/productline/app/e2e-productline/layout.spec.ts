@@ -112,7 +112,8 @@ for (const width of [1280, 390]) {
   });
 }
 
-test("the skip link goes to the text, and shows it when it is hidden", async ({ page }) => {
+for (const width of [1280, 390]) test(`at ${width} px the skip link goes to the text, and shows it when it is hidden`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 844 });
   await open(page);
   await page.getByRole("button", { name: "Hide text" }).click();
   await page.reload();
@@ -123,9 +124,11 @@ test("the skip link goes to the text, and shows it when it is hidden", async ({ 
   await expect(modelText(page)).toBeVisible();
   await expect(page.locator("#model")).toBeFocused();
   await expect(page).toHaveURL(/#project=a/);
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#model :focus")).toHaveCount(1);
 });
 
-test("on a phone Tab goes through the drawing before the text that stands below it, and the skip link still leads into the text (#607)", async ({ page, browserName }) => {
+test("on a phone Tab goes through the drawing before the text that stands below it (#607)", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "only Chromium has reading-flow; the others keep the order of the page");
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);
@@ -135,10 +138,6 @@ test("on a phone Tab goes through the drawing before the text that stands below 
   for (let i = 0; i < 20 && !(await inPart()); i++) await page.keyboard.press("Tab");
   expect(await inPart()).toBe(".mp-drawing");
   for (let i = 0; i < 60 && (await inPart()) === ".mp-drawing"; i++) await page.keyboard.press("Tab");
-  expect(await inPart()).toBe("#model");
-  await page.getByRole("link", { name: "Skip to the model" }).press("Enter");
-  await expect(page.locator("#model")).toBeFocused();
-  await page.keyboard.press("Tab");
   expect(await inPart()).toBe("#model");
 });
 

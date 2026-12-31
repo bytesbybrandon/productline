@@ -8,10 +8,11 @@ import { SYSTEMS } from "@/components/site/systems";
 const n = (x: number) => x.toLocaleString("en-US");
 
 // Each section is a revision of the same drawing, made by the lines it shows.
-const REVISIONS: { rev: string; title: string; lines: string[]; where: ReactNode; effects: ReactNode[] }[] = [
+const REVISIONS: { rev: string; title: string; shows: string; lines: string[]; where: ReactNode; effects: ReactNode[] }[] = [
   {
     rev: "A",
     title: "Handle more traffic",
+    shows: "loads for a command, a read model and the rest",
     lines: [`default (${DEFAULT_LOAD})`, "C: reserveSeat (500 rps)", "Q: SeatMap (2k rps)"],
     where: <>In the <strong>Load</strong> tab, type a load next to each command and read model.</>,
     effects: [
@@ -24,6 +25,7 @@ const REVISIONS: { rev: string; title: string; lines: string[]; where: ReactNode
   {
     rev: "B",
     title: "Absorb a rush",
+    shows: "a burst of a command that may finish later",
     lines: ["C: reserveSeat (500 rps, burst x10) | PA/EL idempotent(seatId)"],
     where: <>Add <C>burst x10</C> to the load, and choose a consistency that lets the command wait.</>,
     effects: [
@@ -35,6 +37,7 @@ const REVISIONS: { rev: string; title: string; lines: string[]; where: ReactNode
   {
     rev: "C",
     title: "Keep reads fast",
+    shows: "a cache in front of a read model",
     lines: ["Q: SeatMap (500 rps) -> <200ms read p95 | PA/EL cache"],
     where: <>Choose a cache for the read model in the <strong>Data</strong> tab, or add <C>cache</C> to its line.</>,
     effects: [
@@ -49,6 +52,7 @@ const REVISIONS: { rev: string; title: string; lines: string[]; where: ReactNode
   {
     rev: "D",
     title: "Survive losing a zone",
+    shows: "two zones",
     lines: ["zones 2"],
     where: <>Fill in <strong>Zones</strong> at the top of the <strong>Load</strong> tab.</>,
     effects: [
@@ -59,6 +63,7 @@ const REVISIONS: { rev: string; title: string; lines: string[]; where: ReactNode
   {
     rev: "E",
     title: "Promise availability",
+    shows: "an availability target",
     lines: ["target 99.99%"],
     where: <>Fill in <strong>Availability target</strong> at the top of the <strong>Load</strong> tab.</>,
     effects: [
@@ -86,12 +91,12 @@ export default function LoadsAndPromises() {
         marks what those lines changed.
       </P>
 
-      {REVISIONS.map(({ rev, title, lines, where, effects }) => (
+      {REVISIONS.map(({ rev, title, shows, lines, where, effects }) => (
         <section key={rev} className="mt-20">
           <H2 rev={rev}>{title}</H2>
-          <Code about={title}>{lines.join("\n")}</Code>
+          <Code about={shows}>{lines.join("\n")}</Code>
           <P>{where}</P>
-          <Figure model={SYSTEMS[0].model} name="box-office" lines={lines} rev={rev}>
+          <Figure model={SYSTEMS[0].model} name="box-office" shows={shows} lines={lines} rev={rev}>
             The box office with {lines.length > 1 ? "these lines" : "this line"}.
           </Figure>
           <List>

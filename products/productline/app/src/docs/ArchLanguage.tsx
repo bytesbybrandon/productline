@@ -59,7 +59,7 @@ Q: UserTimeline (50k rps) -> <200ms read p95 | PA/EL cache`}</Code>
       </List>
 
       <H3>Naming by id</H3>
-      <Code about="Naming by id">{`readmodel UserProfile(userId) = [user-created(userId)] => { name } @id(user-profile)
+      <Code about="a read model named by its id">{`readmodel UserProfile(userId) = [user-created(userId)] => { name } @id(user-profile)
 
 cdn #user-profile ttl 60s`}</Code>
       <P>
@@ -70,7 +70,7 @@ cdn #user-profile ttl 60s`}</Code>
       </P>
 
       <H2>style</H2>
-      <Code about="style">{`style eda event-sourced monolith`}</Code>
+      <Code about="the three axes of a style">{`style eda event-sourced monolith`}</Code>
       <P>
         One line, setting any of the three axes in any order. An axis left out keeps its default (eda, event-sourced, monolith).
       </P>
@@ -81,7 +81,7 @@ cdn #user-profile ttl 60s`}</Code>
       </List>
 
       <H2>group and unit</H2>
-      <Code about="group and unit">{`group Social { services: UserFollows, UserTimeline }
+      <Code about="two services in a group, and in a unit">{`group Social { services: UserFollows, UserTimeline }
 unit Social { services: UserFollows, UserTimeline }`}</Code>
       <P>
         Microservices only. <C>group</C> keeps the services separate but puts them on one store. <C>unit</C> deploys them as
@@ -89,14 +89,14 @@ unit Social { services: UserFollows, UserTimeline }`}</Code>
       </P>
 
       <H2>scale</H2>
-      <Code about="scale">{`scale TweetFeed fixed 3`}</Code>
+      <Code about="a fixed number of instances">{`scale TweetFeed fixed 3`}</Code>
       <P>
         A fixed instance count for a service or unit, instead of following its load. Ignored, with a warning, for anything that
         runs on functions.
       </P>
 
       <H2>target and zones</H2>
-      <Code about="target and zones">{`target 99.99%
+      <Code about="an availability target and three zones">{`target 99.99%
 zones 3`}</Code>
       <P>
         What the whole system promises, also set at the top of the <strong>Load</strong> tab. Both work without an imported
@@ -114,7 +114,7 @@ zones 3`}</Code>
       </List>
 
       <H2>run</H2>
-      <Code about="run">{`run TweetFeed on containers
+      <Code about="a service on containers and a worker on functions">{`run TweetFeed on containers
 run notification-worker on functions { max: 100 }`}</Code>
       <P>
         What a service, unit or worker runs on: <C>containers</C> or <C>functions</C>. <C>API</C> names a monolith's API.
@@ -123,11 +123,11 @@ run notification-worker on functions { max: 100 }`}</Code>
       </P>
 
       <H2>store</H2>
-      <Code about="store">{`store Feeds { readmodels: UserTimeline, UserProfile; kind: key-value; shard: userId; replicas: 2 }`}</Code>
+      <Code about="a store for two read models">{`store Feeds { readmodels: UserTimeline, UserProfile; kind: key-value; shard: userId; replicas: 2 }`}</Code>
       <P>A store for read models. Each read model lives in at most one store.</P>
 
       <H2>primary</H2>
-      <Code about="primary">{`primary { kind: relational; relay: polling }
+      <Code about="the store of a monolith and of a service">{`primary { kind: relational; relay: polling }
 primary TweetFeed { kind: document; shard: tweetId; replicas: 2 }`}</Code>
       <P>
         Settings of a store that services write to. Leave the name out for a monolith's one store; otherwise name the service,
@@ -152,7 +152,7 @@ primary TweetFeed { kind: document; shard: tweetId; replicas: 2 }`}</Code>
       </P>
 
       <H2>cache</H2>
-      <Code about="cache">{`cache UserTimeline redis ttl 5m
+      <Code about="a cache in front of a read model, and none">{`cache UserTimeline redis ttl 5m
 cache UserProfile none`}</Code>
       <P>
         The cache of a read model: {list(CACHE_ENGINES)} or <C>none</C>, with an optional time to live (<C>60s</C>, <C>5m</C>,{" "}
@@ -160,7 +160,7 @@ cache UserProfile none`}</Code>
       </P>
 
       <H2>Annotations in the eventline model</H2>
-      <Code about="Annotations in the eventline model">{`boundary UserTimeline(userId) @arch.shard(userId)
+      <Code about="a shard key and a cache in the eventline model">{`boundary UserTimeline(userId) @arch.shard(userId)
 readmodel UserTimeline(userId) = [tweet-posted(userId)] => { tweets } @arch.cache(redis, ttl=5m)`}</Code>
       <P>
         Shard keys and caches can also be written next to the element in the eventline model. eventline keeps annotations
@@ -177,7 +177,7 @@ readmodel UserTimeline(userId) = [tweet-posted(userId)] => { tweets } @arch.cach
       <P>Any other <C>@arch.</C> annotation, or one in the wrong place, stops the import with the line it&apos;s on.</P>
 
       <H2>cdn</H2>
-      <Code about="cdn">{`cdn UserProfile ttl 60s
+      <Code about="a CDN in front of two read models">{`cdn UserProfile ttl 60s
 cdn TweetDetails ttl 5m hit 95%`}</Code>
       <P>
         Answers a read model's queries from a CDN in front of the entry point, so only misses reach the design. Everything
@@ -186,7 +186,7 @@ cdn TweetDetails ttl 5m hit 95%`}</Code>
       </P>
 
       <H2>tenancy</H2>
-      <Code about="tenancy">{`tenancy shared by tenantId
+      <Code about="tenants in shared stores, and two with their own">{`tenancy shared by tenantId
 tenancy hybrid by tenantId { dedicated: Acme, Globex }`}</Code>
       <P>How the data of separate customers is kept apart, and the field that names the customer: {list(TENANCIES)}.</P>
       <List>
@@ -196,7 +196,7 @@ tenancy hybrid by tenantId { dedicated: Acme, Globex }`}</Code>
       </List>
 
       <H2>Operations: C, Q and S</H2>
-      <Code about="Operations: C, Q and S">{`C: postTweet (2k rps, burst x3) -> <100ms ack p99 | PA/EL idempotent(tweetId)
+      <Code about="the load of a command, a read model and a stream">{`C: postTweet (2k rps, burst x3) -> <100ms ack p99 | PA/EL idempotent(tweetId)
 Q: UserTimeline (50k rps) -> <200ms read p95 | PA/EL cache
 S: UserTimeline (10k msg/s) | PA/EL ephemeral
 default (${DEFAULT_LOAD}) -> <100ms p99`}</Code>
@@ -219,7 +219,7 @@ default (${DEFAULT_LOAD}) -> <100ms p99`}</Code>
       />
 
       <H3>When an operation fails</H3>
-      <Code about="When an operation fails">{`Q: UserTimeline (50k rps) -> <200ms read p95 | PA/EL timeout(150ms) degrades("the last cached timeline")
+      <Code about="a read that degrades and a command that refuses">{`Q: UserTimeline (50k rps) -> <200ms read p95 | PA/EL timeout(150ms) degrades("the last cached timeline")
 C: postTweet (2k rps) timeout(1s) fail-closed limit(10 rps per userId)`}</Code>
       <Table
         head={["Option", "Means", "In the diagram"]}
@@ -233,14 +233,14 @@ C: postTweet (2k rps) timeout(1s) fail-closed limit(10 rps per userId)`}</Code>
       />
 
       <H2>dead-letter</H2>
-      <Code about="dead-letter">{`dead-letter after 5`}</Code>
+      <Code about="messages set aside after five failures">{`dead-letter after 5`}</Code>
       <P>
         Where workers put a message that failed this many times, so it can't block the ones behind it. It covers everything
         that takes messages from a queue, a bus or an event store, except read models: one that skipped an event would stay wrong.
       </P>
 
       <H2>workflow and undo</H2>
-      <Code about="workflow and undo">{`workflow placeOrder orchestrated
+      <Code about="an orchestrated workflow and its undo steps">{`workflow placeOrder orchestrated
 undo reserveStock with releaseStock
 undo placeOrder none`}</Code>
       <P>

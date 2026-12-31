@@ -1,7 +1,5 @@
 /* The Model page (spec 078 FR-030 to FR-034): the text, the edge and the drawing. Only the productline build imports it. */
 .model-page { --pane: 46svh; display: flex; flex-direction: column; }
-/* Tab goes as the parts stand, also where the drawing stands above the text. A part with a tabindex of -1 would fall out of the order, so not on the Screens side, whose stage has one. */
-.model-page:not(.sc) { reading-flow: flex-visual; }
 /* On the Model side the drawing is never lower than 160 px: what stands around it takes 226 px, and 28 px more where the names of the sides wrap. */
 .model-page:not(.sc) { --pane: max(46svh, 24.25rem); }
 @media (max-width: 374px) { .model-page:not(.sc) { --pane: max(46svh, 26rem); } }
@@ -97,6 +95,8 @@ select.mb-field { max-width: 12rem; }
 .mf-more a { line-height: 1.5rem; }
 .mf-all { justify-self: start; }
 @media (max-width: 899px) {
+  /* Tab goes as the parts stand here, the drawing above the text. A part with a tabindex of -1 would fall out of the order, so not on the Screens side, whose stage has one. */
+  .model-page:not(.sc) { reading-flow: flex-visual; }
   .mb-where { flex-wrap: nowrap; }
   .mb-near { display: none; }
   /* The open panel is as high as what it says, under a drawing that keeps its room, so they scroll with the page. */
