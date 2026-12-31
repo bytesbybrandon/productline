@@ -208,7 +208,7 @@ export function ModelPage({ p, v, textless, overText, sideSwitch, underDrawing, 
 
   return (
     <div className="model-page" data-text={textless ? "hidden" : "shown"} style={{ "--mp-text": `${percent}%` } as React.CSSProperties}>
-      <section id="model" tabIndex={-1} aria-label="The model's text" className="mp-text" hidden={textless}>
+      <section id="model" aria-label="The model's text" className="mp-text" hidden={textless}>
         <div id={textId} className="mp-fill">
           {overText}
           <ModelPanel p={p} editor={editor} lit={lit} litName={box?.label.replace(/\(.*/, "")} onCaret={follow} drawn={!!engine} found={found}>

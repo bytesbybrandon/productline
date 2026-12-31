@@ -242,3 +242,19 @@ test("a connection reads as words, not as one", async ({ page }) => {
   expect(connections.length).toBeGreaterThan(0);
   for (const words of connections) expect(words).toMatch(/^(pushes to|pushed by|pulls from|pulled by) .+: \S/);
 });
+
+test("a zoom of the diagram says the size once it stays, and a new size of the window says nothing (#607)", async ({ page }) => {
+  await open(page);
+  const size = () => page.getByRole("button", { name: /^Fit diagram to screen/ }).innerText();
+  const said = await listen(page);
+  await page.setViewportSize({ width: 1300, height: 800 });
+  await page.waitForTimeout(700);
+  expect(await said()).toEqual([]);
+  for (const name of [/^Zoom in/, /^Zoom out/, /^Fit diagram to screen/]) {
+    const button = page.getByRole("button", { name });
+    await button.press("Enter");
+    await button.press("Enter");
+    await page.waitForTimeout(900);
+    expect(await said()).toEqual([expect.stringContaining((await size()).trim())]);
+  }
+});
