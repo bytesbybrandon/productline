@@ -3,6 +3,9 @@ import { flushSync } from "react-dom";
 
 const LEAVE = "The tokens file has a problem, so your last changes to it are not applied. Leave without them?";
 
+/** On a phone the editor is the lower half of the window, under the screens (frontline-parts.css). */
+export const belowScreens = (pane: Element) => getComputedStyle(pane).position === "fixed";
+
 /** Whether the open model's tokens file is being edited, in the place of the model's text. Another model closes it. */
 export function useTokensEditor(model: number, pane: { hidden: boolean; hide: (on: boolean) => void }, playing: boolean) {
   const [at, setAt] = useState<number | null>(null);
@@ -33,7 +36,10 @@ export function useTokensEditor(model: number, pane: { hidden: boolean; hide: (o
         pane.hide(false);
         setAt(model);
       });
-      document.getElementById("tokens-text")?.focus(); // it can be open already, and out of sight on a phone
+      const title = document.getElementById("tokens-h");
+      if (!title) return;
+      title.focus(); // it can be open already, and out of sight
+      if (belowScreens(title.closest(".tokens-pane")!)) document.querySelector(".board .gen")?.scrollIntoView();
     },
     close: () => {
       flushSync(() => setAt(null));

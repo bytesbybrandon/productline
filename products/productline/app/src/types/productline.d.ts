@@ -94,7 +94,7 @@ declare module "productline-project" {
     after: ProjectRecord;
   }
   export interface History {
-    edit(before: ProjectRecord, after: ProjectRecord): void;
+    edit(before: ProjectRecord, after: ProjectRecord, held?: boolean): void;
     change(before: ProjectRecord, after: ProjectRecord): void;
     flush(): WriteResult | null;
     undo(): [ProjectRecord, ProjectRecord] | null;

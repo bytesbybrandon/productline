@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
 import fs from "node:fs";
 import { DEFAULT_ARCH, DOC_VERSION } from "archline-axi";
+import { grab, phoneEditor, slide, title } from "../e2e/look-editor";
 import { board, hideSide, modelText, openProjects, record, savedState, seed, projectId, stored, undoButton } from "./helpers";
 
 // The tokens file written and edited on the Screens side (spec 086, issue 472): one undo list, and no text that waits is lost without asking.
@@ -14,7 +15,8 @@ const button = (page: Page, name: string) => page.getByRole("button", { name, ex
 const redoButton = (page: Page) => page.getByRole("button", { name: "Redo (Ctrl+Shift+Z)" });
 const side = (page: Page, name: string) => page.getByTestId("side-switch").getByRole("button", { name });
 const file = (page: Page) => page.getByLabel("The whole file");
-const look = (page: Page) => page.locator(".board .one .gen").first().evaluate((el) => getComputedStyle(el).getPropertyValue("--t-accent").trim());
+const styleOf = (page: Page, name: string) => page.locator(".board .one .gen").first().evaluate((el, name) => getComputedStyle(el).getPropertyValue(name).trim(), name);
+const look = (page: Page) => styleOf(page, "--t-accent");
 const tokensOf = async (page: Page) => (await stored(page, "a")).project.screens.tokens;
 
 async function open(page: Page, tokens?: string, extra: object = {}) {
@@ -39,7 +41,7 @@ async function asked(page: Page, answer: boolean, press: () => Promise<unknown>)
 test("the tokens file is written here: the screens follow, a mistake waits, and a reload keeps what was applied", async ({ page }) => {
   await open(page);
   await menu(page, "Write one here");
-  await expect(file(page)).toBeFocused();
+  await expect(title(page)).toBeFocused();
   await expect(modelText(page)).toBeHidden();
   await expect(page.locator("#tokens-note")).toContainText("Changes are kept in this browser with the project.");
   await expect(undoButton(page)).toBeDisabled(); // looking changes nothing
@@ -79,13 +81,37 @@ test("Edit look opens the look editor with one press from the wireframe, and bri
   await expect(page.locator(".board .gen--wire").first()).toBeVisible();
   await button(page, "Edit look").click();
   await expect(page.locator(".board .gen--design").first()).toBeVisible();
-  await expect(file(page)).toBeFocused();
+  await expect(title(page)).toBeFocused();
   await button(page, "Edit look").click(); // the editor is open already
-  await expect(file(page)).toBeFocused();
+  await expect(title(page)).toBeFocused();
   await expect(undoButton(page)).toBeDisabled(); // looking changes nothing
   await button(page, "Done").click();
   await expect(button(page, "Edit look")).toBeFocused();
 });
+
+test("one drag of a slider is one step of the project's undo, however long it is held and however soon the next one starts", async ({ page }) => {
+  await open(page);
+  await menu(page, "Write one here");
+  const radius = () => styleOf(page, "--t-card");
+  const card = page.getByRole("slider", { name: "Corners, card", exact: true });
+  await expect.poll(radius).toBe("8px");
+  await grab(page, card, 0.5);
+  await expect.poll(radius).toBe("16px"); // the screens follow while it is held
+  await page.waitForTimeout(2300); // longer than the pause that ends a run of typing
+  await slide(page, card, 0.75);
+  await page.mouse.up();
+  await grab(page, card, 0.25);
+  await page.mouse.up();
+  await expect(card).toBeFocused();
+  await expect(file(page)).toHaveValue(/"card": \{[^}]*"\$value": "8px"/);
+  await undoButton(page).click();
+  await expect.poll(radius).toBe("24px");
+  await undoButton(page).click();
+  await expect.poll(radius).toBe("8px");
+  await expect(undoButton(page)).toBeDisabled();
+});
+
+phoneEditor((page) => open(page), "Edit look");
 
 test("typing in the tokens file is one step of the project's undo, and each Undo and Redo shows what it changed", async ({ page }) => {
   await open(page);

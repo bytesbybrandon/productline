@@ -3,6 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { runFrontline } from "../src/lib/frontline";
 import { drawPage, readTokens } from "../src/lib/frontline-design";
+import { grab, phoneEditor, slide, title } from "../e2e/look-editor";
 import { menuButton, pick } from "./models";
 
 // Spec 083: the full design in the app, and a model's own tokens file.
@@ -268,7 +269,7 @@ test("the tokens file is edited in the app: the screens follow, a mistake waits,
   await page.goto("./app/?model=billing&level=design&screen=InvoicesPage");
   const text = page.getByLabel("The whole file");
   await menu(page, "Edit here");
-  await expect(text).toBeFocused();
+  await expect(title(page)).toBeFocused();
   await expect(model(page)).toHaveAttribute("tabindex", "-1");
   await text.fill(accent("#123456"));
   await expect.poll(() => styleOf(page, "--t-accent")).toBe("#123456");
@@ -310,7 +311,7 @@ test("Edit look opens the look editor with one press, from the wireframe, while 
   const look = page.getByRole("button", { name: "Edit look" });
   await look.click();
   await expect(design(page)).toBeVisible();
-  await expect(text).toBeFocused();
+  await expect(title(page)).toBeFocused();
   await page.getByRole("button", { name: "Done" }).click();
   await expect(look).toBeFocused();
   // Its neighbour says Tokens, and keeps its whole name for a screen reader and over its menu.
@@ -322,12 +323,60 @@ test("Edit look opens the look editor with one press, from the wireframe, while 
   await expect(page.locator(".is-playing")).toBeVisible();
   await look.click();
   await expect(page.locator(".is-playing")).toHaveCount(0);
-  await expect(text).toBeFocused();
+  await expect(title(page)).toBeFocused();
   await page.getByRole("button", { name: "Hide model" }).click();
   await expect(text).toBeHidden();
   await look.click();
-  await expect(text).toBeFocused();
+  await expect(title(page)).toBeFocused();
 });
+
+test("a slider names its group and its unit, and changes only its own value, once it is moved", async ({ page }) => {
+  await page.goto("./app/?model=billing&level=design&screen=InvoicesPage");
+  await menu(page, "Edit here");
+  const text = tokensText(page);
+  const file = '{ "color": { "accent": { "$value": "#123456" } }, "radius": { "card": { "$value": "300px" } }, "font": { "body-size": { "$value": 18 } } }';
+  await text.fill(file);
+  const slider = (name: string) => page.getByRole("slider", { name, exact: true });
+  await expect(page.getByRole("slider")).toHaveCount(7);
+  // What the file leaves out shows the plain theme's value, and a value past the end is said as it is. Neither is written.
+  await expect(slider("Corners, control")).toHaveAttribute("aria-valuetext", "6 px");
+  await expect(slider("Text sizes, small")).toHaveAttribute("aria-valuetext", "0.875 rem");
+  await expect(slider("Corners, card")).toHaveAttribute("aria-valuetext", "300 px");
+  await expect(slider("Text sizes, body")).toHaveAttribute("aria-valuetext", "18 px");
+  await expect(text).toHaveValue(file);
+  await slider("Corners, control").press("ArrowRight");
+  await expect(slider("Corners, control")).toBeFocused();
+  await expect.poll(() => styleOf(page, "--t-radius")).toBe("7px");
+  await expect(text).toHaveValue(file.replace('"300px" } }', '"300px" }, "control": { "$value": "7px" } }'));
+  await slider("Text sizes, body").press("ArrowLeft");
+  await expect(text).toHaveValue(/"body-size": \{ "\$value": "17px" \}/);
+  // One drag is one step of the browser's undo, and the text follows when it is let go.
+  const before = await text.inputValue();
+  await grab(page, slider("Corners, card"), 0.5);
+  await slide(page, slider("Corners, card"), 0.25);
+  await expect.poll(() => styleOf(page, "--t-card")).toBe("8px");
+  await expect(text).toHaveValue(before);
+  await page.mouse.up();
+  await expect(text).toHaveValue(before.replace("300px", "8px"));
+  await page.keyboard.press("Control+z");
+  await expect(text).toHaveValue(before);
+});
+
+test("a slider that comes back to where it was leaves the text as the screens show it", async ({ page }) => {
+  await page.goto("./app/?model=billing&level=design&screen=InvoicesPage");
+  await menu(page, "Edit here");
+  const text = tokensText(page);
+  await text.fill('{ "color": { "accent": { "$value": "#123456" } } }');
+  const card = page.getByRole("slider", { name: "Corners, card", exact: true });
+  await grab(page, card, 0.5);
+  await slide(page, card, 0.25);
+  await page.mouse.up();
+  await expect(text).toHaveValue(/"card": \{ "\$value": "8px" \}/);
+  await text.fill(accent("#654321"));
+  await expect.poll(() => styleOf(page, "--t-accent")).toBe("#654321");
+});
+
+phoneEditor((page) => page.goto("./app/?model=billing&level=design"), "Edit look");
 
 for (const width of [1280, 1360, 1440]) {
   test(`at ${width} px the full design's controls stay on one row, also with a long model name`, async ({ page }) => {

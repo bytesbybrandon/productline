@@ -1,0 +1,63 @@
+// What frontline's and productline's suites share for the look's editor: moving a slider, and the editor on a phone.
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+export const title = (page: Page) => page.getByRole("heading", { name: "tokens.json" });
+
+/** Moves the mouse to `part` of a slider's way; the knob is 16 px wide. */
+export async function slide(page: Page, slider: Locator, part: number) {
+  const at = (await slider.boundingBox())!;
+  await page.mouse.move(at.x + 8 + (at.width - 16) * part, at.y + at.height / 2, { steps: 4 });
+}
+export async function grab(page: Page, slider: Locator, part: number) {
+  await slider.scrollIntoViewIfNeeded();
+  await slide(page, slider, part);
+  await page.mouse.down();
+}
+
+const top = (at: Locator) => at.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+
+export function phoneEditor(open: (page: Page) => Promise<unknown>, press: string) {
+  for (const [width, height] of [[390, 844], [320, 640]])
+    test(`at ${width} px the look's editor is the lower half, under the screen that it changes`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await open(page);
+      await page.getByRole("button", { name: press }).click();
+      await expect(title(page)).toBeFocused();
+      const pane = page.locator(".tokens-pane");
+      const screen = page.locator(".board .gen").first();
+      expect(await top(pane)).toBe(height / 2);
+      expect(await top(screen)).toBeGreaterThanOrEqual(0);
+      expect(await top(screen)).toBeLessThan(height / 4);
+      const small = page.getByRole("slider", { name: "Text sizes, small", exact: true });
+      const done = page.getByRole("button", { name: "Done" });
+      const undo = page.getByRole("button", { name: "Undo changes" });
+      await grab(page, small, 0.9);
+      await page.mouse.up();
+      // Letting go moves nothing: the slider, the screen and the two buttons are where they were.
+      for (const at of [small, done, undo]) await expect(at).toBeInViewport({ ratio: 1 });
+      expect(await top(screen)).toBeLessThan(height / 4);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+      // Typing takes the whole window, and one press on a button there is enough.
+      const text = page.getByLabel("The whole file");
+      await text.click();
+      expect(await top(pane)).toBe(0);
+      expect(await top(text)).toBeLessThan(height / 2);
+      await undo.click();
+      await expect(undo).toBeDisabled();
+      await expect(title(page)).toBeFocused();
+      expect(await top(pane)).toBe(height / 2);
+      await text.click();
+      await done.click();
+      await expect(pane).toHaveCount(0);
+      await expect(page.getByRole("button", { name: press })).toBeFocused();
+    });
+
+  test("on a phone held sideways the look's editor stands under the screens, as on a page", async ({ page }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await open(page);
+    await page.getByRole("button", { name: press }).click();
+    await expect(title(page)).toBeFocused();
+    await expect(title(page)).toBeInViewport();
+    expect(await page.locator(".tokens-pane").evaluate((el) => getComputedStyle(el).position)).toBe("static");
+  });
+}
