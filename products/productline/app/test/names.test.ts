@@ -46,6 +46,17 @@ test("every box that the engine draws for a name is known, with the same lines",
   }
 });
 
+test("in a very large model a name is not compared with every other one (#673)", () => {
+  const many = ev.parse(`context Big {\n${Array.from({ length: 1000 }, (_, i) => `  Admin -> change${i}(id)\n    --[default]--> [changed-${i} { id }]\n`).join("")}}\n`);
+  let reads = 0;
+  for (const c of many.commands) {
+    const { name } = c;
+    Object.defineProperty(c, "name", { get: () => (reads++, name) });
+  }
+  assert.equal(boxesIn(many).filter((b) => b.kind === "command").length, 1000);
+  assert.ok(reads < 20_000, `the names were read ${reads} times`);
+});
+
 test("every name goes to an id and back", () => {
   for (const t of [text, ...examples]) {
     const m = ev.parse(t);

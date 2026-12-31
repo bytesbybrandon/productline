@@ -159,6 +159,25 @@ test("another example and back keeps the text, and one example's undo never reac
   await expect(model(page)).toHaveValue(mine);
 });
 
+test("Ctrl+Z right after a correction takes it back when the focus is in the next gap's empty field, and words typed there stay the field's (#459)", async ({ page }) => {
+  await open(page, "tool-library", "5 gaps");
+  const start = await model(page).inputValue();
+  await press(page, "No one reads it");
+  await expect(count(page)).toHaveText("4 gaps");
+  const field = page.locator(".cover input:focus");
+  await expect(field).toHaveValue("");
+  const fixed = await model(page).inputValue();
+  await page.keyboard.press("Control+z");
+  await expect(model(page)).toHaveValue(start);
+  await page.keyboard.press("Control+Shift+z");
+  await expect(model(page)).toHaveValue(fixed);
+  await page.locator(".cover input").first().click();
+  await page.keyboard.type("x");
+  await page.keyboard.press("Control+z");
+  await expect(page.locator(".cover input").first()).toHaveValue("");
+  await expect(model(page)).toHaveValue(fixed);
+});
+
 for (const width of [1150, 390]) {
   test(`at ${width} px an action leaves the page where it was, and the panel has no axe violation`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });

@@ -107,7 +107,9 @@ function draw() {
   const dots = [[command.right, command.y], [middle, service.top], [service.right, service.y], [end.x, end.y]];
   line.querySelectorAll("circle").forEach((dot, i) => { dot.setAttribute("cx", `${dots[i][0]}`); dot.setAttribute("cy", `${dots[i][1]}`); });
 }
-new ResizeObserver(draw).observe(three);
+// A name can take the sentence over a drawing to fewer lines, which moves the drawing and not the size of the whole (#459).
+const sizes = new ResizeObserver(draw);
+for (const el of [three, ...all(".three p")]) sizes.observe(el);
 document.fonts.ready.then(draw);
 
 /* ---------- the first sentence ---------- */

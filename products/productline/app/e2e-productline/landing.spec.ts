@@ -83,9 +83,12 @@ test("the line crosses no label and no other box, at any width and with any name
           // Half of the line's width is 4 px.
           if (points.some(([x, y]) => Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom)) < 4)) hits.push(el.textContent!.trim().slice(0, 30));
         }
-        return { hits, seen: seen > 5, long: points.length > 200 };
+        // The line follows a drawing that a shorter name moves up (#459).
+        const command = document.querySelector(".three [data-line=command]")!.getBoundingClientRect();
+        const starts = Math.abs(points[0][1] - (command.top + command.bottom) / 2) < 1;
+        return { hits, starts, seen: seen > 5, long: points.length > 200 };
       });
-      await expect.poll(look, `${name} at ${width}`).toEqual({ hits: [], seen: true, long: true });
+      await expect.poll(look, `${name} at ${width}`).toEqual({ hits: [], starts: true, seen: true, long: true });
     }
   }
   await page.setViewportSize({ width: 390, height: 800 });

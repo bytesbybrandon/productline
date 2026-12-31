@@ -202,8 +202,7 @@ test("played to the end, the model is edited and played again, and Undo takes ba
   await expect(page.locator(".score")).toHaveText("18 of 23 checks pass, 5 fail.");
 });
 
-test("Undo after Exit does not take back words typed into a drawn field", async ({ page, browserName }) => {
-  test.skip(browserName === "webkit", "WebKit loses the first Ctrl+Z here: https://github.com/bytesbybrandon/productline/issues/459");
+test("Undo after Exit does not take back words typed into a drawn field", async ({ page }) => {
   for (const level of ["Full design", "Wireframe"]) {
     await page.goto("./app/?model=billing");
     await pick(page, "New model");
