@@ -68,8 +68,8 @@ declare module "frontline-axi/design" {
   export function human(name: string): string;
   export function readTokens(text: string): Tokens;
   export function writeTokens(values: Theme): string;
-  export function drawScreen(r: Result, o: { screen: Screen; state?: string; press?: import("frontline-axi").Part | null; next?: string; theme?: Theme | null; to?: (s: Screen) => string }): string;
-  export function drawPage(r: Result, o: { file?: string; theme?: Theme | null; tokens?: string }): string;
+  export function drawScreen(r: Result, o: { screen: Screen; state?: string; press?: import("frontline-axi").Part | null; next?: string; theme?: Theme | null; systemName?: string; to?: (s: Screen) => string }): string;
+  export function drawPage(r: Result, o: { file?: string; theme?: Theme | null; tokens?: string; systemName?: string }): string;
 }
 
 declare module "eventline-axi" {

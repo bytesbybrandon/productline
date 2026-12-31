@@ -38,6 +38,7 @@ for (const [what, raw, why] of [
     expect(await downloaded(page)).toBe(raw);
 
     await bar(page).getByRole("button", { name: "Delete the copy" }).click();
+    await expect(page.getByRole("alertdialog")).toContainText("The document that couldn't be restored is then gone from this browser.");
     await page.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click();
     expect(await stored(page, COPY)).toBe(raw);
     await remove(page);

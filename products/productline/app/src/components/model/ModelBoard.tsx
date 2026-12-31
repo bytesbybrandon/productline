@@ -192,19 +192,20 @@ interface Asked {
   shown: Shown;
   links: boolean;
   profile: Profile;
+  systemName?: string;
 }
 
 /** The engine's drawing of what is asked for: its SVG, why the engine refused, or what to say when there is none of it. */
-function useRendered({ engine, model, kind, theme, loose, shown, links, profile }: Asked) {
+function useRendered({ engine, model, kind, theme, loose, shown, links, profile, systemName }: Asked) {
   const drawing = useMemo((): { svg?: string; refused?: string; none?: string } => {
     if (!model || isEmpty(model) || shown === OVERVIEW) return { svg: "" };
     try {
-      return { svg: engine.render(model, kind, "svg", theme, engineOptions(loose, shown, links, profile)) };
+      return { svg: engine.render(model, kind, "svg", theme, engineOptions(loose, shown, links, profile, systemName)) };
     } catch (e) {
       const { code, message } = e as { code?: string; message: string };
       return code === "NO_FLOWS" ? { svg: "", none: message } : { refused: message };
     }
-  }, [engine, model, kind, theme, loose, shown, links, profile]);
+  }, [engine, model, kind, theme, loose, shown, links, profile, systemName]);
   // The last drawing that worked stays when the engine refuses a model that was read.
   const [last, setLast] = useState("");
   if (drawing.svg !== undefined && drawing.svg !== last) setLast(drawing.svg);
@@ -241,6 +242,8 @@ interface Props {
   engine: DrawingEngine;
   /** The last model of this project that was read. */
   model: Drawable | null;
+  /** What a model that does not name its system is called (#476). */
+  systemName?: string;
   /** The parser's first error, while the text is ahead of that model. */
   error: string | null;
   textless: boolean;
@@ -269,7 +272,7 @@ interface Props {
  * - CRAP Score: 15.0 at full coverage; threshold <= 25
  * - Caching: the drawing, on the model and the choices
  */
-export function ModelBoard({ engine, model, error, textless, marked, v, places, badges, onOpen, onFind, onDrawn, onPress, onStart }: Props) {
+export function ModelBoard({ engine, model, systemName, error, textless, marked, v, places, badges, onOpen, onFind, onDrawn, onPress, onStart }: Props) {
   const { rows, shown } = places;
   const [loose, setLoose] = useChoice("looseEnds");
   const { mode } = useMode();
@@ -278,7 +281,7 @@ export function ModelBoard({ engine, model, error, textless, marked, v, places, 
   const [scale, setScale] = useState(1);
   const kind = shownDiagram(v.diagram, model);
   const theme = light ? (light === "on" ? "light" : "dark") : mode;
-  const { svg, refused, none } = useRendered({ engine, model, kind, theme, loose: loose === "on", shown, links: v.links, profile: v.profile });
+  const { svg, refused, none } = useRendered({ engine, model, kind, theme, loose: loose === "on", shown, links: v.links, profile: v.profile, systemName });
   const [names, askNames] = useNames(model);
   const { heard, setWords, zoomTo } = useHeard(v, scale, marked, places.told);
   // With nothing drawn there is no box to select. The canvas reports the rest.
