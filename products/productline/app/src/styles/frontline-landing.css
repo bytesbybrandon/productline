@@ -145,23 +145,25 @@
     .tile .g-detail { margin-top: var(--t-space) !important; }
     .tile .g-table tbody tr:first-child { padding-top: 0; border-top: 0; }
   }
-  /* With room for the whole bench, the stage stays put and scrolling peels the film. use-peeling.ts uses the same query. */
+  /* With room for the whole bench, the stage stays put and scrolling peels the film. use-peeling.ts uses the same query, and sets .is-long where the text does not fit. */
   @media (min-width: 60rem) and (min-height: 42rem) and (prefers-reduced-motion: no-preference) {
-    .act { height: 300svh; }
-    .peel { position: sticky; top: 0; height: 100svh; }
-    .bench { height: 100%; padding-block: 3rem; }
-    .ask { padding-bottom: 6rem; } /* room for .ask__kept */
-    .ask h2 { font-size: min(clamp(2.3rem, 3.9vw, 4.2rem), 6.3vh); }
-    .ask form { position: relative; }
-    .ask__kept { position: absolute; top: 100%; } /* below the form, so the question does not move as the line grows */
-    .easel__screen { position: absolute; inset: 0; width: 58rem; height: fit-content; margin: auto; }
-    .easel__screen .gen { min-height: 43rem; }
-    /* The wall stays put too, and scrolling pulls its sheets off one by one. */
-    .wall { height: 300svh; padding: 0; }
-    .wall__pin { position: sticky; top: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100svh; padding-top: clamp(1.5rem, 5svh, 3.5rem); }
-    .wall__say { margin-bottom: clamp(1.25rem, 4svh, 2.5rem); }
-    .wall__say h2 { font-size: min(4.6vw, 10svh); }
-    .tiles { min-height: 0; }
+    &:not(.is-long) {
+      .act { height: 300svh; }
+      .peel { position: sticky; top: 0; height: 100svh; }
+      .bench { height: 100%; padding-block: 3rem; }
+      .ask { padding-bottom: 6rem; } /* room for .ask__kept */
+      .ask h2 { font-size: min(clamp(2.3rem, 3.9vw, 4.2rem), 6.3vh); }
+      .ask form { position: relative; }
+      .ask__kept { position: absolute; top: 100%; } /* below the form, so the question does not move as the line grows */
+      .easel__screen { position: absolute; inset: 0; width: 58rem; height: fit-content; margin: auto; }
+      .easel__screen .gen { min-height: 43rem; }
+      /* The wall stays put too, and scrolling pulls its sheets off one by one. */
+      .wall { height: 300svh; padding: 0; }
+      .wall__pin { position: sticky; top: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100svh; padding-top: clamp(1.5rem, 5svh, 3.5rem); }
+      .wall__say { margin-bottom: clamp(1.25rem, 4svh, 2.5rem); }
+      .wall__say h2 { font-size: min(4.6vw, 10svh); }
+      .tiles { min-height: 0; }
+    }
   }
   @media (min-width: 60rem) and (max-width: 75rem) {
     .tile__why { min-height: 4lh; }
@@ -173,6 +175,21 @@
   @media (max-width: 48rem) {
     .head nav { display: none; } /* the same links are in the footer */
     .head .btn { margin-left: auto; }
+  }
+
+  /* Text that does not fit into a sheet of film, such as with a reader's own spacing or size: nothing stays put, and each sheet grows with its words. */
+  &.is-long {
+    --under: max(clamp(4.8rem, 11svh, 7.5rem), var(--head)); /* use-peeling.ts measures the header */
+    .peel { display: grid; }
+    .peel > :is(.film--say, .bench) { grid-area: 1 / 1; min-width: 0; }
+    .peel > .film--say { position: relative; display: flex; flex-direction: column; justify-content: space-between; align-self: start; gap: 2rem; height: auto; min-height: 100svh; padding: var(--under) var(--pad) clamp(1.5rem, 5svh, 3.5rem); }
+    .shout { top: var(--under); }
+    .bench { padding-top: max(6.5rem, var(--head) + 1rem); }
+    .ask { align-content: start; } /* in view beside a screen that is higher than the window */
+    .film--say .shout { position: static; margin: 0 calc(var(--pad) * -1) 0 -0.04em; }
+    .say__foot { position: static; }
+    .tile > :is(.film--say, .tile__under) { grid-column: 1; grid-row: 1 / -1; }
+    .tile > .film--say { position: relative; height: auto; min-height: 100%; }
   }
 
   /* ---------- this page's own parts, in the mock's values ---------- */

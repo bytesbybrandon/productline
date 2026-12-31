@@ -29,7 +29,7 @@ export function useDressed(root: RefObject<HTMLElement | null>): Dressing {
       // Under its film, and with nothing below it in view that another height would move.
       const covered = Number(get(".peel").style.getPropertyValue("--k")) < 0.9 && get(".act").getBoundingClientRect().bottom >= innerHeight;
       const ahead = get(".wall").getBoundingClientRect().top >= innerHeight;
-      setDressing({ late, first: mayChange(roomNow(), covered), wall: mayChange(roomNow(), ahead) });
+      setDressing({ late, first: mayChange(roomNow(root.current!), covered), wall: mayChange(roomNow(root.current!), ahead) });
     }).catch((error) => reportError(error, "the full design did not load, so the landing page shows wireframes"));
     return () => { here = false; };
   }, [root]);

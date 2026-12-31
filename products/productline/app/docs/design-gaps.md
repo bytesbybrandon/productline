@@ -7,7 +7,7 @@ Remove an entry when it is fixed.
 
 ## Accessibility
 
-- **Not tested:** a screen reader, forced colours and increased text spacing.
+- **Not tested:** a screen reader.
 - **Reflow at 320 px** is tested by `e2e/reflow.spec.ts`, `e2e/header-fit.spec.ts` and the axe check of the workspace at 320 px.
   Code, tables, the diagram and the docs page list still scroll sideways inside the page, which WCAG 1.4.10 allows for content that needs two dimensions.
 

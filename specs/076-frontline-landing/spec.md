@@ -148,6 +148,8 @@ The visitor drags an edge across one screen: on its left is the wireframe, on it
 - **FR-013**: The film's geometry (the fold, the part still stuck, the part turned over) and how far scrolling has pulled each sheet MUST be pure functions in `src/lib/frontline-film.ts`; a hook moves them each frame and sets custom properties on the element.
 - **FR-014**: With reduced motion, nothing MUST move by scrolling: film comes off only by pressing, at once.
   On a screen under 60rem wide or 42rem high the stage and the wall MUST NOT be sticky.
+  They MUST NOT be sticky either where the text does not fit into them, such as with a reader's own text spacing or size (#496).
+  This is measured again when the fonts arrive, when the window changes and when the text changes, and the reader keeps their place.
   The page MUST NOT cancel or move a wheel, touch or key scroll.
 - **FR-015**: Every action MUST work with the keyboard: a skip link, buttons for each sheet, focus that follows what a press revealed, and a polite status message with the number of gaps left.
   Drawn screens under film are `inert`.
