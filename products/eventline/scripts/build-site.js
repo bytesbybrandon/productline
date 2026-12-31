@@ -8,6 +8,7 @@
  *                                  its rule catalogue leaves out each rule's why, fix and example, which only docs/RULES.md and the CLI show (#213)
  *   site/format.js                 lib/format.js alone, for the modeling app, using the parser in site/eventline.js (#30)
  *   site/diagrams.js               every diagram but the board, loaded by the page when first needed, using the modules site/eventline.js shares (#196)
+ *   site/timeline.js               the timeline alone, loaded when it is first opened, using the modules site/eventline.js shares (#478)
  *   site/playground.js             only its HEAD line, the keyword pattern, so keywords color before the bundle loads
  */
 const fs = require('fs');
@@ -20,6 +21,7 @@ const { declarationPattern } = require('../lib/keywords');
 const root = path.join(__dirname, '..');
 const BANNER = '/* eventline, bundled from lib/ by scripts/build-site.js. Do not edit. */';
 const FORMAT_BANNER = '/* eventline format, bundled from lib/format.js by scripts/build-site.js; needs eventline.js loaded first. Do not edit. */';
+const TIMELINE_BANNER = '/* eventline timeline, bundled from lib/diagram/ by scripts/build-site.js; needs eventline.js loaded first. Do not edit. */';
 const DIAGRAMS_BANNER = '/* eventline diagrams, bundled from lib/diagram/ by scripts/build-site.js; needs eventline.js loaded first. Do not edit. */';
 // quote_style 3 keeps each string's own quotes and keep_classnames keeps ParseError's name, so the bundle reads like lib/.
 const MINIFY = { compress: true, mangle: true, keep_classnames: true, format: { preamble: BANNER, quote_style: 3, comments: false } };
@@ -34,9 +36,9 @@ const lib = (p) => path.join(root, 'lib', ...p.split('/'));
 /* Every file main() writes in site/, relative to site/: main() writes only through out(), and the dev server's
  * live reload plugin reads OUTPUTS to tell the build's own writes from a contributor's edits (spec 066). */
 const EXAMPLES = ['rate-limiter', 'payment-webhook', 'billing', 'twitter-pure'];
-const OUT = { dsl: 'twitter-pure.dsl', board: 'assets/eventmodel.svg', main: 'eventline.js', format: 'format.js', diagrams: 'diagrams.js', playground: 'playground.js' };
+const OUT = { dsl: 'twitter-pure.dsl', board: 'assets/eventmodel.svg', main: 'eventline.js', format: 'format.js', diagrams: 'diagrams.js', timeline: 'timeline.js', playground: 'playground.js' };
 const example = (name) => `examples/${name}.dsl`;
-const OUTPUTS = [OUT.dsl, OUT.board, ...EXAMPLES.map(example), OUT.main, OUT.format, OUT.diagrams, OUT.playground];
+const OUTPUTS = [OUT.dsl, OUT.board, ...EXAMPLES.map(example), OUT.main, OUT.format, OUT.diagrams, OUT.timeline, OUT.playground];
 const out = (p) => path.join(root, 'site', ...p.split('/'));
 const rel = (file) => path.relative(root, file).split(path.sep).join('/');
 
@@ -47,16 +49,18 @@ const SPLIT = new Map([
   [lib('diagram/graph.js'), ['renderGraph']],
   [lib('diagram/export.js'), ['toMermaid', 'toDot']],
 ]);
+/* The timeline has a file and a global of its own, so opening another diagram does not load it (#478). */
+const TIMELINE = new Map([[lib('diagram/timeline.js'), ['buildTimeline']], [lib('diagram/timeline-svg.js'), ['renderTimeline']]]);
 const KIND_NAMES = ['context', 'contextmap', 'flow'];
 /* The modules both files need, bundled once in site/eventline.js and published on window.eventline.modules. */
-const SHARED = ['summary.js', 'keywords.js', 'flows.js', 'diagram/svg.js', 'diagram/geometry.js', 'diagram/kinds.js'].map(lib);
-const LOADED = "function loaded() { var d = window.eventlineDiagrams; if (d) return d; var e = new Error('The diagram file has not loaded yet.'); e.code = 'NOT_LOADED'; throw e; }";
+const SHARED = ['summary.js', 'keywords.js', 'flows.js', 'model.js', 'diagram/svg.js', 'diagram/geometry.js', 'diagram/kinds.js'].map(lib);
+const loadedFrom = (global) => `function loaded() { var d = window.${global}; if (d) return d; var e = new Error('The diagram file has not loaded yet.'); e.code = 'NOT_LOADED'; throw e; }`;
 const forward = (name) => `function () { return loaded().${name}.apply(null, arguments); }`;
-function splitStub(names) {
+function splitStub(names, global = 'eventlineDiagrams') {
   const out = names.filter((n) => n !== 'BUILDERS').map((n) => `${n}: ${forward(n)}`);
   // BUILDERS is a table of kinds, so each kind gets its own forwarder.
   if (names.includes('BUILDERS')) out.unshift(`BUILDERS: { ${KIND_NAMES.map((k) => `${k}: ${forward(`BUILDERS.${k}`)}`).join(', ')} }`);
-  return `${LOADED}\nmodule.exports = { ${out.join(', ')} };`;
+  return `${loadedFrom(global)}\nmodule.exports = { ${out.join(', ')} };`;
 }
 
 /* A dependency-free CommonJS bundler. lib/ is pure (no I/O), so a module table and a require shim are enough.
@@ -104,20 +108,21 @@ function browserCatalogue() {
   return `var c = ${JSON.stringify({ RULES: rules, CATEGORIES, PROFILES, PROFILE_DEFS })};\nc.BY_ID = new Map(c.RULES.map(function (r) { return [r.id, r]; }));\nmodule.exports = c;`;
 }
 
-/* The three bundles: what each holds, and what it takes from site/eventline.js. */
+/* The four bundles: what each holds, and what it takes from site/eventline.js. */
 function bundles() {
-  const shared = (exportsOf) => new Map(SHARED.map((f) => [f, `module.exports = ${exportsOf(f)};`]));
+  const shared = new Map(SHARED.map((f) => [f, `module.exports = window.eventline.modules[${JSON.stringify(rel(f))}];`]));
   return {
-    main: bundle(lib('index.js'), 'eventline', new Map([...[...SPLIT].map(([f, names]) => [f, splitStub(names)]), [lib('rules/catalogue.js'), browserCatalogue()]]), SHARED),
+    main: bundle(lib('index.js'), 'eventline', new Map([...[...SPLIT].map(([f, names]) => [f, splitStub(names)]), ...[...TIMELINE].map(([f, names]) => [f, splitStub(names, 'eventlineTimeline')]), [lib('rules/catalogue.js'), browserCatalogue()]]), SHARED),
     // The formatter alone (#30): the app loads it after eventline.js, whose parse and blockComments it uses instead of a second parser.
     format: bundle(lib('format.js'), 'eventlineFormat', new Map([[lib('parser.js'), 'module.exports = window.eventline;'], [lib('comments.js'), 'module.exports = window.eventline;']])),
-    diagrams: bundle(path.join(__dirname, 'diagrams-entry.js'), 'eventlineDiagrams', shared((f) => `window.eventline.modules[${JSON.stringify(rel(f))}]`)),
+    diagrams: bundle(path.join(__dirname, 'diagrams-entry.js'), 'eventlineDiagrams', shared),
+    timeline: bundle(path.join(__dirname, 'timeline-entry.js'), 'eventlineTimeline', shared),
   };
 }
 
 /* The text of each bundle as main() writes it; test/site.test.js compares it with the committed files (#553). */
 async function bundleTexts(minify) {
-  const banners = { main: BANNER, format: FORMAT_BANNER, diagrams: DIAGRAMS_BANNER };
+  const banners = { main: BANNER, format: FORMAT_BANNER, diagrams: DIAGRAMS_BANNER, timeline: TIMELINE_BANNER };
   const texts = {};
   for (const [name, { code }] of Object.entries(bundles())) texts[name] = `${(await minify(code, { ...MINIFY, format: { ...MINIFY.format, preamble: banners[name] } })).code}\n`;
   return texts;
@@ -144,10 +149,11 @@ async function main() {
   fs.writeFileSync(out(OUT.main), texts.main);
   fs.writeFileSync(out(OUT.format), texts.format);
   fs.writeFileSync(out(OUT.diagrams), texts.diagrams);
+  fs.writeFileSync(out(OUT.timeline), texts.timeline);
   // RegExp's own source already escapes '/' and line terminators, so it is safe inside a regex literal.
   const head = `const HEAD = /${new RegExp(declarationPattern()).source}/;`;
   fs.writeFileSync(out(OUT.playground), fs.readFileSync(out(OUT.playground), 'utf8').replace(/const HEAD = \/.*\/;/, () => head));
-  console.log('site: twitter-pure.dsl, assets/eventmodel.svg, eventline.js, format.js and diagrams.js rebuilt');
+  console.log('site: twitter-pure.dsl, assets/eventmodel.svg, eventline.js, format.js, diagrams.js and timeline.js rebuilt');
 }
 
 module.exports = { bundles, bundleTexts, SHARED, SPLIT, OUTPUTS };

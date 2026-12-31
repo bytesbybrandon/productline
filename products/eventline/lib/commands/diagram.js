@@ -14,6 +14,9 @@ const largeNote = (model, opts) => {
   if (!opts.context && largeModel(model)) console.error(`note: this model has ${contextNames(model).length} contexts; --context <name> draws one`);
 };
 
+/* A diagram this model cannot draw, or a format it has not; the other files are still written. */
+const SKIPS = new Set(['NO_CONTEXTS', 'NO_FLOWS', 'SVG_ONLY']);
+
 module.exports = {
   /**
    * Writes or prints one diagram.
@@ -21,15 +24,15 @@ module.exports = {
    * # Performance & Risk Budget
    * - Tier: P1 (< 300 ms)
    * - Complexity: O(render) for the chosen kind and format (derived by reading the code)
-   * - Cyclomatic Complexity (CC): 3 measured; target <= 12
-   * - Branch Coverage: 75% measured; target >= 80%
-   * - CRAP Score: 3.1 measured; threshold <= 15
+   * - Cyclomatic Complexity (CC): 5 measured; target <= 12
+   * - Branch Coverage: 100% measured; target >= 80%
+   * - CRAP Score: 5.0 measured; threshold <= 15
    * - Caching: none
    */
   run(model, opts, kind) {
     try {
       const text = render(model, kind, opts.format, opts.theme, view(opts));
-      if (kind === 'eventmodel') largeNote(model, opts);
+      if (kind === 'eventmodel' || kind === 'timeline') largeNote(model, opts);
       if (opts.out) { fs.writeFileSync(opts.out, text); console.error(`wrote ${opts.out}`); } else process.stdout.write(text);
     } catch (err) {
       console.error(`error: ${err.message}`);
@@ -37,14 +40,14 @@ module.exports = {
     }
   },
   /**
-   * Writes all six diagrams in every format.
+   * Writes every diagram in every format it has.
    *
    * # Performance & Risk Budget
    * - Tier: P2 (< 2 s)
-   * - Complexity: O(6·3·render): every kind in every format, each render rebuilding its diagram (derived by reading the code)
+   * - Complexity: O(k·3·render), k = kinds: every kind in every format it has, each render rebuilding its diagram (derived by reading the code)
    * - Cyclomatic Complexity (CC): 10 measured; target <= 15
-   * - Branch Coverage: 83.3% measured; target >= 70%
-   * - CRAP Score: 10.5 measured; threshold <= 25
+   * - Branch Coverage: 86.7% measured; target >= 70%
+   * - CRAP Score: 10.2 measured; threshold <= 25
    * - Caching: none
    */
   runAll(model, opts) {
@@ -66,7 +69,7 @@ module.exports = {
           fs.writeFileSync(file, render(model, kind, format, opts.theme, view(opts)));
           written.push(file);
         } catch (err) {
-          if (err.code === 'NO_CONTEXTS' || err.code === 'NO_FLOWS') { console.error(`skipped ${kind}: ${err.message}`); break; }
+          if (SKIPS.has(err.code)) { console.error(`skipped ${kind}${err.code === 'SVG_ONLY' ? `.${ext}` : ''}: ${err.message}`); if (err.code === 'SVG_ONLY') continue; break; }
           throw err;
         }
       }

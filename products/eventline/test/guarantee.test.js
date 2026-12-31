@@ -28,12 +28,13 @@ const attempt = (fn) => { try { return fn(); } catch (err) { if (!err.code) thro
 /* Everything a model gives: the parsed model, check under every profile, every diagram, the links and the source ranges. */
 function snapshot(text) {
   const model = parse(text);
-  const kinds = KINDS.filter((k) => k !== 'flow' || model.flows.length); // a model without a flow keeps the snapshot it had before #34
+  const kinds = KINDS.filter((k) => k !== 'timeline' && (k !== 'flow' || model.flows.length)); // the timeline (#478) has tests of its own; // a model without a flow keeps the snapshot it had before #34
+  const { timeline, ...links } = linkMap(model);
   return {
     model: { ...model.toJSON(), declarations: model.declarations },
     check: Object.fromEntries(PROFILES.map((profile) => [profile, check(model, { profile })])),
     diagrams: Object.fromEntries(kinds.map((kind) => [kind, attempt(() => (kind === 'eventmodel' ? buildBoard(model) : BUILDERS[kind](model)))])),
-    links: linkMap(model),
+    links,
     ranges: Object.fromEntries(kinds.map((kind) => [kind, Object.fromEntries(sourceRanges(model, kind))])),
   };
 }

@@ -109,7 +109,7 @@
     "rule": "link-target",
     "category": "links",
     "profile": "core",
-    "message": "command go has an @link to \"deployment\", which is not a diagram. Choose one of: eventmodel, context, contextmap, flow.",
+    "message": "command go has an @link to \"deployment\", which is not a diagram. Choose one of: eventmodel, timeline, context, contextmap, flow.",
     "line": 1,
     "endLine": 2,
     "subject": {
@@ -168,7 +168,7 @@
     "rule": "link-target",
     "category": "links",
     "profile": "core",
-    "message": "command go has an @link to \"deployment\", which is not a diagram. Choose one of: eventmodel, context, contextmap, flow.",
+    "message": "command go has an @link to \"deployment\", which is not a diagram. Choose one of: eventmodel, timeline, context, contextmap, flow.",
     "line": 1,
     "endLine": 2,
     "subject": {
@@ -260,7 +260,7 @@
     "rule": "link-target",
     "category": "links",
     "profile": "core",
-    "message": "command go has an @link to \"deployment\", which is not a diagram. Choose one of: eventmodel, context, contextmap, flow.",
+    "message": "command go has an @link to \"deployment\", which is not a diagram. Choose one of: eventmodel, timeline, context, contextmap, flow.",
     "line": 1,
     "endLine": 2,
     "subject": {
@@ -371,7 +371,7 @@
     "rule": "link-target",
     "category": "links",
     "profile": "core",
-    "message": "command go has an @link to \"deployment\", which is not a diagram. Choose one of: eventmodel, context, contextmap, flow.",
+    "message": "command go has an @link to \"deployment\", which is not a diagram. Choose one of: eventmodel, timeline, context, contextmap, flow.",
     "line": 1,
     "endLine": 2,
     "subject": {
