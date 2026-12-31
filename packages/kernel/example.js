@@ -37,7 +37,7 @@ function lines(text, ctx) {
 module.exports = defineExtension({
   namespace: 'example',
   version: '1.0.0',
-  requires: { eventline: '^2.0.0' },
+  requires: { eventline: '^3.0.0' },
   annotations: { owner: { on: ['command', 'view'], parse: (raw, ctx) => team(raw, ctx) } },
   block: { parse: lines },
   sidecar: { parse: lines },
