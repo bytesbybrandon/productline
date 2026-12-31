@@ -42,11 +42,10 @@ function ms(fn, runs) {
 }
 
 // check and board columns include their own parse; the loop column is one parse, then check and board on that model.
-// timeline includes its own parse too; no part of the edit loop draws it.
 // format (P1, < 300 ms at 50x) includes its two parses.
 // complete is one suggestion on a last line that does not parse, with its names: the key a writer waits for.
 const complete = (text) => suggest({ text, caret: text.length, names: () => namesAt({ text, caret: text.length, parse, last: null }) });
-console.log('scale      bytes    parse ms  check ms  board ms  loop ms   format ms complete ms timeline ms');
+console.log('scale      bytes    parse ms  check ms  board ms  loop ms   format ms complete ms');
 // The @link rows add one @link, which makes check build the diagram it names: the system context, then the board.
 // 50x-shared keeps the boundary names shared across copies, the model where a system diagram once went quadratic (#120);
 // each copy sits in its own context, because one scope defines a boundary once (#51).
@@ -58,7 +57,7 @@ for (const [n, label, extra, c] of [[1, '1x', '', copy], [10, '10x', '', copy], 
     const model = parse(text);
     check(model);
     render(model, 'eventmodel');
-  }, runs).padEnd(9), ms(() => format(text), runs).padEnd(9), ms(() => complete(`${text}\nuser -> probe(id) in U`), runs).padEnd(11), ms(() => render(parse(text), 'timeline'), runs)];
+  }, runs).padEnd(9), ms(() => format(text), runs).padEnd(9), ms(() => complete(`${text}\nuser -> probe(id) in U`), runs)];
   console.log(row.join(' '));
 }
 
@@ -67,6 +66,12 @@ const { largeText } = require('../test/fixtures/large-model');
 const large = largeText();
 for (const [label, opts] of [['large', {}], ['large-ctx', { context: 'Stock' }]]) {
   console.log([label.padEnd(10), String(large.length).padEnd(8), ms(() => parse(large), 5).padEnd(9), ''.padEnd(9), ms(() => render(parse(large), 'eventmodel', 'svg', 'light', opts), 5).padEnd(9)].join(' '));
+}
+
+// The timeline (#478), its parse included. After the table, so that what it leaves in memory does not slow the edit loop's cells.
+for (const n of [1, 10, 50]) {
+  const text = build(n, copy);
+  console.log(`timeline ${n}x: ${ms(() => render(parse(text), 'timeline'), 5)} ms`);
 }
 
 // The bundles and their limits come from bundle-limits.json, measured as the tests and the CI report measure them.

@@ -3,6 +3,7 @@
 
 const { serviceTeam, serviceKind, contextNames, contextInfo, contextTies, OUTSIDE } = require('../summary');
 const { SERVICE_KINDS } = require('../keywords');
+const { systemName } = require('./kinds');
 
 /*
  * System diagrams inferred from a model. Nothing here is invented: every box and
@@ -111,7 +112,7 @@ function people(model) {
  * - Caching: none
  */
 function context(model, opts = {}) {
-  const sysName = model.system ? model.system.name : 'System';
+  const sysName = systemName(model, opts);
   const { actors, externals } = keepIssuers(model, people(model), opts.context);
   const nodes = [{ id: 'sys', label: sysName, sub: 'software system', kind: 'system' }];
   const edges = [];
@@ -168,7 +169,7 @@ function contextMap(model, opts = {}) {
     throw err;
   }
   const { nodes, edges } = aroundContext(mapNodes(model), mapEdges(model), opts.context);
-  const sysName = model.system ? model.system.name : 'System';
+  const sysName = systemName(model, opts);
   return { title: `${sysName} · context map${inContext(opts)}`, subtitle: `${subtitle(model)}   ·   dashed = an event the sender does not publish`, direction: 'LR', nodes, edges, groups: [] };
 }
 

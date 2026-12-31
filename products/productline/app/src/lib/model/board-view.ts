@@ -76,9 +76,10 @@ export function linkedBox(href: string): { diagram: Diagram; node: string | null
 }
 
 /** The engine's options for the reader's choices. It draws no links in one context, so a context turns them off (FR-043). */
-export const engineOptions = (looseEnds: boolean, context: string | null, links: boolean, profile: Profile) => ({
+export const engineOptions = (looseEnds: boolean, context: string | null, links: boolean, profile: Profile, systemName?: string) => ({
   showUnused: looseEnds,
   profile,
+  ...(systemName && { systemName }),
   ...(context ? { context } : links && { links, href: hrefFor }),
 });
 

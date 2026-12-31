@@ -34,7 +34,7 @@ export function Design({ shown, at, state, theme, hrefs, playing, onGo, onPress 
   const is = useRef(new Map<Element, Part>());
   const { parts } = shown.drawn[at];
   const names = useContext(NameButtons);
-  const html = useMemo(() => ({ __html: drawScreen(shown.result, { screen: shown.result.screens[at], state, press: playing?.press, next: "#stage", theme, to: (s) => hrefs.get(s)! }) }), [shown, at, state, theme, hrefs, playing?.press]);
+  const html = useMemo(() => ({ __html: drawScreen(shown.result, { screen: shown.result.screens[at], state, press: playing?.press, next: "#stage", theme, systemName: shown.system ?? undefined, to: (s) => hrefs.get(s)! }) }), [shown, at, state, theme, hrefs, playing?.press]);
   useLayoutEffect(() => {
     const drawn = placed(parts);
     is.current = new Map();
@@ -80,6 +80,6 @@ export function Design({ shown, at, state, theme, hrefs, playing, onGo, onPress 
 /** The engine's whole page, in a frame that runs no script: the wireframe's, or the design's with its flows to click through.
  *  The base keeps the page's own # links in the frame, where they would else be links to the app. */
 export function WholePage({ shown, design, theme }: { shown: Shown; design: boolean; theme: Theme | null }) {
-  const html = useMemo(() => (design ? drawPage(shown.result, { file: FILE, theme, tokens: "tokens.json" }) : shown.html), [shown, design, theme]);
+  const html = useMemo(() => (design ? drawPage(shown.result, { file: FILE, theme, tokens: "tokens.json", systemName: shown.system ?? undefined }) : shown.html), [shown, design, theme]);
   return <iframe className="page" sandbox="" title={`frontline's ${design ? "design" : "wireframe"} page of this model`} srcDoc={html.replace("<head>", '<head><base href="about:srcdoc">')} />;
 }

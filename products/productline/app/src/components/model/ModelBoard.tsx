@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { saveFile } from "@/lib/save-file";
 import { ChevronDown, Minus, MoreHorizontal, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -26,14 +26,16 @@ const NO_LINKS = "Only when everything is drawn: choose Everything in the Contex
 const FITS = [["fit", "Fit"], ["width", "Fit width"], ["height", "Fit height"]] as const;
 
 /** What the zoom bar and the menu do: another size, a step, or one of the fits, which a second press takes to 100%. */
-const zoomOf = (v: ModelView, scale: number) => ({
-  by: (step: number) => v.change({ zoom: limit(scale * step) }),
-  fit: (mode: Zoom) => v.change({ zoom: v.zoom === mode ? 1 : mode }),
+const zoomOf = (v: ModelView, scale: number, onZoom: (to: Zoom) => void) => ({
+  by: (step: number) => onZoom(limit(scale * step)),
+  fit: (mode: Zoom) => onZoom(v.zoom === mode ? 1 : mode),
 });
+// A size is said once it stays: a wheel and a held key go through many.
+const SETTLED_MS = 400;
 
 /** The zoom bar. board.css puts it over the bottom of the drawing as on Architecture, but not where that is very low, or beside the line under a drawing that stands above the text. */
-function ZoomBar({ v, scale }: { v: ModelView; scale: number }) {
-  const zoom = zoomOf(v, scale);
+function ZoomBar({ v, scale, onZoom }: { v: ModelView; scale: number; onZoom: (to: Zoom) => void }) {
+  const zoom = zoomOf(v, scale, onZoom);
   const by = (label: string, step: number, icon: React.ReactNode) => (
     <Button variant="ghost" size="icon" className="h-8 w-8 rounded-xl [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11" aria-label={label} title={label} onClick={() => zoom.by(step)}>
       {icon}
@@ -62,6 +64,7 @@ function ZoomBar({ v, scale }: { v: ModelView; scale: number }) {
 interface OptionsProps {
   v: ModelView;
   scale: number;
+  onZoom: (to: Zoom) => void;
   kind: Diagram;
   /** One context is drawn. */
   narrowed: boolean;
@@ -75,9 +78,9 @@ interface OptionsProps {
 const inView = (css: string) => !!document.querySelector(css)?.getClientRects().length;
 
 /** What is drawn and how, which is seldom changed (spec 078 User Stories 3 and 6), and the part of the zoom bar that has no room. */
-function Options({ v, scale, kind, narrowed, svg, loose, onLoose, light, onLight }: OptionsProps) {
+function Options({ v, scale, onZoom, kind, narrowed, svg, loose, onLoose, light, onLight }: OptionsProps) {
   const item = "rounded-lg text-xs";
-  const zoom = zoomOf(v, scale);
+  const zoom = zoomOf(v, scale, onZoom);
   const [bar, setBar] = useState({ steps: true, fits: true });
   return (
     <DropdownMenu onOpenChange={(open) => open && setBar({ steps: inView(".board-tools"), fits: inView(".board-tools [aria-pressed]") })}>
@@ -152,17 +155,32 @@ function Start({ onStart }: { onStart: (text: string) => void }) {
   );
 }
 
+interface NoticesProps {
+  behind?: string | null;
+  /** The line under the text already says aloud why. */
+  known: boolean;
+  drawn: boolean;
+  told: string;
+  /** For a screen reader alone: what everyone else sees change. */
+  heard: string;
+}
+
 /** Why the drawing is behind the text, and what became of the last thing asked for. */
-function Notices({ behind, drawn, told }: { behind?: string | null; drawn: boolean; told: string }) {
+function Notices({ behind, known, drawn, told, heard }: NoticesProps) {
+  const why = behind && (
+    <p className="mb-behind text-sm" tabIndex={0}>
+      {drawn ? "Behind: the drawing shows the last text that could be read. " : "Nothing is drawn yet. "}
+      <span className="font-mono text-xs">{behind}</span>
+    </p>
+  );
   return (
-    <div role="status" data-testid="board-status">
-      {behind && (
-        <p className="mb-behind text-sm" tabIndex={0}>
-          {drawn ? "Behind: the drawing shows the last text that could be read. " : "Nothing is drawn yet. "}
-          <span className="font-mono text-xs">{behind}</span>
-        </p>
-      )}
-      {told && <p className="mb-told text-xs">{told}</p>}
+    <div data-testid="board-status">
+      {known && why}
+      <div role="status">
+        {!known && why}
+        {told && <p className="mb-told text-xs">{told}</p>}
+        {heard && <p className="sr-only">{heard}</p>}
+      </div>
     </div>
   );
 }
@@ -213,15 +231,16 @@ interface Asked {
   shown: Shown;
   links: boolean;
   profile: Profile;
+  systemName?: string;
 }
 
 /** The engine's drawing of what is asked for: its SVG, why the engine refused, or what to say when there is none of it. */
-function useRendered({ engine, model, kind, theme, loose, shown, links, profile }: Asked) {
+function useRendered({ engine, model, kind, theme, loose, shown, links, profile, systemName }: Asked) {
   const [loads, setLoads] = useState(0);
   const drawing = useMemo((): { svg?: string; refused?: string; none?: string; unloaded?: boolean } => {
     if (!model || isEmpty(model) || shown === OVERVIEW) return { svg: "" };
     try {
-      return { svg: engine.render(model, kind, "svg", theme, engineOptions(loose, shown, links, profile)) };
+      return { svg: engine.render(model, kind, "svg", theme, engineOptions(loose, shown, links, profile, systemName)) };
     } catch (e) {
       const { code, message } = e as { code?: string; message: string };
       if (code === "NOT_LOADED") return { svg: "", unloaded: true };
@@ -229,7 +248,7 @@ function useRendered({ engine, model, kind, theme, loose, shown, links, profile 
     }
     // `loads` draws again once the timeline's code is there.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [engine, model, kind, theme, loose, shown, links, profile, loads]);
+  }, [engine, model, kind, theme, loose, shown, links, profile, systemName, loads]);
   // The last drawing that worked stays when the engine refuses a model that was read.
   const [last, setLast] = useState("");
   if (drawing.svg !== undefined && drawing.svg !== last) setLast(drawing.svg);
@@ -237,12 +256,42 @@ function useRendered({ engine, model, kind, theme, loose, shown, links, profile 
   return { svg, refused: drawing.refused, none: drawing.none, unloaded: drawing.unloaded, onLoaded: () => setLoads((n) => n + 1) };
 }
 
+/** What a press or a zoom did, in words for a screen reader (#496): the last of them, once. */
+function useHeard(v: ModelView, scale: number, marked: string | null, told: string) {
+  const [words, setWords] = useState("");
+  // What the page already says in its own line is not said over again.
+  const pressed = marked === null || told ? "" : [words, marked].filter(Boolean).join(" ");
+  const [zooms, setZooms] = useState(0);
+  const [zoomed, setZoomed] = useState("");
+  const size = useRef("");
+  useLayoutEffect(() => {
+    size.current = zoomWords(v.zoom, scale);
+  });
+  // Only for a zoom of the reader's own: Fit follows each new size of the pane without a word.
+  useEffect(() => {
+    if (!zooms) return;
+    const timer = setTimeout(() => setZoomed(size.current), SETTLED_MS);
+    return () => clearTimeout(timer);
+  }, [zooms]);
+  useEffect(() => setZoomed(""), [pressed, told]);
+  const zoomTo = (zoom: Zoom) => {
+    v.change({ zoom });
+    setZooms((n) => n + 1);
+  };
+  return { heard: zoomed || pressed, setWords, zoomTo };
+}
+
 interface Props {
   engine: DrawingEngine;
   /** The last model of this project that was read. */
   model: Drawable | null;
+  /** What a model that does not name its system is called (#476). */
+  systemName?: string;
   /** The parser's first error, while the text is ahead of that model. */
   error: string | null;
+  textless: boolean;
+  /** The lines that a press has marked, in words; null when nothing was pressed. */
+  marked: string | null;
   v: ModelView;
   places: Places;
   /** The messages of the findings on each box that has some. */
@@ -266,7 +315,7 @@ interface Props {
  * - CRAP Score: 15.0 at full coverage; threshold <= 25
  * - Caching: the drawing, on the model and the choices
  */
-export function ModelBoard({ engine, model, error, v, places, badges, onOpen, onFind, onDrawn, onPress, onStart }: Props) {
+export function ModelBoard({ engine, model, systemName, error, textless, marked, v, places, badges, onOpen, onFind, onDrawn, onPress, onStart }: Props) {
   const { rows, shown } = places;
   const [loose, setLoose] = useChoice("looseEnds");
   const { mode } = useMode();
@@ -275,8 +324,9 @@ export function ModelBoard({ engine, model, error, v, places, badges, onOpen, on
   const [scale, setScale] = useState(1);
   const kind = shownDiagram(v.diagram, model);
   const theme = light ? (light === "on" ? "light" : "dark") : mode;
-  const { svg, refused, none, unloaded, onLoaded } = useRendered({ engine, model, kind, theme, loose: loose === "on", shown, links: v.links, profile: v.profile });
+  const { svg, refused, none, unloaded, onLoaded } = useRendered({ engine, model, kind, theme, loose: loose === "on", shown, links: v.links, profile: v.profile, systemName });
   const [names, askNames] = useNames(model);
+  const { heard, setWords, zoomTo } = useHeard(v, scale, marked, places.told);
   // With nothing drawn there is no box to select. The canvas reports the rest.
   useEffect(() => {
     if (!svg && !unloaded) onDrawn([]);
@@ -312,6 +362,7 @@ export function ModelBoard({ engine, model, error, v, places, badges, onOpen, on
           <Options
             v={v}
             scale={scale}
+            onZoom={zoomTo}
             kind={kind}
             narrowed={!!shown}
             svg={svg}
@@ -322,7 +373,7 @@ export function ModelBoard({ engine, model, error, v, places, badges, onOpen, on
           />
         )}
       </div>
-      <Notices behind={behind} drawn={overview || !!svg} told={places.told} />
+      <Notices behind={behind} known={!!error && !textless} drawn={overview || !!svg} told={places.told} heard={heard} />
       {overview ? (
         <ContextOverview rows={rows} onOpen={onOpen} />
       ) : (
@@ -337,13 +388,14 @@ export function ModelBoard({ engine, model, error, v, places, badges, onOpen, on
               light={theme === "light"}
               selected={v.selected}
               zoom={v.zoom}
-              onZoom={(to) => v.change({ zoom: to })}
+              onZoom={zoomTo}
               onScale={setScale}
               onDrawn={onDrawn}
               onPress={onPress}
+              onWords={setWords}
               onLink={places.follow}
               badges={badges}
-              bar={<ZoomBar v={v} scale={scale} />}
+              bar={<ZoomBar v={v} scale={scale} onZoom={zoomTo} />}
             />
           ) : (
             !behind && (onStart ? <Start onStart={onStart} /> : <p className="mp-note text-sm text-muted-foreground">{none ?? "The drawing appears here."}</p>)

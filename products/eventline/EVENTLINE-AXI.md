@@ -57,12 +57,13 @@ npx eventline-axi triggers <file>
 # The scenarios written under commands and read models
 npx eventline-axi scenarios <file>
 
-# Derive diagrams (eventmodel | context | contextmap | flow)
+# Derive diagrams (eventmodel | timeline | context | contextmap | flow)
 npx eventline-axi diagram eventmodel <file> -o board.svg
+npx eventline-axi diagram timeline <file> -o timeline.svg
 npx eventline-axi diagram context <file> -f mermaid
 npx eventline-axi diagram eventmodel <file> --context Stock -o stock.svg   # one context; see "One context at a time"
 
-# Every diagram, as svg + mermaid + dot, into a folder
+# Every diagram, as svg + mermaid + dot (the timeline as svg only), into a folder
 npx eventline-axi diagrams <file> -o diagrams
 npx eventline-axi diagrams <file> --context Stock   # into diagrams/Stock/ unless -o names a folder
 
@@ -194,11 +195,13 @@ npx eventline-axi diagrams examples/twitter-pure.dsl -o diagrams
 | Diagram | Shows | Comes from |
 | :--- | :--- | :--- |
 | `eventmodel` | The event model board: an actor row (with processors), a command and read model row, and an event row, with consistency boundaries bracketed | commands, events, read models, policies, `in Boundary(key)` |
+| `timeline` | One column for each step in the order the model is written, under the name of its slice: who starts it, the command or read model, and the events | commands, events, read models, policies, `@slice`, `@trigger` |
 | `context` | The system, who uses it, and what it depends on | `actor`, `system { external }`, commands per actor |
 | `contextmap` | Contexts as boxes and the events that cross between them; dashed means the sender does not publish the event | `context` blocks, `publishes` |
 | `flow` | Each flow as a row: its steps in order with their contexts, and an arrow labelled with the events or policies that connect two steps; no arrow where nothing does | `flow` blocks |
 
-Each diagram is available as `svg`, `mermaid` or `dot` (`-f`), and `-t dark` gives a dark theme.
+Each diagram but the timeline is available as `svg`, `mermaid` or `dot` (`-f`); the timeline is drawn as `svg` only.
+Each has a light theme, and `-t dark` gives a dark one.
 `-p, --profile <name>` draws the board under a rule set, `core` by default, as `validate` takes it, and can be given more than once.
 
 `--links` makes each box that leads somewhere a link to the same thing in another diagram, as `<diagram>.<ext>#<box>` beside the file.
@@ -208,6 +211,7 @@ Each diagram is available as `svg`, `mermaid` or `dot` (`-f`), and `-t dark` giv
 - SVG boxes carry an arrow badge per target; Mermaid gets `click` lines and DOT gets `URL` attributes, one link each.
 - `@link` on a command, read model, policy or boundary [overrides the derived links](./docs/LANGUAGE.md#linking-diagrams).
 - Links in an SVG work when it is opened directly or inlined in a page, not inside an `<img>` tag.
+- Each box of the timeline opens the same box on the board.
 - Each flow step opens its box on the board, and a board box that is a step opens the first flow row that holds it.
 
 A model has no clock, so order on the board comes from causality: what a box uses is drawn before it.
@@ -224,6 +228,19 @@ A model has no clock, so order on the board comes from causality: what a box use
 
 A fact nobody emits is a note under the command, and a command a policy calls but nobody declared is dashed and marked "not modeled".
 `diagrams` skips the flow diagram when the model has no `flow` block, and the context map when it has no contexts.
+
+### The timeline
+
+`diagram timeline` draws the model as its steps, one column each.
+A step is a command, a read model, or a policy that records events itself.
+
+- Steps with the same `@slice` stand side by side in one frame, where the first of them is written.
+  A step without `@slice` has a dashed frame of its own.
+- A person's command shows its screen: the name and part from `@trigger(type=ui, ...)`, and its first two parameters.
+  A read model shows its screen when it states one.
+- An event nothing in the model records is dashed, under the first step that reads it.
+- A line runs from each event to the read models and processors that use it, and it can run back to the left.
+- Boundaries, refusals and guards are not drawn; the board shows them.
 
 `parse` lists flows last, as `flows{name,steps,description}` with the steps joined by ` → `; `parse -f json` gives each step its `kind` and `context`.
 
@@ -248,6 +265,7 @@ With no contexts `contexts` prints no rows, `[]` with `-f json`, and a hint on s
 | Diagram | What it keeps with `--context` |
 | :--- | :--- |
 | `eventmodel` | The context's commands, read models, policies and workers, and only what they reference from elsewhere |
+| `timeline` | The context's steps; an event another context records is dashed with `recorded in Catalog` under it |
 | `contextmap` | The context and the contexts an arrow joins to it |
 | `context` | The actors, services and outside systems that issue its commands |
 | `flow` | The flows with a step in it |

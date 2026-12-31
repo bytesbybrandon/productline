@@ -3,13 +3,16 @@ import { metrics, project, decodeShare, importEventline, withModel, type ArchDoc
 import { useEngine } from "@/hooks/use-engine";
 import { createDocumentTab, type DocumentTab, type Texts } from "@/lib/document-tab";
 import { readOtherTexts, textsIn } from "@/lib/other-texts";
+import { readRejected } from "@/lib/rejected-document";
 import { SHARE_LIMIT } from "@/lib/share-link";
 import {
   clearShareHash,
+  deleteRejected,
   download,
   downloadDocument,
   loadInitial,
   readOther,
+  refusalOf,
   removeOther,
   shareHashFromLocation,
   shareUrl,
@@ -26,6 +29,7 @@ interface OpenTab {
   init: InitialLoad;
   subscribe: (f: () => void) => () => void;
   deleteOther: (text: string, texts: string | null) => void;
+  deleteRefused: (text: string) => void;
   close: () => void;
 }
 
@@ -175,6 +179,10 @@ function openTab(engine: Archline): OpenTab {
       removeOther(text, texts);
       changed(); // the other tabs hear it as a storage event
     },
+    deleteRefused: (text) => {
+      deleteRejected(text);
+      changed();
+    },
     close: () => {
       window.removeEventListener("storage", onStorage);
       window.removeEventListener("beforeunload", onLeave);
@@ -201,10 +209,12 @@ const shareLinkFor = (doc: ArchDocument) => ({ url: shareUrl(doc), limit: SHARE_
  */
 export function useArchlineDocument(onNotice: (n: Notice) => void) {
   const engine = useEngine();
-  const { tab, texts, init, subscribe, deleteOther } = (current ??= openTab(engine));
+  const { tab, texts, init, subscribe, deleteOther, deleteRefused } = (current ??= openTab(engine));
   const { present: doc, past, future, failed, clash } = useSyncExternalStore(subscribe, () => tab.view);
   const other = useSyncExternalStore(subscribe, readOther);
   const otherTexts = useSyncExternalStore(subscribe, readOtherTexts);
+  const refused = useSyncExternalStore(subscribe, readRejected);
+  const refusal = useMemo(() => (refused === null ? null : refusalOf(refused)), [refused]);
   const typed = useSyncExternalStore(subscribe, texts.arch.typed);
   const archProblem = useSyncExternalStore(subscribe, texts.arch.problem);
   const typedModel = useSyncExternalStore(subscribe, texts.model.typed);
@@ -215,7 +225,7 @@ export function useArchlineDocument(onNotice: (n: Notice) => void) {
   const view = useMemo(() => project(doc), [doc]);
   const stats = useMemo(() => metrics(doc, view), [doc, view]);
 
-  // Startup notice (share link, rejected saved document).
+  // Startup notice (share link).
   useEffect(() => {
     if (init.notice) noticeRef.current(init.notice);
     if (init.shared) tab.save();
@@ -295,6 +305,11 @@ export function useArchlineDocument(onNotice: (n: Notice) => void) {
     otherTexts: textsIn(otherTexts),
     downloadOther: () => other !== null && download(other, "archline-other-copy.json"),
     deleteOther: () => other !== null && deleteOther(other, otherTexts),
+    /** The saved text that didn't open, as it was stored, and why; or null. */
+    refused,
+    refusal,
+    downloadRefused: () => refused !== null && download(refused, "archline-saved-document.json"),
+    deleteRefused: () => refused !== null && deleteRefused(refused),
     exportDocument: () => downloadDocument(doc),
     /** What this tab holds in a box and in no document. */
     held: texts.held(),

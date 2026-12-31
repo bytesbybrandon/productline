@@ -244,6 +244,8 @@ function useScreens(side: SideProps) {
   const editor = useRef<EditorHandle>(null);
   const size = useSize(ui.size);
   const { shown, from, error, line, pending } = useRun(text, typed, { pause: REDRAW_MS, parse: p.parse, last: p.namesText });
+  // On the drawn screens only: a model that does not name its system goes by the project's name (#476).
+  const named = useMemo(() => shown && { ...shown, system: shown.system ?? p.record.name }, [shown, p.record.name]);
   const leave = useRef(() => onFull(false)).current;
   useFull(full, leave);
   // Another side, by Back or by the switch, has the header back.
@@ -297,7 +299,7 @@ function useScreens(side: SideProps) {
   // In the words of the line under the text; the engine's own name a file that a project does not have.
   const why = error && p.status.kind === "error" ? p.status.message.replace(/\.$/, "") : error;
   const base = projectAddress(p.record.id ?? "", "screens", write({ ...ui, screen: null, state: "normal" }));
-  return { text, tokens, ui, go, look, file, edit, page, setPage, said, setSaid, editor, size, shown, error, why, line, leave, open, show, off, play, playing: play.stop !== null, where, only, name, fixes, light, toLine, base };
+  return { text, tokens, ui, go, look, file, edit, page, setPage, said, setSaid, editor, size, shown, named, error, why, line, leave, open, show, off, play, playing: play.stop !== null, where, only, name, fixes, light, toLine, base };
 }
 type Screens = ReturnType<typeof useScreens>;
 
@@ -314,7 +316,7 @@ function Stage({ s, full, onFull }: { s: Screens; full: boolean; onFull: SidePro
           <StageTop shown={shown} only={only} open={s.open} page={s.page} ui={ui} size={size} full={full} playing={playing} onShow={show} onPage={() => s.setPage(true)} onSize={(size) => go({ size })} onFull={() => onFull(true)} />
           <StateBar shown={shown} only={only} open={s.page ? null : s.open} play={play} ui={ui} look={s.look} full={full} error={error} onShow={show} />
           <NameButtons value={!playing}>
-            <Shown shown={shown} only={only} open={s.open} page={s.page} ui={ui} size={size} look={s.look} base={s.base} full={full} error={error} play={play} onShow={(to) => (playing ? s.setSaid("Exit opens the other screens.") : show(to))} onPress={(part) => { if (!play.pressed(part)) s.setSaid(wouldRecord(shown.model, part)); }} onLeave={s.leave} />
+            <Shown shown={s.named!} only={only} open={s.open} page={s.page} ui={ui} size={size} look={s.look} base={s.base} full={full} error={error} play={play} onShow={(to) => (playing ? s.setSaid("Exit opens the other screens.") : show(to))} onPress={(part) => { if (!play.pressed(part)) s.setSaid(wouldRecord(shown.model, part)); }} onLeave={s.leave} />
           </NameButtons>
           {only?.size === 0 && !s.page && <p className="blank">No screen shows anything of {s.only!.name}.</p>}
         </>

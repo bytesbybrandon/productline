@@ -32,9 +32,9 @@ function Bar({ a, name, onList, onCopy }: { a: Held; name: string; onList: () =>
     });
   return (
     <div className="pr-bar" data-testid="practice-bar">
-      <h2 ref={title} tabIndex={-1} className="font-semibold">
+      <h1 ref={title} tabIndex={-1} className="font-semibold">
         Practice: {prompt?.title ?? name}
-      </h2>
+      </h1>
       <p data-testid="practice-time" className={prompt && !done && practice.elapsedSeconds >= prompt.minutes * 60 ? "font-semibold" : undefined}>
         {practice.status === "paused" && "Paused, "}
         {practice.status === "paused" ? time.toLowerCase() : time}
@@ -167,7 +167,7 @@ function Review({ a }: { a: Held }) {
 }
 
 /** The reference in the place of the person's model, with every tool of the page but writing. */
-function Reference({ p, v, text, ...slots }: { p: ProjectTab; v: ModelView; text: string; textless: boolean; overText: ReactNode; overDrawing: ReactNode }) {
+function Reference({ p, v, text, ...slots }: { p: ProjectTab; v: ModelView; text: string; titled: boolean; textless: boolean; overText: ReactNode; overDrawing: ReactNode }) {
   const status = useMemo(() => statusOf(text, p.parse), [text, p.parse]);
   const [part, setPart] = useState<Shown>();
   const own: ProjectTab = {
@@ -225,6 +225,7 @@ export function Attempt({ p, v, textless, onList }: { p: ProjectTab; v: ModelVie
     }
   };
   const slots = {
+    titled: true,
     textless,
     overText: done ? <Review a={a} /> : <Brief a={a} />,
     overDrawing: done && prompt && (

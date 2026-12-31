@@ -1036,3 +1036,19 @@ test('#370: a range is printed as one on the board, since it is not asked for as
   const svg = render(parse('user -> pay(id, amount)\n  --[default]--> [paid { id, amount }]\nreadmodel Payments(id, status?: text, amount?: range, period: range) = [paid*(id)] => { id, amount }\n'), 'eventmodel');
   assert.ok(svg.includes('Payments(id, status?, amount?: range, period: range)'));
 });
+
+test('a model without a system goes by the name its caller gives, and by each diagram\'s own word without one (#476)', () => {
+  const text = 'context Shop {\n  user -> buy(id)\n    --[default]--> [bought { id }]\n}\nflow Buying { buy, bought }\n';
+  const model = parse(text);
+  const alone = { eventmodel: 'eventline model', timeline: 'System', context: 'System', contextmap: 'System', flow: 'System' };
+  const formats = { context: ['svg', 'mermaid', 'dot'], timeline: ['svg'] }; // Mermaid has no title
+  for (const kind of KINDS) for (const format of formats[kind] || ['svg', 'dot']) {
+    const plain = render(model, kind, format);
+    const named = render(model, kind, format, 'light', { systemName: 'Acme & Co' });
+    assert.ok(plain.includes(alone[kind]) && !plain.includes('Acme'), `${kind} ${format}`);
+    assert.ok(named.includes('Acme') && !named.includes(`${alone[kind]} ·`), `${kind} ${format}`);
+    assert.equal(render(model, kind, format), plain, 'the shared board keeps its own title');
+    const own = parse(`system Till {}\n${text}`);
+    assert.equal(render(own, kind, format, 'light', { systemName: 'Acme & Co' }), render(own, kind, format));
+  }
+});

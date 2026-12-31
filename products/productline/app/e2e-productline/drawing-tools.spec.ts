@@ -352,6 +352,8 @@ test("by keyboard the diagrams come first, then the menu, the drawing and the zo
   await page.keyboard.press("Tab");
   await expect(button(page, "Options of the drawing")).toBeFocused();
   await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip the drawing" })).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(board(page)).toBeFocused();
   await button(page, "Zoom out").focus();
   for (const name of ["Zoom in", "Fit", "Fit width", "Fit height"]) {
