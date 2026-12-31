@@ -32,14 +32,15 @@ export function C({ children }: { children: ReactNode }) {
   return <code className="rounded-md bg-accent px-1.5 py-0.5 font-mono text-[0.85em] text-accent-foreground">{children}</code>;
 }
 
-export function Code({ children, title }: { children: string; title?: string }) {
+/** An example of code under its title, or with a name for a screen reader: what it is about. */
+export function Code({ children, title, about }: { children: string } & ({ title: string; about?: never } | { title?: never; about: string })) {
   return (
     <div className="mt-5 max-w-3xl overflow-hidden rounded-2xl border border-foreground/20 bg-card">
       {title && <div className="border-b border-foreground/20 px-5 py-2.5 font-mono text-sm font-semibold">{title}</div>}
       <pre
         tabIndex={0}
         role="group"
-        aria-label={title ?? "Code"}
+        aria-label={title ?? `Code: ${about}`}
         className="overflow-x-auto px-5 py-4 font-mono text-sm leading-7 text-foreground -outline-offset-2"
       >
         {children}

@@ -6,6 +6,7 @@ import type { Point, View } from "@/lib/archline";
 import { kindWords } from "@/lib/node-words";
 import { DOWN_PAD, GRID, NODE_H, NODE_W, bounds, layoutNodes, routeEdges, snapPoint, wrapLabel, type Rect } from "@/lib/layout";
 import { dotsBetween, partOf, type Traffic } from "@/lib/traffic";
+import { useZoomHeard } from "@/hooks/use-zoom-heard";
 import { useCanvasGestures } from "@/hooks/use-canvas-gestures";
 import { kindIcon } from "./KindIcon";
 import { EdgeSigns } from "./EdgeSigns";
@@ -132,6 +133,7 @@ export function DiagramCanvas({
   // A new diagram never opens below a legible size; past that the canvas scrolls.
   const wholeZoom = Math.max(0.05, Math.min(1.25, (container.w - 16) / box.w, (container.h - 16 - (down ? DOWN_CLEAR : 0)) / box.h));
   const scale = zoom === "fit" ? Math.max(FIT_MIN_ZOOM, wholeZoom) : zoom === "whole" ? wholeZoom : zoom;
+  const { heard, onZoom } = useZoomHeard(`${Math.round(scale * 100)}%`);
   // The spare pixel absorbs rounding when the diagram fits exactly.
   const canPan = box.w * scale + 16 > container.w + 1 || box.h * scale + 16 > container.h + 1;
 
@@ -390,20 +392,21 @@ export function DiagramCanvas({
         }
       >
         <div className={cn("canvas-tools pointer-events-auto flex flex-wrap items-center gap-1 rounded-2xl border bg-card/95 p-1.5 shadow-lg shadow-primary/5 backdrop-blur", down && "max-xs:flex-nowrap max-xs:gap-0")} data-down={down || undefined}>
-          <ZoomButton label="Zoom out" onClick={() => zoomTo(scale - 0.15)}>
+          <p role="status" className="sr-only">{heard}</p>
+          <ZoomButton label="Zoom out" onClick={() => { zoomTo(scale - 0.15); onZoom(); }}>
             <Minus className="h-4 w-4" />
           </ZoomButton>
           <Button
             variant="ghost"
             size="sm"
             className="h-8 min-w-[4.5rem] rounded-xl font-mono text-xs [@media(pointer:coarse)]:h-11"
-            onClick={() => setZoom("whole")}
+            onClick={() => { setZoom("whole"); onZoom(); }}
             aria-label={`Fit diagram to screen, now ${Math.round(scale * 100)}%`}
           >
             <Maximize className="mr-1 h-3.5 w-3.5" />
             {Math.round(scale * 100)}%
           </Button>
-          <ZoomButton label="Zoom in" onClick={() => zoomTo(scale + 0.15)}>
+          <ZoomButton label="Zoom in" onClick={() => { zoomTo(scale + 0.15); onZoom(); }}>
             <Plus className="h-4 w-4" />
           </ZoomButton>
           {controls && <div className="mx-1 h-6 w-px bg-border" aria-hidden="true" />}
