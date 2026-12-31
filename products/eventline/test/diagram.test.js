@@ -1052,3 +1052,21 @@ test('a model without a system goes by the name its caller gives, and by each di
     assert.equal(render(own, kind, format, 'light', { systemName: 'Acme & Co' }), render(own, kind, format));
   }
 });
+
+/* Issue 608. In a page the first element with an id counts for every drawing. */
+test('a light and a dark drawing of two models on one page each keep their own arrowheads and name', () => {
+  const model = (name) => parse(`system ${name} {}\ncontext ${name}Sales {\n  user -> place(id)\n    --[default]--> [placed { id }]\n}\ncontext ${name}Stock {\n  placed { id }\n    -> shipper -> ship(id)\n  shipper -> ship(id)\n    --[default]--> [shipped { id }]\n}\nflow ${name}Order { place, ship }\n`);
+  const [one, two] = [model('One'), model('Two')];
+  for (const kind of KINDS) {
+    const drawn = [render(one, kind, 'svg', 'light'), render(two, kind, 'svg', 'dark')];
+    const first = new Map();
+    for (const [, tag, id, rest] of drawn.join('').matchAll(/<(marker|title|desc) id="([^"]+)"([\s\S]*?)<\/\1>/g)) if (!first.has(id)) first.set(id, rest);
+    for (const svg of drawn) {
+      const [, name, desc] = /<title id="[^"]+"(>[^<]*)<\/title><desc id="[^"]+"(>[^<]*)<\/desc>/.exec(svg);
+      assert.deepEqual(/aria-labelledby="(\S+) (\S+)"/.exec(svg).slice(1).map((id) => first.get(id)), [name, desc], kind);
+      const lines = [...svg.matchAll(/stroke="(#\w+)"[^>]*marker-end="url\(#([^)]+)\)"/g)];
+      assert.ok(lines.length, kind);
+      for (const [, ink, id] of lines) assert.ok(first.get(id).includes(`fill="${ink}"`), kind);
+    }
+  }
+});
