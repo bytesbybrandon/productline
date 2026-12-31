@@ -46,7 +46,7 @@ for (const doc of [
 ]) {
   test(`a share link of version ${doc.version} is turned down with a reason`, async ({ page }) => {
     await page.goto(`./app#m=${hashOf(doc)}`);
-    await expect(page.getByTestId("announcer")).toContainText(`version ${doc.version} is not supported; expected ${DOC_VERSION}`);
+    await expect(page.locator("[data-sonner-toast]")).toContainText(`version ${doc.version} is not supported; expected ${DOC_VERSION}`);
     await expect(page.getByTestId("node-list").getByRole("button")).toHaveCount(3);
   });
 }

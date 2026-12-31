@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { Maximize, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { KIND_LABELS, type Point, type View } from "@/lib/archline";
+import type { Point, View } from "@/lib/archline";
+import { kindWords } from "@/lib/node-words";
 import { DOWN_PAD, GRID, NODE_H, NODE_W, bounds, layoutNodes, routeEdges, snapPoint, wrapLabel, type Rect } from "@/lib/layout";
 import { dotsBetween, partOf, type Traffic } from "@/lib/traffic";
 import { useCanvasGestures } from "@/hooks/use-canvas-gestures";
@@ -27,6 +28,8 @@ interface Props {
   onSelectNode: (id: string) => void;
   /** Without it the nodes stay where they are. */
   onMoveNode?: (id: string, p: Point) => void;
+  /** The node that was moved is let go: the pointer or the arrow key is up. */
+  onLetGo: (id: string) => void;
 }
 
 interface DragState {
@@ -69,6 +72,7 @@ export function DiagramCanvas({
   reveal,
   onSelectNode,
   onMoveNode,
+  onLetGo,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -181,8 +185,11 @@ export function DiagramCanvas({
   const endDrag = (e: React.PointerEvent<SVGSVGElement>, cancelled = false) => {
     if (!drag || e.pointerId !== drag.pointerId) return;
     if (!cancelled) {
-      if (drag.moved) moveNode?.(drag.id, drag.pos);
-      else onSelectNode(drag.id);
+      if (!drag.moved) onSelectNode(drag.id);
+      else if (moveNode) {
+        moveNode(drag.id, drag.pos);
+        onLetGo(drag.id);
+      }
     }
     setDrag(null);
   };
@@ -283,7 +290,7 @@ export function DiagramCanvas({
               const added = addedIds.has(n.id);
               const dimmed = highlightActive && !traced && !added && !selected;
               const refs = n.sourceRefs.length;
-              const kind = n.detail ?? KIND_LABELS[n.kind] ?? n.kind;
+              const kind = kindWords(n);
               return (
                 <g
                   key={n.id}
@@ -306,6 +313,7 @@ export function DiagramCanvas({
                   style={entering ? { animationDelay: `${Math.min(i, 14) * 45}ms` } : undefined}
                   onPointerDown={(e) => onPointerDown(e, n.id)}
                   onKeyDown={(e) => onNodeKey(e, n.id)}
+                  onKeyUp={(e) => held?.id === n.id && e.key.startsWith("Arrow") && onLetGo(n.id)}
                   onBlur={() => setHeld(null)}
                 >
                   <title>{`${n.label} (${kind})`}</title>

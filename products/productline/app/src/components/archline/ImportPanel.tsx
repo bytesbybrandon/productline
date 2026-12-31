@@ -22,13 +22,13 @@ interface Props {
   onLoad: (text: string, name: string) => void;
 }
 
-/** The parser's message, and the line it names, which a press selects in the text. */
-function Problem({ id, message, text, onLine }: { id: string; message: string; text: string; onLine: (line: number) => void }) {
+/** The parser's message, and the line it names, which a press selects in the text. It is said at once only for a file: the workspace says what is wrong in the text, once nobody types. */
+function Problem({ id, role, message, text, onLine }: { id: string; role?: "alert"; message: string; text: string; onLine: (line: number) => void }) {
   const line = Number(/\(line (\d+)\)/.exec(message)?.[1]);
   return (
     <div
       id={id}
-      role="alert"
+      role={role}
       className="space-y-1 rounded-xl border border-destructive/30 bg-[var(--al-error-bg)] px-3 py-2 text-sm text-destructive"
       data-testid="import-error"
     >
@@ -145,7 +145,7 @@ export function ImportPanel({ text, problem, type, leave, current, onLoad }: Pro
 
       {problem && <UnsavedText file={`${current?.name ?? "model"}.dsl`} text={text} />}
 
-      {message && <Problem id={`${id}-error`} message={message} text={text} onLine={(line) => selectLine(area.current, line)} />}
+      {message && <Problem key={unread} role={unread ? "alert" : undefined} id={`${id}-error`} message={message} text={text} onLine={(line) => selectLine(area.current, line)} />}
 
       <p className="text-xs text-muted-foreground">
         The diagram follows this text. Positions and the choices in the Load, Services and Data tabs are kept.

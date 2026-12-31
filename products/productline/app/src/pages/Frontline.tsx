@@ -5,6 +5,7 @@ import { PanelLeft } from "lucide-react";
 import type { EditorHandle } from "@/components/model/ModelEditor";
 import { useFixes } from "@/hooks/use-fixes";
 import { useBack } from "@/hooks/use-back";
+import { useGapSaid } from "@/hooks/use-gap-said";
 import { useFull } from "@/hooks/use-full";
 import { download, useModels } from "@/hooks/use-models";
 import type { Target } from "@/hooks/use-light";
@@ -118,6 +119,7 @@ const Frontline = () => {
   });
   const playing = play.stop !== null;
   const edit = useTokensEditor(key, pane, playing);
+  const gap = useGapSaid({ shown, text, from, textless: edit.out, ui, show });
   const fixes = useFixes({
     text,
     shown: off ? null : shown,
@@ -209,11 +211,12 @@ const Frontline = () => {
           <div className="says">
             <ModelNotice models={models} onKeep={() => answer(models.keepMine)} onLoad={() => answer(loadOther)} onSaveAsNew={() => answer(models.saveAsNew)} onDownload={save} onRestore={restore}><TokensNotice models={models} onDownload={() => saveFile(fileName(name, "tokens.json"), models.view.tokens!, "application/json")} /></ModelNotice>
             <p className="say" role="status">{say(error, shown !== null, said)}</p>
+            <p className="sr" role="status">{gap.words}</p>
           </div>
         </section>
         <ModelPane name={name} example={example} id={key} onName={models.rename} onDownload={save} text={text} shown={shown} from={from} pending={pending} wrote={fixes.wrote} target={target} errorLine={line} pane={{ ...pane, hidden: edit.out }} off={full} onType={fixes.type} onShow={show} handle={editor} />
         {edit.open && <TokensEditor tokens={models.view.tokens} off={full} unapplied={edit.unapplied} onChange={restyle} onClose={edit.close} />}
-        {shown && <div inert={full} className="cover-wrap"><Coverage shown={shown} fixes={fixes} off={off} error={error !== ""} errorLine={line} onFind={show} /></div>}
+        {shown && <div inert={full} className="cover-wrap"><Coverage shown={shown} fixes={fixes} off={off} error={error !== ""} errorLine={line} onFind={gap.find} /></div>}
       </main>
     </>
   );

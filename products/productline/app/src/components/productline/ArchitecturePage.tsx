@@ -93,6 +93,7 @@ function Waiting({ p, v, files, held, failed, onRetry }: ArchitectureProps & { h
       </header>
       <TopRow p={p} v={v} files={files} />
       <main className="relative flex min-h-0 flex-1">
+        <h1 className="sr-only">Architecture</h1>
         {open && <aside
           aria-label="Model and design"
           style={{ "--drawer-width": `${left}rem` } as CSSProperties}

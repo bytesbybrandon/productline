@@ -4,6 +4,7 @@ import { RefusedCopy } from "@/components/archline/RefusedCopy";
 import { ClashDialog, OtherCopy } from "@/components/archline/TwoTabs";
 import { Workspace, type WorkspaceProps } from "@/components/archline/Workspace";
 import { useArchlineDocument } from "@/hooks/use-archline-document";
+import { keepFocus } from "@/lib/keep-focus";
 
 type OnNotice = Parameters<WorkspaceProps["useDocument"]>[0];
 
@@ -38,10 +39,10 @@ const Index = () => {
         canvasNotice={
           <>
             {refused !== null && refused !== hiddenRefused && (
-              <RefusedCopy reason={d.refusal} onDownload={d.downloadRefused} onHide={() => setHiddenRefused(refused)} onDelete={() => setDeletingRefused(refused)} />
+              <RefusedCopy reason={d.refusal} onDownload={d.downloadRefused} onHide={() => keepFocus(() => setHiddenRefused(refused), "#diagram-region")} onDelete={() => setDeletingRefused(refused)} />
             )}
             {other !== null && other !== hidden && (
-              <OtherCopy texts={d.otherTexts} onDownload={d.downloadOther} onHide={() => setHidden(other)} onDelete={() => setDeleting(other)} />
+              <OtherCopy texts={d.otherTexts} onDownload={d.downloadOther} onHide={() => keepFocus(() => setHidden(other), "#diagram-region")} onDelete={() => setDeleting(other)} />
             )}
           </>
         }

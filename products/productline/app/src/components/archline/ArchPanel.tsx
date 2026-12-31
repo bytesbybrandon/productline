@@ -2,10 +2,11 @@ import { useEffect, useId, useMemo, useRef, type ReactNode, type RefObject } fro
 import { AlertCircle, AlertTriangle, Info } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { NO_PROBLEMS, useRested } from "@/hooks/use-rested";
 import { selectLine } from "@/lib/select-line";
 import { cn } from "@/lib/utils";
 import { ArchReference } from "./ArchReference";
-import { UnsavedText } from "./UnsavedText";
+import { UNSAVED, UnsavedText } from "./UnsavedText";
 import { archReferences, parseArch, type ArchDocument } from "@/lib/archline";
 
 /** What a page puts around the text box, such as marks under its lines. */
@@ -20,6 +21,8 @@ interface Props {
   frame?: ArchFrame;
   onType: (text: string) => void;
   onLeave: () => void;
+  /** What the text has to say once nobody types in it. */
+  onRest: (words: string) => void;
   /** A line to select, and that it was. */
   selectsLine?: number | null;
   onSelected?: () => void;
@@ -42,7 +45,7 @@ const SEVERITY = {
  * - CRAP Score: 6.0 at full coverage; threshold <= 25
  * - Caching: archReferences and parseArch through useMemo
  */
-export function ArchPanel({ doc, text, unsaved, frame = (box) => box, onType, onLeave, selectsLine, onSelected }: Props) {
+export function ArchPanel({ doc, text, unsaved, frame = (box) => box, onType, onLeave, onRest, selectsLine, onSelected }: Props) {
   const id = useId();
   const area = useRef<HTMLTextAreaElement>(null);
 
@@ -50,6 +53,9 @@ export function ArchPanel({ doc, text, unsaved, frame = (box) => box, onType, on
   const { services } = refs;
   const diagnostics = useMemo(() => parseArch(text, refs).diagnostics, [text, refs]);
   const errors = diagnostics.filter((d) => d.severity === "error").length;
+
+  const words = [...diagnostics.map((d) => `${d.source.line ? `Line ${d.source.line}: ` : ""}${d.message.replace(/\.?$/, ".")}`), ...(unsaved ? [UNSAVED] : [])].join(" ");
+  useRested(text, words || NO_PROBLEMS, onRest);
 
   useEffect(() => {
     if (!selectsLine) return;
@@ -106,7 +112,7 @@ export function ArchPanel({ doc, text, unsaved, frame = (box) => box, onType, on
         )}
       </div>
 
-      <div id={`${id}-problems`} aria-live="polite">
+      <div id={`${id}-problems`}>
         {diagnostics.length > 0 ? (
           <ul className="space-y-1.5" data-testid="arch-diagnostics">
             {diagnostics.map((d, i) => {
@@ -136,7 +142,7 @@ export function ArchPanel({ doc, text, unsaved, frame = (box) => box, onType, on
             })}
           </ul>
         ) : (
-          <p className="text-xs text-muted-foreground">No problems found.</p>
+          <p className="text-xs text-muted-foreground">{NO_PROBLEMS}</p>
         )}
       </div>
 
